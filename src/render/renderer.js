@@ -13162,6 +13162,39 @@
       return clamp(d, -1e5, 1e5);
     }
 
+    // A rotate ring is the unit circle pushed through the 2x2 map A = [p0 p1]
+    // (its projected basis). When the camera looks along the ring's plane A has a
+    // vanishing singular value: the ring collapses to a line, the exact inverse
+    // used for the drag divides by ~0 (dead, or wildly amplified with a flipping
+    // sign) and the line coincides with a move arrow. Floor the minor singular
+    // value so the ring stays a thin but real ellipse: drawn, pickable beside the
+    // arrow, and with a bounded, sign-stable drag response (the drag inverts this
+    // same conditioned map, so what you drag is what is drawn). The turn
+    // direction of a collapsed ring follows the side the axis faces (axisZ).
+    _conditionRingBasis(p0, p1, axisZ, floor = 0.25) {
+      const E = p0.x * p0.x + p0.y * p0.y;
+      const F = p0.x * p1.x + p0.y * p1.y;
+      const G = p1.x * p1.x + p1.y * p1.y;
+      const disc = Math.sqrt((E - G) * (E - G) + 4 * F * F);
+      const s1 = Math.sqrt(Math.max(0, (E + G + disc) / 2));
+      const s2 = Math.sqrt(Math.max(0, (E + G - disc) / 2));
+      if (!(s1 > 1e-9) || s2 >= floor) return { p0, p1 };
+      const phi = 0.5 * Math.atan2(2 * F, E - G);
+      const v1 = { x: Math.cos(phi), y: Math.sin(phi) };
+      const v2 = { x: -Math.sin(phi), y: Math.cos(phi) };
+      const u1 = { x: (p0.x * v1.x + p1.x * v1.y) / s1, y: (p0.y * v1.x + p1.y * v1.y) / s1 };
+      const det = p0.x * p1.y - p1.x * p0.y;
+      const sgn = Math.abs(det) > 1e-6 ? Math.sign(det) : (axisZ > 0 ? -1 : 1);
+      const u2 = { x: -u1.y * sgn, y: u1.x * sgn }; // perpendicular, handedness = sign(det)
+      const m = { x: u2.x * floor, y: u2.y * floor }; // minor contribution, v2 axis
+      const M1 = { x: u1.x * s1, y: u1.y * s1 };
+      // A' = M1 v1^T + m v2^T  (columns = images of (1,0) and (0,1))
+      return {
+        p0: { x: M1.x * v1.x + m.x * v2.x, y: M1.y * v1.x + m.y * v2.x, z: p0.z },
+        p1: { x: M1.x * v1.y + m.x * v2.y, y: M1.y * v1.y + m.y * v2.y, z: p1.z },
+      };
+    }
+
     getSceneObjectGizmo(layer) {
       if (!this._sceneHelpersVisible()) return null;
       const target = layer || this._sceneLightLayer();
@@ -13230,16 +13263,14 @@
         const perp0 = this._rotateCam(ax.perp[0], fc);
         const perp1 = this._rotateCam(ax.perp[1], fc);
         const ringAxis = this._rotateCam(ax.world, fc);
+        const rb = this._conditionRingBasis(project(perp0), project(perp1), this._rotateCam(ringAxis, cam).z);
         for (let i = 0; i <= N; i++) {
           const th = (i / N) * TAU;
           const c = Math.cos(th); const s = Math.sin(th);
-          const w = {
-            x: perp0.x * c + perp1.x * s,
-            y: perp0.y * c + perp1.y * s,
-            z: perp0.z * c + perp1.z * s,
-          };
-          const pr = project(w);
-          ring.push({ x: center.x + pr.x * ringR, y: center.y + pr.y * ringR });
+          ring.push({
+            x: center.x + (rb.p0.x * c + rb.p1.x * s) * ringR,
+            y: center.y + (rb.p0.y * c + rb.p1.y * s) * ringR,
+          });
         }
         return {
           key: ax.key,
@@ -13257,7 +13288,7 @@
           // around the shared gizmo center. Ring point at theta = center +
           // (basis.p0*cos(theta) + basis.p1*sin(theta)) * ringR (see the
           // ring-building loop above, which uses the identical formula).
-          basis: { p0: project(perp0), p1: project(perp1) },
+          basis: { p0: rb.p0, p1: rb.p1 },
         };
       });
       return { objId, center, R, ringR, unit, axes };
@@ -13291,10 +13322,13 @@
       const near = (a) => Math.hypot(world.x - a.x, world.y - a.y) <= tol;
       // Scale boxes first (small, specific), then move arrows, then rotate rings.
       for (const ax of giz.axes) if (!ax.hidden && near(ax.scaleBox)) return { type: 'scale', axis: ax.key };
+      let shaftAxis = null;
+      let shaftDist = Infinity;
       for (const ax of giz.axes) {
         if (ax.hidden) continue;
         if (near(ax.tip)) return { type: 'move', axis: ax.key };
-        if (this._gizmoSegDist(world, giz.center, ax.tip) <= tol * 0.8) return { type: 'move', axis: ax.key };
+        const d = this._gizmoSegDist(world, giz.center, ax.tip);
+        if (d < shaftDist) { shaftDist = d; shaftAxis = ax.key; }
       }
       // The 3 projected rotate rings overlap heavily on screen at this camera
       // angle — picking the FIRST axis (x, then y, then z) within tolerance
@@ -13311,7 +13345,13 @@
           if (d < bestDist) { bestDist = d; best = ax.key; }
         }
       }
-      if (best !== null && bestDist <= tol * 0.8) return { type: 'rotate', axis: best };
+      // A shaft and a ring both under the cursor (a near-edge-on ring hugs its
+      // arrow): the ring wins only when its curve is clearly nearer than the shaft,
+      // so an edge-on ring stays grabbable on its flanks without stealing the arrow.
+      const shaftOk = shaftAxis !== null && shaftDist <= tol * 0.8;
+      const ringOk = best !== null && bestDist <= tol * 0.8;
+      if (ringOk && (!shaftOk || bestDist + 3 * giz.unit < shaftDist)) return { type: 'rotate', axis: best };
+      if (shaftOk) return { type: 'move', axis: shaftAxis };
       return null;
     }
 

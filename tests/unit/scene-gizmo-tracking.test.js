@@ -443,3 +443,74 @@ describe('box face push-pull tracks the face 1:1', () => {
     }
   );
 });
+
+describe('edge-on rotate rings never go dead', () => {
+  let runtime;
+  let V;
+  beforeAll(async () => {
+    runtime = await loadVecturaRuntime({ includeRenderer: true });
+    V = runtime.window.Vectura;
+  });
+  afterAll(() => runtime.cleanup());
+
+  const dist = (p, a, b, r) => r._gizmoSegDist(p, a, b);
+  const ringDist = (r, ring, p) => {
+    let d = Infinity;
+    for (let i = 1; i < ring.length; i++) d = Math.min(d, dist(p, ring[i - 1], ring[i], r));
+    return d;
+  };
+
+  test.each([[0, 0], [0, 89], [70, 10], [0, 80], [-30, 20]])('every ring stays pickable and turns with a tangent drag — yaw %s pitch %s', (yaw, pitch) => {
+    const engine = new V.VectorEngine();
+    engine.layers = [];
+    const gid = engine.addSceneTree();
+    const child = engine.getLayerDescendants(gid).find((l) => l.type === 'object3d');
+    const group = engine.getLayerById(gid);
+    group.params.camera = { ...group.params.camera, yaw, pitch };
+    const renderer = new V.Renderer('main-canvas', engine);
+    renderer.scale = 1; renderer.offsetX = 0; renderer.offsetY = 0;
+    renderer.app = { pushHistory: () => {}, ui: { buildControls() {}, updateFormula() {} } };
+    renderer.draw = () => {};
+    renderer.updateCursor = () => {};
+    renderer.showDragTooltip = () => {};
+    renderer.hideDragTooltip = () => {};
+    engine.generate = () => {};
+    renderer.setSelection([gid], gid);
+    renderer.setSceneSelection({ layerId: gid, mode: 'object', objectIds: [child.id], faceKeys: [], edgeKeys: [] });
+    const t = child.params.transform;
+    const channel = { x: 'pitch', y: 'yaw', z: 'roll' };
+
+    for (const key of ['x', 'y', 'z']) {
+      Object.assign(t, { yaw: 0, pitch: 0, roll: 0 });
+      const giz = renderer.getSceneObjectGizmo(group);
+      const ax = giz.axes.find((a) => a.key === key);
+      const det = ax.basis.p0.x * ax.basis.p1.y - ax.basis.p1.x * ax.basis.p0.y;
+      expect(Math.abs(det), `${key} ring projected area`).toBeGreaterThan(0.24);
+      // a point on this ring away from every other handle
+      let pick = null;
+      let at = -1;
+      let best = -1;
+      for (let i = 0; i < ax.ring.length - 1; i++) {
+        const q = ax.ring[i];
+        let clear = Math.hypot(q.x - giz.center.x, q.y - giz.center.y);
+        giz.axes.forEach((o) => {
+          if (o.key !== key) clear = Math.min(clear, ringDist(renderer, o.ring, q));
+          if (!o.hidden) clear = Math.min(clear, dist(q, giz.center, o.tip, renderer));
+        });
+        if (clear > best) { best = clear; pick = q; at = i; }
+      }
+      expect(best, `${key} ring clearance from other handles`).toBeGreaterThan(3.5);
+      expect(pick, `${key} ring has a free point to grab`).toBeTruthy();
+      const hit = renderer.hitSceneObjectGizmo(pick.x, pick.y, group);
+      expect(hit && `${hit.type}:${hit.axis}`).toBe(`rotate:${key}`);
+      const next = ax.ring[at + 1];
+      const tl = Math.hypot(next.x - pick.x, next.y - pick.y) || 1;
+      renderer.beginSceneObjectGizmoDrag(hit, { clientX: pick.x, clientY: pick.y });
+      renderer._applySceneObjectGizmoDrag({ clientX: pick.x + ((next.x - pick.x) / tl) * 20, clientY: pick.y + ((next.y - pick.y) / tl) * 20 });
+      const turned = Math.abs(t[channel[key]]);
+      expect(turned, `${key} ring turned ${turned.toFixed(1)} deg for a 20 px tangent drag`).toBeGreaterThan(2);
+      expect(turned, `${key} ring turned ${turned.toFixed(1)} deg (too sensitive)`).toBeLessThan(75);
+      renderer._cancelSceneObjectGizmoDrag();
+    }
+  });
+});
