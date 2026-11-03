@@ -426,7 +426,11 @@
     { value: 'silhouette', label: 'Sil' }, { value: 'boundary', label: 'Bound' },
     { value: 'crease', label: 'Crease' }, { value: 'interior', label: 'Interior' },
   ];
-  const D_ANGLE = { key: 'fillAngle', kind: 'dial', label: 'Angle', ariaLabel: 'Hatch angle', min: 0, max: 360, step: 1, default: 45 };
+  // fillAngle is stored screen-atan2 style (0 = east, clockwise), the AngleDial
+  // draws 0 = up, so the HAND is offset by 90 (handOffset) while the number the
+  // user reads and types is always the stored value.
+  const FILL_ANGLE_HAND_OFFSET = 90;
+  const D_ANGLE = { key: 'fillAngle', kind: 'dial', label: 'Angle', ariaLabel: 'Hatch angle', min: 0, max: 360, step: 1, default: 45, handOffset: FILL_ANGLE_HAND_OFFSET };
   // U3 — the Density ceiling is the engine's own clamp (scene3d.js
   // hatchSpacing / spiral / stipple: clamp(density, 0, 500)). Above ~220 it is
   // a path-count / plot-time knob more than a visible-tone knob (scene3d.js
@@ -1457,8 +1461,26 @@
   // U3 — keys exposed for the first time (engine-read, no UI before; r3 §5).
   // Not part of MAPPER_CONTROLS: none of them is seeded by `mapperDefaults`
   // (an absent key is today's output), so they never ride along a Type swap.
-  const D_SPIRAL_PITCH = { key: 'spiralPitch', kind: 'auto-slider', label: 'Pitch', ariaLabel: 'Spiral pitch (mm)', min: 0.5, max: 20, step: 0.05, autoFrom: (sp) => Math.max(0.5, Math.min(14, 14 - 0.136 * Math.min(100, Math.max(0, Number.isFinite(sp.fillDensity) ? sp.fillDensity : 50)))), help: 'Spacing between spiral turns, in mm. Auto follows Density. Applies to faceted shapes and to Flat mode.' };
-  const D_CONTOUR_STEP = { key: 'contourStep', kind: 'auto-slider', label: 'Step', ariaLabel: 'Contour step (mm)', min: 0.5, max: 40, step: 0.05, autoFrom: () => 3, help: 'Spacing between contour rings, in mm. Auto follows Density. Applies to faceted shapes and to Region contours.' };
+  // Auto -> Set must start from the spacing the engine is ACTUALLY using, so the
+  // drawing does not jump. The engine owns that law (scene3d.js: hatchSpacing /
+  // spiralPitchFor via regionSpacingFor); it is read through
+  // Vectura.Scene3D.Spacing.regionSpacingFor when the engine exports it.
+  // HANDOFF (scene3d.js): export { hatchSpacing, regionSpacingFor } on
+  // Vectura.Scene3D.Spacing, then delete AUTO_SPACING_FALLBACK below.
+  const AUTO_SPACING_FALLBACK = (mapper, density) => {
+    const d = Math.min(500, Math.max(0, density));
+    if (mapper === 'spiral') return Math.max(0.35, Math.min(14, 14 - 0.136 * Math.min(100, d)));
+    if (d <= 100) return Math.max(1, 14 - 0.13 * d);
+    return d <= 200 ? 1 - ((d - 100) / 100) * 0.7 : 0.3;
+  };
+  const autoRegionSpacing = (mapper, sp) => {
+    const bag = Object.assign({}, sp, { contourStep: undefined, spiralPitch: undefined });
+    const S = Vectura.Scene3D && Vectura.Scene3D.Spacing;
+    if (S && typeof S.regionSpacingFor === 'function') return S.regionSpacingFor(mapper, bag);
+    return AUTO_SPACING_FALLBACK(mapper, Number.isFinite(bag.fillDensity) ? bag.fillDensity : 50);
+  };
+  const D_SPIRAL_PITCH = { key: 'spiralPitch', kind: 'auto-slider', label: 'Pitch', ariaLabel: 'Spiral pitch (mm)', min: 0.5, max: 20, step: 0.1, autoFrom: (sp) => autoRegionSpacing('spiral', sp), help: 'Spacing between spiral turns, in mm. Auto follows Density. Applies to faceted shapes and to Flat mode.' };
+  const D_CONTOUR_STEP = { key: 'contourStep', kind: 'auto-slider', label: 'Step', ariaLabel: 'Contour step (mm)', min: 0.5, max: 40, step: 0.1, autoFrom: (sp) => autoRegionSpacing('contour', sp), help: 'Spacing between contour rings, in mm. Auto follows Density. Applies to faceted shapes and to Region contours.' };
   const D_TONE_QUANT = { key: 'toneQuantLevels', kind: 'slider', label: 'Levels', ariaLabel: 'Quantised field levels', min: 4, max: 256, step: 1, default: 128, help: 'How many tone levels the quantised field snaps to. Fewer levels give stronger banding.' };
   const EXTRA_MAPPER_ROWS = {
     contour: [D_CONTOUR_STEP],
@@ -1662,6 +1684,32 @@
     if (nBands && !bandsNote) penPickerRows(o.host, o.comps, bag, o.write, nBands, 'Band');
   };
 
+  // The ONE Angle row. Every surface that offers a dial (descriptor rows, the
+  // Object 3D leaf) mounts it here, so the number always shows the STORED value,
+  // the descriptor's min/max reach the dial (Slice Tilt -180..180, Cross angle
+  // 10..170) and the hand offset (fillAngle only) is applied in one place.
+  // Falls back to a slider when the dial component is absent.
+  const angleDialRow = (host, comps, o) => {
+    const UI = Vectura.UI;
+    const min = Number.isFinite(o.min) ? o.min : 0;
+    const max = Number.isFinite(o.max) ? o.max : 360;
+    const clampV = (v) => Math.min(max, Math.max(min, v));
+    const value = Number.isFinite(o.value) ? o.value : (Number.isFinite(o.defaultValue) ? o.defaultValue : 0);
+    if (UI.AngleDial) {
+      comps.push(UI.AngleDial(host, {
+        value, min, max, handOffset: o.handOffset || 0,
+        ariaLabel: o.ariaLabel, defaultValue: o.defaultValue,
+        onChange: o.onChange ? (v) => o.onChange(clampV(v)) : undefined,
+        onCommit: (v) => o.onCommit(clampV(v)),
+      }));
+    } else {
+      comps.push(UI.Slider(host, {
+        value, min, max, step: o.step || 1, defaultValue: o.defaultValue, ariaLabel: o.ariaLabel,
+        onCommit: (v) => o.onCommit(v),
+      }));
+    }
+  };
+
   const moduleSliderRow = (host, comps, label, props) => {
     const ctl = labeledRow(host, label);
     comps.push(Vectura.UI.Slider(ctl, props));
@@ -1699,25 +1747,22 @@
         onChange: (v) => {
           if (disabledNote) return;
           if (v === 'auto') o.remove(d.key);
-          else o.write(d.key, Math.round(d.autoFrom(sp) * 100) / 100);
+          else o.write(d.key, Math.min(d.max, Math.max(d.min, Math.round(d.autoFrom(sp) * 100) / 100)));
         },
       }));
       if (!auto) {
         moduleSliderRow(o.host, o.comps, '', {
           value: sp[d.key], min: d.min, max: d.max, step: d.step,
-          defaultValue: Math.round(d.autoFrom(sp) * 100) / 100, ariaLabel: aria,
+          defaultValue: Math.min(d.max, Math.max(d.min, Math.round(d.autoFrom(sp) * 100) / 100)), ariaLabel: aria,
           onCommit: (v) => write(v),
         });
       }
     } else if (d.kind === 'dial') {
-      const host = o.row(d.label);
-      const dv = Number.isFinite(raw) ? raw : d.default;
-      const clampV = (v) => Math.min(d.max, Math.max(d.min, v));
-      if (UI.AngleDial) {
-        o.comps.push(UI.AngleDial(host, { value: dv, ariaLabel: aria, defaultValue: d.default, onCommit: (v) => write(clampV(v)) }));
-      } else {
-        o.comps.push(UI.Slider(host, { value: dv, min: d.min, max: d.max, step: d.step, defaultValue: d.default, ariaLabel: aria, onCommit: (v) => write(v) }));
-      }
+      angleDialRow(o.row(d.label), o.comps, {
+        value: Number.isFinite(raw) ? raw : d.default, min: d.min, max: d.max, step: d.step,
+        defaultValue: d.default, ariaLabel: aria, handOffset: d.handOffset,
+        onCommit: (v) => write(v),
+      });
     } else if (d.kind === 'select') {
       const selOptions = (d.key === 'dotShape' && raw === DOT_SHAPE_LEGACY.value) ? d.options.concat([DOT_SHAPE_LEGACY]) : d.options;
       o.comps.push(UI.Select(o.row(d.label), { options: selOptions, value: typeof raw === 'string' ? raw : d.default, ariaLabel: aria, onChange: (v) => write(v) }));
@@ -2047,6 +2092,160 @@
 
   // Compact panel for one object3d LEAF layer — Inspector (dims / transform /
   // fidelity / visibility / role) + Style, re-keyed to layer.params.
+  // The object-style rows shared by the Object 3D leaf and the Boolean Group
+  // panel: Pen, Type, Fill Style, Density, Angle, Min rulings, slice controls,
+  // the shared mapper rows, Fill lines, Stroke, Highlight and (leaf only) X-ray.
+  // `c` = { host, comps, params (the layer's params bag), style, commit,
+  // liveSlider, rerender, shape: { primitive, params }, pens, onPenChange,
+  // penAria, typeAria, withXray }. `shape` is the geometry that gates which
+  // rows apply (the leaf's own primitive, or a boolean group's primary operand).
+  const renderObjectStyleRows = (c) => {
+    const UI = Vectura.UI;
+    const { host, comps, params, style, commit, liveSlider, rerender, shape, pens } = c;
+    const slider = (h, label, props) => { comps.push(UI.Slider(labeledRow(h, label), props)); };
+    comps.push(UI.Select(labeledRow(host, 'Pen'), {
+      options: [{ value: '', label: 'Layer pen' }].concat(pens.map((p) => ({ value: p.id, label: p.name || p.id }))),
+      value: style.penId || '',
+      ariaLabel: c.penAria || 'Style pen',
+      onChange: c.onPenChange,
+    }));
+      const typeSelect = UI.Select(labeledRow(host, 'Type'), {
+        options: typeOptionsFor(style.params),
+        value: style.mapper || 'wireframe',
+        ariaLabel: c.typeAria || 'Fill type',
+        onChange: (v) => { commit(() => { style.mapper = v; if (!style.params || typeof style.params !== 'object') style.params = {}; }); rerender(); },
+      });
+      comps.push(typeSelect);
+      attachSelectArrowStep(selectElOf(typeSelect));
+      // U9 — Fill Style, directly beneath Type. A LEAF publishes
+      // byObject[layerId], so this bag IS its resolved style: writing here is
+      // the object-scope write, which is the only scope that reaches an object
+      // declaring its own style under the whole-style-wins cascade.
+      if (FILL_MAPPERS.has(style.mapper)) {
+        if (!style.params || typeof style.params !== 'object') style.params = {};
+        fillStyleControls(host, comps, {
+          row: (lbl) => labeledRow(host, lbl),
+          value: style.params.toneLaw,
+          write: (v) => { commit(() => { style.params.toneLaw = v; }); rerender(); },
+          writeStyleParams: (patch) => { commit(() => { Object.assign(style.params, patch); }); rerender(); },
+          paramsBag: style.params,
+          rerender: rerender,
+          layerParams: params,
+          commit,
+          primitiveMode: shape.primitive,
+          solidType: shape.params && shape.params.solidType,
+          totalFaces: importedMeshTotalFaces(shape.params),
+          mapper: style.mapper,
+        });
+      }
+      if (FILL_MAPPERS.has(style.mapper)) {
+        if (!style.params || typeof style.params !== 'object') style.params = {};
+        slider(host, 'Density', {
+          value: Number.isFinite(style.params.fillDensity) ? style.params.fillDensity : 50, min: 1, max: DENSITY_MAX, step: 1, defaultValue: 50,
+          ariaLabel: 'Fill density',
+          ...liveSlider((v) => { style.params.fillDensity = Math.round(v); }),
+        });
+        // fs-c3-panel Job 1 — circular dial, matching D_ANGLE. One shared row
+        // (angleDialRow): the number is the stored fillAngle (default 45), the
+        // hand carries the +90 draw offset.
+        const angleHost = labeledRow(host, D_ANGLE.label);
+        const storedAngle = Number.isFinite(style.params.fillAngle) ? style.params.fillAngle : D_ANGLE.default;
+        const leafAngleVerdict = gateVerdict('fillAngle', styleGateCtx(shape.primitive, style.mapper, style.params));
+        const angleKit = liveSlider((v) => { if (typeof leafAngleVerdict === 'string') return; style.params.fillAngle = Math.round(v); });
+        angleDialRow(angleHost, comps, {
+          value: storedAngle, min: D_ANGLE.min, max: D_ANGLE.max, step: D_ANGLE.step,
+          defaultValue: D_ANGLE.default, handOffset: D_ANGLE.handOffset, ariaLabel: 'Fill angle',
+          onChange: angleKit.onChange, onCommit: angleKit.onCommit,
+        });
+        if (typeof leafAngleVerdict === 'string') markRowDisabled(angleHost.parentNode, leafAngleVerdict);
+        // W-38 — "minimum facet rulings" (docs/3d-audit/lane-reports/W-38-plan.md).
+        // hatch/crosshatch only, matching D_FACETFLOOR's MAPPER_CONTROLS entry.
+        const minRulingsVerdict = gateVerdict('facetMinRulings', styleGateCtx(shape.primitive, style.mapper, style.params));
+        if ((style.mapper === 'hatch' || style.mapper === 'crosshatch') && minRulingsVerdict !== false) {
+          slider(host, 'Min rulings', {
+            value: Number.isFinite(style.params.facetMinRulings) ? style.params.facetMinRulings : 3,
+            min: 1, max: 8, step: 1, defaultValue: 3,
+            ariaLabel: 'Minimum facet rulings',
+            ...liveSlider((v) => { if (typeof minRulingsVerdict === 'string') return; style.params.facetMinRulings = Math.round(v); }),
+          });
+          if (typeof minRulingsVerdict === 'string') markRowDisabled(host.lastElementChild, minRulingsVerdict);
+        }
+      }
+      // CtS I5 — depth-slice ('contourSlice') controls on a converted/native
+      // topoform-contours object: slice count, visibility, and plane orientation.
+      if (style.mapper === 'contourSlice') {
+        if (!style.params || typeof style.params !== 'object') style.params = {};
+        slider(host, 'Slices', {
+          value: Number.isFinite(style.params.sliceCount) ? style.params.sliceCount : 26,
+          min: 2, max: 120, step: 1, defaultValue: 26, ariaLabel: 'Slice plane count',
+          ...liveSlider((v) => { style.params.sliceCount = Math.round(v); }),
+        });
+        comps.push(UI.SegCtrl(labeledRow(host, 'Show'), {
+          options: SLICE_VIS_OPTS,
+          value: style.params.sliceVisibility === 'fullContour' ? 'fullContour' : 'visibleOnly',
+          ariaLabel: 'Slice visibility',
+          onChange: (v) => { commit(() => { style.params.sliceVisibility = v; }); },
+        }));
+        slider(host, 'Rotate', {
+          value: Number.isFinite(style.params.sliceRotate) ? style.params.sliceRotate : 0,
+          min: -360, max: 360, step: 1, defaultValue: 0, ariaLabel: 'Slice plane rotate',
+          ...liveSlider((v) => { style.params.sliceRotate = Math.round(v); }),
+        });
+        slider(host, 'Tilt', {
+          value: Number.isFinite(style.params.sliceTilt) ? style.params.sliceTilt : 0,
+          min: -180, max: 180, step: 1, defaultValue: 0, ariaLabel: 'Slice plane tilt',
+          ...liveSlider((v) => { style.params.sliceTilt = Math.round(v); }),
+        });
+        // W-35 — end overlap (pen widths, -2..8, default 0 no-op).
+        slider(host, 'End overlap', {
+          value: Number.isFinite(style.params.sliceEndOverlap) ? style.params.sliceEndOverlap : 0,
+          min: -2, max: 8, step: 0.25, defaultValue: 0, ariaLabel: 'Slice end overlap',
+          ...liveSlider((v) => { style.params.sliceEndOverlap = v; }),
+        });
+      }
+
+      // ── U3 — Object 3D parity with the scene Style editor (r3 headline 1).
+      // In a scene TREE this leaf is the ONLY surface that reaches the object
+      // (its own style wins the whole-style cascade), so every row the scene
+      // editor offers is mounted here through the SAME shared renderers, minus
+      // the rows this panel already builds by hand above (LEAF_NATIVE_KEYS).
+      const leafShared = {
+        host,
+        comps,
+        row: (lbl) => labeledRow(host, lbl),
+        sp: style.params,
+        ctx: styleGateCtx(shape.primitive, style.mapper, style.params),
+        pens,
+        header: true,
+        write: (key, value) => { commit(() => { style.params[key] = value; }); rerender(); },
+        // U5 — several keys at once; an `undefined` value removes the (retired) key.
+        writeMany: (patch) => {
+          commit(() => { Object.keys(patch).forEach((k) => { if (patch[k] === undefined) delete style.params[k]; else style.params[k] = patch[k]; }); });
+          rerender();
+        },
+        setMapper: (mapper, patch) => { commit(() => { style.mapper = mapper; Object.assign(style.params, patch || {}); }); rerender(); },
+        remove: (key) => { commit(() => { delete style.params[key]; }); rerender(); },
+      };
+      renderMapperRows(leafShared, LEAF_NATIVE_KEYS);
+
+      // ── Fill lines — this object's INTERNAL fill output. The Object tab's
+      // Border lines group is the other half of the split; neither reaches the
+      // other's ink. Writes straight to this leaf's own style.params (a leaf
+      // publishes byObject[layerId], so its bag IS its resolved style).
+      if (!style.params || typeof style.params !== 'object') style.params = {};
+      fillLineControls(host, comps, {
+        primitive: shape.primitive,
+        mapper: style.mapper,
+        params: style.params,
+        write: (key, value) => { commit(() => { style.params[key] = value; }); },
+      });
+
+      // ── Line / Highlight / X-ray — shared with the scene Style editor.
+      renderLineRows(leafShared);
+      renderHighlightRows(leafShared);
+      if (c.withXray && params.visibility === 'xray') renderXrayRows(leafShared);
+  };
+
   const buildObjectPanel = (ui, layer, container) => {
     const UI = Vectura.UI;
     const params = layer.params || (layer.params = {});
@@ -2312,15 +2511,15 @@
       styleRenderCount += 1;
       pages.style.dataset.renderCount = String(styleRenderCount);
       const pens = (Vectura.SETTINGS && Array.isArray(Vectura.SETTINGS.pens)) ? Vectura.SETTINGS.pens : [];
-      comps.push(UI.Select(labeledRow(host, 'Pen'), {
-        options: [{ value: '', label: 'Layer pen' }].concat(pens.map((p) => ({ value: p.id, label: p.name || p.id }))),
-        value: style.penId || '',
-        ariaLabel: 'Style pen',
+      renderObjectStyleRows({
+        host, comps, params, style, commit, liveSlider, rerender: renderStyle, pens,
+        shape: { primitive: params.primitive, params: params.params },
+        withXray: true,
         // U3 — keep the Layers-panel pen pill in step with the pen that
         // actually routes this object's ink (style.penId). "Layer pen" falls
         // back to the owning scene group's pen, which is what the engine draws
         // an unpenned style with.
-        onChange: (v) => {
+        onPenChange: (v) => {
           commit(() => {
             style.penId = v || null;
             const grp = sceneGroupOf(ui, layer);
@@ -2330,153 +2529,7 @@
           });
           try { ui.renderLayers && ui.renderLayers(); } catch (_) { /* non-DOM */ }
         },
-      }));
-      const leafTypeSelect = UI.Select(labeledRow(host, 'Type'), {
-        options: typeOptionsFor(style.params),
-        value: style.mapper || 'wireframe',
-        ariaLabel: 'Fill type',
-        onChange: (v) => { commit(() => { style.mapper = v; if (!style.params || typeof style.params !== 'object') style.params = {}; }); renderStyle(); },
       });
-      comps.push(leafTypeSelect);
-      attachSelectArrowStep(selectElOf(leafTypeSelect));
-      // U9 — Fill Style, directly beneath Type. A LEAF publishes
-      // byObject[layerId], so this bag IS its resolved style: writing here is
-      // the object-scope write, which is the only scope that reaches an object
-      // declaring its own style under the whole-style-wins cascade.
-      if (FILL_MAPPERS.has(style.mapper)) {
-        if (!style.params || typeof style.params !== 'object') style.params = {};
-        fillStyleControls(host, comps, {
-          row: (lbl) => labeledRow(host, lbl),
-          value: style.params.toneLaw,
-          write: (v) => { commit(() => { style.params.toneLaw = v; }); renderStyle(); },
-          writeStyleParams: (patch) => { commit(() => { Object.assign(style.params, patch); }); renderStyle(); },
-          paramsBag: style.params,
-          rerender: renderStyle,
-          layerParams: params,
-          commit,
-          primitiveMode: params.primitive,
-          solidType: params.params && params.params.solidType,
-          totalFaces: importedMeshTotalFaces(params.params),
-          mapper: style.mapper,
-        });
-      }
-      if (FILL_MAPPERS.has(style.mapper)) {
-        if (!style.params || typeof style.params !== 'object') style.params = {};
-        slider(host, 'Density', {
-          value: Number.isFinite(style.params.fillDensity) ? style.params.fillDensity : 50, min: 1, max: DENSITY_MAX, step: 1, defaultValue: 50,
-          ariaLabel: 'Fill density',
-          ...liveSlider((v) => { style.params.fillDensity = Math.round(v); }),
-        });
-        // fs-c3-panel Job 1 — circular dial, matching D_ANGLE (the same
-        // `fillAngle` control the scene/object/face style editor already
-        // offers). fillAngle is stored screen-atan2 style (0deg = east,
-        // growing clockwise — see hatchPolygon in geometry3d.js: dirX=cos,
-        // dirY=sin), while UI.AngleDial is dial-space (0deg = up, clockwise).
-        // dial = param + 90 — same offset documented at
-        // fill-control-surface.js:467-500's bindAngle. Domain 0-360 (not the
-        // old leaf's 0-180): one stored param, one convention, every surface
-        // that offers it.
-        const angleHost = labeledRow(host, 'Angle');
-        const wrapDeg360 = (deg) => ((deg % 360) + 360) % 360;
-        const paramToDial = (v) => wrapDeg360(v + 90);
-        const dialToParam = (d) => wrapDeg360(d - 90);
-        const storedAngle = Number.isFinite(style.params.fillAngle) ? style.params.fillAngle : 45;
-        const leafAngleVerdict = gateVerdict('fillAngle', styleGateCtx(params.primitive, style.mapper, style.params));
-        const angleKit = liveSlider((v) => { if (typeof leafAngleVerdict === 'string') return; style.params.fillAngle = Math.round(v); });
-        comps.push(UI.AngleDial(angleHost, {
-          value: paramToDial(storedAngle),
-          ariaLabel: 'Fill angle',
-          defaultValue: paramToDial(45),
-          onChange: (d) => angleKit.onChange(dialToParam(d)),
-          onCommit: (d) => angleKit.onCommit(dialToParam(d)),
-        }));
-        if (typeof leafAngleVerdict === 'string') markRowDisabled(angleHost.parentNode, leafAngleVerdict);
-        // W-38 — "minimum facet rulings" (docs/3d-audit/lane-reports/W-38-plan.md).
-        // hatch/crosshatch only, matching D_FACETFLOOR's MAPPER_CONTROLS entry.
-        const minRulingsVerdict = gateVerdict('facetMinRulings', styleGateCtx(params.primitive, style.mapper, style.params));
-        if ((style.mapper === 'hatch' || style.mapper === 'crosshatch') && minRulingsVerdict !== false) {
-          slider(host, 'Min rulings', {
-            value: Number.isFinite(style.params.facetMinRulings) ? style.params.facetMinRulings : 3,
-            min: 1, max: 8, step: 1, defaultValue: 3,
-            ariaLabel: 'Minimum facet rulings',
-            ...liveSlider((v) => { if (typeof minRulingsVerdict === 'string') return; style.params.facetMinRulings = Math.round(v); }),
-          });
-          if (typeof minRulingsVerdict === 'string') markRowDisabled(host.lastElementChild, minRulingsVerdict);
-        }
-      }
-      // CtS I5 — depth-slice ('contourSlice') controls on a converted/native
-      // topoform-contours object: slice count, visibility, and plane orientation.
-      if (style.mapper === 'contourSlice') {
-        if (!style.params || typeof style.params !== 'object') style.params = {};
-        slider(host, 'Slices', {
-          value: Number.isFinite(style.params.sliceCount) ? style.params.sliceCount : 26,
-          min: 2, max: 120, step: 1, defaultValue: 26, ariaLabel: 'Slice plane count',
-          ...liveSlider((v) => { style.params.sliceCount = Math.round(v); }),
-        });
-        comps.push(UI.SegCtrl(labeledRow(host, 'Show'), {
-          options: SLICE_VIS_OPTS,
-          value: style.params.sliceVisibility === 'fullContour' ? 'fullContour' : 'visibleOnly',
-          ariaLabel: 'Slice visibility',
-          onChange: (v) => { commit(() => { style.params.sliceVisibility = v; }); },
-        }));
-        slider(host, 'Rotate', {
-          value: Number.isFinite(style.params.sliceRotate) ? style.params.sliceRotate : 0,
-          min: -360, max: 360, step: 1, defaultValue: 0, ariaLabel: 'Slice plane rotate',
-          ...liveSlider((v) => { style.params.sliceRotate = Math.round(v); }),
-        });
-        slider(host, 'Tilt', {
-          value: Number.isFinite(style.params.sliceTilt) ? style.params.sliceTilt : 0,
-          min: -180, max: 180, step: 1, defaultValue: 0, ariaLabel: 'Slice plane tilt',
-          ...liveSlider((v) => { style.params.sliceTilt = Math.round(v); }),
-        });
-        // W-35 — end overlap (pen widths, -2..8, default 0 no-op).
-        slider(host, 'End overlap', {
-          value: Number.isFinite(style.params.sliceEndOverlap) ? style.params.sliceEndOverlap : 0,
-          min: -2, max: 8, step: 0.25, defaultValue: 0, ariaLabel: 'Slice end overlap',
-          ...liveSlider((v) => { style.params.sliceEndOverlap = v; }),
-        });
-      }
-
-      // ── U3 — Object 3D parity with the scene Style editor (r3 headline 1).
-      // In a scene TREE this leaf is the ONLY surface that reaches the object
-      // (its own style wins the whole-style cascade), so every row the scene
-      // editor offers is mounted here through the SAME shared renderers, minus
-      // the rows this panel already builds by hand above (LEAF_NATIVE_KEYS).
-      const leafShared = {
-        host,
-        comps,
-        row: (lbl) => labeledRow(host, lbl),
-        sp: style.params,
-        ctx: styleGateCtx(params.primitive, style.mapper, style.params),
-        pens,
-        header: true,
-        write: (key, value) => { commit(() => { style.params[key] = value; }); renderStyle(); },
-        // U5 — several keys at once; an `undefined` value removes the (retired) key.
-        writeMany: (patch) => {
-          commit(() => { Object.keys(patch).forEach((k) => { if (patch[k] === undefined) delete style.params[k]; else style.params[k] = patch[k]; }); });
-          renderStyle();
-        },
-        setMapper: (mapper, patch) => { commit(() => { style.mapper = mapper; Object.assign(style.params, patch || {}); }); renderStyle(); },
-        remove: (key) => { commit(() => { delete style.params[key]; }); renderStyle(); },
-      };
-      renderMapperRows(leafShared, LEAF_NATIVE_KEYS);
-
-      // ── Fill lines — this object's INTERNAL fill output. The Object tab's
-      // Border lines group is the other half of the split; neither reaches the
-      // other's ink. Writes straight to this leaf's own style.params (a leaf
-      // publishes byObject[layerId], so its bag IS its resolved style).
-      if (!style.params || typeof style.params !== 'object') style.params = {};
-      fillLineControls(host, comps, {
-        primitive: params.primitive,
-        mapper: style.mapper,
-        params: style.params,
-        write: (key, value) => { commit(() => { style.params[key] = value; }); },
-      });
-
-      // ── Line / Highlight / X-ray — shared with the scene Style editor.
-      renderLineRows(leafShared);
-      renderHighlightRows(leafShared);
-      if (params.visibility === 'xray') renderXrayRows(leafShared);
 
       // ── Border (fs-c3-panel Job 3a) — per-object silhouette outline. Mirrors
       // the scene/object/face style editor's Border group (same obj.border.*
@@ -2726,18 +2779,20 @@
 
     // Boolean tab: op + child roles.
     const bHost = pages.boolean;
-    comps.push(UI.SegCtrl(labeledRow(bHost, 'Operation'), {
+    // Plain-word tooltips: the three buttons are the whole point of this tab.
+    const OP_TITLES = {
+      union: 'Union: fuse the shapes into one',
+      subtract: 'Subtract: cut the later shapes out of the first',
+      intersect: 'Intersect: keep only where the shapes overlap',
+    };
+    const opSeg = UI.SegCtrl(labeledRow(bHost, 'Operation'), {
       options: [{ value: 'union', label: 'Union' }, { value: 'subtract', label: 'Subtract' }, { value: 'intersect', label: 'Intersect' }],
       value: ['union', 'subtract', 'intersect'].includes(params.op) ? params.op : 'subtract',
       ariaLabel: 'Boolean operation',
       onChange: (v) => { commit(() => { params.op = v; }); },
-    }));
-    comps.push(UI.SegCtrl(labeledRow(bHost, 'Visibility'), {
-      options: [{ value: 'solid', label: 'Solid' }, { value: 'xray', label: 'X-ray' }],
-      value: params.visibility === 'xray' ? 'xray' : 'solid',
-      ariaLabel: 'Fused visibility',
-      onChange: (v) => { commit(() => { params.visibility = v; }); },
-    }));
+    });
+    comps.push(opSeg);
+    opSeg.el.querySelectorAll('.seg-opt').forEach((btn) => { btn.title = OP_TITLES[btn.dataset.value] || ''; });
     const children = (engine && engine.getLayerChildren) ? engine.getLayerChildren(layer.id).filter((c) => c && c.type === 'object3d') : [];
     const note = document.createElement('p');
     note.className = 'vs3-empty';
@@ -2751,43 +2806,31 @@
     // current law, so a discrete change has to re-render the tab.
     const sHost = pages.style;
     const style = params.style;
+    const styleComps = [];
     const renderBoolStyleImpl = () => {
+      styleComps.forEach((c) => { try { c.destroy && c.destroy(); } catch (_) { /* */ } });
+      styleComps.length = 0;
       sHost.textContent = '';
       const pens = (Vectura.SETTINGS && Array.isArray(Vectura.SETTINGS.pens)) ? Vectura.SETTINGS.pens : [];
-      comps.push(UI.Select(labeledRow(sHost, 'Pen'), {
-        options: [{ value: '', label: 'Layer pen' }].concat(pens.map((p) => ({ value: p.id, label: p.name || p.id }))),
-        value: style.penId || '',
-        ariaLabel: 'Fused style pen',
-        onChange: (v) => { commit(() => { style.penId = v || null; }); },
-      }));
-      const boolTypeSelect = UI.Select(labeledRow(sHost, 'Type'), {
-        options: typeOptionsFor(style.params),
-        value: style.mapper || 'wireframe',
-        ariaLabel: 'Fused fill type',
-        onChange: (v) => { commit(() => { style.mapper = v; if (!style.params || typeof style.params !== 'object') style.params = {}; }); renderBoolStyle(); },
+      if (!style.params || typeof style.params !== 'object') style.params = {};
+      // The fused fill draws over the primary (first, "Solid" role) operand's
+      // geometry, so ITS primitive is what gates which rows apply. The same
+      // shared rows as the Object 3D leaf mount here, so a fused Hatch group is
+      // fully editable (Density, Angle, Stroke, Highlight, ...). X-ray and
+      // Border are per-operand settings the fused result takes from its primary
+      // operand, so they are edited on that object, not here.
+      const primary = children[0];
+      renderObjectStyleRows({
+        host: sHost, comps: styleComps, params, style, commit, liveSlider, rerender: renderBoolStyle, pens,
+        shape: {
+          primitive: primary && primary.params && primary.params.primitive,
+          params: primary && primary.params && primary.params.params,
+        },
+        withXray: false,
+        penAria: 'Fused style pen',
+        typeAria: 'Fused fill type',
+        onPenChange: (v) => { commit(() => { style.penId = v || null; }); },
       });
-      comps.push(boolTypeSelect);
-      attachSelectArrowStep(selectElOf(boolTypeSelect));
-      if (FILL_MAPPERS.has(style.mapper)) {
-        if (!style.params || typeof style.params !== 'object') style.params = {};
-        // The fused fill draws over the primary (first, "Solid" role) operand's
-        // geometry, so ITS primitive is what gates reachability here.
-        const primary = children[0];
-        fillStyleControls(sHost, comps, {
-          row: (lbl) => labeledRow(sHost, lbl),
-          value: style.params.toneLaw,
-          write: (v) => { commit(() => { style.params.toneLaw = v; }); renderBoolStyle(); },
-          writeStyleParams: (patch) => { commit(() => { Object.assign(style.params, patch); }); renderBoolStyle(); },
-          paramsBag: style.params,
-          rerender: renderBoolStyle,
-          layerParams: params,
-          commit,
-          primitiveMode: primary && primary.params && primary.params.primitive,
-          solidType: primary && primary.params && primary.params.params && primary.params.params.solidType,
-          totalFaces: importedMeshTotalFaces(primary && primary.params && primary.params.params),
-          mapper: style.mapper,
-        });
-      }
     };
     const renderBoolStyle = () => withSelectFocusKept(sHost, renderBoolStyleImpl);
     renderBoolStyle();
@@ -2798,6 +2841,8 @@
     const teardown = () => {
       if (destroyed) return; destroyed = true;
       destroyComps();
+      styleComps.forEach((c) => { try { c.destroy && c.destroy(); } catch (_) { /* */ } });
+      styleComps.length = 0;
       try { tabs.destroy(); } catch (_) { /* */ }
       if (root.parentNode) root.parentNode.removeChild(root);
       if (CURRENT === self) CURRENT = null;
@@ -3037,7 +3082,29 @@
       }
       return { id, type: 'directional', azimuth: 135, elevation: 45, intensity: 1, castShadows: true };
     };
+    // A scene TREE owns its lights as sceneLight3d LAYER children (the Layers
+    // panel rows), so the strip below routes through the same engine call the
+    // layer menus use. Only a legacy monolith keeps inline params.lights.
+    const addLightLayer = (type) => {
+      const engine = ui && ui.app && ui.app.engine;
+      if (!engine || typeof engine.addLightToScene !== 'function') return null;
+      if (ui.app.pushHistory) ui.app.pushHistory();
+      const lid = engine.addLightToScene(layer.id, type);
+      if (lid) {
+        if (ui.app.setSelection) ui.app.setSelection([lid], lid);
+        if (engine.setActiveLayerId) engine.setActiveLayerId(lid);
+      }
+      if (ui.renderLayers) ui.renderLayers();
+      if (ui.app.render) ui.app.render();
+      return lid;
+    };
+    const treeHasAmbient = () => {
+      const engine = ui && ui.app && ui.app.engine;
+      return !!(engine && typeof engine.getLayerDescendants === 'function'
+        && engine.getLayerDescendants(layer.id).some((l) => l && l.type === 'sceneLight3d' && l.params && l.params.type === 'ambient'));
+    };
     const addLight = (type) => {
+      if (isSceneGroup) { addLightLayer(type); return; }
       let newId = null;
       commit(() => {
         const arr = getLights();
@@ -3320,7 +3387,41 @@
       const g = groupById(cid);
       return g ? `⊞ ${g.name || cid}` : cid;
     };
+    // A scene TREE fuses real object LAYERS into a booleanGroup3d layer (the same
+    // engine call as the Layers-panel "Create boolean group"); the operands are
+    // whatever object layers of THIS scene are selected. With fewer than two
+    // selected there is nothing to fuse, so say how instead of creating an
+    // inert, child-less group.
+    let groupHint = '';
+    const treeGroupOperands = () => {
+      const engine = ui && ui.app && ui.app.engine;
+      const sel = (ui && ui.app && ui.app.renderer && ui.app.renderer.selectedLayerIds) || new Set();
+      if (!engine || typeof engine.getLayerById !== 'function') return [];
+      return Array.from(sel)
+        .map((id) => engine.getLayerById(id))
+        .filter((l) => l && l.type === 'object3d' && l.parentId === layer.id)
+        .map((l) => l.id);
+    };
+    const addTreeGroup = () => {
+      const engine = ui && ui.app && ui.app.engine;
+      const operands = treeGroupOperands();
+      if (!engine || typeof engine.createBooleanGroupFromSelection !== 'function' || operands.length < 2) {
+        groupHint = 'To combine shapes, select two or more objects in the Layers panel (Shift-click), then press New Group. You can also right-click the selection and choose Create boolean group.';
+        renderGroups();
+        return;
+      }
+      groupHint = '';
+      if (ui.app.pushHistory) ui.app.pushHistory();
+      const gid = engine.createBooleanGroupFromSelection(operands);
+      if (gid) {
+        if (ui.app.setSelection) ui.app.setSelection([gid], gid);
+        if (engine.setActiveLayerId) engine.setActiveLayerId(gid);
+      }
+      if (ui.renderLayers) ui.renderLayers();
+      if (ui.app.render) ui.app.render();
+    };
     const addGroup = () => {
+      if (isSceneGroup) { addTreeGroup(); return; }
       let id = null;
       commit(() => {
         id = nextGroupId();
@@ -3356,7 +3457,6 @@
       tabs: [
         { value: 'scene', label: 'Scene' },
         { value: 'style', label: 'Style' },
-        { value: 'output', label: 'Output' },
       ],
       active: 'scene',
       ariaLabel: '3D Scene panel tabs',
@@ -3368,7 +3468,6 @@
 
     root.appendChild(makePage('scene'));
     root.appendChild(makePage('style'));
-    root.appendChild(makePage('output'));
     pages.scene.classList.add('active');
 
     // ── Scene tab · Shelf ───────────────────────────────────────────────────
@@ -3579,15 +3678,18 @@
         });
       }
 
-      // Monolith-only rungs. A scene GROUP imports meshes through File ▸ Import
-      // 3D Model… and adds lights as LAYER children (the "+ Sun / + Point / …"
-      // strip below the tree), so the disabled Import stub and the inline Light
-      // button would both be dead ends on the shelf.
-      if (!isSceneGroup) {
+      // Import 3D Model… — the same handler as File ▸ Import 3D Model…, so a
+      // scene gets its mesh from the shelf as well as from the menu. Hidden when
+      // the menu item is not mounted (nothing to call).
+      if (document.getElementById('btn-import-3d')) {
         buildShelfButton(shelf, {
-          icon: ICON_IMPORT, label: 'Import', className: 'is-stub', disabled: true,
-          title: 'STL import arrives in Phase 4', dataset: { stub: 'import' },
-        });
+          icon: ICON_IMPORT, label: 'Import…', title: 'Import 3D Model…', dataset: { import: 'model' },
+          onClick: () => { const b = document.getElementById('btn-import-3d'); if (b) b.click(); },
+        }).setAttribute('aria-label', 'Import 3D Model…');
+      }
+      // Monolith-only: an inline sun. A scene GROUP adds lights as LAYER children
+      // from the "+ Sun / + Point / …" strip below the tree.
+      if (!isSceneGroup) {
         buildShelfButton(shelf, {
           icon: ICON_LIGHT, label: 'Light',
           title: 'Add a directional (sun) light', dataset: { light: 'add' },
@@ -3774,32 +3876,37 @@
         treeHost.appendChild(row);
       });
 
-      // Ground — a scene fixture (not in params.objects), listed so it can be
-      // shown/hidden and styled like any object.
-      if (!params.ground || typeof params.ground !== 'object') params.ground = { enabled: true };
-      const gRow = document.createElement('div');
-      gRow.className = 'vs3-tree-row vs3-tree-ground';
-      gRow.dataset.objectId = 'ground';
-      if (sel.objectId === 'ground') gRow.classList.add('selected');
-      const gName = document.createElement('span');
-      gName.className = 'vs3-tree-name';
-      gName.textContent = 'Ground';
-      gRow.appendChild(gName);
-      const gVis = document.createElement('button');
-      gVis.type = 'button';
-      gVis.className = 'vs3-tree-vis';
-      const gOn = params.ground.enabled !== false;
-      gVis.title = gOn ? 'Visible (click to hide)' : 'Hidden (click to show)';
-      gVis.setAttribute('aria-label', `Ground ${gOn ? 'visible' : 'hidden'}`);
-      gVis.textContent = gOn ? '●' : '◌';
-      gVis.addEventListener('click', (e) => {
-        e.stopPropagation();
-        commit(() => { params.ground.enabled = !gOn; });
-        renderTree();
-      });
-      gRow.appendChild(gVis);
-      gRow.addEventListener('click', () => selectObject('ground'));
-      treeHost.appendChild(gRow);
+      // Ground — a legacy monolith's inline fixture (not in params.objects),
+      // listed so it can be shown/hidden and styled like any object. A scene
+      // TREE has a real Ground layer (with its own eye icon in the Layers
+      // panel) as the single control, so this row would only be a dead,
+      // mislabeled duplicate there.
+      if (!isSceneGroup) {
+        if (!params.ground || typeof params.ground !== 'object') params.ground = { enabled: true };
+        const gRow = document.createElement('div');
+        gRow.className = 'vs3-tree-row vs3-tree-ground';
+        gRow.dataset.objectId = 'ground';
+        if (sel.objectId === 'ground') gRow.classList.add('selected');
+        const gName = document.createElement('span');
+        gName.className = 'vs3-tree-name';
+        gName.textContent = 'Ground';
+        gRow.appendChild(gName);
+        const gVis = document.createElement('button');
+        gVis.type = 'button';
+        gVis.className = 'vs3-tree-vis';
+        const gOn = params.ground.enabled !== false;
+        gVis.title = gOn ? 'Visible (click to hide)' : 'Hidden (click to show)';
+        gVis.setAttribute('aria-label', `Ground ${gOn ? 'visible' : 'hidden'}`);
+        gVis.textContent = gOn ? '●' : '◌';
+        gVis.addEventListener('click', (e) => {
+          e.stopPropagation();
+          commit(() => { params.ground.enabled = !gOn; });
+          renderTree();
+        });
+        gRow.appendChild(gVis);
+        gRow.addEventListener('click', () => selectObject('ground'));
+        treeHost.appendChild(gRow);
+      }
 
       // Lights — every light in the scene (directional suns + ambient fills).
       // Each row selects the light (the Inspector edits it); the dot toggles cast
@@ -3857,6 +3964,7 @@
       addDir.className = 'vs3-tree-addbtn';
       addDir.textContent = '+ Sun';
       addDir.title = 'Add a directional (sun) light';
+      addDir.dataset.light = 'directional';
       addDir.addEventListener('click', (e) => { e.stopPropagation(); addLight('directional'); });
       addRow.appendChild(addDir);
       const addPoint = document.createElement('button');
@@ -3883,12 +3991,13 @@
       addArea.dataset.light = 'area';
       addArea.addEventListener('click', (e) => { e.stopPropagation(); addLight('area'); });
       addRow.appendChild(addArea);
-      if (!lights.some((l) => l && l.type === 'ambient')) {
+      if (isSceneGroup ? !treeHasAmbient() : !lights.some((l) => l && l.type === 'ambient')) {
         const addAmb = document.createElement('button');
         addAmb.type = 'button';
         addAmb.className = 'vs3-tree-addbtn';
         addAmb.textContent = '+ Ambient';
         addAmb.title = 'Add an ambient fill light';
+        addAmb.dataset.light = 'ambient';
         addAmb.addEventListener('click', (e) => { e.stopPropagation(); addLight('ambient'); });
         addRow.appendChild(addAmb);
       }
@@ -4080,7 +4189,9 @@
       if (!tops.length) {
         const empty = document.createElement('p');
         empty.className = 'vs3-empty';
-        empty.textContent = 'No boolean groups. Create one to union / subtract / intersect objects.';
+        empty.textContent = isSceneGroup
+          ? 'Boolean groups live in the Layers panel, as children of this scene.'
+          : 'No boolean groups. Create one to union / subtract / intersect objects.';
         groupsHost.appendChild(empty);
       }
       tops.forEach((g) => groupsHost.appendChild(renderGroupCard(g)));
@@ -4095,9 +4206,15 @@
       addBtn.type = 'button';
       addBtn.className = 'vs3-grp-new';
       addBtn.textContent = '+ New Group';
-      addBtn.title = 'Create a boolean group';
+      addBtn.title = isSceneGroup ? 'Fuse the selected objects into a boolean group' : 'Create a boolean group';
       addBtn.addEventListener('click', addGroup);
       groupsHost.appendChild(addBtn);
+      if (groupHint) {
+        const hint = document.createElement('p');
+        hint.className = 'vs3-empty vs3-grp-hint';
+        hint.textContent = groupHint;
+        groupsHost.appendChild(hint);
+      }
     };
 
     // ── Selection (CONTRACT D consumer; guarded) ────────────────────────────
@@ -5682,14 +5799,19 @@
         body.appendChild(groupsHost);
       },
     }));
-    sections.push(UI.Section(pages.scene, {
-      title: 'Inspector',
-      children: (body) => {
-        inspectorHost = document.createElement('div');
-        inspectorHost.className = 'vs3-inspector';
-        body.appendChild(inspectorHost);
-      },
-    }));
+    // The Inspector edits INLINE (monolith) objects, lights and ground. A scene
+    // TREE keeps those as layers, each edited in its own panel, so the section
+    // would only ever say "Select an object in the scene tree" about an empty tree.
+    if (!isSceneGroup) {
+      sections.push(UI.Section(pages.scene, {
+        title: 'Inspector',
+        children: (body) => {
+          inspectorHost = document.createElement('div');
+          inspectorHost.className = 'vs3-inspector';
+          body.appendChild(inspectorHost);
+        },
+      }));
+    }
     sections.push(UI.Section(pages.scene, {
       title: 'Tone',
       children: (body) => {
@@ -5733,11 +5855,6 @@
     styleHost = document.createElement('div');
     styleHost.className = 'vs3-style';
     pages.style.appendChild(styleHost);
-
-    const outMsg = document.createElement('p');
-    outMsg.className = 'vs3-placeholder';
-    outMsg.textContent = 'Plot stats arrive in a later phase';
-    pages.output.appendChild(outMsg);
 
     const foot = document.createElement('div');
     foot.className = 'vs3-foot';

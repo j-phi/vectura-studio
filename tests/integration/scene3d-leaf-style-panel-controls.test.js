@@ -143,13 +143,17 @@ describe('Scene3D panel style controls: angle dial / density domain / leaf borde
       expect(dial.getAttribute('aria-valuemax')).toBe('360');
     });
 
-    test('dial-space matches the documented +90 offset for a screen-atan2 fillAngle', () => {
+    test('the readout is the stored angle; only the HAND carries the +90 offset for a screen-atan2 fillAngle', () => {
       // fillAngle 0 = hatch runs due EAST (hatchPolygon: dirX=cos(0)=1). The
-      // dial is 0=up/clockwise, so east reads as 90 on the dial face.
+      // number stays 0 (what is stored, what every surface shows); the dial
+      // hand (0=up/clockwise) is drawn 90 ahead, i.e. pointing east.
       const { container } = mountLeaf('hatch', { fillAngle: 0 });
       clickTab(container, 'style');
       const dial = container.querySelector('.angle-ctrl svg.angle-dial');
-      expect(dial.getAttribute('aria-valuenow')).toBe('90');
+      expect(dial.getAttribute('aria-valuenow')).toBe('0');
+      const needle = container.querySelector('.angle-ctrl line.dial-needle');
+      expect(Number(needle.getAttribute('x2'))).toBeGreaterThan(Number(needle.getAttribute('x1')) + 10);
+      expect(Math.abs(Number(needle.getAttribute('y2')) - Number(needle.getAttribute('y1')))).toBeLessThan(1);
     });
 
     test('rotating the dial (keyboard nudge) writes style.params.fillAngle back through the same offset', () => {
@@ -159,7 +163,7 @@ describe('Scene3D panel style controls: angle dial / density domain / leaf borde
       const ev = new window.Event('keydown', { bubbles: true, cancelable: true });
       ev.key = 'ArrowRight';
       dial.dispatchEvent(ev);
-      // ArrowRight = dial-space +1deg; dial-space 136 -> param 46.
+      // ArrowRight = +1deg of the stored angle (45 -> 46).
       expect(layer.params.style.params.fillAngle).toBe(46);
     });
   });

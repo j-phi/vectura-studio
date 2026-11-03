@@ -85,9 +85,9 @@ describe('Scene3D panel — buildControls dispatch', () => {
 
     const host = controlsHost();
     expect(host.querySelector('.vs3-panel')).toBeTruthy();
-    // Tabs: Scene | Style | Output.
+    // Tabs: Scene | Style (the placeholder Output tab is gone).
     const tabValues = Array.from(host.querySelectorAll('.tab-btn')).map((b) => b.dataset.value);
-    expect(tabValues).toEqual(['scene', 'style', 'output']);
+    expect(tabValues).toEqual(['scene', 'style']);
     // Tree rendered the fixture object (plus the always-present Ground row).
     expect(host.querySelectorAll('.vs3-tree-row:not(.vs3-tree-ground):not(.vs3-tree-light)').length).toBe(1);
     expect(host.querySelector('.vs3-tree-ground')).toBeTruthy();
@@ -119,9 +119,9 @@ describe('Scene3D panel — buildControls dispatch', () => {
     app.ui.buildControls();
     const host = controlsHost();
     expect(host.querySelector('.vs3-panel')).toBeTruthy();
-    // The tabs still mount (scene controls: Scene | Style | Output).
+    // The tabs still mount (scene controls: Scene | Style).
     const tabValues = Array.from(host.querySelectorAll('.tab-btn')).map((b) => b.dataset.value);
-    expect(tabValues).toEqual(['scene', 'style', 'output']);
+    expect(tabValues).toEqual(['scene', 'style']);
     // CONTRACT CHANGE: the "Add Objects" shelf was retired for a scene group,
     // which left the layer right-click menu as the only add path — and that
     // path could make a box or a polyhedron ONLY. The shelf is back, routed
@@ -129,8 +129,9 @@ describe('Scene3D panel — buildControls dispatch', () => {
     // Full coverage in tests/integration/scene3d-add-shape.test.js.
     expect(host.querySelector('.vs3-shelf')).toBeTruthy();
     expect(host.querySelector('.vs3-shelf-btn[data-prim="torus"]')).toBeTruthy();
-    // The monolith-only rungs stay out: the Import stub is a dead end, and
-    // lights are LAYER children added from the "+ Sun / + Point / …" strip.
+    // The monolith-only inline Light rung stays out: lights are LAYER children
+    // added from the "+ Sun / + Point / …" strip. The phase-named Import stub is
+    // gone everywhere (a working Import 3D Model… button replaces it).
     expect(host.querySelector('.vs3-shelf-btn[data-stub="import"]')).toBeFalsy();
     expect(host.querySelector('.vs3-shelf-btn[data-light="add"]')).toBeFalsy();
   });
@@ -313,17 +314,14 @@ describe('Scene3D panel — behavior (vs3-)', () => {
     const { container } = mount();
     expect(typeof window.Vectura.UI.Scene3DPanel.build).toBe('function');
     expect(container.querySelector('.vs3-panel')).toBeTruthy();
-    ['scene', 'style', 'output'].forEach((p) => {
+    ['scene', 'style'].forEach((p) => {
       expect(container.querySelector(`.vs3-page[data-page="${p}"]`)).toBeTruthy();
     });
+    expect(container.querySelector('.vs3-page[data-page="output"]')).toBeFalsy();
     expect(container.querySelector('.vs3-page[data-page="scene"]').classList.contains('active')).toBe(true);
-    // Output tab is a Phase 1 placeholder.
-    expect(container.querySelector('.vs3-page[data-page="output"]').textContent)
-      .toContain('Plot stats arrive in a later phase');
-    // Import shelf stub is still disabled with its phase tooltip.
-    const importBtn = container.querySelector('.vs3-shelf-btn[data-stub="import"]');
-    expect(importBtn.disabled).toBe(true);
-    expect(importBtn.title).toBe('STL import arrives in Phase 4');
+    // No placeholder copy and no disabled phase-named Import stub.
+    expect(container.textContent).not.toMatch(/later phase|Phase 4/);
+    expect(container.querySelector('.vs3-shelf-btn[data-stub="import"]')).toBeFalsy();
     // Phase 2/G: the Light shelf button is activated — it ADDS a directional
     // light (no longer a disabled stub, and no longer a "select the sun" action).
     const lightBtn = container.querySelector('.vs3-shelf-btn[data-light="add"]');
