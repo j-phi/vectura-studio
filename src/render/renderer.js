@@ -900,7 +900,11 @@
           }
           return;
         }
-        if (!this.isLayerDrag) return;
+        if (!this.isLayerDrag) {
+          // Idle Escape drops the light gizmo (the light stays selected in the tree).
+          this._dismissLightGizmo();
+          return;
+        }
         if (this.cancelLayerDrag()) {
           e.preventDefault();
           e.stopPropagation();
@@ -10753,6 +10757,8 @@
 
     setSelection(ids, primaryId) {
       this.selectedLayerIds = new Set(ids || []);
+      this._lightGizmoDismissedFor = null; // a fresh selection re-arms the light gizmo
+      this._disarmUnselectedLightChildren();
       if (primaryId && this.selectedLayerIds.has(primaryId)) {
         this.selectedLayerId = primaryId;
       } else {
@@ -11409,6 +11415,9 @@
 
     setSceneSelection(sel, { silent } = {}) {
       this.sceneSelection = this._normalizeSceneSelection(sel);
+      // Selecting an object/face/edge means no light is selected: clear the light
+      // gizmo state so a stale light gizmo cannot draw or win hit-testing.
+      if (this.sceneSelection) this._clearSceneLightSelection(this.sceneSelection.layerId);
       if (!this.sceneSelection) this.sceneCandidateStack = null;
       this.draw();
       if (!silent && typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
@@ -12743,6 +12752,41 @@
     // _applySceneGroundDrag / apply3DRotationDrag. Every branch is ADDITIVE:
     // absent a scene selection nothing draws or hit-tests.
 
+    // Forget which light (legacy panel id and tree child) the gizmo is armed on.
+    // `layerId` limits it to one scene group; omitted = every scene group.
+    _clearSceneLightSelection(layerId) {
+      const layers = (this.engine && this.engine.layers) || [];
+      layers.forEach((l) => {
+        if (!l || l.type !== 'scene3d' || (layerId && l.id !== layerId)) return;
+        l._selectedLightId = null;
+        l._selectedLightChildId = null;
+      });
+    }
+
+    // Disarm the tree light child of any scene group when that child is no longer
+    // part of the layer selection (an object/group/other layer took over).
+    _disarmUnselectedLightChildren() {
+      const layers = (this.engine && this.engine.layers) || [];
+      layers.forEach((l) => {
+        if (l && l.type === 'scene3d' && l._selectedLightChildId && !this.selectedLayerIds.has(l._selectedLightChildId)) {
+          l._selectedLightChildId = null;
+        }
+      });
+    }
+
+    // Escape (no drag in flight): drop the light gizmo until the selection changes.
+    _dismissLightGizmo() {
+      const sel = this.getSelectedLayers ? this.getSelectedLayers() : [];
+      const armedChild = sel.length === 1 && sel[0] && sel[0].type === 'sceneLight3d' ? sel[0] : null;
+      const layers = (this.engine && this.engine.layers) || [];
+      const hadLegacy = layers.some((l) => l && l.type === 'scene3d' && l._selectedLightId);
+      if (!armedChild && !hadLegacy) return false;
+      this._clearSceneLightSelection();
+      if (armedChild) this._lightGizmoDismissedFor = armedChild.id;
+      this.draw();
+      return true;
+    }
+
     // The scene3d layer the light affordances act on: the sole selected scene
     // layer, else the scene-selection's layer. Null disables the widget.
     _sceneLightLayer() {
@@ -12755,11 +12799,16 @@
         if (s.type === 'sceneLight3d') {
           const group = this._sceneGroupOfChild(s);
           if (group && group.visible !== false && !this.isLayerLocked?.(group.id)) {
-            group._selectedLightChildId = s.id;
+            // Escape dismissed this light's gizmo: stay on the scene, arm nothing.
+            group._selectedLightChildId = this._lightGizmoDismissedFor === s.id ? null : s.id;
             return group;
           }
           return null;
         }
+        // Any other selected layer (an object3d child, a boolean group, …) means no
+        // light is armed on its owning scene — never let a stale light child linger.
+        const owner = this._sceneGroupOfChild(s);
+        if (owner) owner._selectedLightChildId = null;
         if (s.type === 'scene3d' && s.visible !== false && !this.isLayerLocked?.(s.id)) {
           // A directly-selected scene layer uses its own _selectedLightId (the
           // legacy in-panel light tree); no light CHILD is armed.

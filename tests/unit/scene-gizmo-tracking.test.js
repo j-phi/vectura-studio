@@ -119,3 +119,97 @@ describe('scene gizmo handles track the cursor along the drawn axis', () => {
     }
   });
 });
+
+describe('scene gizmo selection state', () => {
+  let runtime;
+  let V;
+  beforeAll(async () => {
+    runtime = await loadVecturaRuntime({ includeRenderer: true });
+    V = runtime.window.Vectura;
+  });
+  afterAll(() => runtime.cleanup());
+
+  const build = () => {
+    const engine = new V.VectorEngine();
+    engine.layers = [];
+    const gid = engine.addSceneTree();
+    const kids = engine.getLayerDescendants(gid);
+    const child = kids.find((l) => l.type === 'object3d');
+    const lightChild = kids.find((l) => l.type === 'sceneLight3d');
+    engine.generate(gid);
+    const renderer = new V.Renderer('main-canvas', engine);
+    renderer.scale = 1; renderer.offsetX = 0; renderer.offsetY = 0;
+    renderer.app = { pushHistory: () => {}, ui: { buildControls() {}, updateFormula() {} } };
+    renderer.draw = () => {};
+    renderer.updateCursor = () => {};
+    const group = engine.getLayerById(gid);
+    const selectObject = () => {
+      renderer.setSelection([child.id], child.id);
+      renderer.setSceneSelection({ layerId: gid, mode: 'object', objectIds: [child.id], faceKeys: [], edgeKeys: [] });
+    };
+    const selectLight = () => {
+      renderer.setSelection([lightChild.id], lightChild.id);
+      renderer._sceneLightLayer(); // every pointer event resolves this first
+    };
+    return { engine, renderer, group, child, lightChild, gid, selectObject, selectLight };
+  };
+
+  test('selecting a light shows the light gizmo and no object gizmo', () => {
+    const { renderer, group, selectLight } = build();
+    selectLight();
+    expect(renderer.getSceneLightGizmo(group)).toBeTruthy();
+    expect(renderer.getSceneObjectGizmo(group)).toBeNull();
+  });
+
+  test('tree: light row then object row clears the light gizmo', () => {
+    const { renderer, group, selectLight, selectObject } = build();
+    selectLight();
+    selectObject();
+    renderer._sceneLightLayer();
+    expect(renderer.getSceneLightGizmo(group)).toBeNull();
+    expect(renderer.getSceneObjectGizmo(group)).toBeTruthy();
+  });
+
+  test('canvas: picking an object (scene selection only) clears the light gizmo', () => {
+    const { renderer, group, gid, child, selectLight } = build();
+    selectLight();
+    renderer.setSelection([gid], gid); // canvas picks keep the group as the layer selection
+    renderer.setSceneSelection({ layerId: gid, mode: 'object', objectIds: [child.id], faceKeys: [], edgeKeys: [] });
+    renderer._sceneLightLayer();
+    expect(renderer.getSceneLightGizmo(group)).toBeNull();
+    expect(renderer.getSceneObjectGizmo(group)).toBeTruthy();
+  });
+
+  test('legacy panel light selection is cleared when an object is selected', () => {
+    const { renderer, group, gid, child } = build();
+    renderer.setSelection([gid], gid);
+    renderer.setSelectedSceneLight(gid, group.params.lights?.[0]?.id || 'sun');
+    renderer.setSceneSelection({ layerId: gid, mode: 'object', objectIds: [child.id], faceKeys: [], edgeKeys: [] });
+    expect(group._selectedLightId || null).toBeNull();
+    expect(renderer.getSceneLightGizmo(group)).toBeNull();
+  });
+
+  test('a stale light gizmo cannot steal a press from the object gizmo', () => {
+    const { renderer, group, selectLight, selectObject } = build();
+    selectLight();
+    const lg = renderer.getSceneLightGizmo(group);
+    const tip = lg.axes.find((a) => !a.hidden).tip;
+    expect(renderer.hitSceneLightGizmo(tip.x, tip.y, group)).toBeTruthy();
+    selectObject();
+    renderer._sceneLightLayer();
+    expect(renderer.hitSceneLightGizmo(tip.x, tip.y, group)).toBeNull();
+  });
+
+  test('Escape clears the light gizmo selection', () => {
+    const { renderer, group, selectLight } = build();
+    selectLight();
+    expect(renderer.getSceneLightGizmo(group)).toBeTruthy();
+    const ev = { key: 'Escape', preventDefault() {}, stopPropagation() {} };
+    renderer._onDragCancelKey(ev);
+    renderer._sceneLightLayer();
+    expect(renderer.getSceneLightGizmo(group)).toBeNull();
+    // re-selecting the light arms it again
+    selectLight();
+    expect(renderer.getSceneLightGizmo(group)).toBeTruthy();
+  });
+});
