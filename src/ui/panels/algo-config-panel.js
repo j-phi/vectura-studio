@@ -50,6 +50,9 @@
     };
   };
 
+  // Scene-tree children: owned by a scene group, never algorithm-swapped.
+  const SCENE_TREE_LEAF_TYPES = ['object3d', 'sceneLight3d', 'sceneGround3d'];
+
   const RAND_SPARKS = [
     { dx: '-14px', dy: '-12px', color: 'rgba(217,70,239,0.9)',  delay: '0s'    },
     { dx: '13px',  dy: '-14px', color: 'rgba(192,132,252,0.9)', delay: '0.03s' },
@@ -1464,7 +1467,11 @@
     const rotation = getEl('inp-rotation');
     const isGroup = Boolean(layer.isGroup);
     const isModifier = this.isModifierLayer(layer);
-    const isStatic = Boolean(isGroup || isModifier);
+    // Scene-tree leaves (object / light / ground) are children of a scene group,
+    // not standalone drawables: their "algorithm" is fixed, so the dropdown is
+    // disabled exactly like a group's.
+    const isSceneLeaf = SCENE_TREE_LEAF_TYPES.includes(layer.type);
+    const isStatic = Boolean(isGroup || isModifier || isSceneLeaf);
     const algoSection = getEl('left-section-algorithm', { silent: true });
     const algoConfigSection = getEl('left-section-algorithm-configuration', { silent: true });
     // Scene-tree Increment D — a scene GROUP and a booleanGroup3d group are
@@ -4867,6 +4874,12 @@
     if (moduleSelect) {
       moduleSelect.onchange = (e) => {
         const l = this.app.engine.getActiveLayer();
+        // Defense in depth (the UI already disables the select): a group or a
+        // scene-tree leaf is never algorithm-swapped; snap the select back.
+        if (l && !isModifierLayer(l) && (l.isGroup || SCENE_TREE_LEAF_TYPES.includes(l.type))) {
+          e.target.value = l.type;
+          return;
+        }
         if (l) {
           if (this.app.pushHistory) this.app.pushHistory();
           if (isModifierLayer(l)) {
@@ -4881,6 +4894,17 @@
           this.storeLayerParams(l);
           const nextType = e.target.value;
           this.rememberDrawableLayerType(nextType);
+          if (nextType === 'scene3d') {
+            // Swapping to Scene 3D builds the same scene TREE Add Layer does.
+            if (this.app.renderer?.directSelection?.layerId === l.id) {
+              this.app.renderer.clearDirectSelection();
+            }
+            this.app.engine.convertLayerToSceneTree(l.id);
+            this.buildControls();
+            this.app.regen();
+            this.renderLayers();
+            return;
+          }
           this.restoreLayerParams(l, nextType);
           if (l.type !== 'shape') l.sourcePaths = null;
           if (this.app.renderer?.directSelection?.layerId === l.id) {

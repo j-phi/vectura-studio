@@ -976,6 +976,18 @@
       SETTINGS.globalLayerCount = ++this._layerCounter;
       const num = String(this._layerCounter).padStart(2, '0');
       const layer = new Layer(id, 'scene3d', `3D Scene ${num}`);
+      this._initSceneGroupLayer(layer);
+      this.layers.push(layer);
+      this.activeLayerId = id;
+      this.computeAllDisplayGeometry();
+      return id;
+    }
+
+    // Stamp the three scene-container invariants onto a scene3d layer and empty
+    // its inline scene graph. Shared by addSceneGroup (a brand-new layer) and
+    // convertLayerToSceneTree (an existing layer swapped to Scene 3D) so both
+    // paths produce the identical group.
+    _initSceneGroupLayer(layer) {
       layer.isGroup = true;
       layer.containerRole = 'scene';
       layer.groupType = 'scene';
@@ -991,10 +1003,7 @@
         byObject: {},
         byFace: {},
       };
-      this.layers.push(layer);
-      this.activeLayerId = id;
-      this.computeAllDisplayGeometry();
-      return id;
+      return layer;
     }
 
     // Scene-tree Increment D — the user-facing CREATION entry. Build a whole
@@ -1003,6 +1012,14 @@
     // Scene" adds), and leaves the group active so the panel shows scene controls.
     addSceneTree() {
       const groupId = this.addSceneGroup();
+      this._seedSceneTreeChildren(groupId);
+      return groupId;
+    }
+
+    // Seed an (empty) scene group with the default tree children. Returns the id
+    // of the seeded object3d child (null if it could not be built). Shared by
+    // addSceneTree and convertLayerToSceneTree.
+    _seedSceneTreeChildren(groupId) {
       // Scene-tree Increment E — the whole scene reads as ONE tree: a default
       // object, the sun (a directional light child) and the ground child. Empty
       // the group's inline lights + pre-set inline ground OFF so the CHILDREN are
@@ -1033,7 +1050,54 @@
       this.addGroundToScene(groupId);
       this.activeLayerId = groupId;
       this.computeAllDisplayGeometry();
-      return groupId;
+      return objectId;
+    }
+
+    // Algorithm swap -> Scene 3D. Turn an EXISTING drawable layer into a scene
+    // TREE in place, producing exactly what Add Layer -> 3D Scene produces: the
+    // layer keeps its id / parent / z-order but becomes the scene GROUP (factory
+    // params, random seed + seedMode via a throwaway Layer, "3D Scene NN" name),
+    // seeded with object3d + sceneLight3d + sceneGround3d children via the shared
+    // _seedSceneTreeChildren. The source layer's pen migrates onto the object
+    // child (convertAlgoToScene's adoption pattern). Returns { ok, groupId,
+    // childId } or { ok:false, reason }. Undo is the caller's responsibility
+    // (push history before calling).
+    convertLayerToSceneTree(layerId) {
+      const layer = this.getLayerById(layerId);
+      if (!layer) return { ok: false, reason: 'not-found' };
+      if (layer.isGroup || layer.type === 'object3d' || layer.type === 'sceneLight3d' || layer.type === 'sceneGround3d') {
+        return { ok: false, reason: 'unsupported' };
+      }
+      const src = { penId: layer.penId, color: layer.color, strokeWidth: layer.strokeWidth };
+      SETTINGS.globalLayerCount = ++this._layerCounter;
+      const num = String(this._layerCounter).padStart(2, '0');
+      // A throwaway Layer supplies exactly what a fresh scene layer is born with
+      // (factory params, random seed, seedMode, transform reset, default pen).
+      const fresh = new Layer(layer.id, 'scene3d', `3D Scene ${num}`);
+      layer.type = 'scene3d';
+      layer.name = fresh.name;
+      layer.params = fresh.params;
+      layer.penId = fresh.penId;
+      layer.color = fresh.color;
+      layer.strokeWidth = fresh.strokeWidth;
+      layer.origin = fresh.origin;
+      layer.divisions = fresh.divisions;
+      layer.sourcePaths = null;
+      if (layer.paramStates && typeof layer.paramStates === 'object') delete layer.paramStates.scene3d;
+      this._initSceneGroupLayer(layer);
+      const childId = this._seedSceneTreeChildren(layer.id);
+      const child = childId ? this.getLayerById(childId) : null;
+      if (child) {
+        if (src.penId) child.penId = src.penId;
+        if (typeof src.color === 'string') child.color = src.color;
+        if (Number.isFinite(src.strokeWidth)) child.strokeWidth = src.strokeWidth;
+        if (src.penId && child.params && child.params.style && child.penId !== fresh.penId) {
+          child.params.style.penId = src.penId;
+        }
+      }
+      this.activeLayerId = layer.id;
+      this.computeAllDisplayGeometry();
+      return { ok: true, groupId: layer.id, childId };
     }
 
     // Convert-to-Scene (I1) — turn a STANDALONE polyhedron/topoform layer into a
