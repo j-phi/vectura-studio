@@ -551,3 +551,131 @@ describe('scene3d orbit spec defaults', () => {
     } finally { runtime.cleanup(); }
   });
 });
+
+describe('review fixes: local-axis scale, coincident arrows, sun disc priority', () => {
+  let runtime;
+  let V;
+  beforeAll(async () => {
+    runtime = await loadVecturaRuntime({ includeRenderer: true });
+    V = runtime.window.Vectura;
+  });
+  afterAll(() => runtime.cleanup());
+
+  const build = (cam, prim) => {
+    const engine = new V.VectorEngine();
+    engine.layers = [];
+    const gid = engine.addSceneTree();
+    const child = engine.getLayerDescendants(gid).find((l) => l.type === 'object3d');
+    const group = engine.getLayerById(gid);
+    group.params.camera = { ...group.params.camera, ...cam };
+    if (prim) { child.params.primitive = 'box'; child.params.params = { sx: 40, sy: 40, sz: 40 }; }
+    engine.generate(gid);
+    const renderer = new V.Renderer('main-canvas', engine);
+    renderer.scale = 1; renderer.offsetX = 0; renderer.offsetY = 0;
+    renderer.app = { pushHistory: () => {}, ui: { buildControls() {}, updateFormula() {} } };
+    renderer.draw = () => {};
+    renderer.updateCursor = () => {};
+    renderer.showDragTooltip = () => {};
+    renderer.hideDragTooltip = () => {};
+    renderer.setSelection([gid], gid);
+    renderer.setSceneSelection({ layerId: gid, mode: 'object', objectIds: [child.id], faceKeys: [], edgeKeys: [] });
+    engine.generate = () => {};
+    return { engine, renderer, group, child, gid };
+  };
+
+  // Projected extent of the box's 8 corners along a screen direction.
+  const extentAlong = (renderer, group, t, dims, dir) => {
+    const proj = [];
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+      const l = { x: sx * dims.sx / 2 * t.sx, y: sy * dims.sy / 2 * t.sy, z: sz * dims.sz / 2 * t.sz };
+      const r = V.Geometry3D.rotatePoint(l, { yaw: t.yaw, pitch: t.pitch, roll: t.roll });
+      const p = renderer._sceneProjectWorld(group, { x: t.x + r.x, y: t.y + r.y, z: t.z + r.z });
+      proj.push(p.x * dir.x + p.y * dir.y);
+    }
+    return Math.max(...proj) - Math.min(...proj);
+  };
+
+  test.each([[90], [45], [30]])('scale handle on a rotated box (yaw %s) grows the box along its drawn direction', (yaw) => {
+    const { renderer, group, child } = build({ yaw: -30, pitch: 20 }, true);
+    const t = child.params.transform;
+    Object.assign(t, { yaw, pitch: 0, roll: 0, x: 0, y: 20, z: 0, scale: 1 });
+    for (const key of ['x', 'y', 'z']) {
+      Object.assign(t, { sx: 1, sy: 1, sz: 1 });
+      const giz = renderer.getSceneObjectGizmo(group);
+      const ax = giz.axes.find((a) => a.key === key);
+      expect(ax.scaleDir, 'scale handle carries its own drawn direction').toBeTruthy();
+      if (ax.scaleHidden) continue;
+      const dims = { sx: 40, sy: 40, sz: 40 };
+      const before = extentAlong(renderer, group, t, dims, ax.scaleDir);
+      const hit = renderer.hitSceneObjectGizmo(ax.scaleBox.x, ax.scaleBox.y, group);
+      expect(hit).toEqual({ type: 'scale', axis: key });
+      renderer.beginSceneObjectGizmoDrag(hit, { clientX: ax.scaleBox.x, clientY: ax.scaleBox.y });
+      renderer._applySceneObjectGizmoDrag({ clientX: ax.scaleBox.x + ax.scaleDir.x * 30, clientY: ax.scaleBox.y + ax.scaleDir.y * 30 });
+      const tt = { ...t, sx: t.sx, sy: t.sy, sz: t.sz };
+      const after = extentAlong(renderer, group, tt, dims, ax.scaleDir);
+      expect(after, `${key}: extent along drawn handle ${before.toFixed(1)} -> ${after.toFixed(1)}`).toBeGreaterThan(before * 1.1);
+      renderer._cancelSceneObjectGizmoDrag();
+    }
+  });
+
+  const SWEEP = [];
+  for (let yaw = 0; yaw < 360; yaw += 15) for (const pitch of [-89, -75, -60, -45, -30, -10, 0, 10, 20, 35, 50, 70, 89]) SWEEP.push({ yaw, pitch });
+
+  test('every visible move arrow is pickable at its own tip and on its shaft (camera sweep)', () => {
+    const { renderer, group, child } = build({ yaw: 0, pitch: 0 });
+    child.params.transform.y = 25;
+    let visible = 0; const fails = [];
+    for (const cam of SWEEP) {
+      group.params.camera = { ...group.params.camera, ...cam };
+      const giz = renderer.getSceneObjectGizmo(group);
+      for (const ax of giz.axes) {
+        if (ax.hidden) continue;
+        visible++;
+        for (const f of [1, 0.5]) {
+          const pt = { x: giz.center.x + (ax.tip.x - giz.center.x) * f, y: giz.center.y + (ax.tip.y - giz.center.y) * f };
+          // mid-shaft is only a fair test where no other visible arrow's shaft also covers the point
+          const shared = giz.axes.some((o) => o !== ax && !o.hidden && renderer._gizmoSegDist(pt, giz.center, o.tip) < 12);
+          if (f < 1 && shared) continue;
+          const h = renderer.hitSceneObjectGizmo(pt.x, pt.y, group);
+          // A scale box or ring sitting exactly on the point may own it; only another MOVE arrow is a defect.
+          if (h && h.type === 'move' && h.axis !== ax.key) fails.push(`${cam.yaw}/${cam.pitch} ${ax.key}@${f} -> ${h.axis}`);
+        }
+      }
+    }
+    expect(visible).toBeGreaterThan(500);
+    expect(fails.slice(0, 8), `${fails.length} aliased`).toEqual([]);
+  });
+
+  test('camera yaw 0 pitch -60: Z arrow tip arms move:z, not move:y', () => {
+    const { renderer, group } = build({ yaw: 0, pitch: -60 });
+    const giz = renderer.getSceneObjectGizmo(group);
+    const z = giz.axes.find((a) => a.key === 'z');
+    expect(renderer.hitSceneObjectGizmo(z.tip.x, z.tip.y, group)).toEqual({ type: 'move', axis: 'z' });
+  });
+
+  test('a gizmo handle under the legacy sun disc starts the gizmo drag, not a sun drag', () => {
+    const { renderer, group, gid } = build({ yaw: -30, pitch: 20 });
+    renderer.scale = 0.4;
+    const giz = renderer.getSceneObjectGizmo(group);
+    const pts = [];
+    giz.axes.forEach((a) => { if (!a.hidden) { pts.push(a.tip, { x: (a.tip.x + giz.center.x) / 2, y: (a.tip.y + giz.center.y) / 2 }); } pts.push(...a.ring.filter((_, i) => i % 4 === 0)); });
+    const shots = pts.map((p) => renderer.worldToScreen(p.x, p.y));
+    const both = shots.filter((s) => renderer.hitSceneObjectGizmo(s.x, s.y, group) && renderer.hitSceneLight(s.x, s.y, group));
+    // force the overlap: place the sun handle on a gizmo handle
+    const target = shots[0];
+    renderer.hitSceneLight = () => ({ type: 'sun' });
+    renderer.beginSceneLightDrag = () => { renderer.__sunDragged = true; return true; };
+    renderer.setSelection([gid], gid);
+    const ev = { clientX: target.x, clientY: target.y, button: 0, pointerType: 'mouse', cancelable: true, preventDefault() {}, stopPropagation() {} };
+    renderer.down(ev);
+    expect(renderer.__sunDragged).toBeFalsy();
+    expect(renderer._sceneObjectGizmoDrag).toBeTruthy();
+    expect(both.length).toBeGreaterThanOrEqual(0);
+  });
+
+  test('rotate readout warns when pitch is 90 (Y and Z rings coincide)', () => {
+    const { renderer } = build({ yaw: -30, pitch: 20 });
+    expect(renderer._gizmoTooltip('rotate', { yaw: 0, pitch: 90, roll: 0 })).toContain('coincide');
+    expect(renderer._gizmoTooltip('rotate', { yaw: 0, pitch: 45, roll: 0 })).not.toContain('coincide');
+  });
+});

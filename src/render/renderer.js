@@ -24,8 +24,23 @@
     return `${text}${options.spaceBeforeUnit ? ' ' : ''}${unit}`;
   });
   const TAU = Math.PI * 2;
-  // Scene 3D move gizmos: a world axis keeping < 15% of its nominal screen length is hidden + unpickable.
+  // A gizmo axis (move arrow, or scale handle's local axis) keeping < 15% of its nominal
+  // screen length is hidden and unpickable: a drag along it would run away (divide by a
+  // tiny length) or alias another axis.
   const GIZMO_MIN_FORESHORTEN = 0.15;
+  // Scale boxes sit this far past the move-arrow tip (arrow length = 1).
+  const GIZMO_SCALE_BOX_OFFSET = 1.16;
+  // Shaft/ring hit distance as a fraction of the marker radius (thin lines need less slack).
+  const GIZMO_LINE_HIT_FACTOR = 0.8;
+  // A ring wins over a shaft only when it is this many screen px nearer (keeps edge-on rings grabbable without stealing arrows).
+  const GIZMO_RING_PREFERENCE_PX = 3;
+  // Minimum minor semi-axis of a rotate ring, as a fraction of its radius (edge-on rings stay a thin real ellipse).
+  const GIZMO_RING_MIN_MINOR = 0.25;
+  // Move arrows never shrink below this fraction of full length when foreshortened (so near-colinear arrows get distinct tips).
+  const GIZMO_MIN_ARROW_LEN = 0.45;
+  // Two arrows closer than ~8 degrees (cosine) and within 12% of R in length are treated as one on screen.
+  const GIZMO_OVERLAP_COS = Math.cos(8 * Math.PI / 180);
+  const GIZMO_OVERLAP_LEN = 0.12;
   const ELLIPSE_KAPPA = 0.5522847498307936;
   // Canvas/SVG spell the extended "projecting" cap as "square". One map, used
   // by both the per-layer stroke context and the per-path cap batching.
@@ -7710,6 +7725,14 @@
             if (e.cancelable) e.preventDefault();
             return;
           }
+          // The unified transform gizmo (move/rotate/scale) wins over an object
+          // re-pick underneath it — runs after sun/shadow, before the legacy
+          // corner-scale/face-pull (which it supersedes for a selected object).
+          const gizmoHit = this.hitSceneObjectGizmo(sx, sy, sceneLayer, e.pointerType);
+          if (gizmoHit && this.beginSceneObjectGizmoDrag(gizmoHit, e)) {
+            if (e.cancelable) e.preventDefault();
+            return;
+          }
           const lightHit = this.hitSceneLight(sx, sy, sceneLayer);
           if (lightHit && this.beginSceneLightDrag(lightHit, e)) {
             if (e.cancelable) e.preventDefault();
@@ -7717,14 +7740,6 @@
           }
           const shadowHit = this._hitSceneShadow(world, sceneLayer);
           if (shadowHit && this.beginSceneShadowDrag(shadowHit, e)) {
-            if (e.cancelable) e.preventDefault();
-            return;
-          }
-          // The unified transform gizmo (move/rotate/scale) wins over an object
-          // re-pick underneath it — runs after sun/shadow, before the legacy
-          // corner-scale/face-pull (which it supersedes for a selected object).
-          const gizmoHit = this.hitSceneObjectGizmo(sx, sy, sceneLayer, e.pointerType);
-          if (gizmoHit && this.beginSceneObjectGizmoDrag(gizmoHit, e)) {
             if (e.cancelable) e.preventDefault();
             return;
           }
@@ -13173,7 +13188,7 @@
     // arrow, and with a bounded, sign-stable drag response (the drag inverts this
     // same conditioned map, so what you drag is what is drawn). The turn
     // direction of a collapsed ring follows the side the axis faces (axisZ).
-    _conditionRingBasis(p0, p1, axisZ, floor = 0.25) {
+    _conditionRingBasis(p0, p1, axisZ, floor = GIZMO_RING_MIN_MINOR) {
       const E = p0.x * p0.x + p0.y * p0.y;
       const F = p0.x * p1.x + p0.y * p1.y;
       const G = p1.x * p1.x + p1.y * p1.y;
@@ -13274,14 +13289,25 @@
             y: center.y + (rb.p0.y * c + rb.p1.y * s) * ringR,
           });
         }
+        // Scale handles act on the object's LOCAL axes (scale is applied before
+        // rotation), so each box sits on the projected local axis, not the world one.
+        const localW = this._rotateCam(ax.world, { yaw: Number(xfT.yaw) || 0, pitch: Number(xfT.pitch) || 0, roll: Number(xfT.roll) || 0 });
+        const localFore = Math.hypot(...Object.values(this._rotateCam(localW, cam)).slice(0, 2));
+        const lf = this._gizmoAxisFrame(projector, originW, localW);
+        const su = lf ? lf.dir : { x: u.x, y: u.y };
+        // Arrow length shrinks with foreshortening (down to a floor) so arrows that
+        // project onto the same line still end at different points and stay separable.
+        const arrowLen = R * clamp(fore, GIZMO_MIN_ARROW_LEN, 1);
         return {
           key: ax.key,
           dir: u,
           depth: p.z,
           fore,
           hidden: fore < GIZMO_MIN_FORESHORTEN,
-          tip: { x: center.x + u.x * R, y: center.y + u.y * R },
-          scaleBox: { x: center.x + u.x * R * 1.16, y: center.y + u.y * R * 1.16 },
+          tip: { x: center.x + u.x * arrowLen, y: center.y + u.y * arrowLen },
+          scaleDir: su,
+          scaleHidden: localFore < GIZMO_MIN_FORESHORTEN,
+          scaleBox: { x: center.x + su.x * R * GIZMO_SCALE_BOX_OFFSET, y: center.y + su.y * R * GIZMO_SCALE_BOX_OFFSET },
           ring,
           ringAxis,
           // Raw (unnormalized) projections of the ring's own local basis
@@ -13292,6 +13318,21 @@
           // ring-building loop above, which uses the identical formula).
           basis: { p0: rb.p0, p1: rb.p1 },
         };
+      });
+      // Two arrows that project onto (almost) the same line with (almost) the same
+      // length are indistinguishable on screen. Keep the NEARER one (what a viewer
+      // sees on top) and hide the farther: it is neither drawn nor pickable, instead
+      // of being a ghost handle that silently arms the other axis.
+      axes.forEach((a) => {
+        if (a.hidden) return;
+        const la = Math.hypot(a.tip.x - center.x, a.tip.y - center.y);
+        const hides = axes.some((b) => {
+          if (b === a || b.hidden || b.depth <= a.depth) return false;
+          const lb = Math.hypot(b.tip.x - center.x, b.tip.y - center.y);
+          const cos = a.dir.x * b.dir.x + a.dir.y * b.dir.y;
+          return cos > GIZMO_OVERLAP_COS && Math.abs(la - lb) < GIZMO_OVERLAP_LEN * R;
+        });
+        if (hides) { a.hidden = true; a.overlapped = true; }
       });
       return { objId, center, R, ringR, unit, axes };
     }
@@ -13324,14 +13365,25 @@
       const tol = window.Vectura.hitTolerance('gizmo3d-marker', pointerType) * giz.unit;
       const near = (a) => Math.hypot(world.x - a.x, world.y - a.y) <= tol;
       // Scale boxes first (small, specific), then move arrows, then rotate rings.
-      for (const ax of giz.axes) if (!ax.hidden && near(ax.scaleBox)) return { type: 'scale', axis: ax.key };
+      for (const ax of giz.axes) if (!ax.scaleHidden && near(ax.scaleBox)) return { type: 'scale', axis: ax.key };
+      // Move arrow = nearest drawn shaft segment. Arrows that project onto the same
+      // line overlap, so a tie (within 0.5 px) goes to the axis whose TIP is nearest
+      // the cursor; tips differ because arrow length follows foreshortening.
       let shaftAxis = null;
       let shaftDist = Infinity;
+      let shaftTip = Infinity;
       for (const ax of giz.axes) {
         if (ax.hidden) continue;
-        if (near(ax.tip)) return { type: 'move', axis: ax.key };
         const d = this._gizmoSegDist(world, giz.center, ax.tip);
-        if (d < shaftDist) { shaftDist = d; shaftAxis = ax.key; }
+        const tipD = Math.hypot(world.x - ax.tip.x, world.y - ax.tip.y);
+        if (d < shaftDist - 0.5 * giz.unit || (Math.abs(d - shaftDist) <= 0.5 * giz.unit && tipD < shaftTip)) {
+          shaftDist = d; shaftAxis = ax.key; shaftTip = tipD;
+        }
+      }
+      if (shaftAxis !== null && shaftDist <= tol * GIZMO_LINE_HIT_FACTOR) {
+        const tipAx = giz.axes.find((a) => !a.hidden && near(a.tip));
+        // A cursor on an arrow head grabs that arrow even if a longer shaft passes by.
+        if (tipAx && tipAx.key !== shaftAxis && Math.hypot(world.x - tipAx.tip.x, world.y - tipAx.tip.y) < shaftTip) shaftAxis = tipAx.key;
       }
       // The 3 projected rotate rings overlap heavily on screen at this camera
       // angle — picking the FIRST axis (x, then y, then z) within tolerance
@@ -13351,11 +13403,19 @@
       // A shaft and a ring both under the cursor (a near-edge-on ring hugs its
       // arrow): the ring wins only when its curve is clearly nearer than the shaft,
       // so an edge-on ring stays grabbable on its flanks without stealing the arrow.
-      const shaftOk = shaftAxis !== null && shaftDist <= tol * 0.8;
-      const ringOk = best !== null && bestDist <= tol * 0.8;
-      if (ringOk && (!shaftOk || bestDist + 3 * giz.unit < shaftDist)) return { type: 'rotate', axis: best };
+      const shaftOk = shaftAxis !== null && shaftDist <= tol * GIZMO_LINE_HIT_FACTOR;
+      const ringOk = best !== null && bestDist <= tol * GIZMO_LINE_HIT_FACTOR;
+      if (ringOk && (!shaftOk || bestDist + GIZMO_RING_PREFERENCE_PX * giz.unit < shaftDist)) return { type: 'rotate', axis: best };
       if (shaftOk) return { type: 'move', axis: shaftAxis };
       return null;
+    }
+
+    // Distance of the grab point from the pivot measured along the scale handle's
+    // drawn (local-axis) direction; floored so the first move can never divide by ~0.
+    _gizmoScaleGrabAlong(giz, key, world) {
+      const a = giz.axes.find((q) => q.key === key);
+      if (!a || !a.scaleDir) return 1e-3;
+      return Math.max(1e-3, (world.x - giz.center.x) * a.scaleDir.x + (world.y - giz.center.y) * a.scaleDir.y);
     }
 
     beginSceneObjectGizmoDrag(hit, e = {}) {
@@ -13397,13 +13457,8 @@
         // Scale: the handle's drawn arrow direction, and where along it the grab
         // happened. The scale ratio is the cursor's PROJECTION on that arrow over
         // the grab's projection (linear in px, monotonic, sideways drag = no-op).
-        scaleDir: hit.type === 'scale' ? (giz.axes.find((a) => a.key === hit.axis) || {}).dir || null : null,
-        startAlong: hit.type === 'scale'
-          ? Math.max(1e-3, (() => {
-            const a = giz.axes.find((q) => q.key === hit.axis);
-            return a ? (world.x - giz.center.x) * a.dir.x + (world.y - giz.center.y) * a.dir.y : 0;
-          })())
-          : 1,
+        scaleDir: hit.type === 'scale' ? (giz.axes.find((a) => a.key === hit.axis) || {}).scaleDir || null : null,
+        startAlong: hit.type === 'scale' ? this._gizmoScaleGrabAlong(giz, hit.axis, world) : 1,
         start: {
           x: Number(t.x) || 0, y: Number(t.y) || 0, z: Number(t.z) || 0,
           yaw: Number(t.yaw) || 0, pitch: Number(t.pitch) || 0, roll: Number(t.roll) || 0,
@@ -13439,7 +13494,9 @@
           if (v < 0) v += 360;
           return v;
         };
-        return `X ${wrapDisplay(t.pitch)}°  Y ${wrapDisplay(t.yaw)}°  Z ${wrapDisplay(t.roll)}°`;
+        const nearLock = Math.abs(Math.abs(((t.pitch % 180) + 180) % 180) - 90) < 1;
+        return `X ${wrapDisplay(t.pitch)}°  Y ${wrapDisplay(t.yaw)}°  Z ${wrapDisplay(t.roll)}°`
+          + (nearLock ? '  (X at 90°: Y and Z rings coincide)' : '');
       }
       // Scale: show one figure when uniform, per-axis figures when stretched.
       const s = Number.isFinite(t.scale) ? t.scale : 1;
@@ -13639,6 +13696,18 @@
         ctx.beginPath();
         ax.ring.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
         ctx.stroke();
+        if (!ax.scaleHidden) {
+          // scale box (on the object's local axis)
+          const bs0 = 3.4 * unit;
+          ctx.globalAlpha = dim;
+          ctx.fillStyle = fillBg;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.4 * unit;
+          ctx.beginPath();
+          ctx.rect(ax.scaleBox.x - bs0, ax.scaleBox.y - bs0, bs0 * 2, bs0 * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
         if (ax.hidden) return; // axis points (almost) at the camera: ring only
         // move arrow
         ctx.globalAlpha = dim;
@@ -13656,15 +13725,6 @@
         ctx.lineTo(ax.tip.x - Math.cos(a + 0.42) * ah, ax.tip.y - Math.sin(a + 0.42) * ah);
         ctx.closePath();
         ctx.fill();
-        // scale box
-        const bs = 3.4 * unit;
-        ctx.fillStyle = fillBg;
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1.4 * unit;
-        ctx.beginPath();
-        ctx.rect(ax.scaleBox.x - bs, ax.scaleBox.y - bs, bs * 2, bs * 2);
-        ctx.fill();
-        ctx.stroke();
       });
       // center pivot
       ctx.globalAlpha = 1;
@@ -14064,7 +14124,7 @@
       for (const ax of giz.axes) {
         if (ax.hidden) continue;
         if (near(ax.tip)) return { type: 'move', axis: ax.key };
-        if (this._gizmoSegDist(world, giz.center, ax.tip) <= tol * 0.8) return { type: 'move', axis: ax.key };
+        if (this._gizmoSegDist(world, giz.center, ax.tip) <= tol * GIZMO_LINE_HIT_FACTOR) return { type: 'move', axis: ax.key };
       }
       if (near(giz.restore)) return { type: 'restore' };
       return null;
