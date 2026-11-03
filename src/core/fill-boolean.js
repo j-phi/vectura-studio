@@ -72,12 +72,28 @@
   // inputs (e.g. recomputeCompound) can tell a failure apart from a
   // genuinely empty result.
   let lastOpError = null;
+  // A dense boolean/imported scene can fail thousands of times in one compose;
+  // each failure used to print a full stack (a console flood that itself
+  // stalls the page). Print the first, count the rest, and summarize at most
+  // once per WARN_WINDOW_MS (or after resetOpWarnings(), called per compose).
+  const WARN_WINDOW_MS = 2000;
+  let warnedAt = -Infinity;
+  let suppressed = 0;
+  const resetOpWarnings = () => { warnedAt = -Infinity; suppressed = 0; };
+  const warnOpFailure = (name, err) => {
+    const now = Date.now();
+    if (now - warnedAt < WARN_WINDOW_MS) { suppressed += 1; return; }
+    const more = suppressed ? ` (+${suppressed} similar failures suppressed)` : '';
+    suppressed = 0;
+    warnedAt = now;
+    console.warn(`[FillBoolean] polygon ${name} failed on degenerate geometry${more}:`, err);
+  };
   const safeOp = (name, args) => {
     try {
       return polygonClipping[name](...args);
     } catch (err) {
       lastOpError = { op: name, error: err };
-      console.warn(`[FillBoolean] polygon ${name} failed on degenerate geometry:`, err);
+      warnOpFailure(name, err);
       return null;
     }
   };
@@ -225,6 +241,7 @@
     difference,
     intersection,
     consumeLastOpError,
+    resetOpWarnings,
     ringToMultiPolygon,
     ringsToEvenOddMultiPolygon,
     ringsToNonZeroMultiPolygon,
