@@ -120,8 +120,10 @@
       // and the gizmo plumbing takes a tiny `spec.nested` branch; flat specs
       // are untouched (byte-identical behavior).
       nested: true,
-      yawDefault: -30,
-      pitchDefault: -20,
+      // Camera defaults come from the shared scene3d defaults (single source of
+      // truth), read lazily so load order does not matter.
+      get yawDefault() { return finiteNumber(window.Vectura?.ALGO_DEFAULTS?.scene3d?.camera?.yaw, -30); },
+      get pitchDefault() { return finiteNumber(window.Vectura?.ALGO_DEFAULTS?.scene3d?.camera?.pitch, 20); },
       rollDefault: 0,
       pitchMin: -90,
       pitchMax: 90,

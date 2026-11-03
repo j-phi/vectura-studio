@@ -514,3 +514,40 @@ describe('edge-on rotate rings never go dead', () => {
     }
   });
 });
+
+describe('scene3d orbit spec defaults', () => {
+  test('pitchDefault/yawDefault follow the shared scene3d camera defaults (pitch +20, not -20)', async () => {
+    const runtime = await loadVecturaRuntime({ includeRenderer: true });
+    try {
+      const V = runtime.window.Vectura;
+      const engine = new V.VectorEngine();
+      engine.layers = [];
+      const gid = engine.addSceneTree();
+      const renderer = new V.Renderer('main-canvas', engine);
+      const spec = renderer.get3DRotationSpec(engine.getLayerById(gid));
+      const cam = V.ALGO_DEFAULTS.scene3d.camera;
+      expect(spec.pitchDefault).toBe(cam.pitch);
+      expect(spec.yawDefault).toBe(cam.yaw);
+      expect(spec.pitchDefault).toBe(20);
+    } finally { runtime.cleanup(); }
+  });
+
+  test('gizmos read params.camera every call (a panel camera edit is seen immediately)', async () => {
+    const runtime = await loadVecturaRuntime({ includeRenderer: true });
+    try {
+      const V = runtime.window.Vectura;
+      const engine = new V.VectorEngine();
+      engine.layers = [];
+      const gid = engine.addSceneTree();
+      const group = engine.getLayerById(gid);
+      const child = engine.getLayerDescendants(gid).find((l) => l.type === 'object3d');
+      const renderer = new V.Renderer('main-canvas', engine);
+      renderer.setSelection([gid], gid);
+      renderer.setSceneSelection({ layerId: gid, mode: 'object', objectIds: [child.id], faceKeys: [], edgeKeys: [] });
+      const a = renderer.getSceneObjectGizmo(group).axes.find((x) => x.key === 'x').dir;
+      group.params.camera.yaw = 60;
+      const b = renderer.getSceneObjectGizmo(group).axes.find((x) => x.key === 'x').dir;
+      expect(Math.abs(a.x - b.x) + Math.abs(a.y - b.y)).toBeGreaterThan(0.05);
+    } finally { runtime.cleanup(); }
+  });
+});
