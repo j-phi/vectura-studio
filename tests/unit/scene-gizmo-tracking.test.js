@@ -213,3 +213,53 @@ describe('scene gizmo selection state', () => {
     expect(renderer.getSceneLightGizmo(group)).toBeTruthy();
   });
 });
+
+describe('scene object gizmo anchor', () => {
+  let runtime;
+  let V;
+  beforeAll(async () => {
+    runtime = await loadVecturaRuntime({ includeRenderer: true });
+    V = runtime.window.Vectura;
+  });
+  afterAll(() => runtime.cleanup());
+
+  const build = (cam = {}) => {
+    const engine = new V.VectorEngine();
+    engine.layers = [];
+    const gid = engine.addSceneTree();
+    const child = engine.getLayerDescendants(gid).find((l) => l.type === 'object3d');
+    const group = engine.getLayerById(gid);
+    group.params.camera = { ...group.params.camera, ...cam };
+    engine.generate(gid);
+    const renderer = new V.Renderer('main-canvas', engine);
+    renderer.scale = 1; renderer.offsetX = 0; renderer.offsetY = 0;
+    renderer.app = { pushHistory: () => {}, ui: { buildControls() {}, updateFormula() {} } };
+    renderer.draw = () => {};
+    renderer.setSelection([gid], gid);
+    renderer.setSceneSelection({ layerId: gid, mode: 'object', objectIds: [child.id], faceKeys: [], edgeKeys: [] });
+    return { engine, renderer, group, child };
+  };
+
+  test.each([['orthographic'], ['perspective']])('gizmo sits at the projected object origin, not the visible-path bbox — %s', (projection) => {
+    const { renderer, group, child } = build({ projection });
+    const t = child.params.transform;
+    Object.assign(t, { x: 20, y: 10, z: -30 });
+    // A partly hidden / clipped object has a visible-path bbox that is NOT its origin.
+    renderer._sceneObjectPathCenter = () => ({ x: 7, y: 7 });
+    const giz = renderer.getSceneObjectGizmo(group);
+    const o = renderer._sceneProjectWorld(group, { x: 20, y: 10, z: -30 });
+    expect(giz).toBeTruthy();
+    expect(Math.hypot(giz.center.x - o.x, giz.center.y - o.y)).toBeLessThan(1e-6);
+  });
+
+  test('the gizmo exists (and is draggable) when the object is fully occluded', () => {
+    const { renderer, group, child } = build();
+    renderer.getInteractionPaths = () => []; // every path hidden by an occluder
+    const giz = renderer.getSceneObjectGizmo(group);
+    expect(giz).toBeTruthy();
+    const ax = giz.axes.find((a) => !a.hidden);
+    const hit = renderer.hitSceneObjectGizmo(ax.tip.x, ax.tip.y, group);
+    expect(hit && hit.type).toBe('move');
+    expect(child.params.transform).toBeTruthy();
+  });
+});

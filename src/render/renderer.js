@@ -13143,7 +13143,21 @@
       if (!sel || sel.mode !== 'object' || !Array.isArray(sel.objectIds) || sel.objectIds.length !== 1) return null;
       const objId = sel.objectIds[0];
       if (!objId || objId === 'ground') return null;
-      const center = this._sceneObjectPathCenter(target, objId);
+      // Pivot = the PROJECTED object transform origin (what the move/rotate/scale
+      // actually act on), like the light gizmo — never the bbox of the visible,
+      // hidden-line-removed paths, which drifts and vanishes when the object is
+      // occluded or clipped. The path bbox is only a fallback for an object whose
+      // transform cannot be resolved (e.g. a boolean-group child).
+      const objForAnchor = this._sceneObjectById(target, objId);
+      const xfA = objForAnchor && objForAnchor.transform;
+      let center = null;
+      if (xfA) {
+        const proj = this._sceneProjectWorld(target, {
+          x: Number(xfA.x) || 0, y: Number(xfA.y) || 0, z: Number(xfA.z) || 0,
+        });
+        if (proj) center = { x: proj.x, y: proj.y };
+      }
+      if (!center) center = this._sceneObjectPathCenter(target, objId);
       if (!center) return null;
       const cam = (target.params && target.params.camera) || {};
       const unit = 1 / Math.max(this.scale || 1, 0.001);
