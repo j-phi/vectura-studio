@@ -363,3 +363,83 @@ describe('scale handles are axis-projected and monotonic', () => {
     expect(tips[tips.length - 1]).not.toContain('max');
   });
 });
+
+describe('box face push-pull tracks the face 1:1', () => {
+  let runtime;
+  let V;
+  beforeAll(async () => {
+    runtime = await loadVecturaRuntime({ includeRenderer: true });
+    V = runtime.window.Vectura;
+  });
+  afterAll(() => runtime.cleanup());
+
+  const CASES = [
+    ['orthographic', -30, 20, '+X', { yaw: 0, pitch: 0, roll: 0 }],
+    ['orthographic', 30, 35, '+Z', { yaw: 0, pitch: 0, roll: 0 }],
+    ['orthographic', -30, 20, '+Y', { yaw: 25, pitch: 10, roll: 0 }],
+    ['perspective', -55, 20, '+X', { yaw: 0, pitch: 0, roll: 0 }],
+    ['perspective', 40, 35, '+Z', { yaw: 0, pitch: 0, roll: 0 }],
+  ];
+
+  test.each(CASES.map((c) => [`${c[0]} cam ${c[1]}/${c[2]} face ${c[3]} obj yaw ${c[4].yaw}`, c]))(
+    'face moves N px along its normal for an N px drag; sideways drag does not resize — %s',
+    (_n, [projection, yaw, pitch, face, objRot]) => {
+      const engine = new V.VectorEngine();
+      engine.layers = [];
+      const gid = engine.addSceneTree();
+      const child = engine.getLayerDescendants(gid).find((l) => l.type === 'object3d');
+      const group = engine.getLayerById(gid);
+      group.params.camera = { ...group.params.camera, projection, yaw, pitch, zoom: 2 };
+      child.params.primitive = 'box';
+      child.params.params = { sx: 40, sy: 40, sz: 40 };
+      Object.assign(child.params.transform, { x: 10, y: 20, z: -5, ...objRot });
+      engine.generate(gid);
+      const realGenerate = engine.generate.bind(engine);
+      const renderer = new V.Renderer('main-canvas', engine);
+      renderer.scale = 1; renderer.offsetX = 0; renderer.offsetY = 0;
+      renderer.app = { pushHistory: () => {}, ui: { buildControls() {}, updateFormula() {} } };
+      renderer.draw = () => {};
+      renderer.updateCursor = () => {};
+      renderer.setSelection([gid], gid);
+      renderer.setSceneSelection({ layerId: gid, mode: 'face', objectIds: [], faceKeys: [`${child.id}/face:${face}`], edgeKeys: [] });
+      engine.generate = () => {};
+
+      const fp = renderer._sceneFacePull(group);
+      expect(fp, 'face knob should exist').toBeTruthy();
+      const axisKey = fp.axisKey; // sx | sy | sz
+      const sign = face[0] === '-' ? -1 : 1;
+      const nLocal = { x: 0, y: 0, z: 0 };
+      nLocal[axisKey[1]] = sign;
+      const t = child.params.transform;
+      const rot = (v) => V.Geometry3D.rotatePoint(v, { yaw: t.yaw, pitch: t.pitch, roll: t.roll });
+      const faceWorld = (dim) => {
+        const r = rot({ x: nLocal.x * dim / 2, y: nLocal.y * dim / 2, z: nLocal.z * dim / 2 });
+        return { x: t.x + r.x, y: t.y + r.y, z: t.z + r.z };
+      };
+      const P = (w) => renderer._sceneProjectWorld(group, w);
+      const f0 = P(faceWorld(40));
+      const f1 = P(faceWorld(41));
+      const nLen = Math.hypot(f1.x - f0.x, f1.y - f0.y);
+      const n = { x: (f1.x - f0.x) / nLen, y: (f1.y - f0.y) / nLen }; // outward on screen
+      const knob = fp.centroid;
+      const hit = renderer.hitSceneFacePull(knob.x, knob.y, group);
+      expect(hit).toBeTruthy();
+      const N = 30;
+
+      expect(renderer.beginSceneFacePullDrag(hit, { clientX: knob.x, clientY: knob.y })).toBe(true);
+      renderer._applySceneFacePullDrag({ clientX: knob.x + n.x * N, clientY: knob.y + n.y * N });
+      const dim = child.params.params[axisKey];
+      const f2 = P(faceWorld(dim));
+      const moved = (f2.x - f0.x) * n.x + (f2.y - f0.y) * n.y;
+      expect(Math.abs(moved - N), `face moved ${moved.toFixed(2)} px for ${N} px`).toBeLessThan(1.5);
+      renderer._cancelSceneFacePullDrag();
+
+      expect(child.params.params[axisKey]).toBe(40);
+      expect(renderer.beginSceneFacePullDrag(hit, { clientX: knob.x, clientY: knob.y })).toBe(true);
+      renderer._applySceneFacePullDrag({ clientX: knob.x - n.y * 60, clientY: knob.y + n.x * 60 });
+      expect(Math.abs(child.params.params[axisKey] - 40), 'sideways drag must not resize').toBeLessThan(0.5);
+      renderer._cancelSceneFacePullDrag();
+      engine.generate = realGenerate;
+    }
+  );
+});

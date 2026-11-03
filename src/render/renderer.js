@@ -12667,7 +12667,28 @@
       const rect = this.canvas.getBoundingClientRect();
       const grab = this.screenToWorld((event?.clientX ?? 0) - rect.left, (event?.clientY ?? 0) - rect.top);
       const startDist = Math.hypot(grab.x - fp.center.x, grab.y - fp.center.y) || 1e-6;
+      // World geometry of the pulled face: its centre F0 and dF/d(dimension), the
+      // world vector the face centre travels per unit of the box dimension (the
+      // outward normal through the object's scale + rotation, half because the box
+      // grows symmetrically). The drag then solves for the dimension that keeps the
+      // face under the cursor along its normal's projection.
+      const xf = obj.transform || {};
+      const sc = Number(xf.scale) || 1;
+      const axisScale = Number.isFinite(xf[fp.axisKey]) ? xf[fp.axisKey] : sc;
+      const sign = fp.faceId.indexOf('face:-') === 0 ? -1 : 1;
+      const startDimW = finiteNumber(obj.params[fp.axisKey], 40);
+      const nLocal = { x: 0, y: 0, z: 0 };
+      nLocal[fp.axisKey.slice(1)] = sign * axisScale;
+      const rotCam = { yaw: Number(xf.yaw) || 0, pitch: Number(xf.pitch) || 0, roll: Number(xf.roll) || 0 };
+      const perDim = this._rotateCam({ x: nLocal.x / 2, y: nLocal.y / 2, z: nLocal.z / 2 }, rotCam);
+      const rc = this._rotateCam({ x: nLocal.x * startDimW / 2, y: nLocal.y * startDimW / 2, z: nLocal.z * startDimW / 2 }, rotCam);
+      const faceOrigin = {
+        x: (Number(xf.x) || 0) + rc.x, y: (Number(xf.y) || 0) + rc.y, z: (Number(xf.z) || 0) + rc.z,
+      };
       this._sceneFacePullDrag = {
+        startWorld: { x: grab.x, y: grab.y },
+        faceOrigin,
+        perDim,
         layerId: layer.id,
         objectId: obj.id,
         axisKey: fp.axisKey,
@@ -12690,15 +12711,20 @@
       if (!obj || !obj.params) { this._sceneFacePullDrag = null; return false; }
       const rect = this.canvas.getBoundingClientRect();
       const world = this.screenToWorld((event.clientX ?? 0) - rect.left, (event.clientY ?? 0) - rect.top);
-      const curDist = Math.hypot(world.x - drag.center.x, world.y - drag.center.y);
-      if (!drag.moved && Math.abs(curDist - drag.startDist) < 1 / (this.scale || 1)) return true;
+      const curMoved = Math.hypot(world.x - drag.startWorld.x, world.y - drag.startWorld.y);
+      if (!drag.moved && curMoved < 1 / (this.scale || 1)) return true;
       if (!drag.historyPushed) {
         if (this.app?.pushHistory) this.app.pushHistory();
         drag.historyPushed = true;
       }
       drag.moved = true;
-      const ratio = curDist / drag.startDist;
-      obj.params[drag.axisKey] = Math.round(clamp(drag.startDim * ratio, 2, 200) * 100) / 100;
+      // 1:1 push-pull: the face follows the cursor along its normal's projection
+      // (a sideways drag does nothing), in ortho and perspective at any camera.
+      const delta = this._solveGizmoAxisDrag(
+        this._sceneAxisProjector(layer), drag.faceOrigin, drag.perDim,
+        world.x - drag.startWorld.x, world.y - drag.startWorld.y
+      );
+      obj.params[drag.axisKey] = Math.round(clamp(drag.startDim + delta, 2, 200) * 100) / 100;
       this._scheduleSceneDragRegen(layer.id);
       return true;
     }
@@ -13069,6 +13095,7 @@
     // and not pickable: a drag along it would either run away (÷ tiny length) or
     // alias another axis.
     _gizmoAxisWorld(key) {
+      if (key && typeof key === 'object') return key; // an arbitrary world direction vector
       return key === 'x' ? { x: 1, y: 0, z: 0 } : key === 'y' ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0, z: 1 };
     }
 
