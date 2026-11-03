@@ -629,7 +629,7 @@
       return;
     }
     if (state.kind === 'pen-draft') {
-      // TUX-030: stable bottom-centre spot, computed once per draft (and again only if the
+      // TUX-030: stable bottom-center spot, computed once per draft (and again only if the
       // viewport changes). The bar never chases the selection while a draft is in progress.
       const pv = viewportSize();
       // Side panes overlay the canvas viewport on narrow layouts (iPad portrait, phone landscape).
@@ -991,7 +991,37 @@
   // variation, and expand to an editable group. Edit Path is intentionally
   // omitted — a generator emits many paths, so "Expand into group" is the route
   // to anchor-level editing.
+  // Scene-tree leaf layers (an object, a light, the ground). They are not
+  // generators: swapping the algorithm, applying a preset, rerolling the seed or
+  // baking to static paths ("Expand", which destroys the live scene) are all
+  // meaningless or destructive for them, so they get a plain titled bar.
+  const SCENE_LEAF_TYPES = ['object3d', 'sceneLight3d', 'sceneGround3d'];
+  const sceneLeafTitle = (type) => (Vectura.SCENE_LEAF_TITLES || {})[type] || prettifyType(type);
+  // Static (non-interactive) name chip: says WHAT is selected.
+  const makeTitleChip = (text) => {
+    const chip = el('span', 'ctxbar-text-field ctxbar-title-chip');
+    const lbl = el('span', 'ctxbar-text-fieldlabel'); lbl.textContent = text;
+    chip.appendChild(lbl);
+    return chip;
+  };
+  const makeLockBtn = (ctx, locked) => {
+    const b = B(); const ic = IC();
+    return makeBtn({
+      icon: locked ? ic.unlock : ic.lock,
+      tooltip: locked ? (b.lock && b.lock.tooltipUnlock) : (b.lock && b.lock.tooltip),
+      onClick: () => toggleLock(ctx.layerIds), extraClass: locked ? 'is-active' : '',
+    });
+  };
+  const renderSceneLeaf = (ctx) => {
+    const layer = ctx.primaryLayer;
+    els.content.appendChild(makeTitleChip(sceneLeafTitle(layer.type)));
+    // A light is not ink, so a pen means nothing for it.
+    if (layer.type !== 'sceneLight3d') appendPenChip(ctx);
+    els.content.appendChild(makeLockBtn(ctx, layerLocked(layer)));
+  };
+
   const renderAlgo = (ctx) => {
+    if (ctx.primaryLayer && SCENE_LEAF_TYPES.indexOf(ctx.primaryLayer.type) !== -1) { renderSceneLeaf(ctx); return; }
     const b = B(); const ic = IC();
     const layer = ctx.primaryLayer;
     const locked = layerLocked(layer);
@@ -1031,8 +1061,61 @@
     appendPenChip(ctx);
   };
 
-  const renderGroup = (ctx) => {
+  // Scene group: a scene is for building, so Add leads and Ungroup (which
+  // dissolves the whole scene into loose layers) is the last, plainly-worded
+  // action rather than the primary one.
+  const sceneAddItems = (group) => {
+    const a = getApp(); const engine = a && a.engine; const ui = a && a.ui;
+    const M = B().sceneAdd || {};
+    const after = (id) => {
+      if (id) { a.setSelection && a.setSelection([id], id); engine.setActiveLayerId && engine.setActiveLayerId(id); }
+      ui && ui.renderLayers && ui.renderLayers();
+      a.render && a.render();
+      restoreState();
+    };
+    const run = (fn) => { a.pushHistory && a.pushHistory(); after(fn()); };
+    const items = [];
+    if (typeof engine.addObjectToScene === 'function') {
+      items.push({ header: M.shapeHead });
+      ((cfg().sceneFlyouts && cfg().sceneFlyouts.shape && cfg().sceneFlyouts.shape.primitives) || []).forEach((p) => {
+        items.push({ label: p.label, onSelect: () => run(() => engine.addObjectToScene(group.id, p.value)) });
+      });
+    }
+    if (typeof engine.addLightToScene === 'function') {
+      items.push({ header: M.lightHead });
+      (M.lights || []).forEach((l) => items.push({ label: l.label, onSelect: () => run(() => engine.addLightToScene(group.id, l.type)) }));
+    }
+    const hasGround = typeof engine.getLayerDescendants === 'function'
+      && engine.getLayerDescendants(group.id).some((l) => l && l.type === 'sceneGround3d');
+    if (typeof engine.addGroundToScene === 'function' && !hasGround) {
+      items.push({ header: M.groundHead });
+      items.push({ label: M.ground, onSelect: () => run(() => engine.addGroundToScene(group.id)) });
+    }
+    return items;
+  };
+  const renderSceneGroup = (ctx) => {
     const b = B(); const ic = IC();
+    const group = ctx.primaryLayer;
+    els.content.appendChild(makeTitleChip(sceneLeafTitle(group.type)));
+    const M = b.sceneAdd || {};
+    const field = makeDropField('ctxbar-scene-add-field', M.label, M.tooltip, ic.addLayer);
+    els.content.appendChild(makeMenuFlyout(field, sceneAddItems(group), 'ctxbar-algo-flyout'));
+    els.content.appendChild(makeBtn({
+      icon: ic.isolate, tooltip: (b.isolate && b.isolate.tooltip), onClick: () => doIsolate(group),
+    }));
+    appendPenChip(ctx);
+    els.content.appendChild(makeBtn({
+      icon: ic.ungroup, label: (b.sceneUngroup && b.sceneUngroup.label), tooltip: (b.sceneUngroup && b.sceneUngroup.tooltip),
+      onClick: doUngroup,
+    }));
+  };
+
+  const renderGroup = (ctx) => {
+    if (ctx.primaryLayer && ctx.primaryLayer.type === 'scene3d') { renderSceneGroup(ctx); return; }
+    const b = B(); const ic = IC();
+    if (ctx.primaryLayer && ctx.primaryLayer.type === 'booleanGroup3d') {
+      els.content.appendChild(makeTitleChip(sceneLeafTitle(ctx.primaryLayer.type)));
+    }
     els.content.appendChild(makeBtn({
       icon: ic.ungroup, label: (b.ungroup && b.ungroup.label), tooltip: (b.ungroup && b.ungroup.tooltip),
       onClick: doUngroup,
@@ -1246,6 +1329,7 @@
   // the selection's own scope (byObject / byFace) via the renderer bridges. It
   // NEVER touches layer.penId. Like the flyout pills it does not call
   // restoreState() (that would tear the list down mid-open); it repaints in place.
+  const penInheritLabel = () => Vectura.SCENE_PEN_INHERIT || 'Same as layer';
   const appendScenePenChip = (ctx) => {
     const wc = sceneStyleWriteCtx(ctx);
     if (!wc || typeof wc.r.getSceneObjectResolvedStyle !== 'function') return;
@@ -1257,7 +1341,7 @@
       const penId = scenePenIdOf(wc);
       const pen = pens.find((p) => p && p.id === penId) || null;
       if (pen) { icon.style.background = pen.color || 'transparent'; chip.title = `Pen — ${pen.name || pen.id}`; chip.setAttribute('aria-label', chip.title); }
-      else { icon.style.background = 'transparent'; chip.title = 'Pen — inherits layer pen'; chip.setAttribute('aria-label', chip.title); }
+      else { icon.style.background = 'transparent'; chip.title = `Pen — ${penInheritLabel().toLowerCase()}`; chip.setAttribute('aria-label', chip.title); }
     };
     paint();
     const wrap = el('span', 'ctxbar-align-wrap ctxbar-scene-menu-wrap ctxbar-scene-pen-wrap');
@@ -1284,7 +1368,7 @@
         });
         fly.appendChild(b);
       };
-      row('', 'Layer pen', null);
+      row('', penInheritLabel(), null);
       pens.forEach((p) => { if (p) row(p.id, p.name || p.id, p.color); });
     };
     const openFn = () => {
@@ -1333,6 +1417,37 @@
     els.content.appendChild(makeMenuFlyout(field, items, 'ctxbar-scene-shape-flyout'));
   };
 
+  // Two or more loose objects of ONE scene → "Boolean group". Same engine call
+  // and same operand rule as the Layers panel right-click (layer-context-menu
+  // `_booleanOperands`): object3d layers sharing one scene-group parent.
+  const booleanOperandIds = (ctx) => {
+    const engine = ctx.app && ctx.app.engine;
+    if (!engine || typeof engine.createBooleanGroupFromSelection !== 'function') return [];
+    const objs = (ctx.layerIds || []).map((id) => engine.getLayerById(id)).filter((l) => l && l.type === 'object3d');
+    if (objs.length < 2 || objs.length !== (ctx.layerIds || []).length) return [];
+    if (!objs.every((o) => o.parentId === objs[0].parentId)) return [];
+    const parent = engine.getLayerById(objs[0].parentId);
+    if (!parent || parent.type !== 'scene3d' || !parent.isGroup || parent.containerRole !== 'scene') return [];
+    return objs.map((o) => o.id);
+  };
+  const appendCreateBooleanGroup = (ctx) => {
+    const operands = booleanOperandIds(ctx);
+    if (!operands.length) return;
+    const meta = B().sceneCreateBoolean || {};
+    els.content.appendChild(makeBtn({
+      icon: IC().group, label: meta.label, tooltip: meta.tooltip,
+      onClick: () => {
+        const a = getApp(); const engine = a.engine;
+        a.pushHistory && a.pushHistory();
+        const gid = engine.createBooleanGroupFromSelection(operands);
+        if (gid) { a.setSelection && a.setSelection([gid], gid); engine.setActiveLayerId && engine.setActiveLayerId(gid); }
+        a.ui && a.ui.renderLayers && a.ui.renderLayers();
+        a.render && a.render();
+        restoreState();
+      },
+    }));
+  };
+
   const renderSceneObject = (ctx) => {
     const b = B(); const ic = IC();
     const r = ctx.renderer;
@@ -1343,6 +1458,7 @@
     appendSceneReadouts(ctx);
     appendScenePenChip(ctx);
     appendSceneShapePicker(ctx);
+    appendCreateBooleanGroup(ctx);
     // Persistent Style / Shadow / Highlight / X-ray dropdown pills (ask #8) —
     // between the pen chip and the one-shot verbs.
     appendSceneFlyouts(ctx);
@@ -1536,9 +1652,17 @@
     if (note) { const n = el('div', 'ctxbar-fly-note'); n.textContent = note; fly.appendChild(n); }
     return host;
   };
-  const flySubhead = (fly, text) => { const h = el('div', 'ctxbar-fly-subhead'); h.textContent = text; fly.appendChild(h); };
+  const flySubhead = (fly, text) => { const h = el('div', 'ctxbar-fly-subhead'); h.textContent = text; fly.appendChild(h); return h; };
   // Returns the node so a caller can qualify it (the Fill Style caveat adds
-  // `.is-caveat`, which paints it in the warning colour).
+  // `.is-caveat`, which paints it in the warning color).
+  // First sentence of a longer description ("Parallel hatching — The default."),
+  // used as the inline summary above an (i) disclosure.
+  const firstSentence = (text) => {
+    const t = String(text || '').trim();
+    if (!t) return '';
+    const m = t.match(/^.+?[.!?](?=\s|$)/);
+    return (m ? m[0] : t).trim();
+  };
   const flyNote = (fly, text) => { const n = el('div', 'ctxbar-fly-note'); n.textContent = text; fly.appendChild(n); return n; };
 
   // fs-y1 Job 1 — the Fill Style (i) info panel, mirrored into the ctxbar
@@ -1739,8 +1863,11 @@
       })));
       const facetedNote = FS.facetedNote ? FS.facetedNote(primitiveMode, solidType, mapper) : '';
       if (facetedNote) flyNote(fly, facetedNote).classList.add('is-faceted');
+      // One-line summary inline; the full description sits behind the (i)
+      // below so the flyout is not a wall of text.
       const note = FS.note(law);
-      if (note.text) flyNote(fly, note.text);
+      const noteSummary = firstSentence(note.text);
+      if (noteSummary) flyNote(fly, noteSummary);
       // fs-y1 Job 1 — the (i): mechanism/strengths/weaknesses, the SAME
       // per-law paragraphs the docked panel's popover holds (kept out of
       // this always-on note above, unlike the docked panel, only because
@@ -1749,6 +1876,7 @@
       // SCENE_FILL_STYLES.entry() this reads from).
       const entry = FS.entry(law) || {};
       flyLawInfo(fly, fsHost, [
+        { text: noteSummary && note.text !== noteSummary ? note.text : '' },
         { text: monoGate.contourDead ? FSG.MONO_CONTOUR_NOTE : '', kind: 'faceted' },
         { text: entry.mechanism ? `How: ${entry.mechanism}` : '' },
         { text: entry.strengths ? `Strengths: ${entry.strengths}` : '' },
@@ -1906,7 +2034,7 @@
       flyMixedDial(angleHost, {
         mixed: sceneAgree(sc, (id) => { const p = rs(id).params || {}; return Number.isFinite(p.fillAngle) ? p.fillAngle : 45; }).mixed,
         props: {
-          value: dv, ariaLabel: C.angle.aria, defaultValue: 45,
+          value: dv, ariaLabel: C.angle.aria, defaultValue: 45, handOffset: 90,
           onChange: (v) => { if (!angleDead) write({ params: { ...params, fillAngle: norm360(v) } }, { gesture: true, preview: true }); },
           onCommit: (v) => { if (!angleDead) write({ params: { ...params, fillAngle: norm360(v) } }); },
         },
@@ -2022,8 +2150,10 @@
     const bag = sp.shadow || {};
     const setObj = (path, value, opts) => sc.r.setSceneObjectField(sc.layerId, sc.ids, path, value, opts);
     const setScene = (path, value, opts) => sc.r.setSceneParam(sc.layerId, path, value, opts);
-    const castOf = (o) => (o.shadow && o.shadow.enabled === false ? 'off'
-      : (o.shadow && o.shadow.enabled === true ? 'on' : 'inherit'));
+    // On | Off only: the engine casts unless `enabled === false`, so stored
+    // null / true both read On (config SCENE_CAST_SHADOW owns the mapping).
+    const CAST = Vectura.SCENE_CAST_SHADOW;
+    const castOf = (o) => CAST.fromStored(o.shadow ? o.shadow.enabled : undefined);
     const castVal = castOf(obj);
     // Cast is the only per-object control here; the sun/style/pen/density/layers
     // rows below are scene-wide (per-layer) so they never differ across a
@@ -2032,12 +2162,15 @@
     // shadows rather than casting them — omits the row rather than showing an
     // "Auto" segment that writes nothing. See sceneSelHasObjectDef.
     if (sceneSelHasObjectDef({ mode: 'object', objectIds: sc.ids })) {
+      flySubhead(fly, C.objectHead);
       flyMixedSeg(flyRow(fly, C.cast.label), {
         options: C.castOptions, value: castVal, ariaLabel: C.cast.aria,
         mixed: sceneAgree(sc, (id) => castOf(sc.r.getSceneObjectRecord(sc.layerId, id) || {})).mixed,
-        onChange: (v) => setObj('shadow.enabled', v === 'on' ? true : (v === 'off' ? false : null)),
+        onChange: (v) => setObj('shadow.enabled', CAST.toStored(v)),
       });
     }
+    // Everything below is shared by every object in the scene.
+    flySubhead(fly, C.sceneHead);
     // I26 — additive hatch vs inverse (thin the ground's own fill inside the
     // footprint). Scene-wide, like the style/pen/density rows below.
     if (C.mode) {
@@ -2173,7 +2306,7 @@
       // Label, aria AND note all come from config — its strings were corrected
       // to describe the fill bearing, so there is nothing left to override here.
       const ang = Number.isFinite(bag.shadowAngle) ? bag.shadowAngle : 45;
-      UI.AngleDial(flyRow(fly, C.angle.label, C.angle.note), {
+      UI.AngleDial(flyRow(fly, C.angle.label), {
         value: ang, ariaLabel: C.angle.aria, defaultValue: 45,
         onChange: (v) => setScene('shadow.shadowAngle', norm360(v), { gesture: true, preview: true }),
         onCommit: (v) => setScene('shadow.shadowAngle', norm360(v)),
@@ -3261,6 +3394,24 @@
   };
 
   // ── main tick ─────────────────────────────────────────────────────────
+  // Change-detection signature for the bar's current context. A refresh
+  // re-renders only when the kind, the primary layer or this signature moves.
+  // Scene contexts fold in the selected LAYER ids as well as the renderer's scene
+  // selection: shift/ctrl-adding a second object in the Layers panel leaves the
+  // scene selection unchanged, but the bar must still re-render so multi-object
+  // actions (Create boolean group) appear.
+  const paramSigOf = (ctx) => {
+    const p = (ctx.primaryLayer && ctx.primaryLayer.params) || {};
+    if (ctx.kind === 'single-text') return `${p.font || ''}|${p.fontWeight || ''}|${p.fontSize || ''}`;
+    if (ctx.kind === 'fill') return ctx.fillSig;
+    if (ctx.kind === 'single-algo') return (ctx.primaryLayer && ctx.primaryLayer.type) || '';
+    const rr = getRenderer();
+    if (`${ctx.kind}`.startsWith('scene-') && rr && typeof rr.getSceneSelectionSignature === 'function') {
+      return `${rr.getSceneSelectionSignature()}|${(ctx.layerIds || []).join(',')}`;
+    }
+    return '';
+  };
+
   const refresh = () => {
     // Bail if the document was torn down (e.g. a test runtime closed its JSDOM
     // window while the ticker is still scheduled) — mirrors hint-bar.js.
@@ -3287,19 +3438,7 @@
     // the left Algorithm Configuration panel's own dropdown) — the layer id
     // stays the same, so only tracking `type` here catches the switch.
     const primaryParams = (ctx.primaryLayer && ctx.primaryLayer.params) || {};
-    const sceneRenderer = getRenderer();
-    const paramSig = ctx.kind === 'single-text'
-      ? `${primaryParams.font || ''}|${primaryParams.fontWeight || ''}|${primaryParams.fontSize || ''}`
-      : ctx.kind === 'fill'
-        ? ctx.fillSig
-        : ctx.kind === 'single-algo'
-        ? (ctx.primaryLayer && ctx.primaryLayer.type) || ''
-        // Scene contexts re-render when the scene selection or the Alt-cycle
-        // readout changes within the same kind (renderer-owned signature).
-        : `${ctx.kind}`.startsWith('scene-')
-          && sceneRenderer && typeof sceneRenderer.getSceneSelectionSignature === 'function'
-          ? sceneRenderer.getSceneSelectionSignature()
-          : '';
+    const paramSig = paramSigOf(ctx);
     const changed = ctx.kind !== state.kind || primaryId !== state.primaryId || paramSig !== state.paramSig;
     // In edit-path (direct) mode the anchor verbs' enabled state depends on the
     // live anchor selection, which changes without the bar's `kind` changing.
@@ -3379,17 +3518,7 @@
     // Sync the change-detection signatures so the next RAF refresh() doesn't
     // treat this render as stale and re-render a second time.
     state.primaryId = (ctx.primaryLayer && ctx.primaryLayer.id) || null;
-    const rp = (ctx.primaryLayer && ctx.primaryLayer.params) || {};
-    const rr = getRenderer();
-    state.paramSig = ctx.kind === 'single-text'
-      ? `${rp.font || ''}|${rp.fontWeight || ''}|${rp.fontSize || ''}`
-      : ctx.kind === 'fill'
-        ? ctx.fillSig
-        : ctx.kind === 'single-algo'
-        ? (ctx.primaryLayer && ctx.primaryLayer.type) || ''
-        : `${ctx.kind}`.startsWith('scene-') && rr && typeof rr.getSceneSelectionSignature === 'function'
-          ? rr.getSceneSelectionSignature()
-          : '';
+    state.paramSig = paramSigOf(ctx);
     const renderer = getRenderer();
     state.anchorSig = (ctx.kind === 'direct' && renderer && typeof renderer.getSelectedAnchorSignature === 'function')
       ? renderer.getSelectedAnchorSignature() : '';

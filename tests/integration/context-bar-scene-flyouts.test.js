@@ -325,7 +325,7 @@ describe('Contextual Task Bar — scene-object flyouts (ask #8)', () => {
     const scene = addSelectScene();
     pillByLabel('Shadow').click();
     const fly = openFly();
-    const seg = rowCtl(fly, 'Cast');
+    const seg = rowCtl(fly, 'Cast shadow');
     seg.querySelector('.seg-opt[data-value="off"]').click();
     expect(obj(scene).shadow.enabled).toBe(false);
     expect(openFly()).toBeTruthy(); // still open
@@ -418,7 +418,7 @@ describe('Contextual Task Bar — scene-object flyouts (ask #8)', () => {
     setTreatment(NONE());
     const fly = openFly();
     expect(selectedLabel(rowCtl(fly, 'Treatment'))).toBe('None');
-    expect(rowCtl(fly, 'Strength')).toBeFalsy();
+    expect(rowCtl(fly, 'Highlight density')).toBeFalsy();
     expect(rowCtl(fly, 'Pen')).toBeFalsy();
     // The value the UI writes must survive engine normalization — a UI writing
     // an unrecognized treatment would silently degrade to 'blank'.
@@ -430,13 +430,13 @@ describe('Contextual Task Bar — scene-object flyouts (ask #8)', () => {
     addSelectScene();
     pillByLabel('Highlight').click();
     setTreatment(NONE());
-    expect(rowCtl(openFly(), 'Strength')).toBeFalsy();
+    expect(rowCtl(openFly(), 'Highlight density')).toBeFalsy();
     setTreatment('thin'); // U5: Sparse + Stipple are Thin
-    expect(rowCtl(openFly(), 'Strength')).toBeTruthy();
+    expect(rowCtl(openFly(), 'Highlight density')).toBeTruthy();
     expect(rowCtl(openFly(), 'Pen')).toBeTruthy();
     // …and back off again.
     setTreatment(NONE());
-    expect(rowCtl(openFly(), 'Strength')).toBeFalsy();
+    expect(rowCtl(openFly(), 'Highlight density')).toBeFalsy();
     expect(rowCtl(openFly(), 'Pen')).toBeFalsy();
   });
 
@@ -448,7 +448,7 @@ describe('Contextual Task Bar — scene-object flyouts (ask #8)', () => {
     pillByLabel('Highlight').click();
     const fly = openFly();
     expect(selectedLabel(rowCtl(fly, 'Treatment'))).toBe('None');
-    expect(rowCtl(fly, 'Strength')).toBeFalsy();
+    expect(rowCtl(fly, 'Highlight density')).toBeFalsy();
     expect(rowCtl(fly, 'Pen')).toBeFalsy();
   });
 
@@ -482,7 +482,7 @@ describe('Contextual Task Bar — scene-object flyouts (ask #8)', () => {
     expect(styleTable(scene).byObject['obj-1'].params.highlightTreatment).toBe('altFill');
     const mapCtl = rowCtl(openFly(), 'Alt fill');
     expect(mapCtl).toBeTruthy();
-    expect(rowCtl(openFly(), 'Strength')).toBeTruthy();
+    expect(rowCtl(openFly(), 'Highlight density')).toBeTruthy();
     // The picker exposes the fill mappers (Hatch + Crosshatch are Lines, U5).
     const opts = Array.from(mapCtl.querySelector('select').options).map((o) => o.value);
     expect(opts).toEqual(expect.arrayContaining(['lines', 'contour', 'spiral', 'stipple']));
@@ -574,7 +574,7 @@ describe('Contextual Task Bar — scene-object flyouts (ask #8)', () => {
     app.renderer.setSceneObjectField(scene.id, ['obj-2'], 'shadow.enabled', false);
     CB.restoreState();
     pillByLabel('Shadow').click();
-    const ctl = rowCtl(openFly(), 'Cast');
+    const ctl = rowCtl(openFly(), 'Cast shadow');
     expect(ctl.classList.contains('ctxbar-fly-mixed')).toBe(true);
     expect(ctl.querySelector('.seg-opt[data-value="__scene-mixed__"]')).toBeTruthy();
   });
