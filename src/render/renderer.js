@@ -24,6 +24,23 @@
     return `${text}${options.spaceBeforeUnit ? ' ' : ''}${unit}`;
   });
   const TAU = Math.PI * 2;
+  // A gizmo axis (move arrow, or scale handle's local axis) keeping < 15% of its nominal
+  // screen length is hidden and unpickable: a drag along it would run away (divide by a
+  // tiny length) or alias another axis.
+  const GIZMO_MIN_FORESHORTEN = 0.15;
+  // Scale boxes sit this far past the move-arrow tip (arrow length = 1).
+  const GIZMO_SCALE_BOX_OFFSET = 1.16;
+  // Shaft/ring hit distance as a fraction of the marker radius (thin lines need less slack).
+  const GIZMO_LINE_HIT_FACTOR = 0.8;
+  // A ring wins over a shaft only when it is this many screen px nearer (keeps edge-on rings grabbable without stealing arrows).
+  const GIZMO_RING_PREFERENCE_PX = 3;
+  // Minimum minor semi-axis of a rotate ring, as a fraction of its radius (edge-on rings stay a thin real ellipse).
+  const GIZMO_RING_MIN_MINOR = 0.25;
+  // Move arrows never shrink below this fraction of full length when foreshortened (so near-colinear arrows get distinct tips).
+  const GIZMO_MIN_ARROW_LEN = 0.45;
+  // Two arrows closer than ~8 degrees (cosine) and within 12% of R in length are treated as one on screen.
+  const GIZMO_OVERLAP_COS = Math.cos(8 * Math.PI / 180);
+  const GIZMO_OVERLAP_LEN = 0.12;
   const ELLIPSE_KAPPA = 0.5522847498307936;
   // Canvas/SVG spell the extended "projecting" cap as "square". One map, used
   // by both the per-layer stroke context and the per-path cap batching.
@@ -118,8 +135,10 @@
       // and the gizmo plumbing takes a tiny `spec.nested` branch; flat specs
       // are untouched (byte-identical behavior).
       nested: true,
-      yawDefault: -30,
-      pitchDefault: -20,
+      // Camera defaults come from the shared scene3d defaults (single source of
+      // truth), read lazily so load order does not matter.
+      get yawDefault() { return finiteNumber(window.Vectura?.ALGO_DEFAULTS?.scene3d?.camera?.yaw, -30); },
+      get pitchDefault() { return finiteNumber(window.Vectura?.ALGO_DEFAULTS?.scene3d?.camera?.pitch, 20); },
       rollDefault: 0,
       pitchMin: -90,
       pitchMax: 90,
@@ -898,7 +917,11 @@
           }
           return;
         }
-        if (!this.isLayerDrag) return;
+        if (!this.isLayerDrag) {
+          // Idle Escape drops the light gizmo (the light stays selected in the tree).
+          this._dismissLightGizmo();
+          return;
+        }
         if (this.cancelLayerDrag()) {
           e.preventDefault();
           e.stopPropagation();
@@ -7671,11 +7694,14 @@
           const rotation3DHit = this.hit3DRotationControl(sx, sy, selectedLayers[0], selectionBounds, e.pointerType);
           // TUX-025: a touch hit that exists only because of the larger finger radius yields to the
           // scene handles (light, shadow, object gizmo, resize, face-pull) at their own tolerances.
-          if (rotation3DHit && !rotation3DHit.enlarged && this.begin3DRotationDrag(rotation3DHit, e)) {
+          // An armed object/light gizmo handle ALSO beats the orbit pad outright: on a small or
+          // zoomed-out object the pad sits on top of the gizmo and used to swallow its handles.
+          const gizmoOwnsPress = Boolean(rotation3DHit) && this._sceneTransformGizmoOwnsPoint(sx, sy, e.pointerType);
+          if (rotation3DHit && !rotation3DHit.enlarged && !gizmoOwnsPress && this.begin3DRotationDrag(rotation3DHit, e)) {
             e.preventDefault();
             return;
           }
-          deferredRotation3DHit = rotation3DHit && rotation3DHit.enlarged ? rotation3DHit : null;
+          deferredRotation3DHit = rotation3DHit && (rotation3DHit.enlarged || gizmoOwnsPress) ? rotation3DHit : null;
         }
         // 3D Scene Studio (Phase 2): the sun widget + shadow handle win over
         // object selection so the light can be dragged where it overlaps art.
@@ -7694,8 +7720,16 @@
           // Selected-light 3-axis translate gizmo wins over everything (the
           // panel put a light in focus; the legacy sun disc is suppressed while
           // it shows).
-          const lightGizmoHit = this.hitSceneLightGizmo(sx, sy, sceneLayer);
+          const lightGizmoHit = this.hitSceneLightGizmo(sx, sy, sceneLayer, e.pointerType);
           if (lightGizmoHit && this.beginSceneLightGizmoDrag(lightGizmoHit, e)) {
+            if (e.cancelable) e.preventDefault();
+            return;
+          }
+          // The unified transform gizmo (move/rotate/scale) wins over an object
+          // re-pick underneath it — runs after sun/shadow, before the legacy
+          // corner-scale/face-pull (which it supersedes for a selected object).
+          const gizmoHit = this.hitSceneObjectGizmo(sx, sy, sceneLayer, e.pointerType);
+          if (gizmoHit && this.beginSceneObjectGizmoDrag(gizmoHit, e)) {
             if (e.cancelable) e.preventDefault();
             return;
           }
@@ -7706,14 +7740,6 @@
           }
           const shadowHit = this._hitSceneShadow(world, sceneLayer);
           if (shadowHit && this.beginSceneShadowDrag(shadowHit, e)) {
-            if (e.cancelable) e.preventDefault();
-            return;
-          }
-          // The unified transform gizmo (move/rotate/scale) wins over an object
-          // re-pick underneath it — runs after sun/shadow, before the legacy
-          // corner-scale/face-pull (which it supersedes for a selected object).
-          const gizmoHit = this.hitSceneObjectGizmo(sx, sy, sceneLayer);
-          if (gizmoHit && this.beginSceneObjectGizmoDrag(gizmoHit, e)) {
             if (e.cancelable) e.preventDefault();
             return;
           }
@@ -10751,6 +10777,8 @@
 
     setSelection(ids, primaryId) {
       this.selectedLayerIds = new Set(ids || []);
+      this._lightGizmoDismissedFor = null; // a fresh selection re-arms the light gizmo
+      this._disarmUnselectedLightChildren();
       if (primaryId && this.selectedLayerIds.has(primaryId)) {
         this.selectedLayerId = primaryId;
       } else {
@@ -11407,6 +11435,9 @@
 
     setSceneSelection(sel, { silent } = {}) {
       this.sceneSelection = this._normalizeSceneSelection(sel);
+      // Selecting an object/face/edge means no light is selected: clear the light
+      // gizmo state so a stale light gizmo cannot draw or win hit-testing.
+      if (this.sceneSelection) this._clearSceneLightSelection(this.sceneSelection.layerId);
       if (!this.sceneSelection) this.sceneCandidateStack = null;
       this.draw();
       if (!silent && typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
@@ -12653,7 +12684,28 @@
       const rect = this.canvas.getBoundingClientRect();
       const grab = this.screenToWorld((event?.clientX ?? 0) - rect.left, (event?.clientY ?? 0) - rect.top);
       const startDist = Math.hypot(grab.x - fp.center.x, grab.y - fp.center.y) || 1e-6;
+      // World geometry of the pulled face: its centre F0 and dF/d(dimension), the
+      // world vector the face centre travels per unit of the box dimension (the
+      // outward normal through the object's scale + rotation, half because the box
+      // grows symmetrically). The drag then solves for the dimension that keeps the
+      // face under the cursor along its normal's projection.
+      const xf = obj.transform || {};
+      const sc = Number(xf.scale) || 1;
+      const axisScale = Number.isFinite(xf[fp.axisKey]) ? xf[fp.axisKey] : sc;
+      const sign = fp.faceId.indexOf('face:-') === 0 ? -1 : 1;
+      const startDimW = finiteNumber(obj.params[fp.axisKey], 40);
+      const nLocal = { x: 0, y: 0, z: 0 };
+      nLocal[fp.axisKey.slice(1)] = sign * axisScale;
+      const rotCam = { yaw: Number(xf.yaw) || 0, pitch: Number(xf.pitch) || 0, roll: Number(xf.roll) || 0 };
+      const perDim = this._rotateCam({ x: nLocal.x / 2, y: nLocal.y / 2, z: nLocal.z / 2 }, rotCam);
+      const rc = this._rotateCam({ x: nLocal.x * startDimW / 2, y: nLocal.y * startDimW / 2, z: nLocal.z * startDimW / 2 }, rotCam);
+      const faceOrigin = {
+        x: (Number(xf.x) || 0) + rc.x, y: (Number(xf.y) || 0) + rc.y, z: (Number(xf.z) || 0) + rc.z,
+      };
       this._sceneFacePullDrag = {
+        startWorld: { x: grab.x, y: grab.y },
+        faceOrigin,
+        perDim,
         layerId: layer.id,
         objectId: obj.id,
         axisKey: fp.axisKey,
@@ -12676,15 +12728,20 @@
       if (!obj || !obj.params) { this._sceneFacePullDrag = null; return false; }
       const rect = this.canvas.getBoundingClientRect();
       const world = this.screenToWorld((event.clientX ?? 0) - rect.left, (event.clientY ?? 0) - rect.top);
-      const curDist = Math.hypot(world.x - drag.center.x, world.y - drag.center.y);
-      if (!drag.moved && Math.abs(curDist - drag.startDist) < 1 / (this.scale || 1)) return true;
+      const curMoved = Math.hypot(world.x - drag.startWorld.x, world.y - drag.startWorld.y);
+      if (!drag.moved && curMoved < 1 / (this.scale || 1)) return true;
       if (!drag.historyPushed) {
         if (this.app?.pushHistory) this.app.pushHistory();
         drag.historyPushed = true;
       }
       drag.moved = true;
-      const ratio = curDist / drag.startDist;
-      obj.params[drag.axisKey] = Math.round(clamp(drag.startDim * ratio, 2, 200) * 100) / 100;
+      // 1:1 push-pull: the face follows the cursor along its normal's projection
+      // (a sideways drag does nothing), in ortho and perspective at any camera.
+      const delta = this._solveGizmoAxisDrag(
+        this._sceneAxisProjector(layer), drag.faceOrigin, drag.perDim,
+        world.x - drag.startWorld.x, world.y - drag.startWorld.y
+      );
+      obj.params[drag.axisKey] = Math.round(clamp(drag.startDim + delta, 2, 200) * 100) / 100;
       this._scheduleSceneDragRegen(layer.id);
       return true;
     }
@@ -12741,6 +12798,41 @@
     // _applySceneGroundDrag / apply3DRotationDrag. Every branch is ADDITIVE:
     // absent a scene selection nothing draws or hit-tests.
 
+    // Forget which light (legacy panel id and tree child) the gizmo is armed on.
+    // `layerId` limits it to one scene group; omitted = every scene group.
+    _clearSceneLightSelection(layerId) {
+      const layers = (this.engine && this.engine.layers) || [];
+      layers.forEach((l) => {
+        if (!l || l.type !== 'scene3d' || (layerId && l.id !== layerId)) return;
+        l._selectedLightId = null;
+        l._selectedLightChildId = null;
+      });
+    }
+
+    // Disarm the tree light child of any scene group when that child is no longer
+    // part of the layer selection (an object/group/other layer took over).
+    _disarmUnselectedLightChildren() {
+      const layers = (this.engine && this.engine.layers) || [];
+      layers.forEach((l) => {
+        if (l && l.type === 'scene3d' && l._selectedLightChildId && !this.selectedLayerIds.has(l._selectedLightChildId)) {
+          l._selectedLightChildId = null;
+        }
+      });
+    }
+
+    // Escape (no drag in flight): drop the light gizmo until the selection changes.
+    _dismissLightGizmo() {
+      const sel = this.getSelectedLayers ? this.getSelectedLayers() : [];
+      const armedChild = sel.length === 1 && sel[0] && sel[0].type === 'sceneLight3d' ? sel[0] : null;
+      const layers = (this.engine && this.engine.layers) || [];
+      const hadLegacy = layers.some((l) => l && l.type === 'scene3d' && l._selectedLightId);
+      if (!armedChild && !hadLegacy) return false;
+      this._clearSceneLightSelection();
+      if (armedChild) this._lightGizmoDismissedFor = armedChild.id;
+      this.draw();
+      return true;
+    }
+
     // The scene3d layer the light affordances act on: the sole selected scene
     // layer, else the scene-selection's layer. Null disables the widget.
     _sceneLightLayer() {
@@ -12753,11 +12845,16 @@
         if (s.type === 'sceneLight3d') {
           const group = this._sceneGroupOfChild(s);
           if (group && group.visible !== false && !this.isLayerLocked?.(group.id)) {
-            group._selectedLightChildId = s.id;
+            // Escape dismissed this light's gizmo: stay on the scene, arm nothing.
+            group._selectedLightChildId = this._lightGizmoDismissedFor === s.id ? null : s.id;
             return group;
           }
           return null;
         }
+        // Any other selected layer (an object3d child, a boolean group, …) means no
+        // light is armed on its owning scene — never let a stale light child linger.
+        const owner = this._sceneGroupOfChild(s);
+        if (owner) owner._selectedLightChildId = null;
         if (s.type === 'scene3d' && s.visible !== false && !this.isLayerLocked?.(s.id)) {
           // A directly-selected scene layer uses its own _selectedLightId (the
           // legacy in-panel light tree); no light CHILD is armed.
@@ -13009,6 +13106,112 @@
       return Math.hypot(p.x - (a.x + vx * t), p.y - (a.y + vy * t));
     }
 
+    // ── Shared move-axis math (object gizmo + light gizmo) ────────────────────
+    // An axis whose screen length is below this fraction of its nominal length
+    // (the unit vector looks almost straight down the view direction) is hidden
+    // and not pickable: a drag along it would either run away (÷ tiny length) or
+    // alias another axis.
+    _gizmoAxisWorld(key) {
+      if (key && typeof key === 'object') return key; // an arbitrary world direction vector
+      return key === 'x' ? { x: 1, y: 0, z: 0 } : key === 'y' ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0, z: 1 };
+    }
+
+    // 0..1: how much of its nominal length the world axis `key` keeps on screen
+    // (orientation only — 1 = square-on to the view, 0 = pointing at the camera).
+    _gizmoAxisForeshortening(cam, key) {
+      const r = this._rotateCam(this._gizmoAxisWorld(key), cam);
+      return Math.hypot(r.x, r.y);
+    }
+
+    // world {x,y,z} → doc {x,y} through the real scene camera (perspective-aware);
+    // falls back to the orientation-only projection if the Scene module is absent.
+    _sceneAxisProjector(layer) {
+      const cam = (layer && layer.params && layer.params.camera) || {};
+      const zoom = Math.max(0.05, Number(cam.zoom) || 1);
+      return (w) => {
+        const p = this._sceneProjectWorld(layer, w);
+        if (p) return p;
+        const r = this._rotateCam(w, cam);
+        return { x: r.x * zoom, y: -r.y * zoom };
+      };
+    }
+
+    // Orientation-only projector at unit scale (the directional-light handle is
+    // placed with exactly this map: rotated through the camera, then × baseR).
+    _linearAxisProjector(cam) {
+      return (w) => { const r = this._rotateCam(w, cam); return { x: r.x, y: -r.y }; };
+    }
+
+    // Screen-space derivative of `project` along world axis `key` at `origin`:
+    // {vx, vy} = doc px per world unit, plus its length and unit direction.
+    _gizmoAxisFrame(project, origin, key) {
+      const a = this._gizmoAxisWorld(key);
+      const h = 0.5;
+      const p1 = project({ x: origin.x + a.x * h, y: origin.y + a.y * h, z: origin.z + a.z * h });
+      const p0 = project({ x: origin.x - a.x * h, y: origin.y - a.y * h, z: origin.z - a.z * h });
+      if (!p0 || !p1) return null;
+      const vx = (p1.x - p0.x) / (2 * h);
+      const vy = (p1.y - p0.y) / (2 * h);
+      const len = Math.hypot(vx, vy);
+      if (!(len > 1e-9)) return null;
+      return { vx, vy, len, dir: { x: vx / len, y: vy / len } };
+    }
+
+    // World distance to move `origin` along axis `key` so its projection follows
+    // a cursor that moved (dx,dy) doc px: the object stays under the cursor along
+    // the arrow as drawn. Newton on the projected axis line (exact in ortho, a few
+    // iterations in perspective where px-per-unit changes with depth).
+    _solveGizmoAxisDrag(project, origin, key, dx, dy) {
+      const a = this._gizmoAxisWorld(key);
+      const p0 = project(origin);
+      if (!p0) return 0;
+      const tx = p0.x + dx; const ty = p0.y + dy;
+      let d = 0;
+      for (let i = 0; i < 5; i++) {
+        const o = { x: origin.x + a.x * d, y: origin.y + a.y * d, z: origin.z + a.z * d };
+        const p = project(o);
+        const f = this._gizmoAxisFrame(project, o, key);
+        if (!p || !f) break;
+        const step = ((tx - p.x) * f.vx + (ty - p.y) * f.vy) / (f.len * f.len);
+        d += step;
+        if (Math.abs(step) < 1e-4) break;
+      }
+      return clamp(d, -1e5, 1e5);
+    }
+
+    // A rotate ring is the unit circle pushed through the 2x2 map A = [p0 p1]
+    // (its projected basis). When the camera looks along the ring's plane A has a
+    // vanishing singular value: the ring collapses to a line, the exact inverse
+    // used for the drag divides by ~0 (dead, or wildly amplified with a flipping
+    // sign) and the line coincides with a move arrow. Floor the minor singular
+    // value so the ring stays a thin but real ellipse: drawn, pickable beside the
+    // arrow, and with a bounded, sign-stable drag response (the drag inverts this
+    // same conditioned map, so what you drag is what is drawn). The turn
+    // direction of a collapsed ring follows the side the axis faces (axisZ).
+    _conditionRingBasis(p0, p1, axisZ, floor = GIZMO_RING_MIN_MINOR) {
+      const E = p0.x * p0.x + p0.y * p0.y;
+      const F = p0.x * p1.x + p0.y * p1.y;
+      const G = p1.x * p1.x + p1.y * p1.y;
+      const disc = Math.sqrt((E - G) * (E - G) + 4 * F * F);
+      const s1 = Math.sqrt(Math.max(0, (E + G + disc) / 2));
+      const s2 = Math.sqrt(Math.max(0, (E + G - disc) / 2));
+      if (!(s1 > 1e-9) || s2 >= floor) return { p0, p1 };
+      const phi = 0.5 * Math.atan2(2 * F, E - G);
+      const v1 = { x: Math.cos(phi), y: Math.sin(phi) };
+      const v2 = { x: -Math.sin(phi), y: Math.cos(phi) };
+      const u1 = { x: (p0.x * v1.x + p1.x * v1.y) / s1, y: (p0.y * v1.x + p1.y * v1.y) / s1 };
+      const det = p0.x * p1.y - p1.x * p0.y;
+      const sgn = Math.abs(det) > 1e-6 ? Math.sign(det) : (axisZ > 0 ? -1 : 1);
+      const u2 = { x: -u1.y * sgn, y: u1.x * sgn }; // perpendicular, handedness = sign(det)
+      const m = { x: u2.x * floor, y: u2.y * floor }; // minor contribution, v2 axis
+      const M1 = { x: u1.x * s1, y: u1.y * s1 };
+      // A' = M1 v1^T + m v2^T  (columns = images of (1,0) and (0,1))
+      return {
+        p0: { x: M1.x * v1.x + m.x * v2.x, y: M1.y * v1.x + m.y * v2.x, z: p0.z },
+        p1: { x: M1.x * v1.y + m.x * v2.y, y: M1.y * v1.y + m.y * v2.y, z: p1.z },
+      };
+    }
+
     getSceneObjectGizmo(layer) {
       if (!this._sceneHelpersVisible()) return null;
       const target = layer || this._sceneLightLayer();
@@ -13017,7 +13220,21 @@
       if (!sel || sel.mode !== 'object' || !Array.isArray(sel.objectIds) || sel.objectIds.length !== 1) return null;
       const objId = sel.objectIds[0];
       if (!objId || objId === 'ground') return null;
-      const center = this._sceneObjectPathCenter(target, objId);
+      // Pivot = the PROJECTED object transform origin (what the move/rotate/scale
+      // actually act on), like the light gizmo — never the bbox of the visible,
+      // hidden-line-removed paths, which drifts and vanishes when the object is
+      // occluded or clipped. The path bbox is only a fallback for an object whose
+      // transform cannot be resolved (e.g. a boolean-group child).
+      const objForAnchor = this._sceneObjectById(target, objId);
+      const xfA = objForAnchor && objForAnchor.transform;
+      let center = null;
+      if (xfA) {
+        const proj = this._sceneProjectWorld(target, {
+          x: Number(xfA.x) || 0, y: Number(xfA.y) || 0, z: Number(xfA.z) || 0,
+        });
+        if (proj) center = { x: proj.x, y: proj.y };
+      }
+      if (!center) center = this._sceneObjectPathCenter(target, objId);
       if (!center) return null;
       const cam = (target.params && target.params.camera) || {};
       const unit = 1 / Math.max(this.scale || 1, 0.001);
@@ -13029,38 +13246,93 @@
         { key: 'y', world: { x: 0, y: 1, z: 0 }, perp: [{ x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }] },
         { key: 'z', world: { x: 0, y: 0, z: 1 }, perp: [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }] },
       ];
+      const objXf = this._sceneObjectById(target, objId);
+      // ROTATE RINGS ARE DRAWN IN THE EULER FRAME. The stored channels compose
+      // yaw -> pitch -> roll (Geometry3D.rotatePoint), so changing ONE channel
+      // turns the object about that channel's axis carried by the channels applied
+      // after it: roll about world Z, pitch about Rz(roll)*X, yaw about
+      // Rz(roll)*Rx(pitch)*Y. Drawing each ring about exactly that axis means a
+      // drag edits exactly one stored number (params stay stable and
+      // Escape/undo/Shift-snap are exact) AND rotates about the ring as drawn.
+      // World-aligned rings could not do both without re-deriving all three
+      // Euler values (which flips representation near pitch +/-90).
+      const xfT = (objXf && objXf.transform) || {};
+      const frameCam = (key) => ({
+        yaw: 0,
+        pitch: key === 'y' ? (Number(xfT.pitch) || 0) : 0,
+        roll: key === 'z' ? 0 : (Number(xfT.roll) || 0),
+      });
+      const originW = {
+        x: Number(objXf?.transform?.x) || 0, y: Number(objXf?.transform?.y) || 0, z: Number(objXf?.transform?.z) || 0,
+      };
+      const projector = this._sceneAxisProjector(target);
       const axes = AX.map((ax) => {
         const p = project(ax.world);
+        const fore = Math.hypot(p.x, p.y);
+        // Arrow direction = the world axis's REAL screen direction at the object
+        // (perspective-correct), so the drag solve and the drawn arrow agree.
+        const frame = this._gizmoAxisFrame(projector, originW, ax.key);
         const len = Math.hypot(p.x, p.y) || 1e-6;
-        const u = { x: p.x / len, y: p.y / len };
+        const u = frame ? frame.dir : { x: p.x / len, y: p.y / len };
         const ring = [];
         const N = 40;
+        const fc = frameCam(ax.key);
+        const perp0 = this._rotateCam(ax.perp[0], fc);
+        const perp1 = this._rotateCam(ax.perp[1], fc);
+        const ringAxis = this._rotateCam(ax.world, fc);
+        const rb = this._conditionRingBasis(project(perp0), project(perp1), this._rotateCam(ringAxis, cam).z);
         for (let i = 0; i <= N; i++) {
           const th = (i / N) * TAU;
           const c = Math.cos(th); const s = Math.sin(th);
-          const w = {
-            x: ax.perp[0].x * c + ax.perp[1].x * s,
-            y: ax.perp[0].y * c + ax.perp[1].y * s,
-            z: ax.perp[0].z * c + ax.perp[1].z * s,
-          };
-          const pr = project(w);
-          ring.push({ x: center.x + pr.x * ringR, y: center.y + pr.y * ringR });
+          ring.push({
+            x: center.x + (rb.p0.x * c + rb.p1.x * s) * ringR,
+            y: center.y + (rb.p0.y * c + rb.p1.y * s) * ringR,
+          });
         }
+        // Scale handles act on the object's LOCAL axes (scale is applied before
+        // rotation), so each box sits on the projected local axis, not the world one.
+        const localW = this._rotateCam(ax.world, { yaw: Number(xfT.yaw) || 0, pitch: Number(xfT.pitch) || 0, roll: Number(xfT.roll) || 0 });
+        const localFore = Math.hypot(...Object.values(this._rotateCam(localW, cam)).slice(0, 2));
+        const lf = this._gizmoAxisFrame(projector, originW, localW);
+        const su = lf ? lf.dir : { x: u.x, y: u.y };
+        // Arrow length shrinks with foreshortening (down to a floor) so arrows that
+        // project onto the same line still end at different points and stay separable.
+        const arrowLen = R * clamp(fore, GIZMO_MIN_ARROW_LEN, 1);
         return {
           key: ax.key,
           dir: u,
           depth: p.z,
-          tip: { x: center.x + u.x * R, y: center.y + u.y * R },
-          scaleBox: { x: center.x + u.x * R * 1.16, y: center.y + u.y * R * 1.16 },
+          fore,
+          hidden: fore < GIZMO_MIN_FORESHORTEN,
+          tip: { x: center.x + u.x * arrowLen, y: center.y + u.y * arrowLen },
+          scaleDir: su,
+          scaleHidden: localFore < GIZMO_MIN_FORESHORTEN,
+          scaleBox: { x: center.x + su.x * R * GIZMO_SCALE_BOX_OFFSET, y: center.y + su.y * R * GIZMO_SCALE_BOX_OFFSET },
           ring,
+          ringAxis,
           // Raw (unnormalized) projections of the ring's own local basis
           // vectors — lets a drag reconstruct the exact ring-parameter angle
           // (theta) under the cursor instead of a generic screen angle
           // around the shared gizmo center. Ring point at theta = center +
           // (basis.p0*cos(theta) + basis.p1*sin(theta)) * ringR (see the
           // ring-building loop above, which uses the identical formula).
-          basis: { p0: project(ax.perp[0]), p1: project(ax.perp[1]) },
+          basis: { p0: rb.p0, p1: rb.p1 },
         };
+      });
+      // Two arrows that project onto (almost) the same line with (almost) the same
+      // length are indistinguishable on screen. Keep the NEARER one (what a viewer
+      // sees on top) and hide the farther: it is neither drawn nor pickable, instead
+      // of being a ghost handle that silently arms the other axis.
+      axes.forEach((a) => {
+        if (a.hidden) return;
+        const la = Math.hypot(a.tip.x - center.x, a.tip.y - center.y);
+        const hides = axes.some((b) => {
+          if (b === a || b.hidden || b.depth <= a.depth) return false;
+          const lb = Math.hypot(b.tip.x - center.x, b.tip.y - center.y);
+          const cos = a.dir.x * b.dir.x + a.dir.y * b.dir.y;
+          return cos > GIZMO_OVERLAP_COS && Math.abs(la - lb) < GIZMO_OVERLAP_LEN * R;
+        });
+        if (hides) { a.hidden = true; a.overlapped = true; }
       });
       return { objId, center, R, ringR, unit, axes };
     }
@@ -13085,17 +13357,33 @@
       return Math.atan2(sinT, cosT);
     }
 
-    hitSceneObjectGizmo(sx, sy, layer) {
+    hitSceneObjectGizmo(sx, sy, layer, pointerType) {
       const giz = this.getSceneObjectGizmo(layer);
       if (!giz) return null;
       const world = this.screenToWorld(sx, sy);
-      const tol = 9 * giz.unit;
+      // Same touch-aware radius the 3D orbit pad uses (9 px mouse/pen, 22 px finger).
+      const tol = window.Vectura.hitTolerance('gizmo3d-marker', pointerType) * giz.unit;
       const near = (a) => Math.hypot(world.x - a.x, world.y - a.y) <= tol;
       // Scale boxes first (small, specific), then move arrows, then rotate rings.
-      for (const ax of giz.axes) if (near(ax.scaleBox)) return { type: 'scale', axis: ax.key };
+      for (const ax of giz.axes) if (!ax.scaleHidden && near(ax.scaleBox)) return { type: 'scale', axis: ax.key };
+      // Move arrow = nearest drawn shaft segment. Arrows that project onto the same
+      // line overlap, so a tie (within 0.5 px) goes to the axis whose TIP is nearest
+      // the cursor; tips differ because arrow length follows foreshortening.
+      let shaftAxis = null;
+      let shaftDist = Infinity;
+      let shaftTip = Infinity;
       for (const ax of giz.axes) {
-        if (near(ax.tip)) return { type: 'move', axis: ax.key };
-        if (this._gizmoSegDist(world, giz.center, ax.tip) <= tol * 0.8) return { type: 'move', axis: ax.key };
+        if (ax.hidden) continue;
+        const d = this._gizmoSegDist(world, giz.center, ax.tip);
+        const tipD = Math.hypot(world.x - ax.tip.x, world.y - ax.tip.y);
+        if (d < shaftDist - 0.5 * giz.unit || (Math.abs(d - shaftDist) <= 0.5 * giz.unit && tipD < shaftTip)) {
+          shaftDist = d; shaftAxis = ax.key; shaftTip = tipD;
+        }
+      }
+      if (shaftAxis !== null && shaftDist <= tol * GIZMO_LINE_HIT_FACTOR) {
+        const tipAx = giz.axes.find((a) => !a.hidden && near(a.tip));
+        // A cursor on an arrow head grabs that arrow even if a longer shaft passes by.
+        if (tipAx && tipAx.key !== shaftAxis && Math.hypot(world.x - tipAx.tip.x, world.y - tipAx.tip.y) < shaftTip) shaftAxis = tipAx.key;
       }
       // The 3 projected rotate rings overlap heavily on screen at this camera
       // angle — picking the FIRST axis (x, then y, then z) within tolerance
@@ -13112,8 +13400,22 @@
           if (d < bestDist) { bestDist = d; best = ax.key; }
         }
       }
-      if (best !== null && bestDist <= tol * 0.8) return { type: 'rotate', axis: best };
+      // A shaft and a ring both under the cursor (a near-edge-on ring hugs its
+      // arrow): the ring wins only when its curve is clearly nearer than the shaft,
+      // so an edge-on ring stays grabbable on its flanks without stealing the arrow.
+      const shaftOk = shaftAxis !== null && shaftDist <= tol * GIZMO_LINE_HIT_FACTOR;
+      const ringOk = best !== null && bestDist <= tol * GIZMO_LINE_HIT_FACTOR;
+      if (ringOk && (!shaftOk || bestDist + GIZMO_RING_PREFERENCE_PX * giz.unit < shaftDist)) return { type: 'rotate', axis: best };
+      if (shaftOk) return { type: 'move', axis: shaftAxis };
       return null;
+    }
+
+    // Distance of the grab point from the pivot measured along the scale handle's
+    // drawn (local-axis) direction; floored so the first move can never divide by ~0.
+    _gizmoScaleGrabAlong(giz, key, world) {
+      const a = giz.axes.find((q) => q.key === key);
+      if (!a || !a.scaleDir) return 1e-3;
+      return Math.max(1e-3, (world.x - giz.center.x) * a.scaleDir.x + (world.y - giz.center.y) * a.scaleDir.y);
     }
 
     beginSceneObjectGizmoDrag(hit, e = {}) {
@@ -13152,7 +13454,11 @@
         lastRingAngle: startAngle,
         accumDeg: 0,
         startDist: Math.max(1e-3, Math.hypot(world.x - giz.center.x, world.y - giz.center.y)),
-        camYaw: ((layer.params && layer.params.camera && layer.params.camera.yaw) || 0) * Math.PI / 180,
+        // Scale: the handle's drawn arrow direction, and where along it the grab
+        // happened. The scale ratio is the cursor's PROJECTION on that arrow over
+        // the grab's projection (linear in px, monotonic, sideways drag = no-op).
+        scaleDir: hit.type === 'scale' ? (giz.axes.find((a) => a.key === hit.axis) || {}).scaleDir || null : null,
+        startAlong: hit.type === 'scale' ? this._gizmoScaleGrabAlong(giz, hit.axis, world) : 1,
         start: {
           x: Number(t.x) || 0, y: Number(t.y) || 0, z: Number(t.z) || 0,
           yaw: Number(t.yaw) || 0, pitch: Number(t.pitch) || 0, roll: Number(t.roll) || 0,
@@ -13188,7 +13494,9 @@
           if (v < 0) v += 360;
           return v;
         };
-        return `X ${wrapDisplay(t.pitch)}°  Y ${wrapDisplay(t.yaw)}°  Z ${wrapDisplay(t.roll)}°`;
+        const nearLock = Math.abs(Math.abs(((t.pitch % 180) + 180) % 180) - 90) < 1;
+        return `X ${wrapDisplay(t.pitch)}°  Y ${wrapDisplay(t.yaw)}°  Z ${wrapDisplay(t.roll)}°`
+          + (nearLock ? '  (X at 90°: Y and Z rings coincide)' : '');
       }
       // Scale: show one figure when uniform, per-axis figures when stretched.
       const s = Number.isFinite(t.scale) ? t.scale : 1;
@@ -13220,12 +13528,14 @@
       const t = obj.transform;
       const s = drag.start;
       const round2 = (val) => Math.round(val * 100) / 100;
+      let clampNote = ''; // scale: ' (min)' / ' (max)' when the 0.1-5 clamp is active
       if (drag.type === 'move') {
-        // Ground-drag mapping (yaw-rotated screen delta), constrained to the axis.
-        const cy = Math.cos(drag.camYaw); const sy = Math.sin(drag.camYaw);
-        if (drag.axis === 'x') t.x = round2(s.x + (dx * cy + dy * sy));
-        else if (drag.axis === 'z') t.z = round2(s.z + (-dx * sy + dy * cy));
-        else t.y = round2(s.y - dy); // screen up = world +y
+        // Solve the drag on the axis AS DRAWN: the origin follows the cursor
+        // along the projected axis line (ortho + perspective, any yaw/pitch).
+        const d = this._solveGizmoAxisDrag(
+          this._sceneAxisProjector(layer), { x: s.x, y: s.y, z: s.z }, drag.axis, dx, dy
+        );
+        t[drag.axis] = round2(s[drag.axis] + d);
       } else if (drag.type === 'rotate') {
         const ang = drag.ringBasis
           ? this._sceneGizmoRingAngle(drag.ringBasis, drag.ringR, world, drag.center)
@@ -13252,9 +13562,18 @@
         else if (drag.axis === 'x') t.pitch = apply(s.pitch);
         else t.roll = apply(s.roll);
       } else { // scale
-        const dist = Math.max(1e-3, Math.hypot(world.x - drag.center.x, world.y - drag.center.y));
-        const ratio = dist / drag.startDist;
-        const cs = (val) => Math.round(clamp(val, 0.1, 5) * 1000) / 1000;
+        let ratio;
+        if (drag.scaleDir) {
+          const along = (world.x - drag.center.x) * drag.scaleDir.x + (world.y - drag.center.y) * drag.scaleDir.y;
+          ratio = along / drag.startAlong;
+        } else {
+          ratio = Math.max(1e-3, Math.hypot(world.x - drag.center.x, world.y - drag.center.y)) / drag.startDist;
+        }
+        const cs = (val) => {
+          if (val < 0.1) clampNote = ' (min)';
+          else if (val > 5) clampNote = ' (max)';
+          return Math.round(clamp(val, 0.1, 5) * 1000) / 1000;
+        };
         const modifiers = this.getModifierState(e);
         // Was the object non-uniform at grab time? (start sx/sy/sz diverge.)
         const wasNonUniform = !(s.sx === s.scale && s.sy === s.scale && s.sz === s.scale);
@@ -13278,7 +13597,7 @@
         }
       }
       this._scheduleSceneDragRegen(layer.id);
-      this.showDragTooltip(this._gizmoTooltip(drag.type, t), e.clientX ?? 0, e.clientY ?? 0);
+      this.showDragTooltip(this._gizmoTooltip(drag.type, t) + (drag.type === 'scale' ? clampNote : ''), e.clientX ?? 0, e.clientY ?? 0);
       return true;
     }
 
@@ -13369,7 +13688,7 @@
       // Far axes first so nearer handles overprint them.
       [...giz.axes].sort((a, b) => a.depth - b.depth).forEach((ax) => {
         const col = colors[ax.key];
-        const dim = ax.depth < -0.2 ? 0.4 : 0.95;
+        const dim = (ax.depth < -0.2 ? 0.4 : 0.95) * (ax.fore < GIZMO_MIN_FORESHORTEN * 2 ? 0.5 : 1);
         // rotate ring (projected ellipse)
         ctx.globalAlpha = dim * 0.8;
         ctx.strokeStyle = col;
@@ -13377,6 +13696,19 @@
         ctx.beginPath();
         ax.ring.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
         ctx.stroke();
+        if (!ax.scaleHidden) {
+          // scale box (on the object's local axis)
+          const bs0 = 3.4 * unit;
+          ctx.globalAlpha = dim;
+          ctx.fillStyle = fillBg;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.4 * unit;
+          ctx.beginPath();
+          ctx.rect(ax.scaleBox.x - bs0, ax.scaleBox.y - bs0, bs0 * 2, bs0 * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        if (ax.hidden) return; // axis points (almost) at the camera: ring only
         // move arrow
         ctx.globalAlpha = dim;
         ctx.lineWidth = 2 * unit;
@@ -13393,15 +13725,6 @@
         ctx.lineTo(ax.tip.x - Math.cos(a + 0.42) * ah, ax.tip.y - Math.sin(a + 0.42) * ah);
         ctx.closePath();
         ctx.fill();
-        // scale box
-        const bs = 3.4 * unit;
-        ctx.fillStyle = fillBg;
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1.4 * unit;
-        ctx.beginPath();
-        ctx.rect(ax.scaleBox.x - bs, ax.scaleBox.y - bs, bs * 2, bs * 2);
-        ctx.fill();
-        ctx.stroke();
       });
       // center pivot
       ctx.globalAlpha = 1;
@@ -13760,11 +14083,21 @@
         { key: 'y', world: { x: 0, y: 1, z: 0 } },
         { key: 'z', world: { x: 0, y: 0, z: 1 } },
       ];
+      // Positional lights project through the real camera (perspective-correct
+      // arrow direction); the directional handle is placed orientation-only.
+      const positional = light.type !== 'directional';
+      const projector = positional ? this._sceneAxisProjector(target) : null;
+      const lightOrigin = positional ? (light.position || { x: 120, y: 200, z: 120 }) : null;
       const axes = AX.map((ax) => {
         const p = project(ax.world);
-        const len = Math.hypot(p.x, p.y) || 1e-6;
-        const u = { x: p.x / len, y: p.y / len };
-        return { key: ax.key, dir: u, depth: p.z, tip: { x: center.x + u.x * R, y: center.y + u.y * R } };
+        const fore = Math.hypot(p.x, p.y);
+        const frame = positional ? this._gizmoAxisFrame(projector, lightOrigin, ax.key) : null;
+        const len = fore || 1e-6;
+        const u = frame ? frame.dir : { x: p.x / len, y: p.y / len };
+        return {
+          key: ax.key, dir: u, depth: p.z, fore, hidden: fore < GIZMO_MIN_FORESHORTEN,
+          tip: { x: center.x + u.x * R, y: center.y + u.y * R },
+        };
       });
       // Restore dot: a small handle offset up-right of the gizmo (checked after
       // the axes, so an overlapping axis still wins the drag).
@@ -13772,15 +14105,26 @@
       return { lightId: light.id, lightType: light.type, center, coneTip, R, unit, axes, restore, baseR, anchorCenter };
     }
 
-    hitSceneLightGizmo(sx, sy, layer) {
+    // True when the armed object/light transform gizmo has a handle under the
+    // screen point (used to let it win over the orbit/roll pad).
+    _sceneTransformGizmoOwnsPoint(sx, sy, pointerType) {
+      if (this.activeTool !== 'select') return false;
+      const layer = this._sceneLightLayer();
+      if (!layer || this.isLayerLocked?.(layer.id)) return false;
+      return Boolean(this.hitSceneLightGizmo(sx, sy, layer, pointerType)
+        || this.hitSceneObjectGizmo(sx, sy, layer, pointerType));
+    }
+
+    hitSceneLightGizmo(sx, sy, layer, pointerType) {
       const giz = this.getSceneLightGizmo(layer);
       if (!giz) return null;
       const world = this.screenToWorld(sx, sy);
-      const tol = 9 * giz.unit;
+      const tol = window.Vectura.hitTolerance('gizmo3d-marker', pointerType) * giz.unit;
       const near = (a) => Boolean(a) && Math.hypot(world.x - a.x, world.y - a.y) <= tol;
       for (const ax of giz.axes) {
+        if (ax.hidden) continue;
         if (near(ax.tip)) return { type: 'move', axis: ax.key };
-        if (this._gizmoSegDist(world, giz.center, ax.tip) <= tol * 0.8) return { type: 'move', axis: ax.key };
+        if (this._gizmoSegDist(world, giz.center, ax.tip) <= tol * GIZMO_LINE_HIT_FACTOR) return { type: 'move', axis: ax.key };
       }
       if (near(giz.restore)) return { type: 'restore' };
       return null;
@@ -13794,7 +14138,6 @@
       if (hit.type === 'restore') { this.restoreSceneLight(layer, light.id); return true; }
       const giz = this.getSceneLightGizmo(layer);
       if (!giz) return false;
-      const cam = (layer.params && layer.params.camera) || {};
       const rect = this.canvas.getBoundingClientRect();
       const world = this.screenToWorld((e.clientX ?? 0) - rect.left, (e.clientY ?? 0) - rect.top);
       let startToward = null;
@@ -13809,7 +14152,6 @@
         lightType: light.type,
         axis: hit.axis,
         startWorld: { x: world.x, y: world.y },
-        camYaw: ((cam.yaw) || 0) * Math.PI / 180,
         startPos: light.position ? { ...light.position } : null,
         startToward,
         startLight: { azimuth: light.azimuth, elevation: light.elevation },
@@ -13836,12 +14178,17 @@
       if (!drag.moved && Math.hypot(dx, dy) < 1 / (this.scale || 1)) return true;
       if (!drag.historyPushed) { this._scenePushHistory(); drag.historyPushed = true; }
       drag.moved = true;
-      // Screen doc-delta → world delta along the chosen axis (object-gizmo math).
-      const cy = Math.cos(drag.camYaw); const sy = Math.sin(drag.camYaw);
-      let dWorld;
-      if (drag.axis === 'x') dWorld = dx * cy + dy * sy;
-      else if (drag.axis === 'z') dWorld = -dx * sy + dy * cy;
-      else dWorld = -dy; // screen up = world +y
+      // Screen doc-delta → world delta along the chosen axis AS DRAWN (shared
+      // with the object gizmo): the handle stays under the cursor along its arrow.
+      const cam = (layer.params && layer.params.camera) || {};
+      let dWorld = 0;
+      if (drag.lightType === 'directional' && drag.startToward) {
+        dWorld = this._solveGizmoAxisDrag(this._linearAxisProjector(cam), drag.startToward, drag.axis, dx, dy);
+      } else if (drag.startPos || light.position) {
+        dWorld = this._solveGizmoAxisDrag(
+          this._sceneAxisProjector(layer), drag.startPos || light.position, drag.axis, dx, dy
+        );
+      }
       let tip = '';
       if (drag.lightType === 'point' || drag.lightType === 'spot' || drag.lightType === 'area') {
         if (!light.position) light.position = { x: 120, y: 200, z: 120 };
@@ -13979,8 +14326,9 @@
         ctx.setLineDash([]);
       }
       [...giz.axes].sort((a, b) => a.depth - b.depth).forEach((ax) => {
+        if (ax.hidden) return;
         const col = colors[ax.key];
-        const dim = ax.depth < -0.2 ? 0.4 : 0.95;
+        const dim = (ax.depth < -0.2 ? 0.4 : 0.95) * (ax.fore < GIZMO_MIN_FORESHORTEN * 2 ? 0.5 : 1);
         ctx.globalAlpha = dim;
         ctx.strokeStyle = col;
         ctx.lineWidth = 2 * unit;
