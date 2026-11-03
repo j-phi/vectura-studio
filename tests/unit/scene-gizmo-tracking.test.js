@@ -263,3 +263,103 @@ describe('scene object gizmo anchor', () => {
     expect(child.params.transform).toBeTruthy();
   });
 });
+
+describe('scale handles are axis-projected and monotonic', () => {
+  let runtime;
+  let V;
+  beforeAll(async () => {
+    runtime = await loadVecturaRuntime({ includeRenderer: true });
+    V = runtime.window.Vectura;
+  });
+  afterAll(() => runtime.cleanup());
+
+  const build = () => {
+    const engine = new V.VectorEngine();
+    engine.layers = [];
+    const gid = engine.addSceneTree();
+    const child = engine.getLayerDescendants(gid).find((l) => l.type === 'object3d');
+    const group = engine.getLayerById(gid);
+    const tips = [];
+    const renderer = new V.Renderer('main-canvas', engine);
+    renderer.scale = 1; renderer.offsetX = 0; renderer.offsetY = 0;
+    renderer.app = { pushHistory: () => {}, ui: { buildControls() {}, updateFormula() {} } };
+    renderer.draw = () => {};
+    renderer.updateCursor = () => {};
+    renderer.showDragTooltip = (text) => tips.push(text);
+    renderer.hideDragTooltip = () => {};
+    engine.generate = () => {};
+    renderer.setSelection([gid], gid);
+    renderer.setSceneSelection({ layerId: gid, mode: 'object', objectIds: [child.id], faceKeys: [], edgeKeys: [] });
+    return { renderer, group, child, tips };
+  };
+  // Cursor position `along` px along the arrow and `across` px sideways of the scale box.
+  const at = (giz, ax, along, across = 0) => ({
+    clientX: ax.scaleBox.x + ax.dir.x * along - ax.dir.y * across,
+    clientY: ax.scaleBox.y + ax.dir.y * along + ax.dir.x * across,
+  });
+
+  test('outward drag along the arrow scales linearly: ratio = (L + d) / L', () => {
+    const { renderer, group, child } = build();
+    const giz = renderer.getSceneObjectGizmo(group);
+    const ax = giz.axes.find((a) => a.key === 'x');
+    const L = giz.R * 1.16;
+    renderer.beginSceneObjectGizmoDrag({ type: 'scale', axis: 'x' }, at(giz, ax, 0));
+    for (const d of [20, 40, 80]) {
+      renderer._applySceneObjectGizmoDrag(at(giz, ax, d));
+      expect(child.params.transform.sx).toBeCloseTo(1 + d / L, 2);
+    }
+    expect(child.params.transform.sy).toBeCloseTo(1, 3);
+    expect(child.params.transform.sz).toBeCloseTo(1, 3);
+  });
+
+  test('a sideways drag (perpendicular to the arrow) does not scale', () => {
+    const { renderer, group, child } = build();
+    const giz = renderer.getSceneObjectGizmo(group);
+    const ax = giz.axes.find((a) => a.key === 'y');
+    renderer.beginSceneObjectGizmoDrag({ type: 'scale', axis: 'y' }, at(giz, ax, 0));
+    renderer._applySceneObjectGizmoDrag(at(giz, ax, 0, 80));
+    expect(Math.abs(child.params.transform.sy - 1)).toBeLessThan(0.01);
+  });
+
+  test('monotonic: dragging inward, through the centre and out the far side never regrows', () => {
+    const { renderer, group, child } = build();
+    const giz = renderer.getSceneObjectGizmo(group);
+    const ax = giz.axes.find((a) => a.key === 'x');
+    const L = giz.R * 1.16;
+    renderer.beginSceneObjectGizmoDrag({ type: 'scale', axis: 'x' }, at(giz, ax, 0));
+    let prev = Infinity;
+    for (let d = 40; d >= -2.5 * L; d -= 10) {
+      renderer._applySceneObjectGizmoDrag(at(giz, ax, d));
+      const v = child.params.transform.sx;
+      expect(v, `d=${d}`).toBeLessThanOrEqual(prev + 1e-9);
+      prev = v;
+    }
+    expect(prev).toBeCloseTo(0.1, 3);
+  });
+
+  test('Alt uniform scale follows the same projected ratio', () => {
+    const { renderer, group, child } = build();
+    const giz = renderer.getSceneObjectGizmo(group);
+    const ax = giz.axes.find((a) => a.key === 'z');
+    const L = giz.R * 1.16;
+    renderer.beginSceneObjectGizmoDrag({ type: 'scale', axis: 'z' }, { ...at(giz, ax, 0), altKey: true });
+    renderer._applySceneObjectGizmoDrag({ ...at(giz, ax, 30), altKey: true });
+    expect(child.params.transform.scale).toBeCloseTo(1 + 30 / L, 2);
+    renderer._applySceneObjectGizmoDrag({ ...at(giz, ax, 0, 60), altKey: true });
+    expect(Math.abs(child.params.transform.scale - 1)).toBeLessThan(0.01);
+  });
+
+  test('hitting the clamp is shown in the readout, not a silent stall', () => {
+    const { renderer, group, tips } = build();
+    const giz = renderer.getSceneObjectGizmo(group);
+    const ax = giz.axes.find((a) => a.key === 'x');
+    renderer.beginSceneObjectGizmoDrag({ type: 'scale', axis: 'x' }, at(giz, ax, 0));
+    renderer._applySceneObjectGizmoDrag(at(giz, ax, -400));
+    expect(tips[tips.length - 1]).toContain('min');
+    renderer._applySceneObjectGizmoDrag(at(giz, ax, 4000));
+    expect(tips[tips.length - 1]).toContain('max');
+    renderer._applySceneObjectGizmoDrag(at(giz, ax, 30));
+    expect(tips[tips.length - 1]).not.toContain('min');
+    expect(tips[tips.length - 1]).not.toContain('max');
+  });
+});

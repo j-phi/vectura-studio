@@ -13324,6 +13324,16 @@
         lastRingAngle: startAngle,
         accumDeg: 0,
         startDist: Math.max(1e-3, Math.hypot(world.x - giz.center.x, world.y - giz.center.y)),
+        // Scale: the handle's drawn arrow direction, and where along it the grab
+        // happened. The scale ratio is the cursor's PROJECTION on that arrow over
+        // the grab's projection (linear in px, monotonic, sideways drag = no-op).
+        scaleDir: hit.type === 'scale' ? (giz.axes.find((a) => a.key === hit.axis) || {}).dir || null : null,
+        startAlong: hit.type === 'scale'
+          ? Math.max(1e-3, (() => {
+            const a = giz.axes.find((q) => q.key === hit.axis);
+            return a ? (world.x - giz.center.x) * a.dir.x + (world.y - giz.center.y) * a.dir.y : 0;
+          })())
+          : 1,
         start: {
           x: Number(t.x) || 0, y: Number(t.y) || 0, z: Number(t.z) || 0,
           yaw: Number(t.yaw) || 0, pitch: Number(t.pitch) || 0, roll: Number(t.roll) || 0,
@@ -13391,6 +13401,7 @@
       const t = obj.transform;
       const s = drag.start;
       const round2 = (val) => Math.round(val * 100) / 100;
+      let clampNote = ''; // scale: ' (min)' / ' (max)' when the 0.1-5 clamp is active
       if (drag.type === 'move') {
         // Solve the drag on the axis AS DRAWN: the origin follows the cursor
         // along the projected axis line (ortho + perspective, any yaw/pitch).
@@ -13424,9 +13435,18 @@
         else if (drag.axis === 'x') t.pitch = apply(s.pitch);
         else t.roll = apply(s.roll);
       } else { // scale
-        const dist = Math.max(1e-3, Math.hypot(world.x - drag.center.x, world.y - drag.center.y));
-        const ratio = dist / drag.startDist;
-        const cs = (val) => Math.round(clamp(val, 0.1, 5) * 1000) / 1000;
+        let ratio;
+        if (drag.scaleDir) {
+          const along = (world.x - drag.center.x) * drag.scaleDir.x + (world.y - drag.center.y) * drag.scaleDir.y;
+          ratio = along / drag.startAlong;
+        } else {
+          ratio = Math.max(1e-3, Math.hypot(world.x - drag.center.x, world.y - drag.center.y)) / drag.startDist;
+        }
+        const cs = (val) => {
+          if (val < 0.1) clampNote = ' (min)';
+          else if (val > 5) clampNote = ' (max)';
+          return Math.round(clamp(val, 0.1, 5) * 1000) / 1000;
+        };
         const modifiers = this.getModifierState(e);
         // Was the object non-uniform at grab time? (start sx/sy/sz diverge.)
         const wasNonUniform = !(s.sx === s.scale && s.sy === s.scale && s.sz === s.scale);
@@ -13450,7 +13470,7 @@
         }
       }
       this._scheduleSceneDragRegen(layer.id);
-      this.showDragTooltip(this._gizmoTooltip(drag.type, t), e.clientX ?? 0, e.clientY ?? 0);
+      this.showDragTooltip(this._gizmoTooltip(drag.type, t) + (drag.type === 'scale' ? clampNote : ''), e.clientX ?? 0, e.clientY ?? 0);
       return true;
     }
 
