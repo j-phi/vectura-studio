@@ -1501,7 +1501,8 @@
     const d = Math.min(500, Math.max(0, density));
     if (mapper === 'spiral') return Math.max(0.35, Math.min(14, 14 - 0.136 * Math.min(100, d)));
     if (d <= 100) return Math.max(1, 14 - 0.13 * d);
-    return d <= 200 ? 1 - ((d - 100) / 100) * 0.7 : 0.3;
+    if (d <= 200) return 1 - ((d - 100) / 100) * 0.7;
+    return 0.3 - ((d - 200) / 300) * 0.12; // the engine's 200-500 taper down to 0.18
   };
   const autoRegionSpacing = (mapper, sp) => {
     const bag = Object.assign({}, sp, { contourStep: undefined, spiralPitch: undefined });
@@ -1509,8 +1510,8 @@
     if (S && typeof S.regionSpacingFor === 'function') return S.regionSpacingFor(mapper, bag);
     return AUTO_SPACING_FALLBACK(mapper, Number.isFinite(bag.fillDensity) ? bag.fillDensity : 50);
   };
-  const D_SPIRAL_PITCH = { key: 'spiralPitch', kind: 'auto-slider', label: 'Pitch', ariaLabel: 'Spiral pitch (mm)', min: 0.5, max: 20, step: 0.1, autoFrom: (sp) => autoRegionSpacing('spiral', sp), help: 'Spacing between spiral turns, in mm. Auto follows Density. Applies to faceted shapes and to Flat mode.' };
-  const D_CONTOUR_STEP = { key: 'contourStep', kind: 'auto-slider', label: 'Step', ariaLabel: 'Contour step (mm)', min: 0.5, max: 40, step: 0.1, autoFrom: (sp) => autoRegionSpacing('contour', sp), help: 'Spacing between contour rings, in mm. Auto follows Density. Applies to faceted shapes and to Region contours.' };
+  const D_SPIRAL_PITCH = { key: 'spiralPitch', kind: 'auto-slider', label: 'Pitch', ariaLabel: 'Spiral pitch (mm)', min: 0.35, max: 20, step: 0.01, autoFrom: (sp) => autoRegionSpacing('spiral', sp), help: 'Spacing between spiral turns, in mm. Auto follows Density. Applies to faceted shapes and to Flat mode.' };
+  const D_CONTOUR_STEP = { key: 'contourStep', kind: 'auto-slider', label: 'Step', ariaLabel: 'Contour step (mm)', min: 0.18, max: 40, step: 0.01, autoFrom: (sp) => autoRegionSpacing('contour', sp), help: 'Spacing between contour rings, in mm. Auto follows Density. Applies to faceted shapes and to Region contours.' };
   const D_TONE_QUANT = { key: 'toneQuantLevels', kind: 'slider', label: 'Levels', ariaLabel: 'Quantized field levels', min: 4, max: 256, step: 1, default: 128, help: 'How many tone levels the quantized field snaps to. Fewer levels give stronger banding.' };
   const EXTRA_MAPPER_ROWS = {
     contour: [D_CONTOUR_STEP],

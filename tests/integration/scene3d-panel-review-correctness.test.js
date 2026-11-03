@@ -55,6 +55,18 @@ describe('Scene3D panel: correctness fixes (tree scenes)', () => {
     });
   });
 
+  describe('A3b Auto -> Set at high density starts at the engine auto value', () => {
+    test.each([[200, 0.3], [500, 0.18]])('contour Step at density %i starts at %f mm', (density, mm) => {
+      const { container, group } = mountTree();
+      group.params.styleTable.scene.params.fillDensity = density;
+      clickTab(container, 'style');
+      const sel = [...container.querySelectorAll('select')].find((s) => [...(s.options || [])].some((o) => o.value === 'contour'));
+      sel.value = 'contour'; fire(sel, 'change');
+      container.querySelector('.seg-ctrl[aria-label="Contour step (mm) mode"] .seg-opt[data-value="set"]').click();
+      expect(group.params.styleTable.scene.params.contourStep).toBeCloseTo(mm, 2);
+    });
+  });
+
   describe('A4 tree scenes create real light / boolean-group layers', () => {
     test.each(['directional', 'point', 'spot', 'area', 'ambient'])('"+ %s" adds a sceneLight3d layer and no inline light', (type) => {
       const { engine, gid, group, container } = mountTree({ objects: 1 });
