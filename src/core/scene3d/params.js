@@ -670,7 +670,7 @@
       case 'crossDensityRatio': return clamp(finite(value, 1), 0.25, 2);
       case 'tripleHatch': return value === true;
       // Phase 3 — true-spiral mapper controls.
-      case 'spiralPitch': return clamp(finite(value, 3), 0.5, 20);
+      case 'spiralPitch': return clamp(finite(value, 3), 0.35, 20);
       case 'spiralAngleOffset': return clamp(finite(value, 0), 0, 360);
       case 'spiralCenter': return SPIRAL_CENTERS.includes(value) ? value : 'centroid';
       case 'axisSnap': return value === true;
@@ -684,7 +684,7 @@
       // CONTOUR: region (concentric inset rings, the faceted look) vs surface
       // (parametric parallels, the curved default); an explicit mm step alias.
       case 'contourStyle': return CONTOUR_STYLES.includes(value) ? value : 'surface';
-      case 'contourStep': return clamp(finite(value, 3), 0.5, 40);
+      case 'contourStep': return clamp(finite(value, 3), 0.18, 40);
       // STIPPLE: dot mark shape/size/rotation + deterministic lattice jitter.
       case 'dotSize': return clamp(finite(value, 0.7), 0.1, 3);
       case 'dotShape': return DOT_SHAPES.includes(value) ? value : 'dot';

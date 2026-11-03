@@ -1256,6 +1256,21 @@
     }
     return hatchFloorFor(d); // 200-500: the floor function IS the formula here
   };
+  // Spiral pitch (mm) from Density (I13): Density 100 collapses the pitch toward
+  // the pen width so the loops FULLY overlap; lower Density opens it to ~14mm. An
+  // explicit spiralPitch wins over this (spiralOptsFrom); this is only the fallback.
+  const spiralPitchFor = (density) => clamp(14 - 0.136 * clamp(finite(density, 50), 0, 100), 0.35, 14);
+  // Region-fill spacing (mm): an explicit contourStep wins (contour only, floor 0.18
+  // so a user-set value equal to the auto value is never re-clamped); the spiral
+  // uses the pitch law above; every other region mapper uses Density.
+  const regionSpacingFor = (mapper, styleParams) => {
+    const sp = styleParams || {};
+    if (mapper === 'contour' && Number.isFinite(sp.contourStep)) return clamp(sp.contourStep, 0.18, 40);
+    if (mapper === 'spiral') return spiralPitchFor(finite(sp.fillDensity, 50));
+    return hatchSpacing(finite(sp.fillDensity, 50));
+  };
+  // Pure auto-spacing helpers, shared with the panel so it stops duplicating them.
+  Scene3DNS.Spacing = { hatchSpacing, regionSpacingFor, spiralPitchFor };
 
   // ── CURVED-PATH DENSITY HEADROOM (I5 follow-up) ─────────────────────────────
   // `hatchSpacing` above fixed Density > 100 on FACETED primitives. Curved
@@ -3596,20 +3611,6 @@
         axisSnap: styleParams.axisSnap === true,
         eccentricity: Number.isFinite(styleParams.spiralEccentricity) ? styleParams.spiralEccentricity : undefined,
       });
-
-      // Spiral pitch (mm) from Density (I13): Density 100 collapses the pitch
-      // toward the pen width so the loops FULLY overlap (max ink, no gaps); lower
-      // Density opens it up to ~14mm. An explicit spiralPitch alias still wins
-      // (spiralOptsFrom → trueSpiral.pitch); this only sets the density fallback.
-      const spiralPitchFor = (density) => clamp(14 - 0.136 * clamp(finite(density, 50), 0, 100), 0.35, 14);
-      // Region-fill spacing (mm): the explicit contourStep alias wins over the
-      // Density mapping when the user set it (contour only); the spiral uses the
-      // full-overlap pitch law above; every other region mapper uses Density.
-      const regionSpacingFor = (mapper, styleParams) => {
-        if (mapper === 'contour' && Number.isFinite(styleParams.contourStep)) return clamp(styleParams.contourStep, 0.5, 40);
-        if (mapper === 'spiral') return spiralPitchFor(finite(styleParams.fillDensity, 50));
-        return hatchSpacing(finite(styleParams.fillDensity, 50));
-      };
 
       // Stipple mark options (Phase 2) read off style.params. Absent keys keep
       // the legacy circle / derived radius / 0.7 jitter — a no-op default.
