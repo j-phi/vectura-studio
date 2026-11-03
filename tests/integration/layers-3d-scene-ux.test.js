@@ -116,6 +116,22 @@ describe('layers panel — 3D scene UX', () => {
     expect(clicked).toBe(1);
   });
 
+  test('opening Insert from the keyboard refreshes the 3D entries; ambient copies are not turned', async () => {
+    ctx = await boot();
+    const { window, app, engine } = ctx;
+    const { document } = window;
+    const gid = engine.addSceneTree();
+    select(app, gid);
+    const trigger = document.getElementById('btn-menu-insert');
+    expect(document.getElementById('btn-insert-3d-object').disabled).toBe(true);
+    trigger.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(document.getElementById('btn-insert-3d-object').disabled).toBe(false);
+    trigger.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    const amb = engine.addLightToScene(gid, 'ambient');
+    const [copy] = app.ui.duplicateLayers([engine.getLayerById(amb)]);
+    expect(copy.params.azimuth).toBe(engine.getLayerById(amb).params.azimuth);
+  });
+
   test('a light or the ground cannot be dragged out of its scene; an object cannot either', async () => {
     ctx = await boot();
     const { window, engine, app } = ctx;

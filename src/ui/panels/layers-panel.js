@@ -245,11 +245,12 @@
       };
 
       // Inline cue for a refused scene drop: the status bar line, then back to normal.
+      let _lvlRefuseTimers = [];
       const _lvlRefuse = (msg) => {
-        this.renderLayers();
+        _lvlRefuseTimers.forEach(clearTimeout);
+        _lvlClrAllDrop();
         // After dragend has rebuilt the status bar.
-        setTimeout(() => setHint(msg), 30);
-        setTimeout(() => setHint(null), 2400);
+        _lvlRefuseTimers = [setTimeout(() => setHint(msg), 30), setTimeout(() => setHint(null), 2400)];
       };
       // Same verdict while hovering, so the cue shows before the drop.
       const _lvlHoverRefusal = (tgtLayer) => {
@@ -2220,20 +2221,30 @@
       select3d(engine3d().addSceneTree());
     });
     wire3d('btn-insert-3d-object', () => {
-      const scene = this.sceneGroupOf(engine3d().getActiveLayer?.());
+      const scene = this.currentScene3d();
       if (!scene) return;
       if (this.app.pushHistory) this.app.pushHistory();
       select3d(engine3d().addObjectToScene(scene.id));
     });
     wire3d('btn-insert-3d-light', () => {
-      const scene = this.sceneGroupOf(engine3d().getActiveLayer?.());
+      const scene = this.currentScene3d();
       if (!scene) return;
       if (this.app.pushHistory) this.app.pushHistory();
+      const existing = this.getLayerDescendants(scene.id)
+        .filter((l) => l.type === 'sceneLight3d' && l.params?.type === 'directional')
+        .map((l) => Number(l.params.azimuth) || 0);
       const id = engine3d().addLightToScene(scene.id, 'directional');
-      // A second sun at the same angle would hide behind the first; turn it a quarter.
+      // A new sun aims at the widest gap between the existing suns so it never hides behind one.
       const lamp = engine3d().getLayerById(id);
-      const suns = this.getLayerDescendants(scene.id).filter((l) => l.type === 'sceneLight3d' && l.params?.type === 'directional').length;
-      if (lamp?.params && suns > 1) lamp.params.azimuth = ((Number(lamp.params.azimuth) || 0) + 90 * (suns - 1)) % 360;
+      if (lamp?.params && existing.length) {
+        const sorted = existing.map((a) => ((a % 360) + 360) % 360).sort((a, b) => a - b);
+        let best = { gap: -1, mid: 0 };
+        sorted.forEach((a, i) => {
+          const next = i + 1 < sorted.length ? sorted[i + 1] : sorted[0] + 360;
+          if (next - a > best.gap) best = { gap: next - a, mid: (a + (next - a) / 2) % 360 };
+        });
+        lamp.params.azimuth = Math.round(best.mid);
+      }
       try { engine3d().generate(scene.id); } catch (_) { /* keep UI alive */ }
       select3d(id);
     });
@@ -2247,7 +2258,7 @@
       select3d(gid);
     });
     wire3d('btn-insert-import-3d', () => getEl('btn-import-3d', { silent: true })?.click());
-    getEl('btn-menu-insert', { silent: true })?.addEventListener('click', () => this.syncInsertMenu3d());
+    this.syncInsertMenu3d();
 
     // ── Layer bar color palette picker ──────────────────────────────
     const _updateSectBars = (p) => {
@@ -2707,13 +2718,15 @@
   function offsetSceneDuplicate(dup) {
     if (!dup) return;
     const OBJ_DX = 30;
+    const SUN_TURN = 40;
     const nudge = (l) => {
       const p = l.params;
       if (!p) return;
       if (l.type === 'object3d' && p.transform) p.transform.x = (Number(p.transform.x) || 0) + OBJ_DX;
       else if (l.type === 'sceneLight3d') {
+        if (p.type === 'ambient') return; // no direction or position to offset
         if (p.position && typeof p.position === 'object') p.position.x = (Number(p.position.x) || 0) + OBJ_DX;
-        else if (Number.isFinite(Number(p.azimuth))) p.azimuth = (Number(p.azimuth) + 40) % 360;
+        else if (Number.isFinite(Number(p.azimuth))) p.azimuth = (Number(p.azimuth) + SUN_TURN) % 360;
       }
     };
     const scene = this.sceneGroupOf(dup);
@@ -2734,9 +2747,23 @@
     return ids.every((l) => l.parentId === ids[0].parentId) ? ids.map((l) => l.id) : [];
   }
 
+  // The scene Insert > 3D entries act on: the active layer's scene, else the scene the whole
+  // selection shares.
+  function currentScene3d() {
+    const engine = this.app.engine;
+    const active = this.sceneGroupOf(engine.getActiveLayer?.());
+    if (active) return active;
+    const scenes = new Map();
+    [...(this.app.renderer?.selectedLayerIds || [])].forEach((id) => {
+      const g = this.sceneGroupOf(id);
+      if (g) scenes.set(g.id, g); else scenes.set('none', null);
+    });
+    return scenes.size === 1 && !scenes.has('none') ? [...scenes.values()][0] : null;
+  }
+
   function syncInsertMenu3d() {
     const doc = G.document;
-    const scene = this.sceneGroupOf(this.app.engine.getActiveLayer?.());
+    const scene = this.currentScene3d();
     const set = (id, on) => { const b = doc.getElementById(id); if (b) b.disabled = !on; };
     set('btn-insert-3d-object', !!scene);
     set('btn-insert-3d-light', !!scene);
@@ -3262,6 +3289,7 @@
       proto.regenScenesFor = function(l, x) { return regenScenesFor.call(this, l, x); };
       proto.offsetSceneDuplicate = function(d) { return offsetSceneDuplicate.call(this, d); };
       proto.selected3dObjectIds = function() { return selected3dObjectIds.call(this); };
+      proto.currentScene3d = function() { return currentScene3d.call(this); };
       proto.syncInsertMenu3d = function() { return syncInsertMenu3d.call(this); };
       proto.normalizeGroupOrder = function() { return normalizeGroupOrder.call(this); };
       proto.moveSelectedLayers = function(direction) { return moveSelectedLayers.call(this, direction); };

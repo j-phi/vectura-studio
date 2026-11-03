@@ -7891,6 +7891,9 @@
   padding-left: 14px; border-radius: 4px;
   background: linear-gradient(to right, transparent, var(--ui-panel) 14px);
 }
+/* Reserve the strip's width only while it is shown, so the name is never covered. */
+.lvl-grp-hdr.scene-grp.is-active .lvl-grp-name { padding-right: 112px }
+@media (hover: hover) { .lvl-grp-hdr.scene-grp:hover .lvl-grp-name { padding-right: 112px } }
 /* A refused scene drop (light or ground outside its scene): red dashed outline, no insertion line. */
 .lvl-drop-refuse { outline: 1.5px dashed #f87171; outline-offset: -2px; cursor: not-allowed }
 .lvl-caret {
