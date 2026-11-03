@@ -268,8 +268,8 @@
 
   // Fidelity — surface tessellation; identical for every curved primitive.
   const FIDELITY = {
-    key: 'detail', kind: 'slider', label: 'Fidelity', min: 6, max: 48, step: 1,
-    round: true, fallback: 24, ariaLabel: 'Surface fidelity (tessellation detail)',
+    key: 'detail', kind: 'slider', label: 'Mesh detail', min: 6, max: 48, step: 1,
+    round: true, fallback: 24, ariaLabel: 'Mesh detail (surface tessellation)',
   };
   let GEOMETRY_CONTROLS = null;
   const buildGeometryControls = () => {
@@ -331,7 +331,7 @@
   const ICON_GROUND = svg('<path d="M3 15h18"/><path d="M3 15 9 6h6l6 9"/><path d="M8.2 15 11 9M15.8 15 13 9"/>');
 
   const MAPPERS = [
-    { value: 'none', label: 'None' },
+    { value: 'none', label: 'Outline only' },
     { value: 'wireframe', label: 'Wireframe' },
     { value: 'hatch', label: 'Hatch' },
     { value: 'crosshatch', label: 'Crosshatch' },
@@ -422,17 +422,36 @@
   // U5 (R3-5): a Cross is a Plus turned 45 degrees at 1.41x the size (measured: the
   // same marks). It is no longer offered; a stored 'cross' still draws and shows here.
   const DOT_SHAPE_LEGACY = { value: 'cross', label: 'Cross (= Plus at 45°)' };
+  // Edge-class line weight in mm. 0 means "use the scene / layer weight", and
+  // the chip says so; the max matches what the normalizer accepts (5 mm), so a
+  // loaded 3 mm weight is editable. Shared by the scene-wide and per-object rows.
+  const EDGE_WEIGHT_SLIDER = {
+    min: 0, max: 5, step: 0.05, defaultValue: 0,
+    format: (v) => (v > 0 ? `${v.toFixed(2)} mm` : 'Inherit'),
+    parse: (txt) => (/^\s*inh/i.test(String(txt)) ? 0 : parseFloat(String(txt).replace(/mm/i, ''))),
+  };
   const EDGE_CLASS_OPTS = [
-    { value: 'silhouette', label: 'Sil' }, { value: 'boundary', label: 'Bound' },
+    { value: 'silhouette', label: 'Silhouette' }, { value: 'boundary', label: 'Boundary' },
     { value: 'crease', label: 'Crease' }, { value: 'interior', label: 'Interior' },
   ];
-  const D_ANGLE = { key: 'fillAngle', kind: 'dial', label: 'Angle', ariaLabel: 'Hatch angle', min: 0, max: 360, step: 1, default: 45 };
+  // fillAngle is stored screen-atan2 style (0 = east, clockwise), the AngleDial
+  // draws 0 = up, so the HAND is offset by 90 (handOffset) while the number the
+  // user reads and types is always the stored value.
+  const FILL_ANGLE_HAND_OFFSET = 90;
+  const D_ANGLE = { key: 'fillAngle', kind: 'dial', label: 'Angle', ariaLabel: 'Hatch angle', min: 0, max: 360, step: 1, default: 45, handOffset: FILL_ANGLE_HAND_OFFSET };
   // U3 — the Density ceiling is the engine's own clamp (scene3d.js
   // hatchSpacing / spiral / stipple: clamp(density, 0, 500)). Above ~220 it is
   // a path-count / plot-time knob more than a visible-tone knob (scene3d.js
   // :1168), but the owner asked for the full engine range on every surface.
   const DENSITY_MAX = 500;
-  const D_DENSITY = { key: 'fillDensity', kind: 'slider', label: 'Density', ariaLabel: 'Fill density', min: 1, max: DENSITY_MAX, step: 1, default: 50 };
+  // The normalizer clamps light intensity to 0..4 for every light type.
+  const LIGHT_INTENSITY_MAX = 4;
+  // Light range: 0 means unlimited, shown as the infinity sign.
+  const RANGE_PROPS = {
+    format: (v) => (Number(v) === 0 ? '∞' : String(Math.round(Number(v)))),
+    parse: (t) => (/^\s*(∞|inf|infinity)\s*$/i.test(String(t)) ? 0 : parseFloat(t)),
+  };
+  const D_DENSITY = { key: 'fillDensity', kind: 'slider', scale: 'density', label: 'Density', ariaLabel: 'Fill density', min: 1, max: DENSITY_MAX, step: 1, default: 50 };
   const D_ANGLEREF = { key: 'angleRef', kind: 'seg', label: 'Angle ref', ariaLabel: 'Hatch angle reference', default: 'face', options: ANGLE_REF_OPTS };
   const D_WRAP = {
     key: 'wrap', kind: 'seg', label: 'Wrap', ariaLabel: 'Wrap: follow the surface or draw flat in screen space', default: 'surface',
@@ -474,7 +493,7 @@
       D_DENSITY, D_TONELAW,
       { key: 'spiralAngleOffset', kind: 'dial', label: 'Angle offset', ariaLabel: 'Spiral start angle', min: 0, max: 360, step: 1, default: 0 },
       { key: 'spiralEccentricity', kind: 'slider', label: 'Eccentricity', ariaLabel: 'Spiral eccentricity', min: 0.3, max: 3, step: 0.05, default: 1, seed: false },
-      { key: 'spiralCenter', kind: 'seg', label: 'Centre', ariaLabel: 'Spiral centre', default: 'centroid', options: [{ value: 'centroid', label: 'Centroid' }, { value: 'bboxCenter', label: 'Bounds' }, { value: 'highlight', label: 'Glint' }] },
+      { key: 'spiralCenter', kind: 'seg', label: 'Center', ariaLabel: 'Spiral center', default: 'centroid', options: [{ value: 'centroid', label: 'Centroid' }, { value: 'bboxCenter', label: 'Bounds' }, { value: 'highlight', label: 'Highlight' }] },
       { key: 'axisSnap', kind: 'toggle', label: 'Axis snap', ariaLabel: 'Squared spiral', default: false },
       D_WRAP,
     ],
@@ -1228,23 +1247,30 @@
       if (inherit && inherit[k] !== undefined && inherit[k] !== null) return inherit[k];
       return d;
     };
+    const curvesOn = val('curves', false) === true;
+    const curvesOffNote = 'Smoothing and Simplify shape the fitted curves. Turn Curves on to use them.';
     comps.push(UI.SwToggle(labeledRow(host, 'Curves'), {
-      checked: val('curves', false) === true,
+      checked: curvesOn,
       ariaLabel: 'Fit bezier curves to the border lines',
-      onChange: (v) => { kit.commit(() => { bag.curves = v; }); },
+      onChange: (v) => { kit.commit(() => { bag.curves = v; }); if (kit.rerender) kit.rerender(); },
     }));
-    comps.push(UI.Slider(labeledRow(host, 'Smoothing'), {
+    const smoothCtl = labeledRow(host, 'Smoothing');
+    comps.push(UI.Slider(smoothCtl, {
       value: Number(val('smoothing', 0)) || 0,
       min: 0, max: 1, step: 0.05, defaultValue: 0,
       ariaLabel: 'Border line smoothing (corner rounding)',
       ...kit.liveSlider((v) => { bag.smoothing = v; }),
     }));
-    comps.push(UI.Slider(labeledRow(host, 'Simplify'), {
+    const simplifyCtl = labeledRow(host, 'Simplify');
+    comps.push(UI.Slider(simplifyCtl, {
       value: Number(val('simplify', 0)) || 0,
       min: 0, max: 1, step: 0.05, defaultValue: 0,
       ariaLabel: 'Simplify the border lines (reduce points)',
       ...kit.liveSlider((v) => { bag.simplify = v; }),
     }));
+    if (!curvesOn) {
+      [smoothCtl, simplifyCtl].forEach((c) => { if (c.parentNode) markRowDisabled(c.parentNode, curvesOffNote); });
+    }
   };
 
   // ── Fill-line output (Style tab) ────────────────────────────────────────────
@@ -1313,20 +1339,28 @@
       ariaLabel: 'Fit bezier curves to the fill lines',
       onChange: (v) => write('fillCurves', v === 'on'),
     }));
-    comps.push(UI.Slider(row('Smoothing'), {
+    const fillCurvesOn = sp.fillCurves === true;
+    const smoothFill = row('Smoothing');
+    comps.push(UI.Slider(smoothFill, {
       value: num('fillSmoothing'), min: 0, max: 1, step: 0.05, defaultValue: 0,
       ariaLabel: 'Fill line smoothing (corner rounding)',
       onCommit: (v) => write('fillSmoothing', v),
     }));
-    comps.push(UI.Slider(row('Simplify'), {
+    const simplifyFill = row('Simplify');
+    comps.push(UI.Slider(simplifyFill, {
       value: num('fillSimplify'), min: 0, max: 1, step: 0.05, defaultValue: 0,
       ariaLabel: 'Simplify the fill lines (reduce points)',
       onCommit: (v) => write('fillSimplify', v),
     }));
+    if (!fillCurvesOn) {
+      [smoothFill, simplifyFill].forEach((c) => {
+        if (c.parentNode) markRowDisabled(c.parentNode, 'Smoothing and Simplify shape the fitted curves. Turn Curves on to use them.');
+      });
+    }
     if (fillFidelityApplies(primitive, mapper, sp)) {
-      comps.push(UI.Slider(row('Fidelity'), {
+      comps.push(UI.Slider(row('Line sampling'), {
         value: num('fillFidelity'), min: 0.25, max: 3, step: 0.05, defaultValue: 1,
-        ariaLabel: 'Fill line fidelity (samples along each fill line)',
+        ariaLabel: 'Line sampling (samples along each fill line)',
         onCommit: (v) => write('fillFidelity', v),
       }));
     }
@@ -1396,7 +1430,7 @@
     triple: 'Triple hatch adds a third family only to Fill Styles that draw rung families. Ladder, Continuous Field, Deep Fill and the field-driven styles ignore it.',
     eccentricity: 'Eccentricity has no effect on a curved shape under Ladder or Deep Fill.',
     curvedHL: '— no effect on curved shapes',
-    glintSpiral: 'Centre: Glint draws the Origin Spiral law (a spiral wound from the specular point, spacing from tone). The Fill Style and the other spiral controls do not apply.',
+    glintSpiral: 'Center: Highlight draws the Origin Spiral law (a spiral wound from the specular point, spacing from tone). The Fill Style and the other spiral controls do not apply.',
   };
   const CONTROL_GATES = {
     facetMinRulings: (c) => (c.cls === 'curved' ? false : (c.cls === 'faceted' && c.mono ? GATE_NOTES.mono : true)),
@@ -1420,7 +1454,7 @@
     // half the shapes).
     wrap: (c) => ((c.mapper === 'hatch' || c.mapper === 'crosshatch') ? c.cls !== 'curved'
       : ((c.mapper === 'spiral' && c.sp.spiralCenter === 'highlight') ? GATE_NOTES.glintSpiral : c.cls !== 'faceted')),
-    // U5 (M9a): Centre: Glint is the Origin Spiral law (it was a Fill Style). It is
+    // U5 (M9a): Center: Highlight is the Origin Spiral law (it was a Fill Style). It is
     // live on faceted shapes too, so the Centre row always shows; while it is on, the
     // controls that shape the other two spirals have nothing to act on.
     spiralAngleOffset: (c) => (c.sp.spiralCenter === 'highlight' ? GATE_NOTES.glintSpiral : true),
@@ -1457,9 +1491,28 @@
   // U3 — keys exposed for the first time (engine-read, no UI before; r3 §5).
   // Not part of MAPPER_CONTROLS: none of them is seeded by `mapperDefaults`
   // (an absent key is today's output), so they never ride along a Type swap.
-  const D_SPIRAL_PITCH = { key: 'spiralPitch', kind: 'auto-slider', label: 'Pitch', ariaLabel: 'Spiral pitch (mm)', min: 0.5, max: 20, step: 0.05, autoFrom: (sp) => Math.max(0.5, Math.min(14, 14 - 0.136 * Math.min(100, Math.max(0, Number.isFinite(sp.fillDensity) ? sp.fillDensity : 50)))), help: 'Spacing between spiral turns, in mm. Auto follows Density. Applies to faceted shapes and to Flat mode.' };
-  const D_CONTOUR_STEP = { key: 'contourStep', kind: 'auto-slider', label: 'Step', ariaLabel: 'Contour step (mm)', min: 0.5, max: 40, step: 0.05, autoFrom: () => 3, help: 'Spacing between contour rings, in mm. Auto follows Density. Applies to faceted shapes and to Region contours.' };
-  const D_TONE_QUANT = { key: 'toneQuantLevels', kind: 'slider', label: 'Levels', ariaLabel: 'Quantised field levels', min: 4, max: 256, step: 1, default: 128, help: 'How many tone levels the quantised field snaps to. Fewer levels give stronger banding.' };
+  // Auto -> Set must start from the spacing the engine is ACTUALLY using, so the
+  // drawing does not jump. The engine owns that law (scene3d.js: hatchSpacing /
+  // spiralPitchFor via regionSpacingFor); it is read through
+  // Vectura.Scene3D.Spacing.regionSpacingFor when the engine exports it.
+  // HANDOFF (scene3d.js): export { hatchSpacing, regionSpacingFor } on
+  // Vectura.Scene3D.Spacing, then delete AUTO_SPACING_FALLBACK below.
+  const AUTO_SPACING_FALLBACK = (mapper, density) => {
+    const d = Math.min(500, Math.max(0, density));
+    if (mapper === 'spiral') return Math.max(0.35, Math.min(14, 14 - 0.136 * Math.min(100, d)));
+    if (d <= 100) return Math.max(1, 14 - 0.13 * d);
+    if (d <= 200) return 1 - ((d - 100) / 100) * 0.7;
+    return 0.3 - ((d - 200) / 300) * 0.12; // the engine's 200-500 taper down to 0.18
+  };
+  const autoRegionSpacing = (mapper, sp) => {
+    const bag = Object.assign({}, sp, { contourStep: undefined, spiralPitch: undefined });
+    const S = Vectura.Scene3D && Vectura.Scene3D.Spacing;
+    if (S && typeof S.regionSpacingFor === 'function') return S.regionSpacingFor(mapper, bag);
+    return AUTO_SPACING_FALLBACK(mapper, Number.isFinite(bag.fillDensity) ? bag.fillDensity : 50);
+  };
+  const D_SPIRAL_PITCH = { key: 'spiralPitch', kind: 'auto-slider', label: 'Pitch', ariaLabel: 'Spiral pitch (mm)', min: 0.35, max: 20, step: 0.01, autoFrom: (sp) => autoRegionSpacing('spiral', sp), help: 'Spacing between spiral turns, in mm. Auto follows Density. Applies to faceted shapes and to Flat mode.' };
+  const D_CONTOUR_STEP = { key: 'contourStep', kind: 'auto-slider', label: 'Step', ariaLabel: 'Contour step (mm)', min: 0.18, max: 40, step: 0.01, autoFrom: (sp) => autoRegionSpacing('contour', sp), help: 'Spacing between contour rings, in mm. Auto follows Density. Applies to faceted shapes and to Region contours.' };
+  const D_TONE_QUANT = { key: 'toneQuantLevels', kind: 'slider', label: 'Levels', ariaLabel: 'Quantized field levels', min: 4, max: 256, step: 1, default: 128, help: 'How many tone levels the quantized field snaps to. Fewer levels give stronger banding.' };
   const EXTRA_MAPPER_ROWS = {
     contour: [D_CONTOUR_STEP],
     spiral: [D_SPIRAL_PITCH],
@@ -1642,10 +1695,10 @@
     const threePen = FS_PEN_LAWS().indexOf(o.ctx.law) !== -1;
     const bandsNote = threePen ? ART_NOTES.bandsThreePen : (o.toneOff ? ART_NOTES.toneOff : (noTone || ''));
     const nBands = Math.round(Number(bag.toneBands)) >= 2 ? Math.min(4, Math.round(Number(bag.toneBands))) : 0;
-    const bctl = labeledRow(o.host, 'Tone bands');
+    const bctl = labeledRow(o.host, 'Pen bands');
     o.comps.push(Vectura.UI.SegCtrl(bctl, {
       options: [{ value: '0', label: 'Off' }, { value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4' }],
-      value: String(nBands), ariaLabel: 'Split the drawing into tone bands, one pen each',
+      value: String(nBands), ariaLabel: 'Pen bands: split the drawing into 2 to 4 tone bands, one pen each',
       onChange: (v) => {
         if (bandsNote) return;
         const n = Number(v);
@@ -1660,6 +1713,32 @@
     if (bandsNote) markRowDisabled(bctl.parentNode, bandsNote);
     else bctl.parentNode.setAttribute('title', FC.CONTROLS.toneBands.help);
     if (nBands && !bandsNote) penPickerRows(o.host, o.comps, bag, o.write, nBands, 'Band');
+  };
+
+  // The ONE Angle row. Every surface that offers a dial (descriptor rows, the
+  // Object 3D leaf) mounts it here, so the number always shows the STORED value,
+  // the descriptor's min/max reach the dial (Slice Tilt -180..180, Cross angle
+  // 10..170) and the hand offset (fillAngle only) is applied in one place.
+  // Falls back to a slider when the dial component is absent.
+  const angleDialRow = (host, comps, o) => {
+    const UI = Vectura.UI;
+    const min = Number.isFinite(o.min) ? o.min : 0;
+    const max = Number.isFinite(o.max) ? o.max : 360;
+    const clampV = (v) => Math.min(max, Math.max(min, v));
+    const value = Number.isFinite(o.value) ? o.value : (Number.isFinite(o.defaultValue) ? o.defaultValue : 0);
+    if (UI.AngleDial) {
+      comps.push(UI.AngleDial(host, {
+        value, min, max, handOffset: o.handOffset || 0,
+        ariaLabel: o.ariaLabel, defaultValue: o.defaultValue,
+        onChange: o.onChange ? (v) => o.onChange(clampV(v)) : undefined,
+        onCommit: (v) => o.onCommit(clampV(v)),
+      }));
+    } else {
+      comps.push(UI.Slider(host, {
+        value, min, max, step: o.step || 1, defaultValue: o.defaultValue, ariaLabel: o.ariaLabel,
+        onCommit: (v) => o.onCommit(v),
+      }));
+    }
   };
 
   const moduleSliderRow = (host, comps, label, props) => {
@@ -1683,11 +1762,13 @@
     const aria = d.ariaLabel || d.label;
     const before = o.host.childElementCount;
     if (d.kind === 'slider') {
-      moduleSliderRow(o.host, o.comps, d.label, {
-        value: Number.isFinite(raw) ? raw : d.default,
-        min: d.min, max: d.max, step: d.step, defaultValue: d.default, ariaLabel: aria,
-        onCommit: (v) => write(v),
-      });
+      moduleSliderRow(o.host, o.comps, d.label, d.scale === 'density'
+        ? densityProps({ value: Number.isFinite(raw) ? raw : d.default, ariaLabel: aria, onCommit: (v) => write(Math.round(v)) })
+        : {
+          value: Number.isFinite(raw) ? raw : d.default,
+          min: d.min, max: d.max, step: d.step, defaultValue: d.default, ariaLabel: aria,
+          onCommit: (v) => write(v),
+        });
     } else if (d.kind === 'auto-slider') {
       // Absent key = AUTO (derived from Density). "Set" writes the current
       // derived value, so switching it on never jumps the drawing.
@@ -1699,25 +1780,22 @@
         onChange: (v) => {
           if (disabledNote) return;
           if (v === 'auto') o.remove(d.key);
-          else o.write(d.key, Math.round(d.autoFrom(sp) * 100) / 100);
+          else o.write(d.key, Math.min(d.max, Math.max(d.min, Math.round(d.autoFrom(sp) * 100) / 100)));
         },
       }));
       if (!auto) {
         moduleSliderRow(o.host, o.comps, '', {
           value: sp[d.key], min: d.min, max: d.max, step: d.step,
-          defaultValue: Math.round(d.autoFrom(sp) * 100) / 100, ariaLabel: aria,
+          defaultValue: Math.min(d.max, Math.max(d.min, Math.round(d.autoFrom(sp) * 100) / 100)), ariaLabel: aria,
           onCommit: (v) => write(v),
         });
       }
     } else if (d.kind === 'dial') {
-      const host = o.row(d.label);
-      const dv = Number.isFinite(raw) ? raw : d.default;
-      const clampV = (v) => Math.min(d.max, Math.max(d.min, v));
-      if (UI.AngleDial) {
-        o.comps.push(UI.AngleDial(host, { value: dv, ariaLabel: aria, defaultValue: d.default, onCommit: (v) => write(clampV(v)) }));
-      } else {
-        o.comps.push(UI.Slider(host, { value: dv, min: d.min, max: d.max, step: d.step, defaultValue: d.default, ariaLabel: aria, onCommit: (v) => write(v) }));
-      }
+      angleDialRow(o.row(d.label), o.comps, {
+        value: Number.isFinite(raw) ? raw : d.default, min: d.min, max: d.max, step: d.step,
+        defaultValue: d.default, ariaLabel: aria, handOffset: d.handOffset,
+        onCommit: (v) => write(v),
+      });
     } else if (d.kind === 'select') {
       const selOptions = (d.key === 'dotShape' && raw === DOT_SHAPE_LEGACY.value) ? d.options.concat([DOT_SHAPE_LEGACY]) : d.options;
       o.comps.push(UI.Select(o.row(d.label), { options: selOptions, value: typeof raw === 'string' ? raw : d.default, ariaLabel: aria, onChange: (v) => write(v) }));
@@ -1789,7 +1867,7 @@
   const TONE_NOTES = {
     bands: 'Bands, Thresholds and Coverage shape Ladder fills, Spiral and Stipple on curved shapes, and Hatch on faceted shapes. Other Fill Styles set their own tone. These rows also shape the ground and the cast shadows.',
     bandsNone: 'No object in this scene uses a Fill Style that reads these bands. They still shape the ground and the cast shadows.',
-    specular: 'Specular is drawn only on faceted shapes (box, plane, solid) with Hatch or Crosshatch. Curved shapes do not draw it (PRH-027).',
+    specular: 'Specular is drawn only on faceted shapes (box, plane, solid) with Hatch or Crosshatch. Curved shapes do not draw it.',
   };
 
   const sectionHeader = (host, text) => {
@@ -1911,7 +1989,7 @@
       }));
     }
     if (!curved && (treatment === 'thin' || treatment === 'altFill')) {
-      moduleSliderRow(o.host, o.comps, 'HL density', {
+      moduleSliderRow(o.host, o.comps, 'Highlight density', {
         value: Number.isFinite(rp.highlightDensity) ? rp.highlightDensity : 25,
         min: 1, max: 100, step: 1, defaultValue: 25, ariaLabel: 'Highlight density',
         onCommit: (v) => o.write('highlightDensity', v),
@@ -1946,15 +2024,15 @@
         min: 6, max: 48, step: 1, defaultValue: 16, ariaLabel: 'Burst ray count',
         onCommit: (v) => o.write('burstCount', v),
       });
-      o.comps.push(UI.SegCtrl(o.row('Burst centre'), {
-        options: [{ value: 'specular', label: 'Glint' }, { value: 'centroid', label: 'Centre' }],
+      o.comps.push(UI.SegCtrl(o.row('Burst center'), {
+        options: [{ value: 'specular', label: 'Highlight' }, { value: 'centroid', label: 'Center' }],
         value: rp.burstCenter === 'centroid' ? 'centroid' : 'specular',
-        ariaLabel: 'Burst centre',
+        ariaLabel: 'Burst center',
         onChange: (v) => o.write('burstCenter', v),
       }));
     }
     if (!curved) {
-      o.comps.push(UI.Select(o.row('HL pen'), {
+      o.comps.push(UI.Select(o.row('Highlight pen'), {
         options: [{ value: '', label: 'Inherit' }].concat((o.pens || []).map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
         value: rp.highlightPenId || '',
         ariaLabel: 'Highlight pen',
@@ -2047,6 +2125,422 @@
 
   // Compact panel for one object3d LEAF layer — Inspector (dims / transform /
   // fidelity / visibility / role) + Style, re-keyed to layer.params.
+  // A LOG slider: equal distances on the track are equal RATIOS. The slider runs
+  // in log2 space underneath; the chip reads and writes the real number, and the
+  // callbacks receive the real number too, so stored values never change.
+  //   o = { min, max, value, defaultValue, ariaLabel, fmt(n)->text, step?,
+  //         onChange?(n), onCommit?(n) }
+  const logScaleProps = (o) => {
+    const clampN = (n) => Math.min(o.max, Math.max(o.min, n));
+    // The step grid starts at min, so the last grid point can sit just short of
+    // max. Anything within one step of an end snaps to that end exactly.
+    const stepSz = o.step || 0.01;
+    const lo = Math.log2(o.min); const hi = Math.log2(o.max);
+    const toReal = (pos) => (pos >= hi - stepSz ? o.max : (pos <= lo + stepSz * 0.0001 ? o.min : clampN(Math.pow(2, pos))));
+    return {
+      value: Math.log2(clampN(Number.isFinite(o.value) && o.value > 0 ? o.value : o.defaultValue)),
+      min: Math.log2(o.min), max: Math.log2(o.max), step: o.step || 0.01, precision: 4,
+      defaultValue: Math.log2(o.defaultValue),
+      ariaLabel: o.ariaLabel,
+      format: (pos) => o.fmt(toReal(pos)),
+      parse: (txt) => { const n = parseFloat(String(txt).replace(/[x×\s]/gi, '')); return n > 0 ? Math.log2(n) : NaN; },
+      onChange: o.onChange ? (pos) => o.onChange(toReal(pos)) : undefined,
+      onCommit: o.onCommit ? (pos) => o.onCommit(toReal(pos)) : undefined,
+    };
+  };
+  // A multiplicative factor (the Ground size idiom): the default 1x sits near
+  // the middle instead of at 18% of a linear 0.1..5 travel.
+  const fmtFactor = (n) => `${n >= 10 ? n.toFixed(1) : n.toFixed(2)}×`;
+  const logFactorProps = (o) => logScaleProps({ ...o, fmt: fmtFactor });
+  // Fill density runs 1..500 but the drawing stops changing near 250, so a
+  // linear track wastes its right half. On a log track 1..250 spans ~90% of the
+  // travel and the default 50 sits near the middle. Stored values are the same
+  // whole numbers as before.
+  const fmtDensity = (n) => String(Math.round(n));
+  const densityProps = (o) => logScaleProps({ ...o, min: 1, max: DENSITY_MAX, defaultValue: 50, fmt: fmtDensity, step: 0.005 });
+  const OBJECT_SCALE = { min: 0.1, max: 5, def: 1 };
+
+  // The Object rows shared by the Object 3D leaf and the scene Inspector, so the
+  // two surfaces cannot drift: Geometry (Shape when `o.onShape` is given, plus
+  // the shape's own sliders), Border lines, Transform (position, rotation,
+  // uniform + per-axis Scale) and Appearance (Visibility, Cast shadow, Emissive).
+  // `o.obj` is the object bag (the leaf's layer.params, or an inline object):
+  // { primitive, params, transform, visibility, shadow, emissive }.
+  // o = { host, comps, obj, commit, liveSlider, rerender, sceneParams,
+  //       onShape?(next), onVisibility? }
+  const renderObjectRows = (o) => {
+    const UI = Vectura.UI;
+    const { host, comps, obj, commit, liveSlider, rerender } = o;
+    const slider = (h, label, props) => { comps.push(UI.Slider(labeledRow(h, label), props)); };
+    if (!obj.params || typeof obj.params !== 'object') obj.params = {};
+    if (!obj.transform || typeof obj.transform !== 'object') obj.transform = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1 };
+    const t = obj.transform;
+    const prim = GEOMETRY_ORDER.indexOf(obj.primitive) !== -1 ? obj.primitive : 'box';
+    const primDefaults = (PRIMITIVES[prim] && PRIMITIVES[prim].defaults()) || {};
+
+    // ── Geometry ─────────────────────────────────────────────────────────
+    // The object's SHAPE, plus that shape's own controls. Picking Polyhedron
+    // reveals the Family select (16 parametric solid families, plus Imported
+    // mesh when a payload is present) with the structure params and deformers
+    // that only a polyhedron has. Geometry sits above Transform because it
+    // decides which of those rows exist at all.
+    subhead(host, 'Geometry');
+    if (typeof o.onShape === 'function') {
+      comps.push(UI.Select(labeledRow(host, 'Shape'), {
+        options: GEOMETRY_OPTIONS,
+        value: prim,
+        ariaLabel: 'Object geometry',
+        onChange: (v) => { if (v !== prim) o.onShape(v); },
+      }));
+    }
+    geomControls(prim).forEach((d) => {
+      if (typeof d.showIf === 'function' && !d.showIf(obj.params)) return;
+      if (d.kind === 'select' && d.key === 'solidType') {
+        // An imported OBJ/STL arrives as a `solid` whose solidType is
+        // 'importedMesh', which is not one of the parametric families. Surface
+        // it as a first-class option whenever the payload is present so the
+        // readout is truthful and the family switch stays reversible.
+        const meshPayload = obj.params.importedMesh;
+        const hasImportedMesh = !!(meshPayload && Array.isArray(meshPayload.vertices)
+          && meshPayload.vertices.length && Array.isArray(meshPayload.faces) && meshPayload.faces.length);
+        const isImportedMesh = obj.params.solidType === 'importedMesh';
+        comps.push(UI.Select(labeledRow(host, d.label), {
+          options: (hasImportedMesh || isImportedMesh)
+            ? [IMPORTED_MESH_OPTION].concat(SOLID_TYPE_OPTIONS)
+            : SOLID_TYPE_OPTIONS,
+          value: isImportedMesh
+            ? 'importedMesh'
+            : (SOLID_TYPE_VALUES.has(obj.params.solidType) ? obj.params.solidType : 'buckyball'),
+          ariaLabel: d.ariaLabel || d.label,
+          // The family decides which structure params apply, so re-render.
+          onChange: (v) => { commit(() => { obj.params.solidType = v; }); rerender(); },
+        }));
+        return;
+      }
+      const fallback = Number.isFinite(d.fallback) ? d.fallback : (d.key === 'radius' ? 25 : 20);
+      const stored = Number.isFinite(obj.params[d.key]) ? obj.params[d.key] : fallback;
+      const dflt = Number.isFinite(primDefaults[d.key]) ? primDefaults[d.key] : fallback;
+      // A dimension row reads/writes in the units its LABEL promises; every
+      // other control (Mesh detail, Sides, the deformers) is unconverted.
+      const dp = d.dim ? dimProps(prim, d, obj.params, stored, dflt)
+        : { label: d.label, value: stored, min: d.min, max: d.max, step: d.step, defaultValue: dflt, toStored: (v) => v };
+      const kit = liveSlider((v) => {
+        const sv = dp.toStored(v);
+        obj.params[d.key] = d.round ? Math.round(sv) : sv;
+        if (Array.isArray(d.extraKeys)) d.extraKeys.forEach((k) => { obj.params[k] = obj.params[d.key]; });
+      });
+      const refresh = d.dim && dimsAreCoupled(prim);
+      slider(host, dp.label, {
+        value: dp.value,
+        min: dp.min, max: dp.max, step: dp.step,
+        defaultValue: dp.defaultValue,
+        // A dimension's aria name follows its HONEST label, so a screen reader
+        // and the visible row agree.
+        ariaLabel: d.dim ? `${prim} ${dp.label.toLowerCase()}` : (d.ariaLabel || `${prim} ${dp.label.toLowerCase()}`),
+        onChange: kit.onChange,
+        onCommit: (v) => { kit.onCommit(v); if (refresh) rerender(); },
+      });
+    });
+
+    // BORDER lines — Curves / Smoothing / Simplify for the silhouette, creases
+    // and face outlines; inherits the scene group's values until this object
+    // sets its own. The object's internal FILL lines are on the Style tab.
+    if (curvesApplyTo(prim)) {
+      subhead(host, 'Border lines');
+      curveControls(host, comps, obj, { commit, liveSlider, rerender }, o.sceneParams || null);
+    }
+
+    // The Transform heading TERMINATES the Border lines group above: a scoped
+    // heading that runs on into unrelated rows claims ownership of controls it
+    // does not govern.
+    subhead(host, 'Transform');
+    ['x', 'y', 'z'].forEach((ax) => {
+      slider(host, `${ax.toUpperCase()} (mm)`, {
+        value: Number.isFinite(t[ax]) ? t[ax] : 0, min: -200, max: 200, step: 0.5, defaultValue: 0,
+        ariaLabel: `Position ${ax.toUpperCase()} (mm)`,
+        ...liveSlider((v) => { obj.transform[ax] = v; }),
+      });
+    });
+    [['yaw', 'Yaw'], ['pitch', 'Pitch'], ['roll', 'Roll']].forEach(([ax, lbl]) => {
+      slider(host, lbl, {
+        value: Number.isFinite(t[ax]) ? t[ax] : 0, min: -180, max: 180, step: 1, defaultValue: 0,
+        ariaLabel: `${lbl} (degrees)`,
+        ...liveSlider((v) => { obj.transform[ax] = v; }),
+      });
+    });
+    // Uniform scale — writes the base `scale` and clears any per-axis
+    // divergence, so the object snaps back to uniform. Log slider (see above).
+    const scaleKit = liveSlider((v) => {
+      obj.transform.scale = Math.round(v * 1000) / 1000;
+      delete obj.transform.sx; delete obj.transform.sy; delete obj.transform.sz;
+    });
+    comps.push(UI.Slider(labeledRow(host, 'Scale'), logFactorProps({
+      min: OBJECT_SCALE.min, max: OBJECT_SCALE.max, defaultValue: OBJECT_SCALE.def,
+      value: t.scale, ariaLabel: 'Uniform scale',
+      onChange: scaleKit.onChange, onCommit: scaleKit.onCommit,
+    })));
+    // Per-axis (non-uniform) scale. Each row shows the effective factor for its
+    // local axis (falls back to the uniform `scale`). Editing one axis seeds the
+    // others from the uniform base so the object becomes non-uniform without
+    // silently resetting the untouched axes.
+    ['x', 'y', 'z'].forEach((axis) => {
+      const key = `s${axis}`;
+      const base = Number.isFinite(t.scale) ? t.scale : 1;
+      const axisKit = liveSlider((v) => {
+        const b = Number.isFinite(obj.transform.scale) ? obj.transform.scale : 1;
+        if (!Number.isFinite(obj.transform.sx)) obj.transform.sx = b;
+        if (!Number.isFinite(obj.transform.sy)) obj.transform.sy = b;
+        if (!Number.isFinite(obj.transform.sz)) obj.transform.sz = b;
+        obj.transform[key] = Math.round(v * 1000) / 1000;
+      });
+      comps.push(UI.Slider(labeledRow(host, `Scale ${axis.toUpperCase()}`), logFactorProps({
+        min: OBJECT_SCALE.min, max: OBJECT_SCALE.max, defaultValue: OBJECT_SCALE.def,
+        value: Number.isFinite(t[key]) ? t[key] : base, ariaLabel: `Scale ${axis.toUpperCase()}`,
+        onChange: axisKit.onChange, onCommit: axisKit.onCommit,
+      })));
+    });
+
+    // ── Appearance ───────────────────────────────────────────────────────
+    subhead(host, 'Appearance');
+    comps.push(UI.SegCtrl(labeledRow(host, 'Visibility'), {
+      options: [{ value: 'solid', label: 'Solid' }, { value: 'xray', label: 'X-ray' }],
+      value: obj.visibility === 'xray' ? 'xray' : 'solid',
+      ariaLabel: 'Object visibility',
+      onChange: (v) => { commit(() => { obj.visibility = v; }); if (o.onVisibility) o.onVisibility(); },
+    }));
+    // Cast shadow (Auto / On / Off), stored on obj.shadow.enabled (null | true | false).
+    const castVal = obj.shadow && obj.shadow.enabled === false ? 'off'
+      : (obj.shadow && obj.shadow.enabled === true ? 'on' : 'inherit');
+    comps.push(UI.SegCtrl(labeledRow(host, 'Cast shadow'), {
+      options: [{ value: 'inherit', label: 'Auto' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
+      value: castVal,
+      ariaLabel: 'Object casts shadow',
+      onChange: (v) => {
+        commit(() => {
+          if (!obj.shadow || typeof obj.shadow !== 'object') obj.shadow = { enabled: null };
+          obj.shadow.enabled = v === 'on' ? true : (v === 'off' ? false : null);
+        });
+      },
+    }));
+
+    // ── Emissive — an emissive object glows (radial burst / concentric halo
+    // rings, with a blank/bright core) AND acts as a co-located point light on
+    // every OTHER object. Default OFF => no ink, no contribution.
+    const ensureEmissive = () => {
+      if (!obj.emissive || typeof obj.emissive !== 'object') {
+        obj.emissive = { enabled: false, intensity: 1, penId: null, halo: 'burst', haloCount: 16, haloRings: 3, coreBlank: true };
+      }
+      return obj.emissive;
+    };
+    const em = ensureEmissive();
+    comps.push(UI.SegCtrl(labeledRow(host, 'Emissive'), {
+      options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }],
+      value: em.enabled ? 'on' : 'off',
+      ariaLabel: 'Emissive (object emits light)',
+      onChange: (v) => { commit(() => { ensureEmissive().enabled = v === 'on'; }); rerender(); },
+    }));
+    if (em.enabled) {
+      const emSub = document.createElement('div');
+      emSub.className = 'vs3-emissive-controls';
+      host.appendChild(emSub);
+      slider(emSub, 'Glow strength', {
+        value: Number.isFinite(em.intensity) ? em.intensity : 1,
+        min: 0, max: 4, step: 0.05, defaultValue: 1,
+        ariaLabel: 'Emissive intensity',
+        ...liveSlider((v) => { ensureEmissive().intensity = Math.round(v * 100) / 100; }),
+      });
+      comps.push(UI.SegCtrl(labeledRow(emSub, 'Halo'), {
+        options: [{ value: 'burst', label: 'Burst' }, { value: 'ring', label: 'Rings' }, { value: 'none', label: 'None' }],
+        value: ['burst', 'ring', 'none'].includes(em.halo) ? em.halo : 'burst',
+        ariaLabel: 'Emissive halo style',
+        onChange: (v) => { commit(() => { ensureEmissive().halo = v; }); rerender(); },
+      }));
+      if (em.halo === 'burst') {
+        slider(emSub, 'Rays', {
+          value: Number.isFinite(em.haloCount) ? em.haloCount : 16,
+          min: 4, max: 48, step: 1, defaultValue: 16,
+          ariaLabel: 'Emissive burst ray count',
+          ...liveSlider((v) => { ensureEmissive().haloCount = Math.round(v); }),
+        });
+      } else if (em.halo === 'ring') {
+        slider(emSub, 'Rings', {
+          value: Number.isFinite(em.haloRings) ? em.haloRings : 3,
+          min: 1, max: 6, step: 1, defaultValue: 3,
+          ariaLabel: 'Emissive halo ring count',
+          ...liveSlider((v) => { ensureEmissive().haloRings = Math.round(v); }),
+        });
+      }
+      comps.push(UI.SegCtrl(labeledRow(emSub, 'Blank core'), {
+        options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
+        value: em.coreBlank === false ? 'off' : 'on',
+        ariaLabel: 'Leave the emissive core blank (bright)',
+        onChange: (v) => { commit(() => { ensureEmissive().coreBlank = v === 'on'; }); },
+      }));
+      const emPens = (Vectura.SETTINGS && Array.isArray(Vectura.SETTINGS.pens)) ? Vectura.SETTINGS.pens : [];
+      comps.push(UI.Select(labeledRow(emSub, 'Glow pen'), {
+        options: [{ value: '', label: 'Inherit' }].concat(emPens.map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
+        value: em.penId || '',
+        ariaLabel: 'Emissive glow pen (Inherit = object pen)',
+        onChange: (v) => { commit(() => { ensureEmissive().penId = v || null; }); },
+      }));
+    }
+  };
+
+  // The object-style rows shared by the Object 3D leaf and the Boolean Group
+  // panel: Pen, Type, Fill Style, Density, Angle, Min rulings, slice controls,
+  // the shared mapper rows, Fill lines, Stroke, Highlight and (leaf only) X-ray.
+  // `c` = { host, comps, params (the layer's params bag), style, commit,
+  // liveSlider, rerender, shape: { primitive, params }, pens, onPenChange,
+  // penAria, typeAria, withXray }. `shape` is the geometry that gates which
+  // rows apply (the leaf's own primitive, or a boolean group's primary operand).
+  const renderObjectStyleRows = (c) => {
+    const UI = Vectura.UI;
+    const { host, comps, params, style, commit, liveSlider, rerender, shape, pens } = c;
+    const slider = (h, label, props) => { comps.push(UI.Slider(labeledRow(h, label), props)); };
+    comps.push(UI.Select(labeledRow(host, 'Pen'), {
+      options: [{ value: '', label: 'Layer pen' }].concat(pens.map((p) => ({ value: p.id, label: p.name || p.id }))),
+      value: style.penId || '',
+      ariaLabel: c.penAria || 'Style pen',
+      onChange: c.onPenChange,
+    }));
+      const typeSelect = UI.Select(labeledRow(host, 'Type'), {
+        options: typeOptionsFor(style.params),
+        value: style.mapper || 'wireframe',
+        ariaLabel: c.typeAria || 'Fill type',
+        onChange: (v) => { commit(() => { style.mapper = v; if (!style.params || typeof style.params !== 'object') style.params = {}; }); rerender(); },
+      });
+      comps.push(typeSelect);
+      attachSelectArrowStep(selectElOf(typeSelect));
+      // U9 — Fill Style, directly beneath Type. A LEAF publishes
+      // byObject[layerId], so this bag IS its resolved style: writing here is
+      // the object-scope write, which is the only scope that reaches an object
+      // declaring its own style under the whole-style-wins cascade.
+      if (FILL_MAPPERS.has(style.mapper)) {
+        if (!style.params || typeof style.params !== 'object') style.params = {};
+        fillStyleControls(host, comps, {
+          row: (lbl) => labeledRow(host, lbl),
+          value: style.params.toneLaw,
+          write: (v) => { commit(() => { style.params.toneLaw = v; }); rerender(); },
+          writeStyleParams: (patch) => { commit(() => { Object.assign(style.params, patch); }); rerender(); },
+          paramsBag: style.params,
+          rerender: rerender,
+          layerParams: params,
+          commit,
+          primitiveMode: shape.primitive,
+          solidType: shape.params && shape.params.solidType,
+          totalFaces: importedMeshTotalFaces(shape.params),
+          mapper: style.mapper,
+        });
+      }
+      if (FILL_MAPPERS.has(style.mapper)) {
+        if (!style.params || typeof style.params !== 'object') style.params = {};
+        const densityKit = liveSlider((v) => { style.params.fillDensity = Math.round(v); });
+        slider(host, 'Density', densityProps({
+          value: Number.isFinite(style.params.fillDensity) ? style.params.fillDensity : 50,
+          ariaLabel: 'Fill density',
+          onChange: densityKit.onChange, onCommit: densityKit.onCommit,
+        }));
+        // fs-c3-panel Job 1 — circular dial, matching D_ANGLE. One shared row
+        // (angleDialRow): the number is the stored fillAngle (default 45), the
+        // hand carries the +90 draw offset.
+        const angleHost = labeledRow(host, D_ANGLE.label);
+        const storedAngle = Number.isFinite(style.params.fillAngle) ? style.params.fillAngle : D_ANGLE.default;
+        const leafAngleVerdict = gateVerdict('fillAngle', styleGateCtx(shape.primitive, style.mapper, style.params));
+        const angleKit = liveSlider((v) => { if (typeof leafAngleVerdict === 'string') return; style.params.fillAngle = Math.round(v); });
+        angleDialRow(angleHost, comps, {
+          value: storedAngle, min: D_ANGLE.min, max: D_ANGLE.max, step: D_ANGLE.step,
+          defaultValue: D_ANGLE.default, handOffset: D_ANGLE.handOffset, ariaLabel: 'Fill angle',
+          onChange: angleKit.onChange, onCommit: angleKit.onCommit,
+        });
+        if (typeof leafAngleVerdict === 'string') markRowDisabled(angleHost.parentNode, leafAngleVerdict);
+        // W-38 — "minimum facet rulings" (docs/3d-audit/lane-reports/W-38-plan.md).
+        // hatch/crosshatch only, matching D_FACETFLOOR's MAPPER_CONTROLS entry.
+        const minRulingsVerdict = gateVerdict('facetMinRulings', styleGateCtx(shape.primitive, style.mapper, style.params));
+        if ((style.mapper === 'hatch' || style.mapper === 'crosshatch') && minRulingsVerdict !== false) {
+          slider(host, 'Min rulings', {
+            value: Number.isFinite(style.params.facetMinRulings) ? style.params.facetMinRulings : 3,
+            min: 1, max: 8, step: 1, defaultValue: 3,
+            ariaLabel: 'Minimum facet rulings',
+            ...liveSlider((v) => { if (typeof minRulingsVerdict === 'string') return; style.params.facetMinRulings = Math.round(v); }),
+          });
+          if (typeof minRulingsVerdict === 'string') markRowDisabled(host.lastElementChild, minRulingsVerdict);
+        }
+      }
+      // CtS I5 — depth-slice ('contourSlice') controls on a converted/native
+      // topoform-contours object: slice count, visibility, and plane orientation.
+      if (style.mapper === 'contourSlice') {
+        if (!style.params || typeof style.params !== 'object') style.params = {};
+        slider(host, 'Slices', {
+          value: Number.isFinite(style.params.sliceCount) ? style.params.sliceCount : 26,
+          min: 2, max: 120, step: 1, defaultValue: 26, ariaLabel: 'Slice plane count',
+          ...liveSlider((v) => { style.params.sliceCount = Math.round(v); }),
+        });
+        comps.push(UI.SegCtrl(labeledRow(host, 'Show'), {
+          options: SLICE_VIS_OPTS,
+          value: style.params.sliceVisibility === 'fullContour' ? 'fullContour' : 'visibleOnly',
+          ariaLabel: 'Slice visibility',
+          onChange: (v) => { commit(() => { style.params.sliceVisibility = v; }); },
+        }));
+        slider(host, 'Rotate', {
+          value: Number.isFinite(style.params.sliceRotate) ? style.params.sliceRotate : 0,
+          min: -360, max: 360, step: 1, defaultValue: 0, ariaLabel: 'Slice plane rotate',
+          ...liveSlider((v) => { style.params.sliceRotate = Math.round(v); }),
+        });
+        slider(host, 'Tilt', {
+          value: Number.isFinite(style.params.sliceTilt) ? style.params.sliceTilt : 0,
+          min: -180, max: 180, step: 1, defaultValue: 0, ariaLabel: 'Slice plane tilt',
+          ...liveSlider((v) => { style.params.sliceTilt = Math.round(v); }),
+        });
+        // W-35 — end overlap (pen widths, -2..8, default 0 no-op).
+        slider(host, 'End overlap', {
+          value: Number.isFinite(style.params.sliceEndOverlap) ? style.params.sliceEndOverlap : 0,
+          min: -2, max: 8, step: 0.25, defaultValue: 0, ariaLabel: 'Slice end overlap',
+          ...liveSlider((v) => { style.params.sliceEndOverlap = v; }),
+        });
+      }
+
+      // ── U3 — Object 3D parity with the scene Style editor (r3 headline 1).
+      // In a scene TREE this leaf is the ONLY surface that reaches the object
+      // (its own style wins the whole-style cascade), so every row the scene
+      // editor offers is mounted here through the SAME shared renderers, minus
+      // the rows this panel already builds by hand above (LEAF_NATIVE_KEYS).
+      const leafShared = {
+        host,
+        comps,
+        row: (lbl) => labeledRow(host, lbl),
+        sp: style.params,
+        ctx: styleGateCtx(shape.primitive, style.mapper, style.params),
+        pens,
+        header: true,
+        write: (key, value) => { commit(() => { style.params[key] = value; }); rerender(); },
+        // U5 — several keys at once; an `undefined` value removes the (retired) key.
+        writeMany: (patch) => {
+          commit(() => { Object.keys(patch).forEach((k) => { if (patch[k] === undefined) delete style.params[k]; else style.params[k] = patch[k]; }); });
+          rerender();
+        },
+        setMapper: (mapper, patch) => { commit(() => { style.mapper = mapper; Object.assign(style.params, patch || {}); }); rerender(); },
+        remove: (key) => { commit(() => { delete style.params[key]; }); rerender(); },
+      };
+      renderMapperRows(leafShared, LEAF_NATIVE_KEYS);
+
+      // ── Fill lines — this object's INTERNAL fill output. The Object tab's
+      // Border lines group is the other half of the split; neither reaches the
+      // other's ink. Writes straight to this leaf's own style.params (a leaf
+      // publishes byObject[layerId], so its bag IS its resolved style).
+      if (!style.params || typeof style.params !== 'object') style.params = {};
+      fillLineControls(host, comps, {
+        primitive: shape.primitive,
+        mapper: style.mapper,
+        params: style.params,
+        write: (key, value) => { commit(() => { style.params[key] = value; }); },
+      });
+
+      // ── Line / Highlight / X-ray — shared with the scene Style editor.
+      renderLineRows(leafShared);
+      renderHighlightRows(leafShared);
+      if (c.withXray && params.visibility === 'xray') renderXrayRows(leafShared);
+  };
+
   const buildObjectPanel = (ui, layer, container) => {
     const UI = Vectura.UI;
     const params = layer.params || (layer.params = {});
@@ -2126,7 +2620,6 @@
       // once outside renderObject, so a control that changed params.primitive
       // and re-rendered redrew the OLD geometry's sliders.
       const prim = GEOMETRY_ORDER.indexOf(params.primitive) !== -1 ? params.primitive : 'box';
-      const primDefaults = (PRIMITIVES[prim] && PRIMITIVES[prim].defaults()) || {};
       renderedPrim = prim;
       objectRenderCount += 1;
       pages.object.dataset.renderCount = String(objectRenderCount);
@@ -2155,146 +2648,19 @@
         }));
       }
 
-      // ── Geometry ───────────────────────────────────────────────────────────
-      // The object's SHAPE, plus that shape's own controls. Two levels by
-      // design: the Geometry select names the twelve geometries, and picking
-      // Polyhedron reveals the Family select (16 parametric solid families, plus
-      // Imported mesh when a payload is present) with the structure params and
-      // deformers that only a polyhedron has. Geometry sits directly above the
-      // controls it governs, and above Position, because it decides which of
-      // those rows exist at all.
-      const geoHead = document.createElement('div');
-      geoHead.className = 'vs3-subhead';
-      geoHead.textContent = 'Geometry';
-      host.appendChild(geoHead);
-      comps.push(UI.Select(labeledRow(host, 'Shape'), {
-        options: GEOMETRY_OPTIONS,
-        value: prim,
-        ariaLabel: 'Object geometry',
-        onChange: (v) => {
-          if (v === prim) return;
+      // Geometry, Border lines, Transform and Appearance (Visibility, Cast
+      // shadow, Emissive) are the SAME rows the scene Inspector renders — one
+      // shared builder.
+      const sceneGroup = sceneGroupOf(ui, layer);
+      renderObjectRows({
+        host, comps, obj: params, commit, liveSlider, rerender: renderObject,
+        sceneParams: sceneGroup && sceneGroup.params,
+        onShape: (v) => {
           let changed = false;
           commit(() => { changed = applyPrimitive(v); });
           if (changed) { renderObject(); refreshContextBar(); }
         },
-      }));
-      geomControls(prim).forEach((d) => {
-        if (typeof d.showIf === 'function' && !d.showIf(params.params)) return;
-        if (d.kind === 'select' && d.key === 'solidType') {
-          // 3D model import — an imported OBJ/STL arrives as a `solid` whose
-          // solidType is 'importedMesh', which is NOT one of the parametric
-          // families. With no option of its own the Select fell back to showing
-          // the LAST entry ("Buckyball") — a false readout of an imported cube —
-          // and picking any family was a one-way trip out of the import with no
-          // UI route back (only Cmd+Z). The mesh payload survives in params, so
-          // surface it as a first-class, SELECTABLE option whenever it is
-          // present: the readout is truthful and the family switch stays
-          // reversible. This matches how the panel handles every other
-          // non-applicable control — the option table is conditioned on the
-          // params, not disabled in place.
-          const meshPayload = params.params.importedMesh;
-          const hasImportedMesh = !!(meshPayload && Array.isArray(meshPayload.vertices)
-            && meshPayload.vertices.length && Array.isArray(meshPayload.faces) && meshPayload.faces.length);
-          const isImportedMesh = params.params.solidType === 'importedMesh';
-          comps.push(UI.Select(labeledRow(host, d.label), {
-            options: (hasImportedMesh || isImportedMesh)
-              ? [IMPORTED_MESH_OPTION].concat(SOLID_TYPE_OPTIONS)
-              : SOLID_TYPE_OPTIONS,
-            value: isImportedMesh
-              ? 'importedMesh'
-              : (SOLID_TYPE_VALUES.has(params.params.solidType) ? params.params.solidType : 'buckyball'),
-            ariaLabel: d.ariaLabel || d.label,
-            // The family decides which structure params apply, so re-render.
-            onChange: (v) => { commit(() => { params.params.solidType = v; }); renderObject(); },
-          }));
-          return;
-        }
-        const fallback = Number.isFinite(d.fallback) ? d.fallback : 20;
-        const stored = Number.isFinite(params.params[d.key]) ? params.params[d.key] : fallback;
-        const dflt = Number.isFinite(primDefaults[d.key]) ? primDefaults[d.key] : fallback;
-        // A dimension row reads/writes in the units its LABEL promises; every
-        // other control (Fidelity, Sides, the deformers) is unconverted.
-        const dp = d.dim ? dimProps(prim, d, params.params, stored, dflt)
-          : { label: d.label, value: stored, min: d.min, max: d.max, step: d.step, defaultValue: dflt, toStored: (v) => v };
-        const kit = liveSlider((v) => {
-          const s = dp.toStored(v);
-          params.params[d.key] = d.round ? Math.round(s) : s;
-          if (Array.isArray(d.extraKeys)) d.extraKeys.forEach((k) => { params.params[k] = params.params[d.key]; });
-        });
-        const refresh = d.dim && dimsAreCoupled(prim);
-        slider(host, dp.label, {
-          value: dp.value,
-          min: dp.min, max: dp.max, step: dp.step,
-          defaultValue: dp.defaultValue,
-          // A dimension's aria name follows its HONEST label (D() baked the old
-          // one in), so a screen reader and the visible row agree.
-          ariaLabel: d.dim ? `${prim} ${dp.label.toLowerCase()}` : (d.ariaLabel || `${prim} ${dp.label.toLowerCase()}`),
-          onChange: kit.onChange,
-          onCommit: (v) => { kit.onCommit(v); if (refresh) renderObject(); },
-        });
       });
-
-      // BORDER lines — Curves / Smoothing / Simplify for the silhouette,
-      // creases and face outlines. Sits directly under Fidelity because the two
-      // answer the same question from opposite ends: mesh Fidelity buys a
-      // smoother silhouette with MORE plotted segments, Curves gets one with
-      // fewer. Inherits the scene group's values until this object sets its own.
-      // The object's internal FILL lines are governed on the Style tab.
-      if (curvesApplyTo(prim)) {
-        subhead(host, 'Border lines');
-        const sceneGroup = sceneGroupOf(ui, layer);
-        curveControls(host, comps, params, { commit, liveSlider }, sceneGroup && sceneGroup.params);
-      }
-
-      // Position. The heading is not decoration: it TERMINATES the Border lines
-      // group above. A scoped heading that runs on into unrelated rows claims
-      // ownership of controls it does not govern, which is precisely the
-      // confusion this split exists to remove.
-      subhead(host, 'Transform');
-      ['x', 'y', 'z'].forEach((ax) => {
-        slider(host, `${ax.toUpperCase()} (mm)`, {
-          value: Number.isFinite(t[ax]) ? t[ax] : 0, min: -200, max: 200, step: 0.5, defaultValue: 0,
-          ariaLabel: `Position ${ax.toUpperCase()} (mm)`,
-          ...liveSlider((v) => { params.transform[ax] = v; }),
-        });
-      });
-      // Rotation
-      [['yaw', 'Yaw'], ['pitch', 'Pitch'], ['roll', 'Roll']].forEach(([ax, lbl]) => {
-        slider(host, lbl, {
-          value: Number.isFinite(t[ax]) ? t[ax] : 0, min: -180, max: 180, step: 1, defaultValue: 0,
-          ariaLabel: `${lbl} (degrees)`,
-          ...liveSlider((v) => { params.transform[ax] = v; }),
-        });
-      });
-      // Uniform scale
-      slider(host, 'Scale', {
-        value: Number.isFinite(t.scale) ? t.scale : 1, min: 0.1, max: 5, step: 0.05, defaultValue: 1,
-        ariaLabel: 'Uniform scale',
-        ...liveSlider((v) => { params.transform.scale = v; delete params.transform.sx; delete params.transform.sy; delete params.transform.sz; }),
-      });
-
-      // Visibility
-      comps.push(UI.SegCtrl(labeledRow(host, 'Visibility'), {
-        options: [{ value: 'solid', label: 'Solid' }, { value: 'xray', label: 'X-ray' }],
-        value: params.visibility === 'xray' ? 'xray' : 'solid',
-        ariaLabel: 'Object visibility',
-        onChange: (v) => { commit(() => { params.visibility = v; }); },
-      }));
-
-      // Cast shadow (Auto / On / Off)
-      const castVal = params.shadow && params.shadow.enabled === false ? 'off'
-        : (params.shadow && params.shadow.enabled === true ? 'on' : 'inherit');
-      comps.push(UI.SegCtrl(labeledRow(host, 'Cast shadow'), {
-        options: [{ value: 'inherit', label: 'Auto' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
-        value: castVal,
-        ariaLabel: 'Object casts shadow',
-        onChange: (v) => {
-          commit(() => {
-            if (!params.shadow || typeof params.shadow !== 'object') params.shadow = { enabled: null };
-            params.shadow.enabled = v === 'on' ? true : (v === 'off' ? false : null);
-          });
-        },
-      }));
     };
 
     let renderStyle = () => {};
@@ -2312,15 +2678,15 @@
       styleRenderCount += 1;
       pages.style.dataset.renderCount = String(styleRenderCount);
       const pens = (Vectura.SETTINGS && Array.isArray(Vectura.SETTINGS.pens)) ? Vectura.SETTINGS.pens : [];
-      comps.push(UI.Select(labeledRow(host, 'Pen'), {
-        options: [{ value: '', label: 'Layer pen' }].concat(pens.map((p) => ({ value: p.id, label: p.name || p.id }))),
-        value: style.penId || '',
-        ariaLabel: 'Style pen',
+      renderObjectStyleRows({
+        host, comps, params, style, commit, liveSlider, rerender: renderStyle, pens,
+        shape: { primitive: params.primitive, params: params.params },
+        withXray: true,
         // U3 — keep the Layers-panel pen pill in step with the pen that
         // actually routes this object's ink (style.penId). "Layer pen" falls
         // back to the owning scene group's pen, which is what the engine draws
         // an unpenned style with.
-        onChange: (v) => {
+        onPenChange: (v) => {
           commit(() => {
             style.penId = v || null;
             const grp = sceneGroupOf(ui, layer);
@@ -2330,153 +2696,7 @@
           });
           try { ui.renderLayers && ui.renderLayers(); } catch (_) { /* non-DOM */ }
         },
-      }));
-      const leafTypeSelect = UI.Select(labeledRow(host, 'Type'), {
-        options: typeOptionsFor(style.params),
-        value: style.mapper || 'wireframe',
-        ariaLabel: 'Fill type',
-        onChange: (v) => { commit(() => { style.mapper = v; if (!style.params || typeof style.params !== 'object') style.params = {}; }); renderStyle(); },
       });
-      comps.push(leafTypeSelect);
-      attachSelectArrowStep(selectElOf(leafTypeSelect));
-      // U9 — Fill Style, directly beneath Type. A LEAF publishes
-      // byObject[layerId], so this bag IS its resolved style: writing here is
-      // the object-scope write, which is the only scope that reaches an object
-      // declaring its own style under the whole-style-wins cascade.
-      if (FILL_MAPPERS.has(style.mapper)) {
-        if (!style.params || typeof style.params !== 'object') style.params = {};
-        fillStyleControls(host, comps, {
-          row: (lbl) => labeledRow(host, lbl),
-          value: style.params.toneLaw,
-          write: (v) => { commit(() => { style.params.toneLaw = v; }); renderStyle(); },
-          writeStyleParams: (patch) => { commit(() => { Object.assign(style.params, patch); }); renderStyle(); },
-          paramsBag: style.params,
-          rerender: renderStyle,
-          layerParams: params,
-          commit,
-          primitiveMode: params.primitive,
-          solidType: params.params && params.params.solidType,
-          totalFaces: importedMeshTotalFaces(params.params),
-          mapper: style.mapper,
-        });
-      }
-      if (FILL_MAPPERS.has(style.mapper)) {
-        if (!style.params || typeof style.params !== 'object') style.params = {};
-        slider(host, 'Density', {
-          value: Number.isFinite(style.params.fillDensity) ? style.params.fillDensity : 50, min: 1, max: DENSITY_MAX, step: 1, defaultValue: 50,
-          ariaLabel: 'Fill density',
-          ...liveSlider((v) => { style.params.fillDensity = Math.round(v); }),
-        });
-        // fs-c3-panel Job 1 — circular dial, matching D_ANGLE (the same
-        // `fillAngle` control the scene/object/face style editor already
-        // offers). fillAngle is stored screen-atan2 style (0deg = east,
-        // growing clockwise — see hatchPolygon in geometry3d.js: dirX=cos,
-        // dirY=sin), while UI.AngleDial is dial-space (0deg = up, clockwise).
-        // dial = param + 90 — same offset documented at
-        // fill-control-surface.js:467-500's bindAngle. Domain 0-360 (not the
-        // old leaf's 0-180): one stored param, one convention, every surface
-        // that offers it.
-        const angleHost = labeledRow(host, 'Angle');
-        const wrapDeg360 = (deg) => ((deg % 360) + 360) % 360;
-        const paramToDial = (v) => wrapDeg360(v + 90);
-        const dialToParam = (d) => wrapDeg360(d - 90);
-        const storedAngle = Number.isFinite(style.params.fillAngle) ? style.params.fillAngle : 45;
-        const leafAngleVerdict = gateVerdict('fillAngle', styleGateCtx(params.primitive, style.mapper, style.params));
-        const angleKit = liveSlider((v) => { if (typeof leafAngleVerdict === 'string') return; style.params.fillAngle = Math.round(v); });
-        comps.push(UI.AngleDial(angleHost, {
-          value: paramToDial(storedAngle),
-          ariaLabel: 'Fill angle',
-          defaultValue: paramToDial(45),
-          onChange: (d) => angleKit.onChange(dialToParam(d)),
-          onCommit: (d) => angleKit.onCommit(dialToParam(d)),
-        }));
-        if (typeof leafAngleVerdict === 'string') markRowDisabled(angleHost.parentNode, leafAngleVerdict);
-        // W-38 — "minimum facet rulings" (docs/3d-audit/lane-reports/W-38-plan.md).
-        // hatch/crosshatch only, matching D_FACETFLOOR's MAPPER_CONTROLS entry.
-        const minRulingsVerdict = gateVerdict('facetMinRulings', styleGateCtx(params.primitive, style.mapper, style.params));
-        if ((style.mapper === 'hatch' || style.mapper === 'crosshatch') && minRulingsVerdict !== false) {
-          slider(host, 'Min rulings', {
-            value: Number.isFinite(style.params.facetMinRulings) ? style.params.facetMinRulings : 3,
-            min: 1, max: 8, step: 1, defaultValue: 3,
-            ariaLabel: 'Minimum facet rulings',
-            ...liveSlider((v) => { if (typeof minRulingsVerdict === 'string') return; style.params.facetMinRulings = Math.round(v); }),
-          });
-          if (typeof minRulingsVerdict === 'string') markRowDisabled(host.lastElementChild, minRulingsVerdict);
-        }
-      }
-      // CtS I5 — depth-slice ('contourSlice') controls on a converted/native
-      // topoform-contours object: slice count, visibility, and plane orientation.
-      if (style.mapper === 'contourSlice') {
-        if (!style.params || typeof style.params !== 'object') style.params = {};
-        slider(host, 'Slices', {
-          value: Number.isFinite(style.params.sliceCount) ? style.params.sliceCount : 26,
-          min: 2, max: 120, step: 1, defaultValue: 26, ariaLabel: 'Slice plane count',
-          ...liveSlider((v) => { style.params.sliceCount = Math.round(v); }),
-        });
-        comps.push(UI.SegCtrl(labeledRow(host, 'Show'), {
-          options: SLICE_VIS_OPTS,
-          value: style.params.sliceVisibility === 'fullContour' ? 'fullContour' : 'visibleOnly',
-          ariaLabel: 'Slice visibility',
-          onChange: (v) => { commit(() => { style.params.sliceVisibility = v; }); },
-        }));
-        slider(host, 'Rotate', {
-          value: Number.isFinite(style.params.sliceRotate) ? style.params.sliceRotate : 0,
-          min: -360, max: 360, step: 1, defaultValue: 0, ariaLabel: 'Slice plane rotate',
-          ...liveSlider((v) => { style.params.sliceRotate = Math.round(v); }),
-        });
-        slider(host, 'Tilt', {
-          value: Number.isFinite(style.params.sliceTilt) ? style.params.sliceTilt : 0,
-          min: -180, max: 180, step: 1, defaultValue: 0, ariaLabel: 'Slice plane tilt',
-          ...liveSlider((v) => { style.params.sliceTilt = Math.round(v); }),
-        });
-        // W-35 — end overlap (pen widths, -2..8, default 0 no-op).
-        slider(host, 'End overlap', {
-          value: Number.isFinite(style.params.sliceEndOverlap) ? style.params.sliceEndOverlap : 0,
-          min: -2, max: 8, step: 0.25, defaultValue: 0, ariaLabel: 'Slice end overlap',
-          ...liveSlider((v) => { style.params.sliceEndOverlap = v; }),
-        });
-      }
-
-      // ── U3 — Object 3D parity with the scene Style editor (r3 headline 1).
-      // In a scene TREE this leaf is the ONLY surface that reaches the object
-      // (its own style wins the whole-style cascade), so every row the scene
-      // editor offers is mounted here through the SAME shared renderers, minus
-      // the rows this panel already builds by hand above (LEAF_NATIVE_KEYS).
-      const leafShared = {
-        host,
-        comps,
-        row: (lbl) => labeledRow(host, lbl),
-        sp: style.params,
-        ctx: styleGateCtx(params.primitive, style.mapper, style.params),
-        pens,
-        header: true,
-        write: (key, value) => { commit(() => { style.params[key] = value; }); renderStyle(); },
-        // U5 — several keys at once; an `undefined` value removes the (retired) key.
-        writeMany: (patch) => {
-          commit(() => { Object.keys(patch).forEach((k) => { if (patch[k] === undefined) delete style.params[k]; else style.params[k] = patch[k]; }); });
-          renderStyle();
-        },
-        setMapper: (mapper, patch) => { commit(() => { style.mapper = mapper; Object.assign(style.params, patch || {}); }); renderStyle(); },
-        remove: (key) => { commit(() => { delete style.params[key]; }); renderStyle(); },
-      };
-      renderMapperRows(leafShared, LEAF_NATIVE_KEYS);
-
-      // ── Fill lines — this object's INTERNAL fill output. The Object tab's
-      // Border lines group is the other half of the split; neither reaches the
-      // other's ink. Writes straight to this leaf's own style.params (a leaf
-      // publishes byObject[layerId], so its bag IS its resolved style).
-      if (!style.params || typeof style.params !== 'object') style.params = {};
-      fillLineControls(host, comps, {
-        primitive: params.primitive,
-        mapper: style.mapper,
-        params: style.params,
-        write: (key, value) => { commit(() => { style.params[key] = value; }); },
-      });
-
-      // ── Line / Highlight / X-ray — shared with the scene Style editor.
-      renderLineRows(leafShared);
-      renderHighlightRows(leafShared);
-      if (params.visibility === 'xray') renderXrayRows(leafShared);
 
       // ── Border (fs-c3-panel Job 3a) — per-object silhouette outline. Mirrors
       // the scene/object/face style editor's Border group (same obj.border.*
@@ -2616,7 +2836,7 @@
         }));
         slider(host, 'Weight', {
           value: cur.weightMm == null ? 0 : cur.weightMm,
-          min: 0, max: 2, step: 0.05, defaultValue: 0,
+          ...EDGE_WEIGHT_SLIDER,
           ariaLabel: `${label} edge weight (0 = inherit)`,
           ...liveSlider((val) => {
             if (!params.edgeStyles || typeof params.edgeStyles !== 'object') params.edgeStyles = {};
@@ -2726,18 +2946,20 @@
 
     // Boolean tab: op + child roles.
     const bHost = pages.boolean;
-    comps.push(UI.SegCtrl(labeledRow(bHost, 'Operation'), {
+    // Plain-word tooltips: the three buttons are the whole point of this tab.
+    const OP_TITLES = {
+      union: 'Union: fuse the shapes into one',
+      subtract: 'Subtract: cut the later shapes out of the first',
+      intersect: 'Intersect: keep only where the shapes overlap',
+    };
+    const opSeg = UI.SegCtrl(labeledRow(bHost, 'Operation'), {
       options: [{ value: 'union', label: 'Union' }, { value: 'subtract', label: 'Subtract' }, { value: 'intersect', label: 'Intersect' }],
       value: ['union', 'subtract', 'intersect'].includes(params.op) ? params.op : 'subtract',
       ariaLabel: 'Boolean operation',
       onChange: (v) => { commit(() => { params.op = v; }); },
-    }));
-    comps.push(UI.SegCtrl(labeledRow(bHost, 'Visibility'), {
-      options: [{ value: 'solid', label: 'Solid' }, { value: 'xray', label: 'X-ray' }],
-      value: params.visibility === 'xray' ? 'xray' : 'solid',
-      ariaLabel: 'Fused visibility',
-      onChange: (v) => { commit(() => { params.visibility = v; }); },
-    }));
+    });
+    comps.push(opSeg);
+    opSeg.el.querySelectorAll('.seg-opt').forEach((btn) => { btn.title = OP_TITLES[btn.dataset.value] || ''; });
     const children = (engine && engine.getLayerChildren) ? engine.getLayerChildren(layer.id).filter((c) => c && c.type === 'object3d') : [];
     const note = document.createElement('p');
     note.className = 'vs3-empty';
@@ -2751,43 +2973,31 @@
     // current law, so a discrete change has to re-render the tab.
     const sHost = pages.style;
     const style = params.style;
+    const styleComps = [];
     const renderBoolStyleImpl = () => {
+      styleComps.forEach((c) => { try { c.destroy && c.destroy(); } catch (_) { /* */ } });
+      styleComps.length = 0;
       sHost.textContent = '';
       const pens = (Vectura.SETTINGS && Array.isArray(Vectura.SETTINGS.pens)) ? Vectura.SETTINGS.pens : [];
-      comps.push(UI.Select(labeledRow(sHost, 'Pen'), {
-        options: [{ value: '', label: 'Layer pen' }].concat(pens.map((p) => ({ value: p.id, label: p.name || p.id }))),
-        value: style.penId || '',
-        ariaLabel: 'Fused style pen',
-        onChange: (v) => { commit(() => { style.penId = v || null; }); },
-      }));
-      const boolTypeSelect = UI.Select(labeledRow(sHost, 'Type'), {
-        options: typeOptionsFor(style.params),
-        value: style.mapper || 'wireframe',
-        ariaLabel: 'Fused fill type',
-        onChange: (v) => { commit(() => { style.mapper = v; if (!style.params || typeof style.params !== 'object') style.params = {}; }); renderBoolStyle(); },
+      if (!style.params || typeof style.params !== 'object') style.params = {};
+      // The fused fill draws over the primary (first, "Solid" role) operand's
+      // geometry, so ITS primitive is what gates which rows apply. The same
+      // shared rows as the Object 3D leaf mount here, so a fused Hatch group is
+      // fully editable (Density, Angle, Stroke, Highlight, ...). X-ray and
+      // Border are per-operand settings the fused result takes from its primary
+      // operand, so they are edited on that object, not here.
+      const primary = children[0];
+      renderObjectStyleRows({
+        host: sHost, comps: styleComps, params, style, commit, liveSlider, rerender: renderBoolStyle, pens,
+        shape: {
+          primitive: primary && primary.params && primary.params.primitive,
+          params: primary && primary.params && primary.params.params,
+        },
+        withXray: false,
+        penAria: 'Fused style pen',
+        typeAria: 'Fused fill type',
+        onPenChange: (v) => { commit(() => { style.penId = v || null; }); },
       });
-      comps.push(boolTypeSelect);
-      attachSelectArrowStep(selectElOf(boolTypeSelect));
-      if (FILL_MAPPERS.has(style.mapper)) {
-        if (!style.params || typeof style.params !== 'object') style.params = {};
-        // The fused fill draws over the primary (first, "Solid" role) operand's
-        // geometry, so ITS primitive is what gates reachability here.
-        const primary = children[0];
-        fillStyleControls(sHost, comps, {
-          row: (lbl) => labeledRow(sHost, lbl),
-          value: style.params.toneLaw,
-          write: (v) => { commit(() => { style.params.toneLaw = v; }); renderBoolStyle(); },
-          writeStyleParams: (patch) => { commit(() => { Object.assign(style.params, patch); }); renderBoolStyle(); },
-          paramsBag: style.params,
-          rerender: renderBoolStyle,
-          layerParams: params,
-          commit,
-          primitiveMode: primary && primary.params && primary.params.primitive,
-          solidType: primary && primary.params && primary.params.params && primary.params.params.solidType,
-          totalFaces: importedMeshTotalFaces(primary && primary.params && primary.params.params),
-          mapper: style.mapper,
-        });
-      }
     };
     const renderBoolStyle = () => withSelectFocusKept(sHost, renderBoolStyleImpl);
     renderBoolStyle();
@@ -2798,6 +3008,8 @@
     const teardown = () => {
       if (destroyed) return; destroyed = true;
       destroyComps();
+      styleComps.forEach((c) => { try { c.destroy && c.destroy(); } catch (_) { /* */ } });
+      styleComps.length = 0;
       try { tabs.destroy(); } catch (_) { /* */ }
       if (root.parentNode) root.parentNode.removeChild(root);
       if (CURRENT === self) CURRENT = null;
@@ -2866,7 +3078,7 @@
     if (isPoint || isSpot || isArea) vec3('position', 'Position', { x: 120, y: 200, z: 120 });
     if (isPoint || isSpot) {
       slider('Range', { value: Number.isFinite(p.range) ? p.range : 400, min: 0, max: 1000, step: 5, defaultValue: 400,
-        ariaLabel: 'Light range (0 = infinite)', ...liveSlider((v) => { p.range = Math.round(v); }) });
+        ariaLabel: 'Light range (0 = infinite)', ...RANGE_PROPS, ...liveSlider((v) => { p.range = Math.round(v); }) });
     }
     if (isArea) {
       slider('Size', { value: Number.isFinite(p.size) ? p.size : 120, min: 10, max: 600, step: 5, defaultValue: 120,
@@ -2882,7 +3094,7 @@
       vec3('target', 'Target', { x: 0, y: 0, z: 0 });
     }
     slider('Intensity', { value: Number.isFinite(p.intensity) ? p.intensity : (isAmbient ? 0.3 : 1),
-      min: 0, max: isAmbient ? 1 : 2, step: 0.05, defaultValue: isAmbient ? 0.3 : 1,
+      min: 0, max: LIGHT_INTENSITY_MAX, step: 0.05, defaultValue: isAmbient ? 0.3 : 1,
       ariaLabel: 'Light intensity', ...liveSlider((v) => { p.intensity = Math.round(v * 100) / 100; }) });
     if (!isAmbient) {
       comps.push(UI.SegCtrl(labeledRow(host, 'Cast shadows'), {
@@ -3037,7 +3249,29 @@
       }
       return { id, type: 'directional', azimuth: 135, elevation: 45, intensity: 1, castShadows: true };
     };
+    // A scene TREE owns its lights as sceneLight3d LAYER children (the Layers
+    // panel rows), so the strip below routes through the same engine call the
+    // layer menus use. Only a legacy monolith keeps inline params.lights.
+    const addLightLayer = (type) => {
+      const engine = ui && ui.app && ui.app.engine;
+      if (!engine || typeof engine.addLightToScene !== 'function') return null;
+      if (ui.app.pushHistory) ui.app.pushHistory();
+      const lid = engine.addLightToScene(layer.id, type);
+      if (lid) {
+        if (ui.app.setSelection) ui.app.setSelection([lid], lid);
+        if (engine.setActiveLayerId) engine.setActiveLayerId(lid);
+      }
+      if (ui.renderLayers) ui.renderLayers();
+      if (ui.app.render) ui.app.render();
+      return lid;
+    };
+    const treeHasAmbient = () => {
+      const engine = ui && ui.app && ui.app.engine;
+      return !!(engine && typeof engine.getLayerDescendants === 'function'
+        && engine.getLayerDescendants(layer.id).some((l) => l && l.type === 'sceneLight3d' && l.params && l.params.type === 'ambient'));
+    };
     const addLight = (type) => {
+      if (isSceneGroup) { addLightLayer(type); return; }
       let newId = null;
       commit(() => {
         const arr = getLights();
@@ -3320,7 +3554,51 @@
       const g = groupById(cid);
       return g ? `⊞ ${g.name || cid}` : cid;
     };
+    // A scene TREE fuses real object LAYERS into a booleanGroup3d layer (the same
+    // engine call as the Layers-panel "Create boolean group"); the operands are
+    // whatever object layers of THIS scene are selected. With fewer than two
+    // selected there is nothing to fuse, so say how instead of creating an
+    // inert, child-less group.
+    let groupHint = '';
+    let groupPickOpen = false;
+    const groupPicked = new Set();
+    // This panel is only on screen while the SCENE is selected (selecting objects
+    // in Layers swaps in their own panel), so the candidates are the scene's own
+    // object layers that are not already inside a boolean group.
+    const treeGroupCandidates = () => {
+      const engine = ui && ui.app && ui.app.engine;
+      if (!engine || typeof engine.getLayerById !== 'function' || typeof engine.getLayerChildren !== 'function') return [];
+      return (engine.getLayerChildren(layer.id) || []).filter((l) => l && l.type === 'object3d');
+    };
+    const fuseTreeObjects = (ids) => {
+      const engine = ui && ui.app && ui.app.engine;
+      if (!engine || typeof engine.createBooleanGroupFromSelection !== 'function' || ids.length < 2) return false;
+      if (ui.app.pushHistory) ui.app.pushHistory();
+      const gid = engine.createBooleanGroupFromSelection(ids);
+      if (gid) {
+        if (ui.app.setSelection) ui.app.setSelection([gid], gid);
+        if (engine.setActiveLayerId) engine.setActiveLayerId(gid);
+      }
+      if (ui.renderLayers) ui.renderLayers();
+      if (ui.app.render) ui.app.render();
+      return !!gid;
+    };
+    const addTreeGroup = () => {
+      const candidates = treeGroupCandidates();
+      groupPickOpen = false;
+      groupPicked.clear();
+      if (candidates.length < 2) {
+        groupHint = 'A boolean group needs two or more objects. Add a second object, then press New Group. You can also select objects in the Layers panel and choose Create boolean group.';
+        renderGroups();
+        return;
+      }
+      groupHint = '';
+      if (candidates.length === 2) { fuseTreeObjects(candidates.map((l) => l.id)); renderGroups(); return; }
+      groupPickOpen = true;
+      renderGroups();
+    };
     const addGroup = () => {
+      if (isSceneGroup) { addTreeGroup(); return; }
       let id = null;
       commit(() => {
         id = nextGroupId();
@@ -3356,7 +3634,6 @@
       tabs: [
         { value: 'scene', label: 'Scene' },
         { value: 'style', label: 'Style' },
-        { value: 'output', label: 'Output' },
       ],
       active: 'scene',
       ariaLabel: '3D Scene panel tabs',
@@ -3368,7 +3645,6 @@
 
     root.appendChild(makePage('scene'));
     root.appendChild(makePage('style'));
-    root.appendChild(makePage('output'));
     pages.scene.classList.add('active');
 
     // ── Scene tab · Shelf ───────────────────────────────────────────────────
@@ -3378,6 +3654,9 @@
     let styleHost = null;
     let toneHost = null;
     let shadowHost = null;
+    let cameraHost = null;
+    let cameraComps = [];
+    let borderHost = null;
     let moreMenuOpen = false;
     let moreBtn = null;
     let moreMenu = null;
@@ -3579,15 +3858,18 @@
         });
       }
 
-      // Monolith-only rungs. A scene GROUP imports meshes through File ▸ Import
-      // 3D Model… and adds lights as LAYER children (the "+ Sun / + Point / …"
-      // strip below the tree), so the disabled Import stub and the inline Light
-      // button would both be dead ends on the shelf.
-      if (!isSceneGroup) {
+      // Import 3D Model… — the same handler as File ▸ Import 3D Model…, so a
+      // scene gets its mesh from the shelf as well as from the menu. Hidden when
+      // the menu item is not mounted (nothing to call).
+      if (document.getElementById('btn-import-3d')) {
         buildShelfButton(shelf, {
-          icon: ICON_IMPORT, label: 'Import', className: 'is-stub', disabled: true,
-          title: 'STL import arrives in Phase 4', dataset: { stub: 'import' },
-        });
+          icon: ICON_IMPORT, label: 'Import…', title: 'Import 3D Model…', dataset: { import: 'model' },
+          onClick: () => { const b = document.getElementById('btn-import-3d'); if (b) b.click(); },
+        }).setAttribute('aria-label', 'Import 3D Model…');
+      }
+      // Monolith-only: an inline sun. A scene GROUP adds lights as LAYER children
+      // from the "+ Sun / + Point / …" strip below the tree.
+      if (!isSceneGroup) {
         buildShelfButton(shelf, {
           icon: ICON_LIGHT, label: 'Light',
           title: 'Add a directional (sun) light', dataset: { light: 'add' },
@@ -3774,32 +4056,37 @@
         treeHost.appendChild(row);
       });
 
-      // Ground — a scene fixture (not in params.objects), listed so it can be
-      // shown/hidden and styled like any object.
-      if (!params.ground || typeof params.ground !== 'object') params.ground = { enabled: true };
-      const gRow = document.createElement('div');
-      gRow.className = 'vs3-tree-row vs3-tree-ground';
-      gRow.dataset.objectId = 'ground';
-      if (sel.objectId === 'ground') gRow.classList.add('selected');
-      const gName = document.createElement('span');
-      gName.className = 'vs3-tree-name';
-      gName.textContent = 'Ground';
-      gRow.appendChild(gName);
-      const gVis = document.createElement('button');
-      gVis.type = 'button';
-      gVis.className = 'vs3-tree-vis';
-      const gOn = params.ground.enabled !== false;
-      gVis.title = gOn ? 'Visible (click to hide)' : 'Hidden (click to show)';
-      gVis.setAttribute('aria-label', `Ground ${gOn ? 'visible' : 'hidden'}`);
-      gVis.textContent = gOn ? '●' : '◌';
-      gVis.addEventListener('click', (e) => {
-        e.stopPropagation();
-        commit(() => { params.ground.enabled = !gOn; });
-        renderTree();
-      });
-      gRow.appendChild(gVis);
-      gRow.addEventListener('click', () => selectObject('ground'));
-      treeHost.appendChild(gRow);
+      // Ground — a legacy monolith's inline fixture (not in params.objects),
+      // listed so it can be shown/hidden and styled like any object. A scene
+      // TREE has a real Ground layer (with its own eye icon in the Layers
+      // panel) as the single control, so this row would only be a dead,
+      // mislabeled duplicate there.
+      if (!isSceneGroup) {
+        if (!params.ground || typeof params.ground !== 'object') params.ground = { enabled: true };
+        const gRow = document.createElement('div');
+        gRow.className = 'vs3-tree-row vs3-tree-ground';
+        gRow.dataset.objectId = 'ground';
+        if (sel.objectId === 'ground') gRow.classList.add('selected');
+        const gName = document.createElement('span');
+        gName.className = 'vs3-tree-name';
+        gName.textContent = 'Ground';
+        gRow.appendChild(gName);
+        const gVis = document.createElement('button');
+        gVis.type = 'button';
+        gVis.className = 'vs3-tree-vis';
+        const gOn = params.ground.enabled !== false;
+        gVis.title = gOn ? 'Visible (click to hide)' : 'Hidden (click to show)';
+        gVis.setAttribute('aria-label', `Ground ${gOn ? 'visible' : 'hidden'}`);
+        gVis.textContent = gOn ? '●' : '◌';
+        gVis.addEventListener('click', (e) => {
+          e.stopPropagation();
+          commit(() => { params.ground.enabled = !gOn; });
+          renderTree();
+        });
+        gRow.appendChild(gVis);
+        gRow.addEventListener('click', () => selectObject('ground'));
+        treeHost.appendChild(gRow);
+      }
 
       // Lights — every light in the scene (directional suns + ambient fills).
       // Each row selects the light (the Inspector edits it); the dot toggles cast
@@ -3857,6 +4144,7 @@
       addDir.className = 'vs3-tree-addbtn';
       addDir.textContent = '+ Sun';
       addDir.title = 'Add a directional (sun) light';
+      addDir.dataset.light = 'directional';
       addDir.addEventListener('click', (e) => { e.stopPropagation(); addLight('directional'); });
       addRow.appendChild(addDir);
       const addPoint = document.createElement('button');
@@ -3883,12 +4171,13 @@
       addArea.dataset.light = 'area';
       addArea.addEventListener('click', (e) => { e.stopPropagation(); addLight('area'); });
       addRow.appendChild(addArea);
-      if (!lights.some((l) => l && l.type === 'ambient')) {
+      if (isSceneGroup ? !treeHasAmbient() : !lights.some((l) => l && l.type === 'ambient')) {
         const addAmb = document.createElement('button');
         addAmb.type = 'button';
         addAmb.className = 'vs3-tree-addbtn';
         addAmb.textContent = '+ Ambient';
         addAmb.title = 'Add an ambient fill light';
+        addAmb.dataset.light = 'ambient';
         addAmb.addEventListener('click', (e) => { e.stopPropagation(); addLight('ambient'); });
         addRow.appendChild(addAmb);
       }
@@ -4080,7 +4369,9 @@
       if (!tops.length) {
         const empty = document.createElement('p');
         empty.className = 'vs3-empty';
-        empty.textContent = 'No boolean groups. Create one to union / subtract / intersect objects.';
+        empty.textContent = isSceneGroup
+          ? 'Boolean groups live in the Layers panel, as children of this scene.'
+          : 'No boolean groups. Create one to union / subtract / intersect objects.';
         groupsHost.appendChild(empty);
       }
       tops.forEach((g) => groupsHost.appendChild(renderGroupCard(g)));
@@ -4095,9 +4386,47 @@
       addBtn.type = 'button';
       addBtn.className = 'vs3-grp-new';
       addBtn.textContent = '+ New Group';
-      addBtn.title = 'Create a boolean group';
+      addBtn.title = isSceneGroup ? 'Fuse this scene\'s objects into a boolean group' : 'Create a boolean group';
       addBtn.addEventListener('click', addGroup);
       groupsHost.appendChild(addBtn);
+      if (isSceneGroup && groupPickOpen) {
+        const pick = document.createElement('div');
+        pick.className = 'vs3-grp-pick';
+        const cap = document.createElement('p');
+        cap.className = 'vs3-empty';
+        cap.textContent = 'Tick the objects to fuse (two or more):';
+        pick.appendChild(cap);
+        treeGroupCandidates().forEach((o) => {
+          const lab = document.createElement('label');
+          lab.className = 'vs3-grp-pick-row';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = groupPicked.has(o.id);
+          cb.addEventListener('change', () => { if (cb.checked) groupPicked.add(o.id); else groupPicked.delete(o.id); });
+          lab.appendChild(cb);
+          lab.appendChild(document.createTextNode(' ' + (o.name || o.id)));
+          pick.appendChild(lab);
+        });
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'vs3-grp-pick-create';
+        go.textContent = 'Create group';
+        go.addEventListener('click', () => {
+          if (groupPicked.size < 2) { groupHint = 'Tick at least two objects.'; renderGroups(); return; }
+          const ids = Array.from(groupPicked);
+          groupPickOpen = false; groupPicked.clear(); groupHint = '';
+          fuseTreeObjects(ids);
+          renderGroups();
+        });
+        pick.appendChild(go);
+        groupsHost.appendChild(pick);
+      }
+      if (groupHint) {
+        const hint = document.createElement('p');
+        hint.className = 'vs3-empty vs3-grp-hint';
+        hint.textContent = groupHint;
+        groupsHost.appendChild(hint);
+      }
     };
 
     // ── Selection (CONTRACT D consumer; guarded) ────────────────────────────
@@ -4620,6 +4949,7 @@
           value: Number.isFinite(light.range) ? light.range : 400,
           min: 0, max: 1000, step: 5, defaultValue: 400,
           ariaLabel: 'Light range (0 = infinite)',
+          ...RANGE_PROPS,
           ...liveSlider((v) => { const lt = lightById(lid); if (lt) lt.range = Math.round(v); }),
         });
       }
@@ -4654,7 +4984,7 @@
       }
       sliderRow(inspectorHost, inspectorComps, 'Intensity', {
         value: Number.isFinite(light.intensity) ? light.intensity : (isAmbient ? 0.3 : 1),
-        min: 0, max: isAmbient ? 1 : 2, step: 0.05,
+        min: 0, max: LIGHT_INTENSITY_MAX, step: 0.05,
         defaultValue: isAmbient ? 0.3 : 1,
         ariaLabel: 'Light intensity',
         ...liveSlider((v) => { const lt = lightById(lid); if (lt) lt.intensity = Math.round(v * 100) / 100; }),
@@ -4815,284 +5145,14 @@
         }));
       }
 
-      // Canonical per-primitive defaults (what a fresh object gets) — the reset
-      // target for double-click on a dimension/fidelity handle (feedback #4).
-      const primDefaults = (PRIMITIVES[obj.primitive] && PRIMITIVES[obj.primitive].defaults())
-        || {};
-
-      const posProps = (axis) => ({
-        value: Number.isFinite(t[axis]) ? t[axis] : 0,
-        min: -200, max: 200, step: 0.5,
-        defaultValue: 0,
-        ariaLabel: `Position ${axis.toUpperCase()} (mm)`,
-        ...liveSlider((v) => { obj.transform[axis] = v; }),
+      // Everything below the identity rows (Geometry, Border lines, Transform,
+      // Appearance incl. Emissive) is the SAME shared builder the Object 3D leaf
+      // uses, so the two surfaces always render identical rows.
+      renderObjectRows({
+        host: inspectorHost, comps: inspectorComps, obj, commit, liveSlider,
+        rerender: renderInspector, sceneParams: params,
+        onVisibility: () => renderTree(),
       });
-      sliderRow(inspectorHost, inspectorComps, 'X (mm)', posProps('x'));
-      sliderRow(inspectorHost, inspectorComps, 'Y (mm)', posProps('y'));
-      sliderRow(inspectorHost, inspectorComps, 'Z (mm)', posProps('z'));
-
-      const rotProps = (axis, label) => ({
-        value: Number.isFinite(t[axis]) ? t[axis] : 0,
-        min: -180, max: 180, step: 1,
-        defaultValue: 0,
-        ariaLabel: `${label} (degrees)`,
-        ...liveSlider((v) => { obj.transform[axis] = v; }),
-      });
-      sliderRow(inspectorHost, inspectorComps, 'Yaw', rotProps('yaw', 'Yaw'));
-      sliderRow(inspectorHost, inspectorComps, 'Pitch', rotProps('pitch', 'Pitch'));
-      sliderRow(inspectorHost, inspectorComps, 'Roll', rotProps('roll', 'Roll'));
-
-      // Uniform scale — writes the base `scale` and clears any per-axis (I23)
-      // divergence, so the object snaps back to uniform.
-      sliderRow(inspectorHost, inspectorComps, 'Scale', {
-        value: Number.isFinite(t.scale) ? t.scale : 1,
-        min: 0.1, max: 5, step: 0.05,
-        defaultValue: 1,
-        ariaLabel: 'Uniform scale',
-        ...liveSlider((v) => {
-          obj.transform.scale = v;
-          delete obj.transform.sx;
-          delete obj.transform.sy;
-          delete obj.transform.sz;
-        }),
-      });
-      // Per-axis (non-uniform) scale — I23. Each row shows the effective factor
-      // for its local axis (falls back to the uniform `scale`). Editing one axis
-      // seeds the others from the uniform base so the object becomes non-uniform
-      // without silently resetting the untouched axes.
-      const axisScaleProps = (axis) => {
-        const key = `s${axis}`; // sx / sy / sz
-        const base = Number.isFinite(t.scale) ? t.scale : 1;
-        return {
-          value: Number.isFinite(t[key]) ? t[key] : base,
-          min: 0.1, max: 5, step: 0.05,
-          defaultValue: 1,
-          ariaLabel: `Scale ${axis.toUpperCase()}`,
-          ...liveSlider((v) => {
-            const b = Number.isFinite(obj.transform.scale) ? obj.transform.scale : 1;
-            if (!Number.isFinite(obj.transform.sx)) obj.transform.sx = b;
-            if (!Number.isFinite(obj.transform.sy)) obj.transform.sy = b;
-            if (!Number.isFinite(obj.transform.sz)) obj.transform.sz = b;
-            obj.transform[key] = v;
-          }),
-        };
-      };
-      sliderRow(inspectorHost, inspectorComps, 'Scale X', axisScaleProps('x'));
-      sliderRow(inspectorHost, inspectorComps, 'Scale Y', axisScaleProps('y'));
-      sliderRow(inspectorHost, inspectorComps, 'Scale Z', axisScaleProps('z'));
-
-      // Dimensions — per-primitive shape params, in the terms a user expects.
-      const dims = dimensionsFor(obj.primitive);
-      if (dims && dims.length) {
-        if (!obj.params || typeof obj.params !== 'object') obj.params = {};
-        const fallbackFor = (d) => (Number.isFinite(d.fallback) ? d.fallback : (d.key === 'radius' ? 25 : 30));
-        dims.forEach((d) => {
-          const cur = Number.isFinite(obj.params[d.key]) ? obj.params[d.key] : fallbackFor(d);
-          const dflt = Number.isFinite(primDefaults[d.key]) ? primDefaults[d.key] : fallbackFor(d);
-          // Same honest-units conversion as the per-layer inspector above.
-          const dp = dimProps(obj.primitive, d, obj.params, cur, dflt);
-          const kit = liveSlider((v) => {
-            const s = dp.toStored(v);
-            obj.params[d.key] = s;
-            if (Array.isArray(d.extraKeys)) d.extraKeys.forEach((k) => { obj.params[k] = s; });
-          });
-          const refresh = dimsAreCoupled(obj.primitive);
-          sliderRow(inspectorHost, inspectorComps, dp.label, {
-            value: dp.value,
-            min: dp.min, max: dp.max, step: dp.step,
-            defaultValue: dp.defaultValue,
-            ariaLabel: `${obj.primitive} ${dp.label.toLowerCase()}`,
-            onChange: kit.onChange,
-            onCommit: (v) => { kit.onCommit(v); if (refresh) renderInspector(); },
-          });
-        });
-      }
-
-      // Fidelity — surface tessellation for curved primitives. Higher = smoother
-      // silhouette and more surface detail, at the cost of more plotted lines.
-      if (hasFidelity(obj.primitive)) {
-        if (!obj.params || typeof obj.params !== 'object') obj.params = {};
-        const curDetail = Number.isFinite(obj.params.detail) ? obj.params.detail : 24;
-        const dfltDetail = Number.isFinite(primDefaults.detail) ? primDefaults.detail : 24;
-        sliderRow(inspectorHost, inspectorComps, 'Fidelity', {
-          value: curDetail,
-          min: 6, max: 48, step: 1,
-          defaultValue: dfltDetail,
-          ariaLabel: 'Surface fidelity (tessellation detail)',
-          ...liveSlider((v) => { obj.params.detail = Math.round(v); }),
-        });
-      }
-
-      // BORDER lines for an INLINE (monolith) object. Same rows, same gate,
-      // same inheritance from the scene bag as the object3d leaf panel — the
-      // two scene shapes must not offer different controls. Fill lines live on
-      // the Style tab.
-      if (curvesApplyTo(obj.primitive)) {
-        subhead(inspectorHost, 'Border lines');
-        curveControls(inspectorHost, inspectorComps, obj, { commit, liveSlider }, params);
-      }
-
-      // Visibility. The heading TERMINATES the Border lines group above — a
-      // scoped heading must not run on into rows it does not govern.
-      subhead(inspectorHost, 'Appearance');
-      const visRow = document.createElement('div');
-      visRow.className = 'vs3-row';
-      const visLbl = document.createElement('label');
-      visLbl.className = 'vs3-lbl';
-      visLbl.textContent = 'Visibility';
-      visRow.appendChild(visLbl);
-      const visHost = document.createElement('div');
-      visHost.className = 'vs3-ctl';
-      visRow.appendChild(visHost);
-      inspectorHost.appendChild(visRow);
-      inspectorComps.push(UI.SegCtrl(visHost, {
-        options: [{ value: 'solid', label: 'Solid' }, { value: 'xray', label: 'X-ray' }],
-        value: obj.visibility === 'xray' ? 'xray' : 'solid',
-        ariaLabel: 'Object visibility',
-        onChange: (v) => {
-          commit(() => { obj.visibility = v; });
-          renderTree();
-        },
-      }));
-
-      // Per-object cast-shadow toggle (Phase 5). Inherit = follow the scene
-      // (cast); Off = this object drops no shadow; On = force cast. Stored on
-      // obj.shadow.enabled (null | true | false).
-      const shadowRow = document.createElement('div');
-      shadowRow.className = 'vs3-row';
-      const shadowLbl = document.createElement('label');
-      shadowLbl.className = 'vs3-lbl';
-      shadowLbl.textContent = 'Cast shadow';
-      shadowRow.appendChild(shadowLbl);
-      const shadowHost = document.createElement('div');
-      shadowHost.className = 'vs3-ctl';
-      shadowRow.appendChild(shadowHost);
-      inspectorHost.appendChild(shadowRow);
-      const castVal = obj.shadow && obj.shadow.enabled === false ? 'off'
-        : (obj.shadow && obj.shadow.enabled === true ? 'on' : 'inherit');
-      inspectorComps.push(UI.SegCtrl(shadowHost, {
-        options: [{ value: 'inherit', label: 'Auto' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
-        value: castVal,
-        ariaLabel: 'Object casts shadow',
-        onChange: (v) => {
-          commit(() => {
-            if (!obj.shadow || typeof obj.shadow !== 'object') obj.shadow = { enabled: null };
-            obj.shadow.enabled = v === 'on' ? true : (v === 'off' ? false : null);
-          });
-        },
-      }));
-
-      // ── Emissive (Phase 7 — the sixth light type). An emissive object glows
-      // (radial burst / concentric halo rings, with a blank/bright core) AND acts
-      // as a co-located point light on every OTHER object. Default OFF ⇒ no ink,
-      // no contribution. Live-slider intensity (one undo/gesture); the enable /
-      // halo / core toggles + pen route through commit (whole-value write + regen).
-      const ensureEmissive = () => {
-        if (!obj.emissive || typeof obj.emissive !== 'object') {
-          obj.emissive = { enabled: false, intensity: 1, penId: null, halo: 'burst', haloCount: 16, haloRings: 3, coreBlank: true };
-        }
-        return obj.emissive;
-      };
-      const em = ensureEmissive();
-      const emRow = document.createElement('div');
-      emRow.className = 'vs3-row';
-      const emLbl = document.createElement('label');
-      emLbl.className = 'vs3-lbl';
-      emLbl.textContent = 'Emissive';
-      emRow.appendChild(emLbl);
-      const emHost = document.createElement('div');
-      emHost.className = 'vs3-ctl';
-      emRow.appendChild(emHost);
-      inspectorHost.appendChild(emRow);
-      inspectorComps.push(UI.SegCtrl(emHost, {
-        options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }],
-        value: em.enabled ? 'on' : 'off',
-        ariaLabel: 'Emissive (object emits light)',
-        onChange: (v) => {
-          commit(() => { ensureEmissive().enabled = v === 'on'; });
-          renderInspector();
-        },
-      }));
-      if (em.enabled) {
-        const emSub = document.createElement('div');
-        emSub.className = 'vs3-emissive-controls';
-        inspectorHost.appendChild(emSub);
-
-        sliderRow(emSub, inspectorComps, 'Glow strength', {
-          value: Number.isFinite(em.intensity) ? em.intensity : 1,
-          min: 0, max: 4, step: 0.05, defaultValue: 1,
-          ariaLabel: 'Emissive intensity',
-          ...liveSlider((v) => { ensureEmissive().intensity = Math.round(v * 100) / 100; }),
-        });
-
-        const haloRow = document.createElement('div');
-        haloRow.className = 'vs3-row';
-        const haloLbl = document.createElement('label');
-        haloLbl.className = 'vs3-lbl';
-        haloLbl.textContent = 'Halo';
-        haloRow.appendChild(haloLbl);
-        const haloHost = document.createElement('div');
-        haloHost.className = 'vs3-ctl';
-        haloRow.appendChild(haloHost);
-        emSub.appendChild(haloRow);
-        inspectorComps.push(UI.SegCtrl(haloHost, {
-          options: [{ value: 'burst', label: 'Burst' }, { value: 'ring', label: 'Rings' }, { value: 'none', label: 'None' }],
-          value: ['burst', 'ring', 'none'].includes(em.halo) ? em.halo : 'burst',
-          ariaLabel: 'Emissive halo style',
-          onChange: (v) => { commit(() => { ensureEmissive().halo = v; }); renderInspector(); },
-        }));
-
-        if (em.halo === 'burst') {
-          sliderRow(emSub, inspectorComps, 'Rays', {
-            value: Number.isFinite(em.haloCount) ? em.haloCount : 16,
-            min: 4, max: 48, step: 1, defaultValue: 16,
-            ariaLabel: 'Emissive burst ray count',
-            ...liveSlider((v) => { ensureEmissive().haloCount = Math.round(v); }),
-          });
-        } else if (em.halo === 'ring') {
-          sliderRow(emSub, inspectorComps, 'Rings', {
-            value: Number.isFinite(em.haloRings) ? em.haloRings : 3,
-            min: 1, max: 6, step: 1, defaultValue: 3,
-            ariaLabel: 'Emissive halo ring count',
-            ...liveSlider((v) => { ensureEmissive().haloRings = Math.round(v); }),
-          });
-        }
-
-        const coreRow = document.createElement('div');
-        coreRow.className = 'vs3-row';
-        const coreLbl = document.createElement('label');
-        coreLbl.className = 'vs3-lbl';
-        coreLbl.textContent = 'Blank core';
-        coreRow.appendChild(coreLbl);
-        const coreHost = document.createElement('div');
-        coreHost.className = 'vs3-ctl';
-        coreRow.appendChild(coreHost);
-        emSub.appendChild(coreRow);
-        inspectorComps.push(UI.SegCtrl(coreHost, {
-          options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
-          value: em.coreBlank === false ? 'off' : 'on',
-          ariaLabel: 'Leave the emissive core blank (bright)',
-          onChange: (v) => { commit(() => { ensureEmissive().coreBlank = v === 'on'; }); },
-        }));
-
-        const emPens = (Vectura.SETTINGS && Array.isArray(Vectura.SETTINGS.pens)) ? Vectura.SETTINGS.pens : [];
-        const emPenRow = document.createElement('div');
-        emPenRow.className = 'vs3-row';
-        const emPenLbl = document.createElement('label');
-        emPenLbl.className = 'vs3-lbl';
-        emPenLbl.textContent = 'Glow pen';
-        emPenRow.appendChild(emPenLbl);
-        const emPenHost = document.createElement('div');
-        emPenHost.className = 'vs3-ctl';
-        emPenRow.appendChild(emPenHost);
-        emSub.appendChild(emPenRow);
-        inspectorComps.push(UI.Select(emPenHost, {
-          options: [{ value: '', label: 'Inherit' }].concat(emPens.map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
-          value: em.penId || '',
-          ariaLabel: 'Emissive glow pen (Inherit = object pen)',
-          onChange: (v) => { commit(() => { ensureEmissive().penId = v || null; }); },
-        }));
-      }
     };
 
     // ── Style tab (CONTRACT C editor) ───────────────────────────────────────
@@ -5481,7 +5541,7 @@
 
           sliderRow(styleHost, styleComps, 'Weight', {
             value: cur.weightMm == null ? 0 : cur.weightMm,
-            min: 0, max: 2, step: 0.05, defaultValue: 0,
+            ...EDGE_WEIGHT_SLIDER,
             ariaLabel: `${label} edge weight (0 = inherit)`,
             onCommit: (v) => writeEdge(key, { weightMm: v > 0 ? v : null }),
           });
@@ -5653,6 +5713,89 @@
       }
     };
 
+    const renderBorder = () => {
+      if (!borderHost) return;
+      destroyComps(outputComps);
+      borderHost.textContent = '';
+      curveControls(borderHost, outputComps, params, { commit, liveSlider, rerender: renderBorder }, null);
+    };
+
+    // ── Scene tab · Camera ──────────────────────────────────────────────────
+    const CAMERA_DEFAULTS = { projection: 'orthographic', yaw: -30, pitch: 20, roll: 0, zoom: 1, cameraDistance: 620, focalLength: 520 };
+    const cameraNow = () => {
+      const src = (params.camera && typeof params.camera === 'object') ? params.camera : {};
+      const out = {};
+      Object.keys(CAMERA_DEFAULTS).forEach((k) => {
+        out[k] = (k === 'projection')
+          ? (src.projection === 'perspective' ? 'perspective' : 'orthographic')
+          : (Number.isFinite(src[k]) ? src[k] : CAMERA_DEFAULTS[k]);
+      });
+      return out;
+    };
+    const ensureCamera = () => {
+      if (!params.camera || typeof params.camera !== 'object') params.camera = {};
+      return params.camera;
+    };
+    let renderedCameraSig = '';
+    const renderCamera = () => {
+      if (!cameraHost) return;
+      destroyComps(cameraComps);
+      cameraHost.textContent = '';
+      const cam = cameraNow();
+      renderedCameraSig = JSON.stringify(cam);
+      cameraComps.push(UI.SegCtrl(labeledRow(cameraHost, 'Projection'), {
+        options: [{ value: 'orthographic', label: 'Orthographic' }, { value: 'perspective', label: 'Perspective' }],
+        value: cam.projection,
+        ariaLabel: 'Camera projection',
+        onChange: (v) => { commit(() => { ensureCamera().projection = v; }); renderCamera(); },
+      }));
+      if (cam.projection === 'perspective') {
+        const focalKit = liveSliderFull((n) => { ensureCamera().focalLength = Math.round(n); });
+        sliderRow(cameraHost, cameraComps, 'Focal length', logScaleProps({
+          min: 20, max: 4000, value: cam.focalLength, defaultValue: CAMERA_DEFAULTS.focalLength,
+          ariaLabel: 'Camera focal length (larger is flatter)', fmt: (n) => String(Math.round(n)),
+          onChange: focalKit.onChange, onCommit: focalKit.onCommit,
+        }));
+        sliderRow(cameraHost, cameraComps, 'Distance', {
+          value: cam.cameraDistance, min: 0, max: 3000, step: 10, defaultValue: CAMERA_DEFAULTS.cameraDistance,
+          ariaLabel: 'Camera distance',
+          ...liveSliderFull((v) => { ensureCamera().cameraDistance = Math.round(v); }),
+        });
+      }
+      const zoomKit = liveSliderFull((n) => { ensureCamera().zoom = Math.round(n * 1000) / 1000; });
+      sliderRow(cameraHost, cameraComps, 'Zoom', logFactorProps({
+        min: 0.05, max: 40, value: cam.zoom, defaultValue: CAMERA_DEFAULTS.zoom,
+        ariaLabel: 'Camera zoom', onChange: zoomKit.onChange, onCommit: zoomKit.onCommit,
+      }));
+      [['yaw', 'Yaw', -180, 180], ['pitch', 'Pitch', -90, 90], ['roll', 'Roll', -180, 180]].forEach(([key, label, lo, hi]) => {
+        sliderRow(cameraHost, cameraComps, label, {
+          value: Math.round(cam[key]), min: lo, max: hi, step: 1, defaultValue: CAMERA_DEFAULTS[key],
+          ariaLabel: `Camera ${key} (degrees)`,
+          ...liveSliderFull((v) => { ensureCamera()[key] = Math.round(v); }),
+        });
+      });
+      const resetRow = document.createElement('div');
+      resetRow.className = 'vs3-row';
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'vs3-btn';
+      resetBtn.dataset.cameraReset = 'true';
+      resetBtn.textContent = 'Reset view';
+      resetBtn.setAttribute('aria-label', 'Reset camera view');
+      resetBtn.addEventListener('click', () => {
+        commit(() => { Object.assign(ensureCamera(), CAMERA_DEFAULTS); });
+        renderCamera();
+      });
+      resetRow.appendChild(resetBtn);
+      cameraHost.appendChild(resetRow);
+    };
+    const syncCamera = () => {
+      if (!cameraHost || JSON.stringify(cameraNow()) === renderedCameraSig) return;
+      const ae = document.activeElement;
+      if (ae && ae !== document.body && cameraHost.contains(ae)) return;
+      renderCamera();
+    };
+
     // ── Sections ────────────────────────────────────────────────────────────
     const sections = [];
     // The "Add Objects" shelf is the DISCOVERABLE place to add a shape, for a
@@ -5682,14 +5825,19 @@
         body.appendChild(groupsHost);
       },
     }));
-    sections.push(UI.Section(pages.scene, {
-      title: 'Inspector',
-      children: (body) => {
-        inspectorHost = document.createElement('div');
-        inspectorHost.className = 'vs3-inspector';
-        body.appendChild(inspectorHost);
-      },
-    }));
+    // The Inspector edits INLINE (monolith) objects, lights and ground. A scene
+    // TREE keeps those as layers, each edited in its own panel, so the section
+    // would only ever say "Select an object in the scene tree" about an empty tree.
+    if (!isSceneGroup) {
+      sections.push(UI.Section(pages.scene, {
+        title: 'Inspector',
+        children: (body) => {
+          inspectorHost = document.createElement('div');
+          inspectorHost.className = 'vs3-inspector';
+          body.appendChild(inspectorHost);
+        },
+      }));
+    }
     sections.push(UI.Section(pages.scene, {
       title: 'Tone',
       children: (body) => {
@@ -5722,22 +5870,30 @@
     sections.push(UI.Section(pages.scene, {
       title: 'Border Lines',
       children: (body) => {
-        const outHost = document.createElement('div');
-        outHost.className = 'vs3-inspector vs3-output';
-        body.appendChild(outHost);
-        destroyComps(outputComps);
-        curveControls(outHost, outputComps, params, { commit, liveSlider }, null);
+        borderHost = document.createElement('div');
+        borderHost.className = 'vs3-inspector vs3-output';
+        body.appendChild(borderHost);
+        renderBorder();
+      },
+    }));
+
+    // Camera. Everything here reads and writes params.camera, the same object
+    // the on-canvas gizmo drags, so the numbers follow the gizmo (refreshed when
+    // the pointer returns to the panel) and typing a value moves the view.
+    // Nothing is written until a control is used, so saved files are unchanged.
+    sections.push(UI.Section(pages.scene, {
+      title: 'Camera',
+      children: (body) => {
+        cameraHost = document.createElement('div');
+        cameraHost.className = 'vs3-inspector vs3-camera';
+        body.appendChild(cameraHost);
+        renderCamera();
       },
     }));
 
     styleHost = document.createElement('div');
     styleHost.className = 'vs3-style';
     pages.style.appendChild(styleHost);
-
-    const outMsg = document.createElement('p');
-    outMsg.className = 'vs3-placeholder';
-    outMsg.textContent = 'Plot stats arrive in a later phase';
-    pages.output.appendChild(outMsg);
 
     const foot = document.createElement('div');
     foot.className = 'vs3-foot';
@@ -5749,6 +5905,8 @@
     renderStyle();
     renderTone();
     renderShadow();
+    root.addEventListener('pointerenter', syncCamera);
+    root.addEventListener('focusin', syncCamera);
 
     let destroyed = false;
     const teardown = () => {
@@ -5766,6 +5924,7 @@
       destroyComps(toneComps);
       destroyComps(groupComps);
       destroyComps(shadowComps);
+      destroyComps(cameraComps);
       sections.forEach((s) => { try { s.destroy(); } catch (_) { /* */ } });
       try { tabs.destroy(); } catch (_) { /* */ }
       if (root.parentNode) root.parentNode.removeChild(root);

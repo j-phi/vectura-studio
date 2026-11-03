@@ -249,3 +249,36 @@ describe('UI.AngleDial (non-default min/max domain — data-corruption regressio
     inst.destroy();
   });
 });
+
+describe('UI.AngleDial (handOffset — hand drawn ahead of the stored value)', () => {
+  let runtime;
+  let AngleDial;
+  beforeEach(() => {
+    runtime = loadUIComponent(['utils', 'motion', 'angle-dial']);
+    AngleDial = runtime.window.Vectura.UI.AngleDial;
+  });
+  afterEach(() => runtime.cleanup());
+  const hand = (inst) => {
+    const n = inst.dialEl.querySelector('line.dial-needle');
+    return [Number(n.getAttribute('x2')) - Number(n.getAttribute('x1')), Number(n.getAttribute('y2')) - Number(n.getAttribute('y1'))];
+  };
+
+  test('the number and aria-valuenow stay the stored value; only the hand moves', () => {
+    const inst = AngleDial(runtime.document.body, { value: 0, handOffset: 90 });
+    expect(inst.getValue()).toBe(0);
+    expect(inst.inputEl.value).toBe('0');
+    expect(inst.dialEl.getAttribute('aria-valuenow')).toBe('0');
+    const [dx, dy] = hand(inst);
+    expect(dx).toBeGreaterThan(10); // 0 + 90 -> pointing east
+    expect(Math.abs(dy)).toBeLessThan(1e-6);
+    inst.destroy();
+  });
+
+  test('without handOffset the hand points straight up at 0', () => {
+    const inst = AngleDial(runtime.document.body, { value: 0 });
+    const [dx, dy] = hand(inst);
+    expect(Math.abs(dx)).toBeLessThan(1e-6);
+    expect(dy).toBeLessThan(-10);
+    inst.destroy();
+  });
+});
