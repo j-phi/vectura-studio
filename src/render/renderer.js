@@ -24,6 +24,8 @@
     return `${text}${options.spaceBeforeUnit ? ' ' : ''}${unit}`;
   });
   const TAU = Math.PI * 2;
+  // Scene 3D move gizmos: a world axis keeping < 15% of its nominal screen length is hidden + unpickable.
+  const GIZMO_MIN_FORESHORTEN = 0.15;
   const ELLIPSE_KAPPA = 0.5522847498307936;
   // Canvas/SVG spell the extended "projecting" cap as "square". One map, used
   // by both the per-layer stroke context and the per-path cap batching.
@@ -13009,6 +13011,78 @@
       return Math.hypot(p.x - (a.x + vx * t), p.y - (a.y + vy * t));
     }
 
+    // ── Shared move-axis math (object gizmo + light gizmo) ────────────────────
+    // An axis whose screen length is below this fraction of its nominal length
+    // (the unit vector looks almost straight down the view direction) is hidden
+    // and not pickable: a drag along it would either run away (÷ tiny length) or
+    // alias another axis.
+    _gizmoAxisWorld(key) {
+      return key === 'x' ? { x: 1, y: 0, z: 0 } : key === 'y' ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0, z: 1 };
+    }
+
+    // 0..1: how much of its nominal length the world axis `key` keeps on screen
+    // (orientation only — 1 = square-on to the view, 0 = pointing at the camera).
+    _gizmoAxisForeshortening(cam, key) {
+      const r = this._rotateCam(this._gizmoAxisWorld(key), cam);
+      return Math.hypot(r.x, r.y);
+    }
+
+    // world {x,y,z} → doc {x,y} through the real scene camera (perspective-aware);
+    // falls back to the orientation-only projection if the Scene module is absent.
+    _sceneAxisProjector(layer) {
+      const cam = (layer && layer.params && layer.params.camera) || {};
+      const zoom = Math.max(0.05, Number(cam.zoom) || 1);
+      return (w) => {
+        const p = this._sceneProjectWorld(layer, w);
+        if (p) return p;
+        const r = this._rotateCam(w, cam);
+        return { x: r.x * zoom, y: -r.y * zoom };
+      };
+    }
+
+    // Orientation-only projector at unit scale (the directional-light handle is
+    // placed with exactly this map: rotated through the camera, then × baseR).
+    _linearAxisProjector(cam) {
+      return (w) => { const r = this._rotateCam(w, cam); return { x: r.x, y: -r.y }; };
+    }
+
+    // Screen-space derivative of `project` along world axis `key` at `origin`:
+    // {vx, vy} = doc px per world unit, plus its length and unit direction.
+    _gizmoAxisFrame(project, origin, key) {
+      const a = this._gizmoAxisWorld(key);
+      const h = 0.5;
+      const p1 = project({ x: origin.x + a.x * h, y: origin.y + a.y * h, z: origin.z + a.z * h });
+      const p0 = project({ x: origin.x - a.x * h, y: origin.y - a.y * h, z: origin.z - a.z * h });
+      if (!p0 || !p1) return null;
+      const vx = (p1.x - p0.x) / (2 * h);
+      const vy = (p1.y - p0.y) / (2 * h);
+      const len = Math.hypot(vx, vy);
+      if (!(len > 1e-9)) return null;
+      return { vx, vy, len, dir: { x: vx / len, y: vy / len } };
+    }
+
+    // World distance to move `origin` along axis `key` so its projection follows
+    // a cursor that moved (dx,dy) doc px: the object stays under the cursor along
+    // the arrow as drawn. Newton on the projected axis line (exact in ortho, a few
+    // iterations in perspective where px-per-unit changes with depth).
+    _solveGizmoAxisDrag(project, origin, key, dx, dy) {
+      const a = this._gizmoAxisWorld(key);
+      const p0 = project(origin);
+      if (!p0) return 0;
+      const tx = p0.x + dx; const ty = p0.y + dy;
+      let d = 0;
+      for (let i = 0; i < 5; i++) {
+        const o = { x: origin.x + a.x * d, y: origin.y + a.y * d, z: origin.z + a.z * d };
+        const p = project(o);
+        const f = this._gizmoAxisFrame(project, o, key);
+        if (!p || !f) break;
+        const step = ((tx - p.x) * f.vx + (ty - p.y) * f.vy) / (f.len * f.len);
+        d += step;
+        if (Math.abs(step) < 1e-4) break;
+      }
+      return clamp(d, -1e5, 1e5);
+    }
+
     getSceneObjectGizmo(layer) {
       if (!this._sceneHelpersVisible()) return null;
       const target = layer || this._sceneLightLayer();
@@ -13029,10 +13103,19 @@
         { key: 'y', world: { x: 0, y: 1, z: 0 }, perp: [{ x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }] },
         { key: 'z', world: { x: 0, y: 0, z: 1 }, perp: [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }] },
       ];
+      const objXf = this._sceneObjectById(target, objId);
+      const originW = {
+        x: Number(objXf?.transform?.x) || 0, y: Number(objXf?.transform?.y) || 0, z: Number(objXf?.transform?.z) || 0,
+      };
+      const projector = this._sceneAxisProjector(target);
       const axes = AX.map((ax) => {
         const p = project(ax.world);
+        const fore = Math.hypot(p.x, p.y);
+        // Arrow direction = the world axis's REAL screen direction at the object
+        // (perspective-correct), so the drag solve and the drawn arrow agree.
+        const frame = this._gizmoAxisFrame(projector, originW, ax.key);
         const len = Math.hypot(p.x, p.y) || 1e-6;
-        const u = { x: p.x / len, y: p.y / len };
+        const u = frame ? frame.dir : { x: p.x / len, y: p.y / len };
         const ring = [];
         const N = 40;
         for (let i = 0; i <= N; i++) {
@@ -13050,6 +13133,8 @@
           key: ax.key,
           dir: u,
           depth: p.z,
+          fore,
+          hidden: fore < GIZMO_MIN_FORESHORTEN,
           tip: { x: center.x + u.x * R, y: center.y + u.y * R },
           scaleBox: { x: center.x + u.x * R * 1.16, y: center.y + u.y * R * 1.16 },
           ring,
@@ -13092,8 +13177,9 @@
       const tol = 9 * giz.unit;
       const near = (a) => Math.hypot(world.x - a.x, world.y - a.y) <= tol;
       // Scale boxes first (small, specific), then move arrows, then rotate rings.
-      for (const ax of giz.axes) if (near(ax.scaleBox)) return { type: 'scale', axis: ax.key };
+      for (const ax of giz.axes) if (!ax.hidden && near(ax.scaleBox)) return { type: 'scale', axis: ax.key };
       for (const ax of giz.axes) {
+        if (ax.hidden) continue;
         if (near(ax.tip)) return { type: 'move', axis: ax.key };
         if (this._gizmoSegDist(world, giz.center, ax.tip) <= tol * 0.8) return { type: 'move', axis: ax.key };
       }
@@ -13152,7 +13238,6 @@
         lastRingAngle: startAngle,
         accumDeg: 0,
         startDist: Math.max(1e-3, Math.hypot(world.x - giz.center.x, world.y - giz.center.y)),
-        camYaw: ((layer.params && layer.params.camera && layer.params.camera.yaw) || 0) * Math.PI / 180,
         start: {
           x: Number(t.x) || 0, y: Number(t.y) || 0, z: Number(t.z) || 0,
           yaw: Number(t.yaw) || 0, pitch: Number(t.pitch) || 0, roll: Number(t.roll) || 0,
@@ -13221,11 +13306,12 @@
       const s = drag.start;
       const round2 = (val) => Math.round(val * 100) / 100;
       if (drag.type === 'move') {
-        // Ground-drag mapping (yaw-rotated screen delta), constrained to the axis.
-        const cy = Math.cos(drag.camYaw); const sy = Math.sin(drag.camYaw);
-        if (drag.axis === 'x') t.x = round2(s.x + (dx * cy + dy * sy));
-        else if (drag.axis === 'z') t.z = round2(s.z + (-dx * sy + dy * cy));
-        else t.y = round2(s.y - dy); // screen up = world +y
+        // Solve the drag on the axis AS DRAWN: the origin follows the cursor
+        // along the projected axis line (ortho + perspective, any yaw/pitch).
+        const d = this._solveGizmoAxisDrag(
+          this._sceneAxisProjector(layer), { x: s.x, y: s.y, z: s.z }, drag.axis, dx, dy
+        );
+        t[drag.axis] = round2(s[drag.axis] + d);
       } else if (drag.type === 'rotate') {
         const ang = drag.ringBasis
           ? this._sceneGizmoRingAngle(drag.ringBasis, drag.ringR, world, drag.center)
@@ -13369,7 +13455,7 @@
       // Far axes first so nearer handles overprint them.
       [...giz.axes].sort((a, b) => a.depth - b.depth).forEach((ax) => {
         const col = colors[ax.key];
-        const dim = ax.depth < -0.2 ? 0.4 : 0.95;
+        const dim = (ax.depth < -0.2 ? 0.4 : 0.95) * (ax.fore < GIZMO_MIN_FORESHORTEN * 2 ? 0.5 : 1);
         // rotate ring (projected ellipse)
         ctx.globalAlpha = dim * 0.8;
         ctx.strokeStyle = col;
@@ -13377,6 +13463,7 @@
         ctx.beginPath();
         ax.ring.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
         ctx.stroke();
+        if (ax.hidden) return; // axis points (almost) at the camera: ring only
         // move arrow
         ctx.globalAlpha = dim;
         ctx.lineWidth = 2 * unit;
@@ -13760,11 +13847,21 @@
         { key: 'y', world: { x: 0, y: 1, z: 0 } },
         { key: 'z', world: { x: 0, y: 0, z: 1 } },
       ];
+      // Positional lights project through the real camera (perspective-correct
+      // arrow direction); the directional handle is placed orientation-only.
+      const positional = light.type !== 'directional';
+      const projector = positional ? this._sceneAxisProjector(target) : null;
+      const lightOrigin = positional ? (light.position || { x: 120, y: 200, z: 120 }) : null;
       const axes = AX.map((ax) => {
         const p = project(ax.world);
-        const len = Math.hypot(p.x, p.y) || 1e-6;
-        const u = { x: p.x / len, y: p.y / len };
-        return { key: ax.key, dir: u, depth: p.z, tip: { x: center.x + u.x * R, y: center.y + u.y * R } };
+        const fore = Math.hypot(p.x, p.y);
+        const frame = positional ? this._gizmoAxisFrame(projector, lightOrigin, ax.key) : null;
+        const len = fore || 1e-6;
+        const u = frame ? frame.dir : { x: p.x / len, y: p.y / len };
+        return {
+          key: ax.key, dir: u, depth: p.z, fore, hidden: fore < GIZMO_MIN_FORESHORTEN,
+          tip: { x: center.x + u.x * R, y: center.y + u.y * R },
+        };
       });
       // Restore dot: a small handle offset up-right of the gizmo (checked after
       // the axes, so an overlapping axis still wins the drag).
@@ -13779,6 +13876,7 @@
       const tol = 9 * giz.unit;
       const near = (a) => Boolean(a) && Math.hypot(world.x - a.x, world.y - a.y) <= tol;
       for (const ax of giz.axes) {
+        if (ax.hidden) continue;
         if (near(ax.tip)) return { type: 'move', axis: ax.key };
         if (this._gizmoSegDist(world, giz.center, ax.tip) <= tol * 0.8) return { type: 'move', axis: ax.key };
       }
@@ -13794,7 +13892,6 @@
       if (hit.type === 'restore') { this.restoreSceneLight(layer, light.id); return true; }
       const giz = this.getSceneLightGizmo(layer);
       if (!giz) return false;
-      const cam = (layer.params && layer.params.camera) || {};
       const rect = this.canvas.getBoundingClientRect();
       const world = this.screenToWorld((e.clientX ?? 0) - rect.left, (e.clientY ?? 0) - rect.top);
       let startToward = null;
@@ -13809,7 +13906,6 @@
         lightType: light.type,
         axis: hit.axis,
         startWorld: { x: world.x, y: world.y },
-        camYaw: ((cam.yaw) || 0) * Math.PI / 180,
         startPos: light.position ? { ...light.position } : null,
         startToward,
         startLight: { azimuth: light.azimuth, elevation: light.elevation },
@@ -13836,12 +13932,17 @@
       if (!drag.moved && Math.hypot(dx, dy) < 1 / (this.scale || 1)) return true;
       if (!drag.historyPushed) { this._scenePushHistory(); drag.historyPushed = true; }
       drag.moved = true;
-      // Screen doc-delta → world delta along the chosen axis (object-gizmo math).
-      const cy = Math.cos(drag.camYaw); const sy = Math.sin(drag.camYaw);
-      let dWorld;
-      if (drag.axis === 'x') dWorld = dx * cy + dy * sy;
-      else if (drag.axis === 'z') dWorld = -dx * sy + dy * cy;
-      else dWorld = -dy; // screen up = world +y
+      // Screen doc-delta → world delta along the chosen axis AS DRAWN (shared
+      // with the object gizmo): the handle stays under the cursor along its arrow.
+      const cam = (layer.params && layer.params.camera) || {};
+      let dWorld = 0;
+      if (drag.lightType === 'directional' && drag.startToward) {
+        dWorld = this._solveGizmoAxisDrag(this._linearAxisProjector(cam), drag.startToward, drag.axis, dx, dy);
+      } else if (drag.startPos || light.position) {
+        dWorld = this._solveGizmoAxisDrag(
+          this._sceneAxisProjector(layer), drag.startPos || light.position, drag.axis, dx, dy
+        );
+      }
       let tip = '';
       if (drag.lightType === 'point' || drag.lightType === 'spot' || drag.lightType === 'area') {
         if (!light.position) light.position = { x: 120, y: 200, z: 120 };
@@ -13979,8 +14080,9 @@
         ctx.setLineDash([]);
       }
       [...giz.axes].sort((a, b) => a.depth - b.depth).forEach((ax) => {
+        if (ax.hidden) return;
         const col = colors[ax.key];
-        const dim = ax.depth < -0.2 ? 0.4 : 0.95;
+        const dim = (ax.depth < -0.2 ? 0.4 : 0.95) * (ax.fore < GIZMO_MIN_FORESHORTEN * 2 ? 0.5 : 1);
         ctx.globalAlpha = dim;
         ctx.strokeStyle = col;
         ctx.lineWidth = 2 * unit;
