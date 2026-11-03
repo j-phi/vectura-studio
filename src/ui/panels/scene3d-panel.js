@@ -3554,32 +3554,42 @@
     // selected there is nothing to fuse, so say how instead of creating an
     // inert, child-less group.
     let groupHint = '';
-    const treeGroupOperands = () => {
+    let groupPickOpen = false;
+    const groupPicked = new Set();
+    // This panel is only on screen while the SCENE is selected (selecting objects
+    // in Layers swaps in their own panel), so the candidates are the scene's own
+    // object layers that are not already inside a boolean group.
+    const treeGroupCandidates = () => {
       const engine = ui && ui.app && ui.app.engine;
-      const sel = (ui && ui.app && ui.app.renderer && ui.app.renderer.selectedLayerIds) || new Set();
-      if (!engine || typeof engine.getLayerById !== 'function') return [];
-      return Array.from(sel)
-        .map((id) => engine.getLayerById(id))
-        .filter((l) => l && l.type === 'object3d' && l.parentId === layer.id)
-        .map((l) => l.id);
+      if (!engine || typeof engine.getLayerById !== 'function' || typeof engine.getLayerChildren !== 'function') return [];
+      return (engine.getLayerChildren(layer.id) || []).filter((l) => l && l.type === 'object3d');
     };
-    const addTreeGroup = () => {
+    const fuseTreeObjects = (ids) => {
       const engine = ui && ui.app && ui.app.engine;
-      const operands = treeGroupOperands();
-      if (!engine || typeof engine.createBooleanGroupFromSelection !== 'function' || operands.length < 2) {
-        groupHint = 'To combine shapes, select two or more objects in the Layers panel (Shift-click), then press New Group. You can also right-click the selection and choose Create boolean group.';
-        renderGroups();
-        return;
-      }
-      groupHint = '';
+      if (!engine || typeof engine.createBooleanGroupFromSelection !== 'function' || ids.length < 2) return false;
       if (ui.app.pushHistory) ui.app.pushHistory();
-      const gid = engine.createBooleanGroupFromSelection(operands);
+      const gid = engine.createBooleanGroupFromSelection(ids);
       if (gid) {
         if (ui.app.setSelection) ui.app.setSelection([gid], gid);
         if (engine.setActiveLayerId) engine.setActiveLayerId(gid);
       }
       if (ui.renderLayers) ui.renderLayers();
       if (ui.app.render) ui.app.render();
+      return !!gid;
+    };
+    const addTreeGroup = () => {
+      const candidates = treeGroupCandidates();
+      groupPickOpen = false;
+      groupPicked.clear();
+      if (candidates.length < 2) {
+        groupHint = 'A boolean group needs two or more objects. Add a second object, then press New Group. You can also select objects in the Layers panel and choose Create boolean group.';
+        renderGroups();
+        return;
+      }
+      groupHint = '';
+      if (candidates.length === 2) { fuseTreeObjects(candidates.map((l) => l.id)); renderGroups(); return; }
+      groupPickOpen = true;
+      renderGroups();
     };
     const addGroup = () => {
       if (isSceneGroup) { addTreeGroup(); return; }
@@ -4370,9 +4380,41 @@
       addBtn.type = 'button';
       addBtn.className = 'vs3-grp-new';
       addBtn.textContent = '+ New Group';
-      addBtn.title = isSceneGroup ? 'Fuse the selected objects into a boolean group' : 'Create a boolean group';
+      addBtn.title = isSceneGroup ? 'Fuse this scene\'s objects into a boolean group' : 'Create a boolean group';
       addBtn.addEventListener('click', addGroup);
       groupsHost.appendChild(addBtn);
+      if (isSceneGroup && groupPickOpen) {
+        const pick = document.createElement('div');
+        pick.className = 'vs3-grp-pick';
+        const cap = document.createElement('p');
+        cap.className = 'vs3-empty';
+        cap.textContent = 'Tick the objects to fuse (two or more):';
+        pick.appendChild(cap);
+        treeGroupCandidates().forEach((o) => {
+          const lab = document.createElement('label');
+          lab.className = 'vs3-grp-pick-row';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = groupPicked.has(o.id);
+          cb.addEventListener('change', () => { if (cb.checked) groupPicked.add(o.id); else groupPicked.delete(o.id); });
+          lab.appendChild(cb);
+          lab.appendChild(document.createTextNode(' ' + (o.name || o.id)));
+          pick.appendChild(lab);
+        });
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'vs3-grp-pick-create';
+        go.textContent = 'Create group';
+        go.addEventListener('click', () => {
+          if (groupPicked.size < 2) { groupHint = 'Tick at least two objects.'; renderGroups(); return; }
+          const ids = Array.from(groupPicked);
+          groupPickOpen = false; groupPicked.clear(); groupHint = '';
+          fuseTreeObjects(ids);
+          renderGroups();
+        });
+        pick.appendChild(go);
+        groupsHost.appendChild(pick);
+      }
       if (groupHint) {
         const hint = document.createElement('p');
         hint.className = 'vs3-empty vs3-grp-hint';

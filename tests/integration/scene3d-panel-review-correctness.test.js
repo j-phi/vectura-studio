@@ -69,21 +69,44 @@ describe('Scene3D panel: correctness fixes (tree scenes)', () => {
       expect(JSON.stringify(group.params.lights || [])).toBe(inlineBefore);
     });
 
-    test('"+ New Group" with nothing selected creates nothing and explains how', () => {
-      const { engine, gid, group, container } = mountTree({ objects: 2 });
+    // The scene panel is only mounted while the SCENE is selected (selecting
+    // objects in Layers swaps in their own panel), so New Group works on the
+    // scene's own object children and never reads the Layers selection.
+    test('"+ New Group" with fewer than two objects creates nothing and explains a flow that works', () => {
+      const { engine, gid, container } = mountTree({ objects: 1 });
       container.querySelector('.vs3-grp-new').click();
       expect(childrenOfType(engine, gid, 'booleanGroup3d').length).toBe(0);
-      expect(group.params.groups || []).toEqual([]);
-      expect(container.querySelector('.vs3-groups').textContent).toMatch(/select two or more objects/i);
+      const text = container.querySelector('.vs3-groups').textContent;
+      expect(text).toMatch(/add a second object/i);
+      expect(text).toMatch(/Create boolean group/);
     });
 
-    test('"+ New Group" with two objects selected creates a booleanGroup3d layer around them', () => {
-      const { engine, gid, group, container, oids } = mountTree({ objects: 2, selected: [0, 1] });
+    test('"+ New Group" on a scene with exactly two objects fuses them', () => {
+      const { engine, gid, group, container, oids } = mountTree({ objects: 2 });
       container.querySelector('.vs3-grp-new').click();
-      const groups = engine.getLayerDescendants(gid).filter((l) => l && l.type === 'booleanGroup3d');
+      const groups = childrenOfType(engine, gid, 'booleanGroup3d');
       expect(groups.length).toBe(1);
       expect(oids.every((id) => engine.getLayerById(id).parentId === groups[0].id)).toBe(true);
       expect(group.params.groups || []).toEqual([]);
+    });
+
+    test('with three objects "+ New Group" opens a checklist and fuses only the ticked ones', () => {
+      const { engine, gid, container, oids } = mountTree({ objects: 3 });
+      container.querySelector('.vs3-grp-new').click();
+      expect(childrenOfType(engine, gid, 'booleanGroup3d').length).toBe(0);
+      const boxes = Array.from(container.querySelectorAll('.vs3-grp-pick input[type="checkbox"]'));
+      expect(boxes.length).toBe(3);
+      const create = container.querySelector('.vs3-grp-pick-create');
+      create.click(); // nothing ticked: still nothing created
+      expect(childrenOfType(engine, gid, 'booleanGroup3d').length).toBe(0);
+      boxes[0].checked = true; fire(boxes[0], 'change');
+      boxes[2].checked = true; fire(boxes[2], 'change');
+      container.querySelector('.vs3-grp-pick-create').click();
+      const groups = childrenOfType(engine, gid, 'booleanGroup3d');
+      expect(groups.length).toBe(1);
+      expect(engine.getLayerById(oids[0]).parentId).toBe(groups[0].id);
+      expect(engine.getLayerById(oids[2]).parentId).toBe(groups[0].id);
+      expect(engine.getLayerById(oids[1]).parentId).toBe(gid);
     });
   });
 
