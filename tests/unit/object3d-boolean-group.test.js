@@ -62,7 +62,8 @@ describe('Scene-tree Increment A — object3d + booleanGroup3d types', () => {
       const d = ALGO.booleanGroup3d;
       expect(d).toBeTruthy();
       expect(d.op).toBe('subtract');
-      expect(d.style).toMatchObject({ mapper: expect.any(String), params: {} });
+      // No default style: a group only restyles its fused body once the user sets one.
+      expect(d.style).toBeUndefined();
       expect(d.tone).toBeTruthy();
       expect(d.tone.enabled).toBe(true);
       expect(d.border).toMatchObject({ enabled: false });

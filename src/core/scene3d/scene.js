@@ -58,10 +58,31 @@
   ];
   const QUAD_UV = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; // CCW in (t, b)
 
+  // ── Engine-side bounds ───────────────────────────────────────────────────
+  // The panel's sliders are the only range guard; a saved file, preset or paste
+  // can carry any number, and detail 1000 / radius 1e5 / scale 1e6 each stall
+  // the page for tens of seconds. These clamp at the point of consumption, with
+  // generous headroom over what the UI exposes so every legitimate (and legacy)
+  // file renders exactly as before:
+  //   detail     UI 6..48 (default 24)         -> 4..64
+  //   size       PRIMITIVE_SIZE_RANGE max 300  -> x4 headroom (<= 1200 mm)
+  //   scale      UI 0.1..5                     -> 0.01..50
+  //   focalLength perspective collapses to a dot below ~25 -> floor 25
+  const DETAIL_MIN = 4;
+  const DETAIL_MAX = 64;
+  const SIZE_MAX = 1200;
+  const SCALE_MIN = 0.01;
+  const SCALE_MAX = 50;
+  const FOCAL_MIN = 25;
+  const clampTo = (n, lo, hi) => (n < lo ? lo : (n > hi ? hi : n));
+  // Magnitude-clamped so a negative (mirroring) scale keeps its sign.
+  const clampScale = (n) => (n < 0 ? -clampTo(-n, SCALE_MIN, SCALE_MAX) : (n === 0 ? 0 : clampTo(n, SCALE_MIN, SCALE_MAX)));
+  const clampSize = (n, fallback) => clampTo(finite(n, fallback), 0.01, SIZE_MAX);
+
   const buildBoxMesh = (params) => {
-    const hx = Math.max(0.01, finite(params.sx, 40)) / 2;
-    const hy = Math.max(0.01, finite(params.sy, 40)) / 2;
-    const hz = Math.max(0.01, finite(params.sz, 40)) / 2;
+    const hx = clampSize(params.sx, 40) / 2;
+    const hy = clampSize(params.sy, 40) / 2;
+    const hz = clampSize(params.sz, 40) / 2;
     const vertices = [];
     const indexByKey = new Map();
     const addVertex = (pt) => {
@@ -87,8 +108,8 @@
 
   // Trivial plane: one quad at y = 0 with outward (up) normal +Y.
   const buildPlaneMesh = (params) => {
-    const hx = Math.max(0.01, finite(params.sx, 120)) / 2;
-    const hz = Math.max(0.01, finite(params.sz, 120)) / 2;
+    const hx = clampSize(params.sx, 120) / 2;
+    const hz = clampSize(params.sz, 120) / 2;
     // t = +X, b = -Z → cross(t, b) = +Y (Newell normal up).
     const vertices = [
       v(-hx, 0, hz), v(hx, 0, hz), v(hx, 0, -hz), v(-hx, 0, -hz),
@@ -124,7 +145,7 @@
     if (obj.primitive === 'solid') {
       return withIndexFaceIds(Mesh.createSolidMesh({
         solidType: p.solidType,
-        radius: finite(p.radius, 20),
+        radius: clampTo(finite(p.radius, 20), -SIZE_MAX, SIZE_MAX),
         sideCount: p.sideCount,
         depth: p.depth,
         frequency: p.frequency,
@@ -153,11 +174,15 @@
     // Default fidelity reads as a smooth surface; the panel's Fidelity slider
     // and per-primitive defaults override it. detailScale is the live-drag
     // preview throttle (never below 4 rows).
-    const detail = Math.max(4, Math.round(finite(p.detail, 24) * detailScale));
-    const r = finite(p.radius, 20);
+    const detail = Math.max(DETAIL_MIN, Math.round(clampTo(finite(p.detail, 24), DETAIL_MIN, DETAIL_MAX) * detailScale));
+    const r = clampTo(finite(p.radius, 20), -SIZE_MAX, SIZE_MAX);
     const sizes = obj.primitive === 'sphere'
       ? { sx: r, sy: r, sz: r }
-      : { sx: finite(p.sx, 20), sy: finite(p.sy, 20), sz: finite(p.sz, 20) };
+      : {
+        sx: clampTo(finite(p.sx, 20), -SIZE_MAX, SIZE_MAX),
+        sy: clampTo(finite(p.sy, 20), -SIZE_MAX, SIZE_MAX),
+        sz: clampTo(finite(p.sz, 20), -SIZE_MAX, SIZE_MAX),
+      };
     return withIndexFaceIds(Mesh.createTopoformMesh(mode, sizes, detail));
   };
 
@@ -236,10 +261,10 @@
   const applyObjectTransform = (pt, t) => {
     // T2-8b-5d (perf, no output change): same values as before, without the per-call temporaries (an angles
     // object, a translation vector, the `add` result) and with `finite` short-cut for plain numbers.
-    const s = typeof t.scale === 'number' && t.scale - t.scale === 0 ? t.scale : finite(t.scale, 1);
-    const sx = typeof t.sx === 'number' && t.sx - t.sx === 0 ? t.sx : finite(t.sx, s);
-    const sy = typeof t.sy === 'number' && t.sy - t.sy === 0 ? t.sy : finite(t.sy, s);
-    const sz = typeof t.sz === 'number' && t.sz - t.sz === 0 ? t.sz : finite(t.sz, s);
+    const s = typeof t.scale === 'number' && t.scale - t.scale === 0 ? clampScale(t.scale) : clampScale(finite(t.scale, 1));
+    const sx = typeof t.sx === 'number' && t.sx - t.sx === 0 ? clampScale(t.sx) : finite(t.sx, s);
+    const sy = typeof t.sy === 'number' && t.sy - t.sy === 0 ? clampScale(t.sy) : finite(t.sy, s);
+    const sz = typeof t.sz === 'number' && t.sz - t.sz === 0 ? clampScale(t.sz) : finite(t.sz, s);
     objXformAngles.yaw = t.yaw; objXformAngles.pitch = t.pitch; objXformAngles.roll = t.roll;
     const r = rotatePoint(v(pt.x * sx, pt.y * sy, pt.z * sz), objXformAngles);
     // (`v(t.x, t.y, t.z)` defaulted an absent coordinate to 0)
@@ -249,10 +274,10 @@
   // Same transform with the rotation trig resolved ONCE (Geometry3D.makeRotator,
   // bit-identical to rotatePoint). For per-vertex loops over one object.
   const makeObjectTransform = (t) => {
-    const s = finite(t.scale, 1);
-    const sx = finite(t.sx, s);
-    const sy = finite(t.sy, s);
-    const sz = finite(t.sz, s);
+    const s = clampScale(finite(t.scale, 1));
+    const sx = clampScale(finite(t.sx, s));
+    const sy = clampScale(finite(t.sy, s));
+    const sz = clampScale(finite(t.sz, s));
     const rot = makeRotator({ yaw: t.yaw, pitch: t.pitch, roll: t.roll });
     const off = v(t.x, t.y, t.z);
     return (pt) => add(rot(v(pt.x * sx, pt.y * sy, pt.z * sz)), off);
@@ -439,7 +464,7 @@
       scale: Math.max(0.05, finite(c.zoom, 1)),
       ...resolveProjection({
         projection: c.projection,
-        focalLength: c.focalLength,
+        focalLength: Number.isFinite(c.focalLength) ? Math.max(FOCAL_MIN, c.focalLength) : c.focalLength,
         cameraDistance: c.cameraDistance,
       }),
     };
@@ -468,7 +493,7 @@
     // Pinhole position along +z for the perspective front-face test (matches
     // projectPoint's denominator focal + cameraDist - z hitting zero).
     const camPos = cam.projection === 'perspective'
-      ? v(0, 0, Math.max(0, finite(cam.cameraDistance, 620)) + Math.max(1, finite(cam.focalLength, 520)))
+      ? v(0, 0, Math.max(0, finite(cam.cameraDistance, 620)) + Math.max(FOCAL_MIN, finite(cam.focalLength, 520)))
       : null;
     const detailScale = previewDetailScale(bounds);
     // Boolean.resolveAssembly plans the assembly: ungrouped objects stay 1:1
@@ -487,6 +512,8 @@
     const camRotator = makeRotator(camAngles);
     return {
       params: p, camera: cam, projOpts, objects, ground, width, height,
+      // Per boolean group: 'ok' | 'empty' | 'budget' | 'draft' (see boolean.js).
+      booleanStatus: (units && units.booleanStatus) || {},
       // Project an arbitrary WORLD point to screen through the same camera —
       // lets downstream stages (e.g. in-plane surface hatch) place new geometry
       // on a face and foreshorten it correctly.
@@ -584,6 +611,9 @@
     buildProjOpts,
     projectWorldPoint,
     groundCoverScale,
+    // Shared engine bounds, so other modules that size meshes (scene3d.js
+    // curvedChartParams) clamp identically.
+    bounds: { DETAIL_MIN, DETAIL_MAX, SIZE_MAX, SCALE_MIN, SCALE_MAX, FOCAL_MIN, clampTo, clampSize, clampScale },
   };
 
   Vectura.Scene3D = Object.assign(Vectura.Scene3D || {}, { Scene: api });

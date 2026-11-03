@@ -73,6 +73,7 @@
     let name = '';
     let badVertexRecords = 0;
     let droppedFaces = 0;
+    let collapsedFaces = 0;
 
     const lines = text.split(/\r\n|\r|\n/);
     for (let li = 0; li < lines.length; li += 1) {
@@ -121,6 +122,7 @@
           const b = poly[t - 1];
           const c = poly[t];
           if (a !== b && b !== c && a !== c) faces.push([a, b, c]);
+          else collapsedFaces += 1;
         }
       } else if (key === 'o' && !name) {
         name = rest;
@@ -130,6 +132,11 @@
     if (!vertices.length || !faces.length) {
       // Distinguish "nothing usable at all" from "vertices parsed but every face
       // was unusable" so the UI can say something accurate.
+      // Faces that resolved fine but welded onto themselves (tiny or duplicate
+      // coordinates) are a different problem from missing vertices.
+      if (vertices.length && collapsedFaces > 0 && droppedFaces === 0) {
+        throw new Error('OBJ parse: All faces collapsed when merging duplicate vertices — the model may be too small or degenerate.');
+      }
       throw new Error(vertices.length
         ? 'OBJ parse: no faces found (every face referenced an unknown vertex)'
         : 'OBJ parse: no faces found');
