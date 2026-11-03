@@ -7677,11 +7677,14 @@
           const rotation3DHit = this.hit3DRotationControl(sx, sy, selectedLayers[0], selectionBounds, e.pointerType);
           // TUX-025: a touch hit that exists only because of the larger finger radius yields to the
           // scene handles (light, shadow, object gizmo, resize, face-pull) at their own tolerances.
-          if (rotation3DHit && !rotation3DHit.enlarged && this.begin3DRotationDrag(rotation3DHit, e)) {
+          // An armed object/light gizmo handle ALSO beats the orbit pad outright: on a small or
+          // zoomed-out object the pad sits on top of the gizmo and used to swallow its handles.
+          const gizmoOwnsPress = Boolean(rotation3DHit) && this._sceneTransformGizmoOwnsPoint(sx, sy, e.pointerType);
+          if (rotation3DHit && !rotation3DHit.enlarged && !gizmoOwnsPress && this.begin3DRotationDrag(rotation3DHit, e)) {
             e.preventDefault();
             return;
           }
-          deferredRotation3DHit = rotation3DHit && rotation3DHit.enlarged ? rotation3DHit : null;
+          deferredRotation3DHit = rotation3DHit && (rotation3DHit.enlarged || gizmoOwnsPress) ? rotation3DHit : null;
         }
         // 3D Scene Studio (Phase 2): the sun widget + shadow handle win over
         // object selection so the light can be dragged where it overlaps art.
@@ -13916,6 +13919,16 @@
       // the axes, so an overlapping axis still wins the drag).
       const restore = { x: center.x + R * 1.28, y: center.y - R * 1.28 };
       return { lightId: light.id, lightType: light.type, center, coneTip, R, unit, axes, restore, baseR, anchorCenter };
+    }
+
+    // True when the armed object/light transform gizmo has a handle under the
+    // screen point (used to let it win over the orbit/roll pad).
+    _sceneTransformGizmoOwnsPoint(sx, sy, pointerType) {
+      if (this.activeTool !== 'select') return false;
+      const layer = this._sceneLightLayer();
+      if (!layer || this.isLayerLocked?.(layer.id)) return false;
+      return Boolean(this.hitSceneLightGizmo(sx, sy, layer, pointerType)
+        || this.hitSceneObjectGizmo(sx, sy, layer, pointerType));
     }
 
     hitSceneLightGizmo(sx, sy, layer) {
