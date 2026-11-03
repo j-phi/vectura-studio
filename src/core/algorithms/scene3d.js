@@ -1568,6 +1568,10 @@
       const Edges = Vectura.Scene3D.Edges;
       const HLR = Vectura.Scene3D.HLR;
 
+      // Boolean fill warnings are rate-limited per compose (feature-detected: it
+      // lands with the boolean-hardening branch).
+      const FB = Vectura.FillBoolean;
+      if (FB && typeof FB.resetOpWarnings === 'function') FB.resetOpWarnings();
       const p = Params.normalizeParams(params);
       // Scene Seed — group-level salt (shadows, ground, anything outside the
       // per-object loop). A layer WITHOUT seedMode:'seeded' is legacy: all-zero
@@ -1679,11 +1683,16 @@
         const mode = TOPOFORM_MODES[obj.primitive];
         if (!mode) return null; // box/plane/solid are faceted, not chart-wrapped
         const pr = obj.params || {};
-        const detail = Math.max(4, Math.round(finite(pr.detail, 24)));
-        const r = finite(pr.radius, 20);
+        // Clamp to the mesh bounds when they exist (Scene3D.Scene.bounds lands with
+        // the boolean-hardening branch); in-range values are unchanged.
+        const B = Vectura.Scene3D.Scene && Vectura.Scene3D.Scene.bounds;
+        const lim = (val) => (B && typeof B.clampTo === 'function' ? B.clampTo(val, -B.SIZE_MAX, B.SIZE_MAX) : val);
+        const detailRaw = finite(pr.detail, 24);
+        const detail = Math.max(4, Math.round(B && typeof B.clampTo === 'function' ? B.clampTo(detailRaw, B.DETAIL_MIN, B.DETAIL_MAX) : detailRaw));
+        const r = lim(finite(pr.radius, 20));
         const sizes = obj.primitive === 'sphere'
           ? { sx: r, sy: r, sz: r }
-          : { sx: finite(pr.sx, 20), sy: finite(pr.sy, 20), sz: finite(pr.sz, 20) };
+          : { sx: lim(finite(pr.sx, 20)), sy: lim(finite(pr.sy, 20)), sz: lim(finite(pr.sz, 20)) };
         return { mode, sizes, detail };
       };
       const light = (p.lights && p.lights[0]) || {};
@@ -5848,6 +5857,14 @@
         });
       }
 
+      // Boolean group status for the UI: `out.booleanStatus` is a plain object keyed
+      // by group id -> 'ok' | 'empty' | 'budget' | 'draft', copied from
+      // scene.booleanStatus (set by Scene3D.Boolean when present). Non-enumerable so
+      // the result still behaves as a plain path array; absent when the scene
+      // reports none.
+      if (scene.booleanStatus && typeof scene.booleanStatus === 'object') {
+        Object.defineProperty(out, 'booleanStatus', { value: scene.booleanStatus, enumerable: false, configurable: true, writable: true });
+      }
       return out;
     },
     formula: (p = {}) => {
