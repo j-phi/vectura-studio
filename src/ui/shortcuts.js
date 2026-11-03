@@ -846,6 +846,12 @@
         enterDrill();
         return;
       }
+      // The Algorithm Layer row opens the 2D / 3D / Image chooser; it never inserts a layer by itself.
+      if (t === 'algo-parent') {
+        e.stopPropagation();
+        _showAlgoSub();
+        return;
+      }
       closeAddMenu();
       if (t === 'layer') {
         if (this.app.pushHistory) this.app.pushHistory();
