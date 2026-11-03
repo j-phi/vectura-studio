@@ -185,6 +185,72 @@ describe('scene3d object Y-rotation — drag direction contract', () => {
     });
   });
 
+  describe('rotate rings turn the object about the axis they are DRAWN on (no gimbal flip)', () => {
+    // The object's world rotation matrix, columns = images of the basis vectors.
+    const matrixOf = (t) => ['x', 'y', 'z'].map((k) => {
+      const e = { x: +(k === 'x'), y: +(k === 'y'), z: +(k === 'z') };
+      const r = V.Geometry3D.rotatePoint(e, { yaw: t.yaw, pitch: t.pitch, roll: t.roll });
+      return [r.x, r.y, r.z];
+    }); // M[col][row]
+    // World-space delta rotation D = Ra * Rb^T: returns {axis, deg}.
+    const deltaOf = (before, after) => {
+      const A = matrixOf(after); const B = matrixOf(before);
+      const D = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+        for (let k = 0; k < 3; k++) D[i][j] += A[k][i] * B[k][j];
+      }
+      const ax = [D[2][1] - D[1][2], D[0][2] - D[2][0], D[1][0] - D[0][1]];
+      const sinT = Math.hypot(...ax) / 2;
+      const cosT = (D[0][0] + D[1][1] + D[2][2] - 1) / 2;
+      const n = Math.hypot(...ax) || 1;
+      return { axis: ax.map((v) => v / n), deg: Math.atan2(sinT, cosT) * 180 / Math.PI };
+    };
+    const ORIENTS = [
+      { yaw: 0, pitch: 45, roll: 0 },
+      { yaw: 0, pitch: 60, roll: 0 },
+      { yaw: 0, pitch: 0, roll: 45 },
+      { yaw: 30, pitch: 60, roll: 20 },
+      { yaw: 40, pitch: 80, roll: 0 },
+    ];
+    test.each(ORIENTS.map((o) => [`yaw ${o.yaw} pitch ${o.pitch} roll ${o.roll}`, o]))(
+      'each ring rotates about its drawn axis by the dragged angle — %s',
+      (_name, o) => {
+        const { engine, renderer, gid, child } = build();
+        const group = engine.getLayerById(gid);
+        const t = child.params.transform;
+        for (const key of ['x', 'y', 'z']) {
+          Object.assign(t, o);
+          const giz = renderer.getSceneObjectGizmo(group);
+          const ax = giz.axes.find((a) => a.key === key);
+          const before = { yaw: t.yaw, pitch: t.pitch, roll: t.roll };
+          const i = 6;
+          expect(renderer.beginSceneObjectGizmoDrag({ type: 'rotate', axis: key }, { clientX: ax.ring[i].x, clientY: ax.ring[i].y })).toBe(true);
+          renderer._applySceneObjectGizmoDrag({ clientX: ax.ring[i + 1].x, clientY: ax.ring[i + 1].y });
+          const d = deltaOf(before, { yaw: t.yaw, pitch: t.pitch, roll: t.roll });
+          const dotp = d.axis[0] * ax.ringAxis.x + d.axis[1] * ax.ringAxis.y + d.axis[2] * ax.ringAxis.z; // signed: +channel = +rotation about the drawn axis
+          const off = Math.acos(Math.min(1, dotp)) * 180 / Math.PI;
+          expect(off, `${key} ring axis error (deg)`).toBeLessThan(1);
+          expect(Math.abs(d.deg - 9), `${key} ring angle`).toBeLessThan(0.6); // 360/40 per ring segment
+          renderer._cancelSceneObjectGizmoDrag();
+        }
+      }
+    );
+
+    test('only the grabbed channel changes and the stored values stay Euler-stable (no flip at pitch 89)', () => {
+      const { engine, renderer, gid, child } = build();
+      const group = engine.getLayerById(gid);
+      const t = child.params.transform;
+      Object.assign(t, { yaw: 10, pitch: 89, roll: 5 });
+      const giz = renderer.getSceneObjectGizmo(group);
+      const ax = giz.axes.find((a) => a.key === 'y');
+      renderer.beginSceneObjectGizmoDrag({ type: 'rotate', axis: 'y' }, { clientX: ax.ring[6].x, clientY: ax.ring[6].y });
+      renderer._applySceneObjectGizmoDrag({ clientX: ax.ring[7].x, clientY: ax.ring[7].y });
+      expect(t.pitch).toBe(89);
+      expect(t.roll).toBe(5);
+      expect(Math.abs(t.yaw - 19)).toBeLessThan(0.6);
+    });
+  });
+
   test('GEOMETRY GUARD — a fixed transform.yaw keeps producing byte-identical projected geometry', () => {
     // This does not touch geometry3d.js / scene.js; it only pins the existing
     // contract so a future change to either file is caught here too.

@@ -13156,6 +13156,21 @@
         { key: 'z', world: { x: 0, y: 0, z: 1 }, perp: [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }] },
       ];
       const objXf = this._sceneObjectById(target, objId);
+      // ROTATE RINGS ARE DRAWN IN THE EULER FRAME. The stored channels compose
+      // yaw -> pitch -> roll (Geometry3D.rotatePoint), so changing ONE channel
+      // turns the object about that channel's axis carried by the channels applied
+      // after it: roll about world Z, pitch about Rz(roll)*X, yaw about
+      // Rz(roll)*Rx(pitch)*Y. Drawing each ring about exactly that axis means a
+      // drag edits exactly one stored number (params stay stable and
+      // Escape/undo/Shift-snap are exact) AND rotates about the ring as drawn.
+      // World-aligned rings could not do both without re-deriving all three
+      // Euler values (which flips representation near pitch +/-90).
+      const xfT = (objXf && objXf.transform) || {};
+      const frameCam = (key) => ({
+        yaw: 0,
+        pitch: key === 'y' ? (Number(xfT.pitch) || 0) : 0,
+        roll: key === 'z' ? 0 : (Number(xfT.roll) || 0),
+      });
       const originW = {
         x: Number(objXf?.transform?.x) || 0, y: Number(objXf?.transform?.y) || 0, z: Number(objXf?.transform?.z) || 0,
       };
@@ -13170,13 +13185,17 @@
         const u = frame ? frame.dir : { x: p.x / len, y: p.y / len };
         const ring = [];
         const N = 40;
+        const fc = frameCam(ax.key);
+        const perp0 = this._rotateCam(ax.perp[0], fc);
+        const perp1 = this._rotateCam(ax.perp[1], fc);
+        const ringAxis = this._rotateCam(ax.world, fc);
         for (let i = 0; i <= N; i++) {
           const th = (i / N) * TAU;
           const c = Math.cos(th); const s = Math.sin(th);
           const w = {
-            x: ax.perp[0].x * c + ax.perp[1].x * s,
-            y: ax.perp[0].y * c + ax.perp[1].y * s,
-            z: ax.perp[0].z * c + ax.perp[1].z * s,
+            x: perp0.x * c + perp1.x * s,
+            y: perp0.y * c + perp1.y * s,
+            z: perp0.z * c + perp1.z * s,
           };
           const pr = project(w);
           ring.push({ x: center.x + pr.x * ringR, y: center.y + pr.y * ringR });
@@ -13190,13 +13209,14 @@
           tip: { x: center.x + u.x * R, y: center.y + u.y * R },
           scaleBox: { x: center.x + u.x * R * 1.16, y: center.y + u.y * R * 1.16 },
           ring,
+          ringAxis,
           // Raw (unnormalized) projections of the ring's own local basis
           // vectors — lets a drag reconstruct the exact ring-parameter angle
           // (theta) under the cursor instead of a generic screen angle
           // around the shared gizmo center. Ring point at theta = center +
           // (basis.p0*cos(theta) + basis.p1*sin(theta)) * ringR (see the
           // ring-building loop above, which uses the identical formula).
-          basis: { p0: project(ax.perp[0]), p1: project(ax.perp[1]) },
+          basis: { p0: project(perp0), p1: project(perp1) },
         };
       });
       return { objId, center, R, ringR, unit, axes };
