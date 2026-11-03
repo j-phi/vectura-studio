@@ -87,4 +87,17 @@ describe('Scene3D panel: scales and camera', () => {
     expect(range.closest('.vs3-row').querySelector('.slider-val').value).toBe('∞');
     expect(container.querySelector('input.ctrl-slider[aria-label="Light intensity"]').max).toBe('4');
   });
+
+  test('log sliders reach their true maximum and minimum by dragging', () => {
+    const { layer, container } = mountScene({ projection: 'orthographic', yaw: -30, pitch: 20, roll: 0 });
+    const zoomRow = rowOf(container, 'Zoom');
+    const zr = zoomRow.querySelector('input.ctrl-slider');
+    zr.value = zr.max; fire(zr, 'input'); fire(zr, 'change');
+    expect(layer.params.camera.zoom).toBe(40);
+    zr.value = zr.min; fire(zr, 'input'); fire(zr, 'change');
+    expect(layer.params.camera.zoom).toBe(0.05);
+    // a position one grid step short of the end still lands on the end
+    zr.value = String(Number(zr.max) - 0.004); fire(zr, 'input'); fire(zr, 'change');
+    expect(layer.params.camera.zoom).toBe(40);
+  });
 });

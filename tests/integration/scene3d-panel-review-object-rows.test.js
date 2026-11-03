@@ -66,6 +66,15 @@ describe('Scene3D panel: object rows are shared by the leaf and the Inspector', 
     expect(sl.closest('.vs3-row').querySelector('.slider-val').value).toBe('1.00×');
   });
 
+  test('Scale reaches exactly 5 and 0.1 at the ends of the track', () => {
+    const { layer, page } = mountLeaf();
+    const sl = page.querySelector('input.ctrl-slider[aria-label="Scale X"]');
+    sl.value = sl.max; fire(sl, 'input'); fire(sl, 'change');
+    expect(layer.params.transform.sx).toBe(5);
+    sl.value = sl.min; fire(sl, 'input'); fire(sl, 'change');
+    expect(layer.params.transform.sx).toBe(0.1);
+  });
+
   test('dragging per-axis Scale writes sx/sy/sz seeded from the uniform base', () => {
     const { layer, page } = mountLeaf();
     const sl = page.querySelector('input.ctrl-slider[aria-label="Scale X"]');

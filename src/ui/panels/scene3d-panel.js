@@ -2131,15 +2131,20 @@
   //         onChange?(n), onCommit?(n) }
   const logScaleProps = (o) => {
     const clampN = (n) => Math.min(o.max, Math.max(o.min, n));
+    // The step grid starts at min, so the last grid point can sit just short of
+    // max. Anything within one step of an end snaps to that end exactly.
+    const stepSz = o.step || 0.01;
+    const lo = Math.log2(o.min); const hi = Math.log2(o.max);
+    const toReal = (pos) => (pos >= hi - stepSz ? o.max : (pos <= lo + stepSz * 0.0001 ? o.min : clampN(Math.pow(2, pos))));
     return {
       value: Math.log2(clampN(Number.isFinite(o.value) && o.value > 0 ? o.value : o.defaultValue)),
       min: Math.log2(o.min), max: Math.log2(o.max), step: o.step || 0.01, precision: 4,
       defaultValue: Math.log2(o.defaultValue),
       ariaLabel: o.ariaLabel,
-      format: (pos) => o.fmt(Math.pow(2, pos)),
+      format: (pos) => o.fmt(toReal(pos)),
       parse: (txt) => { const n = parseFloat(String(txt).replace(/[x×\s]/gi, '')); return n > 0 ? Math.log2(n) : NaN; },
-      onChange: o.onChange ? (pos) => o.onChange(Math.pow(2, pos)) : undefined,
-      onCommit: o.onCommit ? (pos) => o.onCommit(Math.pow(2, pos)) : undefined,
+      onChange: o.onChange ? (pos) => o.onChange(toReal(pos)) : undefined,
+      onCommit: o.onCommit ? (pos) => o.onCommit(toReal(pos)) : undefined,
     };
   };
   // A multiplicative factor (the Ground size idiom): the default 1x sits near
