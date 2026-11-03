@@ -22,6 +22,15 @@
  * primary object still exists in p.objects, so its byObject style + shadow
  * lookups hit. Hole objects contribute geometry only.
  *
+ * Roles: only `subtract` reads an operand's role (solids minus holes). `union`
+ * and `intersect` treat every operand as a solid.
+ *
+ * Fused Style: a group restyles its fused body only when its style is
+ * "declared": any mapper other than the legacy default {mapper:'wireframe',
+ * params:{}}, or a wireframe whose `params.userSet === true` (the panel sets that
+ * marker when the user edits the group's Style, so a deliberate Wireframe pick
+ * still counts). New groups carry no default style.
+ *
  * Graceful degradation (CONTRACT L4): a draft frame, a missing CSG module, a
  * triangle-budget overrun, or ANY CSG failure/empty result → the group's
  * children are emitted UNCARVED, so the frame never throws and live drags stay
@@ -77,17 +86,11 @@
     if (ctx.seen.has(group.id)) return null;          // cycle guard
     ctx.seen.add(group.id);
     const parts = [];
-    // The scene tree seeds the first operand 'solid' and every later one 'hole'.
-    // For union / intersect a lone solid has nothing to combine with, so the
-    // hole role would silently turn the op into a subtract and the Op control
-    // would do nothing. With fewer than two solids those ops treat every
-    // operand as a solid; with two or more, holes keep carving as authored.
-    let solidCount = 0;
-    (group.children || []).forEach((cid) => {
-      const o = ctx.objIndex.get(cid);
-      if (!o || roleOf(o) !== 'hole') solidCount += 1;
-    });
-    const holesAsSolids = (group.op === 'union' || group.op === 'intersect') && solidCount < 2;
+    // Roles apply to SUBTRACT only (solids minus holes; the tree seeds the first
+    // operand 'solid' and every later one 'hole', i.e. first minus the rest).
+    // Union and Intersect ignore roles: every operand is a solid. (Previously a
+    // seeded 'hole' silently turned every op into a subtract.)
+    const holesAsSolids = group.op === 'union' || group.op === 'intersect';
     (group.children || []).forEach((cid) => {
       if (ctx.overrun) return;
       const obj = ctx.objIndex.get(cid);
@@ -202,11 +205,17 @@
     const SC = Vectura.Scene3D && Vectura.Scene3D.StyleCascade;
     const byObject = styleTable && styleTable.byObject;
     if (!SC || typeof SC.resolve !== 'function' || !byObject || !byObject[group.id]) return null;
+    const decl = byObject[group.id];
+    const dp = (decl && decl.params) || {};
+    // Legacy/default placeholder (old groups were saved with a wireframe style
+    // they never chose): not a declaration.
+    if (decl.mapper === 'wireframe' && dp.userSet !== true && Object.keys(dp).length === 0) return null;
     try {
       const own = SC.resolve(styleTable, { objectId: group.id, faceId: null });
       const base = SC.resolve(styleTable, { objectId: primaryId, faceId: null });
       if (!own || styleEq(own, base)) return null;
-      return { penId: own.penId, mapper: own.mapper, params: own.params };
+      const { userSet: _marker, ...cleanParams } = own.params || {};
+      return { penId: own.penId, mapper: own.mapper, params: cleanParams };
     } catch (_) { return null; }
   };
 

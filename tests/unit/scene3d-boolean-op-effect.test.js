@@ -38,15 +38,14 @@ describe('boolean group op + style are not inert', () => {
     expect(int[0]).toBeCloseTo(0, 3); expect(int[1]).toBeCloseTo(20, 3);    // a & b
   });
 
-  it('a union with two solids and a hole still carves the hole (mixed roles keep meaning)', () => {
+  it('roles apply to subtract only: union and intersect ignore a hole role', () => {
     const p = Params.normalizeParams({
       sceneVersion: 1, lights: [], camera: {},
-      objects: [obj('a', 0, 'solid'), obj('b', 20, 'solid'), { ...obj('h', 80, 'hole') }],
+      objects: [obj('a', 0, 'solid'), obj('b', 20, 'solid'), obj('h', 80, 'hole')],
       groups: [{ id: 'g', op: 'union', children: ['a', 'b', 'h'] }],
     });
-    // hole is far away, so the union is a + b: x from -20 to 40.
     const r = minMax(B.resolveAssembly(p, 1, {})[0]);
-    expect(r[0]).toBeCloseTo(-20, 3); expect(r[1]).toBeCloseTo(40, 3);
+    expect(r[0]).toBeCloseTo(-20, 3); expect(r[1]).toBeCloseTo(100, 3); // a + b + h
   });
 
   it("the group's own Style restyles the fused body", () => {
@@ -56,6 +55,22 @@ describe('boolean group op + style are not inert', () => {
     expect(ov).toBeTruthy();
     expect(new Set(Object.values(ov).map((s) => s.penId))).toEqual(new Set(['pen-G']));
     expect(Object.keys(ov).length).toBe(u.meshData.faces.length);
+  });
+
+  it('the legacy wireframe placeholder is NOT a declared style; a deliberate Wireframe (userSet) is', () => {
+    const legacy = { penId: null, mapper: 'wireframe', params: {} };
+    expect(B.resolveAssembly(make('union', { byObject: { g: legacy } }), 1, {})[0].meshData.faceStyleOverrides).toBeUndefined();
+    const chosen = { penId: null, mapper: 'wireframe', params: { userSet: true } };
+    const ov = B.resolveAssembly(make('union', { byObject: { g: chosen } }), 1, {})[0].meshData.faceStyleOverrides;
+    expect(ov).toBeTruthy();
+    expect(Object.values(ov)[0].mapper).toBe('wireframe');
+    expect(Object.values(ov)[0].params.userSet).toBeUndefined();
+  });
+
+  it('a default-created group (no style) is byte-identical to the unstyled carve', () => {
+    const u = B.resolveAssembly(make('subtract'), 1, {})[0];
+    expect(u.meshData.faceStyleOverrides).toBeUndefined();
+    expect(V.ALGO_DEFAULTS.booleanGroup3d.style).toBeUndefined();
   });
 
   it('no group style declared: no overrides added (byte-identical)', () => {

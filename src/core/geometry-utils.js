@@ -1249,7 +1249,15 @@
   // small steps are much cheaper than one deep cut. `opts.minArea` drops
   // micro-sliver polygons below that area (near-collapse boolean crumbs). Returns
   // a normalized multipolygon, or [] when empty / the boolean lib is unavailable.
+  // Ordinary face/silhouette regions are a few dozen vertices; boolean/CSG
+  // output and dense-mesh silhouettes run into the hundreds. 160 sits well above
+  // every ordinary scene measured (max 4-60) and below the first failing cases.
   const HEAVY_BOUNDARY_VERTS = 160;
+  // Heavy-boundary simplification tolerance: 16% of the inset step, never more
+  // than 0.8 mm — far below the ring spacing, so the eroded edge moves by less
+  // than a pen width while near-parallel chords are removed.
+  const HEAVY_SIMPLIFY_FRACTION = 0.16;
+  const HEAVY_SIMPLIFY_MAX_MM = 0.8;
   const insetMultiPolygon = (multiPolygon, inset, opts = {}) => {
     const FB = opts.boolean
       || (typeof window !== 'undefined' && window.Vectura && window.Vectura.FillBoolean)
@@ -1316,8 +1324,7 @@
     // Heavy boundaries (boolean/CSG output, large imported meshes) are
     // thousands of near-parallel chords with micro-edges: the band union alone
     // costs seconds per rung and the sweep line throws on the T-junction
-    // slivers. Simplify them from rung 0 (tolerance 16% of the inset, capped at
-    // 0.8 mm, so the eroded edge moves by far less than the ring spacing) and give up after two
+    // slivers. Simplify them from rung 0 (see HEAVY_SIMPLIFY_*) and give up after two
     // failed rungs instead of replaying the huge op five times. Ordinary
     // regions (a few dozen vertices) are below the gate and byte-identical.
     let boundaryVerts = 0;
@@ -1328,7 +1335,7 @@
     let region = null;
     for (const [ins, phase, tolIn] of attempts) {
       if (failedRungs >= maxRungs) break;
-      const tol = heavy ? Math.max(tolIn, Math.min(inset * 0.16, 0.8)) : tolIn;
+      const tol = heavy ? Math.max(tolIn, Math.min(inset * HEAVY_SIMPLIFY_FRACTION, HEAVY_SIMPLIFY_MAX_MM)) : tolIn;
       try {
         consumeErr(); // clear anything a prior caller left pending
         const rings = tol > 0

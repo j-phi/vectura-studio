@@ -611,6 +611,9 @@
     buildProjOpts,
     projectWorldPoint,
     groundCoverScale,
+    // Shared engine bounds, so other modules that size meshes (scene3d.js
+    // curvedChartParams) clamp identically.
+    bounds: { DETAIL_MIN, DETAIL_MAX, SIZE_MAX, SCALE_MIN, SCALE_MAX, FOCAL_MIN, clampTo, clampSize, clampScale },
   };
 
   Vectura.Scene3D = Object.assign(Vectura.Scene3D || {}, { Scene: api });

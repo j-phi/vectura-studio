@@ -2250,7 +2250,9 @@
       preset: 'booleangroup3d-default',
       op: 'subtract', // 'union' | 'subtract' | 'intersect'
       visibility: 'solid',
-      style: { penId: null, mapper: 'wireframe', params: {} },
+      // No default `style`: a group only restyles its fused body once the user
+      // sets one (see groupFusedStyle in scene3d/boolean.js). The panel seeds an
+      // in-memory wireframe placeholder when it opens the Style tab.
       // Fused-result tone (mirrors the scene3d default tone ladder).
       tone: {
         enabled: true,
