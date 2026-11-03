@@ -77,6 +77,17 @@
     if (ctx.seen.has(group.id)) return null;          // cycle guard
     ctx.seen.add(group.id);
     const parts = [];
+    // The scene tree seeds the first operand 'solid' and every later one 'hole'.
+    // For union / intersect a lone solid has nothing to combine with, so the
+    // hole role would silently turn the op into a subtract and the Op control
+    // would do nothing. With fewer than two solids those ops treat every
+    // operand as a solid; with two or more, holes keep carving as authored.
+    let solidCount = 0;
+    (group.children || []).forEach((cid) => {
+      const o = ctx.objIndex.get(cid);
+      if (!o || roleOf(o) !== 'hole') solidCount += 1;
+    });
+    const holesAsSolids = (group.op === 'union' || group.op === 'intersect') && solidCount < 2;
     (group.children || []).forEach((cid) => {
       if (ctx.overrun) return;
       const obj = ctx.objIndex.get(cid);
@@ -84,7 +95,7 @@
         const mesh = worldMesh(ctx.Scene, obj);
         ctx.tris += triCount(mesh);
         if (ctx.tris > CONFIG.maxTriangles) { ctx.overrun = true; return; }
-        const role = roleOf(obj);
+        const role = holesAsSolids ? 'solid' : roleOf(obj);
         // Source-attribution tag per input face (threaded through the BSP's
         // `shared` slot): a solid's faces keep their own object+face identity;
         // a hole's faces are attributed to the SOLID being carved (its cut walls
@@ -185,8 +196,26 @@
     return any ? out : null;
   };
 
-  const combineGroup = (group, objIndex, groupIndex, draft, Scene, CSG, styleTable) => {
-    if (draft) return null;                 // CONTRACT L4 — no booleans on draft frames
+  // The group's declared Style as an override record, or null when the group
+  // declares none or it equals what the primary already resolves to.
+  const groupFusedStyle = (group, primaryId, styleTable) => {
+    const SC = Vectura.Scene3D && Vectura.Scene3D.StyleCascade;
+    const byObject = styleTable && styleTable.byObject;
+    if (!SC || typeof SC.resolve !== 'function' || !byObject || !byObject[group.id]) return null;
+    try {
+      const own = SC.resolve(styleTable, { objectId: group.id, faceId: null });
+      const base = SC.resolve(styleTable, { objectId: primaryId, faceId: null });
+      if (!own || styleEq(own, base)) return null;
+      return { penId: own.penId, mapper: own.mapper, params: own.params };
+    } catch (_) { return null; }
+  };
+
+  // `diag.status` records WHY a group fell back to uncarved children so the UI
+  // can say so: 'draft' (live-drag frame, expected), 'budget' (triangle cap),
+  // 'empty' (the op removed everything or the CSG module failed), else 'ok'.
+  const combineGroup = (group, objIndex, groupIndex, draft, Scene, CSG, styleTable, diag = {}) => {
+    diag.status = 'empty';
+    if (draft) { diag.status = 'draft'; return null; } // CONTRACT L4 — no booleans on draft frames
     if (!CSG || !Scene) return null;
     const primary = primaryObject(group, objIndex, groupIndex);
     if (!primary) return null;
@@ -194,9 +223,19 @@
     // solid; compute the primary first and thread it through ctx.
     const ctx = { objIndex, groupIndex, Scene, CSG, seen: new Set(), tris: 0, overrun: false, primaryId: primary.id };
     const result = combineMesh(group, ctx);
-    if (ctx.overrun || !result || !Array.isArray(result.faces) || !result.faces.length) return null;
+    if (ctx.overrun) { diag.status = 'budget'; return null; }
+    if (!result || !Array.isArray(result.faces) || !result.faces.length) return null;
+    diag.status = 'ok';
 
-    const faceStyleOverrides = buildFaceStyleOverrides(result.faceTags, primary.id, styleTable);
+    let faceStyleOverrides = buildFaceStyleOverrides(result.faceTags, primary.id, styleTable);
+    // The group's own (fused) Style, when it declares one, restyles every
+    // fragment of the fused body. The unit borrows the primary's id, so without
+    // this the group's style was written under the group id and never read.
+    const groupStyle = groupFusedStyle(group, primary.id, styleTable);
+    if (groupStyle) {
+      faceStyleOverrides = {};
+      result.faces.forEach((_, i) => { faceStyleOverrides[`face:csg:${i}`] = groupStyle; });
+    }
     const meshData = {
       vertices: result.vertices,
       faces: result.faces,
@@ -261,13 +300,20 @@
     }));
 
     const units = [];
+    // Machine-readable outcome per top-level boolean group: 'ok' | 'empty' |
+    // 'budget' | 'draft'. Non-enumerable so it never leaks into JSON/array
+    // comparisons; read it as units.booleanStatus.
+    const statusByGroup = {};
+    Object.defineProperty(units, 'booleanStatus', { value: statusByGroup, enumerable: false });
     const emitted = new Set();
     objects.forEach((obj) => {
       const g = groupByObj.get(obj.id);
       if (!g) { units.push(plainUnit(obj)); return; }
       if (emitted.has(g)) return; // already emitted at the first-seen child's slot
       emitted.add(g);
-      const combined = combineGroup(g, objIndex, groupIndex, draft, Scene, CSG, p.styleTable);
+      const diag = {};
+      const combined = combineGroup(g, objIndex, groupIndex, draft, Scene, CSG, p.styleTable, diag);
+      statusByGroup[g.id] = diag.status || 'ok';
       if (combined) { units.push(combined); return; }
       // Fallback: uncarved leaf objects in child order.
       leafObjectsOf(g).forEach((cid) => {

@@ -512,6 +512,8 @@
     const camRotator = makeRotator(camAngles);
     return {
       params: p, camera: cam, projOpts, objects, ground, width, height,
+      // Per boolean group: 'ok' | 'empty' | 'budget' | 'draft' (see boolean.js).
+      booleanStatus: (units && units.booleanStatus) || {},
       // Project an arbitrary WORLD point to screen through the same camera —
       // lets downstream stages (e.g. in-plane surface hatch) place new geometry
       // on a face and foreshorten it correctly.
