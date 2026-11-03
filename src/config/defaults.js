@@ -2217,7 +2217,7 @@
       transform: { x: 0, y: 20, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1 },
       visibility: 'solid', // 'solid' | 'xray'
       role: 'solid',       // 'solid' | 'hole' (a hole subtracts inside a boolean group)
-      shadow: { enabled: null }, // per-object cast override: null = inherit (casts)
+      shadow: { enabled: null, receive: null }, // per-object: enabled = cast (null/true cast, false never); receive = null follows the scene default, true/false forces
       border: { enabled: false, strength: 1, penId: null }, // silhouette emphasis (off)
       emissive: { enabled: false, intensity: 1, penId: null, halo: 'burst', haloCount: 16, haloRings: 3, coreBlank: true },
       // A fresh 3D object comes up under the HATCH mapper (supersedes I11's

@@ -1719,10 +1719,29 @@
       // to pre-Unit-D for every scene that doesn't opt in.
       const ShadowReceive = Vectura.Scene3D.ShadowReceive;
       let currentReceiverObjectId = null;
-      const shadowReceiveOn = Boolean(p.shadow && p.shadow.shadowReceiveOnObjects && ShadowReceive && lightDir);
-      const shadowOccluders = shadowReceiveOn ? ShadowReceive.buildOccluderSet(scene.objects) : null;
+      // Per-object toggles: effective receive = obj.shadow.receive ?? the scene
+      // default; effective cast filters the occluder set (cast Off never
+      // occludes). Group ids resolve through the group def (see resolveToggles).
+      const shadowToggles = (ShadowReceive && typeof ShadowReceive.resolveToggles === 'function')
+        ? ShadowReceive.resolveToggles(p) : null;
+      const sceneReceiveDefault = Boolean(p.shadow && p.shadow.shadowReceiveOnObjects);
+      const receiveFor = (objectId) => {
+        const o = shadowToggles ? shadowToggles.receiveOf(objectId) : null;
+        return o === null || o === undefined ? sceneReceiveDefault : o;
+      };
+      const castFor = (objectId) => (shadowToggles ? shadowToggles.castOf(objectId) : true);
+      // Active when the scene default is on OR any object forces it on.
+      const shadowReceiveOn = Boolean(ShadowReceive && lightDir
+        && (sceneReceiveDefault || (shadowToggles && (scene.objects || []).some((rec) => rec && shadowToggles.receiveOf(rec.id) === true))));
+      const shadowOccluders = shadowReceiveOn
+        ? ShadowReceive.buildOccluderSet(scene.objects, { filter: (rec) => castFor(rec.id) })
+        : null;
       const shadowFn = shadowOccluders
-        ? (wp, lt) => ShadowReceive.pointInShadow(wp, lt, shadowOccluders, { excludeObjectId: currentReceiverObjectId })
+        ? (wp, lt) => {
+          if (!receiveFor(currentReceiverObjectId)) return false;       // this receiver opted out
+          if (lt && lt.castShadows === false) return false;             // this light casts no shadows
+          return ShadowReceive.pointInShadow(wp, lt, shadowOccluders, { excludeObjectId: currentReceiverObjectId });
+        }
         : null;
       // U6 — the ONE tone-shaping point (gamma, contrast, depth fade). It is
       // reassigned per record from that object's own style; null is the
@@ -1818,7 +1837,7 @@
       // own `shadowFn(worldPoint, fpLight)` calls).
       const faceFootprintLightCache = new Map();
       const buildFaceFootprint = (scaf, normalWorldArg, selfId) => {
-        if (!(shadowReceiveOn && toneOn && scaf && lightDir && Shadows
+        if (!(shadowReceiveOn && receiveFor(selfId) && toneOn && scaf && lightDir && Shadows
           && typeof Shadows.projectAlongDirToPlane === 'function'
           && typeof Shadows.convexHull === 'function')) return null;
         if (faceFootprintCache.has(scaf.uv)) return faceFootprintCache.get(scaf.uv);
@@ -1835,6 +1854,7 @@
         // `light`/`lightDir` themselves are left untouched because they also
         // feed `toneOn`, the specular term and `shadowReceiveOn`.
         const fpLight = (p.lights || []).find((l) => l && l.type !== 'ambient' && l.castShadows !== false) || light;
+        if (!fpLight || fpLight.castShadows === false) { faceFootprintCache.set(scaf.uv, null); return null; } // no light casts shadows
         const fpDir = (Lighting && fpLight !== light && typeof Lighting.lightWorldDir === 'function')
           ? Lighting.lightWorldDir(fpLight) : lightDir;
         // W-30b — light-type-aware projector. `Shadows.projectLightToPlane`
@@ -1865,6 +1885,7 @@
         };
         scene.objects.forEach((otherRec) => {
           if (!otherRec || otherRec.id === selfId) return;
+          if (!castFor(otherRec.id)) return; // cast Off never occludes
           let rawRings;
           if (typeof Shadows.footprintRings === 'function') {
             rawRings = Shadows.footprintRings(otherRec, projectVertexUV, fpLight, anchor, normalWorldArg, fpDir);

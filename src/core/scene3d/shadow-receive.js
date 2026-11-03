@@ -83,10 +83,14 @@
   // ── Occluder set: flatten every record's world-space faces into triangles ──
   // Fan-triangulation of each face's worldVerts (faces are convex polygons —
   // every scene3d primitive/CSG face is planar-convex by construction).
-  const buildOccluderSet = (records) => {
+  const buildOccluderSet = (records, opts) => {
     const triangles = [];
+    // opts.filter(record) -> false drops that record from the set (an object whose
+    // cast toggle is Off must never occlude anything).
+    const keep = opts && typeof opts.filter === 'function' ? opts.filter : null;
     (records || []).forEach((record) => {
       if (!record || !Array.isArray(record.faces)) return;
+      if (keep && !keep(record)) return;
       const objectId = record.id;
       record.faces.forEach((face) => {
         const wv = face && face.worldVerts;
@@ -221,8 +225,61 @@
     return false;
   };
 
+  // ── Per-object / per-group cast + receive toggles ──────────────────────────
+  // `params` is the normalized scene params (objects[], groups[]). A boolean
+  // group collapses to ONE record that borrows its PRIMARY solid's id, so the
+  // group's own toggles (when not null) win over that primary object's. Returns
+  //   castOf(id)    -> false only when cast is explicitly Off (Auto/On both cast)
+  //   receiveOf(id) -> true | false | null (null = follow the scene default)
+  // `id` may be an object id, a group id, or the primary id of a boolean group.
+  const resolveToggles = (params) => {
+    const objects = params && Array.isArray(params.objects) ? params.objects : [];
+    const groups = params && Array.isArray(params.groups) ? params.groups : [];
+    const objById = new Map();
+    objects.forEach((o) => { if (o && o.id != null) objById.set(o.id, o); });
+    const grpById = new Map();
+    groups.forEach((g) => { if (g && g.id != null) grpById.set(g.id, g); });
+    const tri = (value) => (value === true ? true : (value === false ? false : null));
+    const primaryOf = (group, seen) => {
+      if (!group || seen.has(group.id)) return null;
+      seen.add(group.id);
+      const kids = group.children || [];
+      let firstAny = null;
+      for (let i = 0; i < kids.length; i++) {
+        const o = objById.get(kids[i]);
+        if (o) { if (!firstAny) firstAny = o; if (o.role !== 'hole') return o; }
+      }
+      for (let i = 0; i < kids.length; i++) {
+        const g = grpById.get(kids[i]);
+        if (g) { const r = primaryOf(g, seen); if (r) return r; }
+      }
+      return firstAny;
+    };
+    // primary object id -> its (top-most) boolean group's toggles
+    const nested = new Set();
+    groups.forEach((g) => (g.children || []).forEach((cid) => { if (grpById.has(cid)) nested.add(cid); }));
+    const byPrimary = new Map();
+    groups.forEach((g) => {
+      if (!g || !g.shadow || !g.op || g.op === 'none' || nested.has(g.id)) return;
+      const prim = primaryOf(g, new Set());
+      if (prim && !byPrimary.has(prim.id)) byPrimary.set(prim.id, g);
+    });
+    const lookup = (id, key) => {
+      const g = grpById.get(id) || byPrimary.get(id);
+      const gv = g && g.shadow ? tri(g.shadow[key]) : null;
+      if (gv !== null) return gv;
+      const o = objById.get(id);
+      return o && o.shadow ? tri(o.shadow[key]) : null;
+    };
+    return {
+      castOf: (id) => lookup(id, 'enabled') !== false,
+      receiveOf: (id) => lookup(id, 'receive'),
+    };
+  };
+
   const ShadowReceive = {
     buildOccluderSet,
+    resolveToggles,
     pointInShadow,
     rayTriangleIntersect,
   };

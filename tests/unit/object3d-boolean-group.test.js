@@ -51,7 +51,7 @@ describe('Scene-tree Increment A — object3d + booleanGroup3d types', () => {
       expect(d.transform).toMatchObject({ x: 0, y: 20, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1 });
       expect(d.visibility).toBe('solid');
       expect(d.role).toBe('solid');
-      expect(d.shadow).toEqual({ enabled: null });
+      expect(d.shadow).toEqual({ enabled: null, receive: null });
       expect(d.border).toMatchObject({ enabled: false });
       expect(d.emissive).toMatchObject({ enabled: false });
       expect(d.style).toEqual({ penId: null, mapper: 'hatch', params: {} });

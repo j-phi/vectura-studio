@@ -1144,7 +1144,18 @@
   const normalizeObjectShadow = (shadow) => {
     const src = isObject(shadow) ? shadow : {};
     const enabled = src.enabled === true ? true : (src.enabled === false ? false : null);
-    return { enabled };
+    // `receive` (tri-state like `enabled`): null = follow the scene default
+    // (`shadow.shadowReceiveOnObjects`), true = this object receives shadows
+    // from other objects, false = it never does.
+    const receive = src.receive === true ? true : (src.receive === false ? false : null);
+    return { enabled, receive };
+  };
+
+  // A boolean group's cast/receive toggles. Absent when both are inherit (null)
+  // so a group without an override keeps its exact pre-existing shape.
+  const groupShadowEntry = (shadow) => {
+    const n = normalizeObjectShadow(shadow);
+    return (n.enabled === null && n.receive === null) ? {} : { shadow: n };
   };
 
   // Per-object silhouette border (ctxbar Highlight flyout, ask #8). Default OFF
@@ -1526,6 +1537,7 @@
           name: typeof bp.name === 'string' && bp.name ? bp.name : item.id,
           op: GROUP_OPS.includes(bp.op) ? bp.op : 'none',
           children: (Array.isArray(item.children) ? item.children : []).filter((c) => typeof c === 'string'),
+          ...groupShadowEntry(bp.shadow),
         });
         // Same inherit-when-unstyled rule as an object3d child.
         if (declaresStyle(bp)) byObject[item.id] = normalizeStyle(bp.style);
@@ -1593,6 +1605,7 @@
         name: typeof group.name === 'string' && group.name ? group.name : `Group ${index + 1}`,
         op: GROUP_OPS.includes(group.op) ? group.op : 'none',
         children,
+        ...groupShadowEntry(group.shadow),
       });
     });
     return out;

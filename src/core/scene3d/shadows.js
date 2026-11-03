@@ -3032,7 +3032,12 @@
 
     // Per-object cast toggle (obj.shadow.enabled): null ⇒ inherit (cast), true ⇒
     // cast, false ⇒ this object drops no shadow. Read from the source params.
+    // Resolves object ids, boolean-group ids and a boolean group's primary id
+    // (the id its fused record carries); a group's own toggle wins when set.
+    const SRx = Vectura.Scene3D && Vectura.Scene3D.ShadowReceive;
+    const toggles = (SRx && typeof SRx.resolveToggles === 'function') ? SRx.resolveToggles(params) : null;
     const objectCasts = (objectId) => {
+      if (toggles) return toggles.castOf(objectId);
       const o = (params && Array.isArray(params.objects)) ? params.objects.find((ob) => ob && ob.id === objectId) : null;
       const en = o && o.shadow ? o.shadow.enabled : null;
       return en !== false;
