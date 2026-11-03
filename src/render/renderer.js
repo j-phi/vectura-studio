@@ -7703,7 +7703,7 @@
           // Selected-light 3-axis translate gizmo wins over everything (the
           // panel put a light in focus; the legacy sun disc is suppressed while
           // it shows).
-          const lightGizmoHit = this.hitSceneLightGizmo(sx, sy, sceneLayer);
+          const lightGizmoHit = this.hitSceneLightGizmo(sx, sy, sceneLayer, e.pointerType);
           if (lightGizmoHit && this.beginSceneLightGizmoDrag(lightGizmoHit, e)) {
             if (e.cancelable) e.preventDefault();
             return;
@@ -7721,7 +7721,7 @@
           // The unified transform gizmo (move/rotate/scale) wins over an object
           // re-pick underneath it — runs after sun/shadow, before the legacy
           // corner-scale/face-pull (which it supersedes for a selected object).
-          const gizmoHit = this.hitSceneObjectGizmo(sx, sy, sceneLayer);
+          const gizmoHit = this.hitSceneObjectGizmo(sx, sy, sceneLayer, e.pointerType);
           if (gizmoHit && this.beginSceneObjectGizmoDrag(gizmoHit, e)) {
             if (e.cancelable) e.preventDefault();
             return;
@@ -13314,11 +13314,12 @@
       return Math.atan2(sinT, cosT);
     }
 
-    hitSceneObjectGizmo(sx, sy, layer) {
+    hitSceneObjectGizmo(sx, sy, layer, pointerType) {
       const giz = this.getSceneObjectGizmo(layer);
       if (!giz) return null;
       const world = this.screenToWorld(sx, sy);
-      const tol = 9 * giz.unit;
+      // Same touch-aware radius the 3D orbit pad uses (9 px mouse/pen, 22 px finger).
+      const tol = window.Vectura.hitTolerance('gizmo3d-marker', pointerType) * giz.unit;
       const near = (a) => Math.hypot(world.x - a.x, world.y - a.y) <= tol;
       // Scale boxes first (small, specific), then move arrows, then rotate rings.
       for (const ax of giz.axes) if (!ax.hidden && near(ax.scaleBox)) return { type: 'scale', axis: ax.key };
@@ -14052,11 +14053,11 @@
         || this.hitSceneObjectGizmo(sx, sy, layer, pointerType));
     }
 
-    hitSceneLightGizmo(sx, sy, layer) {
+    hitSceneLightGizmo(sx, sy, layer, pointerType) {
       const giz = this.getSceneLightGizmo(layer);
       if (!giz) return null;
       const world = this.screenToWorld(sx, sy);
-      const tol = 9 * giz.unit;
+      const tol = window.Vectura.hitTolerance('gizmo3d-marker', pointerType) * giz.unit;
       const near = (a) => Boolean(a) && Math.hypot(world.x - a.x, world.y - a.y) <= tol;
       for (const ax of giz.axes) {
         if (ax.hidden) continue;

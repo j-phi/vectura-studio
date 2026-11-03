@@ -426,6 +426,55 @@ describe('TUX-025: 3D rotation gizmo touch geometry and hit radii', () => {
     }
   });
 
+  test('e4) the object gizmo uses the touch-aware radius: a finger 15 px off a shaft grabs it, a mouse does not', () => {
+    setTouch(true);
+    const f = buildScene();
+    const { renderer, engine, layer } = f;
+    const child = engine.getLayerDescendants(layer.id).find((l) => l.type === 'object3d');
+    renderer.setSelection([layer.id], layer.id);
+    renderer.setSceneSelection({ layerId: layer.id, mode: 'object', objectIds: [child.id] });
+    const giz = renderer.getSceneObjectGizmo(layer);
+    expect(giz).toBeTruthy();
+    const cands = [];
+    giz.axes.filter((a) => !a.hidden).forEach((ax) => {
+      [15, -15].forEach((off) => cands.push({
+        axis: ax.key,
+        x: giz.center.x + ax.dir.x * giz.R * 0.5 - ax.dir.y * off,
+        y: giz.center.y + ax.dir.y * giz.R * 0.5 + ax.dir.x * off,
+      }));
+    });
+    const probe = cands.find((c) => !renderer.hitSceneObjectGizmo(c.x, c.y, layer, 'mouse')
+      && renderer.hitSceneObjectGizmo(c.x, c.y, layer, 'touch'));
+    expect(probe, 'a point beyond the 9 px mouse radius but inside the 22 px touch radius').toBeTruthy();
+    expect(renderer.hitSceneObjectGizmo(probe.x, probe.y, layer, 'touch')).toBeTruthy();
+    expect(renderer.hitSceneObjectGizmo(probe.x, probe.y, layer, 'pen')).toBeNull();
+    expect(renderer.hitSceneObjectGizmo(probe.x, probe.y, layer)).toBeNull();
+    // and a real finger press there arms the gizmo drag
+    renderer.rotation3DDrag = null;
+    renderer._sceneObjectGizmoDrag = null;
+    tapDown(renderer, probe);
+    expect(renderer._sceneObjectGizmoDrag && renderer._sceneObjectGizmoDrag.type).toBeTruthy();
+    tapUp(renderer, probe);
+  });
+
+  test('e5) the light gizmo uses the touch-aware radius too', () => {
+    setTouch(true);
+    const f = buildScene();
+    const { renderer, engine, layer } = f;
+    const lightChild = engine.getLayerDescendants(layer.id).find((l) => l.type === 'sceneLight3d');
+    renderer.setSelection([lightChild.id], lightChild.id);
+    renderer._sceneLightLayer();
+    const giz = renderer.getSceneLightGizmo(layer);
+    expect(giz).toBeTruthy();
+    const ax = giz.axes.find((a) => !a.hidden);
+    const p = {
+      x: giz.center.x + ax.dir.x * giz.R * 0.5 - ax.dir.y * 15,
+      y: giz.center.y + ax.dir.y * giz.R * 0.5 + ax.dir.x * 15,
+    };
+    expect(renderer.hitSceneLightGizmo(p.x, p.y, layer, 'mouse')).toBeNull();
+    expect(renderer.hitSceneLightGizmo(p.x, p.y, layer, 'touch')).toEqual({ type: 'move', axis: ax.key });
+  });
+
   test('e2) precedence (G4 non-scene): an enlarged rotation zone yields to a 2D RESIZE handle, but not to a rotate band', () => {
     setTouch(true);
     const f = buildPseudo('topoform')();
