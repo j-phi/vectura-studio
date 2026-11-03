@@ -846,6 +846,12 @@
         enterDrill();
         return;
       }
+      // The Algorithm Layer row opens the 2D / 3D / Image chooser; it never inserts a layer by itself.
+      if (t === 'algo-parent') {
+        e.stopPropagation();
+        _showAlgoSub();
+        return;
+      }
       closeAddMenu();
       if (t === 'layer') {
         if (this.app.pushHistory) this.app.pushHistory();
@@ -856,8 +862,6 @@
         _doAddAlgoLayer(item.dataset.algoType || this.getPreferredNewLayerType?.() || 'wavetable');
       } else if (!t && item.dataset.algoType) {
         _doAddAlgoLayer(item.dataset.algoType);
-      } else if (t === 'algo-parent') {
-        _doAddAlgoLayer(this.getPreferredNewLayerType?.() || 'wavetable');
       } else if (t === 'group') {
         if (this.app.pushHistory) this.app.pushHistory();
         const id = this.app.engine.addGroupLayer?.();

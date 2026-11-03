@@ -229,9 +229,9 @@
       // DragEvent because keydown/keyup are suppressed during an HTML5 drag.
       const _lvlDRAG = { id: null, maskDrop: false, canArm: false, maskTargetId: null };
       const _lvlClrDrop = (el) =>
-        el.classList.remove('lvl-drop-before', 'lvl-drop-after', 'lvl-drop-into', 'lvl-drop-mask', 'lvl-drop-exit');
+        el.classList.remove('lvl-drop-before', 'lvl-drop-after', 'lvl-drop-into', 'lvl-drop-mask', 'lvl-drop-exit', 'lvl-drop-refuse');
       const _lvlClrAllDrop = () =>
-        list.querySelectorAll('.lvl-drop-before,.lvl-drop-after,.lvl-drop-into,.lvl-drop-mask,.lvl-drop-exit')
+        list.querySelectorAll('.lvl-drop-before,.lvl-drop-after,.lvl-drop-into,.lvl-drop-mask,.lvl-drop-exit,.lvl-drop-refuse')
           .forEach(_lvlClrDrop);
 
       const setHint = (msg) => {
@@ -244,11 +244,33 @@
         } else { _lvlBuildStatusBar(); }
       };
 
+      // Inline cue for a refused scene drop: the status bar line, then back to normal.
+      let _lvlRefuseTimers = [];
+      const _lvlRefuse = (msg) => {
+        _lvlRefuseTimers.forEach(clearTimeout);
+        _lvlClrAllDrop();
+        // After dragend has rebuilt the status bar.
+        _lvlRefuseTimers = [setTimeout(() => setHint(msg), 30), setTimeout(() => setHint(null), 2400)];
+      };
+      // Same verdict while hovering, so the cue shows before the drop.
+      const _lvlHoverRefusal = (tgtLayer) => {
+        const src = engine.getLayerById?.(_lvlDRAG.id);
+        if (!src || !tgtLayer) return null;
+        const dest = this.sceneNestContainerFor?.(tgtLayer)?.id ?? tgtLayer.parentId ?? null;
+        return this.sceneDropRefusal?.(src, dest) || null;
+      };
+
       const _lvlDoMove = (srcId, tgtId, pos) => {
         if (!srcId || !tgtId || srcId === tgtId) return;
         const src = engine.getLayerById?.(srcId);
         const tgt = engine.getLayerById?.(tgtId);
         if (!src || !tgt) return;
+        // 3D review: lights, ground and objects stay in a scene (objects may hop to another scene).
+        {
+          const dest = pos === 'into' ? tgt.id : (this.sceneNestContainerFor?.(tgt)?.id ?? tgt.parentId ?? null);
+          const why = this.sceneDropRefusal?.(src, dest);
+          if (why) { _lvlRefuse(why); return; }
+        }
         if (pos === 'into') {
           if (!this.canLayerAcceptChildren?.(tgt)) return;
           if (this.isDescendant?.(srcId, tgtId)) return;
@@ -617,6 +639,8 @@
             return;
           }
           _lvlDRAG.maskTargetId = null;
+          const refusal = _lvlHoverRefusal(layer);
+          if (refusal) { e.dataTransfer.dropEffect = 'none'; el.classList.add('lvl-drop-refuse'); setHint(refusal); return; }
           const r = el.getBoundingClientRect(), pct = (e.clientY - r.top) / r.height;
           el.classList.add(pct < 0.5 ? 'lvl-drop-before' : 'lvl-drop-after');
           e.dataTransfer.dropEffect = 'move';
@@ -651,6 +675,12 @@
           _lvlDRAG.maskTargetId = null;
           const r = el.getBoundingClientRect(), pct = (e.clientY - r.top) / r.height;
           const zone = pct < 0.35 ? 'lvl-drop-before' : pct > 0.65 ? 'lvl-drop-after' : 'lvl-drop-into';
+          const gSrc = engine.getLayerById?.(_lvlDRAG.id);
+          const gDest = zone === 'lvl-drop-into' ? layer.id
+            : (zone === 'lvl-drop-before' && gSrc?.parentId === layer.id) ? (layer.parentId ?? null)
+            : (this.sceneNestContainerFor?.(layer)?.id ?? layer.parentId ?? null);
+          const gWhy = this.sceneDropRefusal?.(gSrc, gDest);
+          if (gWhy) { e.dataTransfer.dropEffect = 'none'; el.classList.add('lvl-drop-refuse'); setHint(gWhy); return; }
           el.classList.add(zone);
           e.dataTransfer.dropEffect = 'move';
           const draggedSrc = engine.getLayerById?.(_lvlDRAG.id);
@@ -827,6 +857,10 @@
         const movers = moverIds.map((id) => engine.getLayerById?.(id)).filter(Boolean);
         const grpLayer = engine.getLayerById?.(groupId);
         const newParentId = grpLayer?.parentId ?? null;
+        for (const m of movers) {
+          const why = this.sceneDropRefusal?.(m, newParentId);
+          if (why) { _lvlRefuse(why); return; }
+        }
         if (this.app.pushHistory) this.app.pushHistory();
         movers.forEach((m) => { m.parentId = newParentId; });
         // Scene-tree Increment C — an object3d dragged OUT of a boolean group
@@ -1163,7 +1197,14 @@
           const ord = _lvlFlatOrder();
           const a = ord.indexOf(this.lastLayerClickId), b = ord.indexOf(id);
           const lo = Math.min(a, b), hi = Math.max(a, b);
-          renderer.setSelection(ord.slice(lo, hi + 1), id);
+          let span = ord.slice(lo, hi + 1);
+          // 3D review: a range that starts on a scene child (object, light, ground) keeps to that kind,
+          // so selecting objects never sweeps in the Sun or Ground.
+          const anchorLayer = engine.getLayerById?.(this.lastLayerClickId);
+          if (anchorLayer && SCENE_CHILD_TYPES.includes(anchorLayer.type)) {
+            span = span.filter((rid) => rid === id || engine.getLayerById?.(rid)?.type === anchorLayer.type);
+          }
+          renderer.setSelection(span, id);
         } else {
           renderer.setSelection([id], id);
           engine.activeLayerId = id;
@@ -1250,7 +1291,11 @@
         return b;
       };
       // Partial runtimes (unit harnesses that load only this file) have no menu module: no strip.
-      const _lvlRowActions = (layer, opts) => LayerContextMenu()?.rowActions?.(this, layer, opts) ?? [];
+      // 3D review: one ground per scene, so a Ground row offers no Duplicate; the other Duplicate buttons
+      // go through duplicateLayers so a copy lands offset instead of stacked on the original.
+      const _lvlRowActions = (layer, opts) => (LayerContextMenu()?.rowActions?.(this, layer, opts) ?? [])
+        .filter((a) => !(a.key === 'duplicate' && layer.type === 'sceneGround3d'))
+        .map((a) => (a.key === 'duplicate' ? { ...a, run: () => this.duplicateLayers([layer]) } : a));
 
       // Touch: reorder grip. Drag starts at once from the grip (no hold). A locked row
       // still shows the grip but does not bind the drag.
@@ -1414,6 +1459,7 @@
         hdr.className = 'lvl-grp-hdr'
           + (layer.groupType === 'modifier' ? ' modifier' : '')
           + (layer.groupType === 'layer' ? ' layer-grp' : '')
+          + (layer.groupType === 'scene' ? ' scene-grp' : '')
           + (masked ? ' masked-v2' : '');
         hdr.dataset.lvlId = layer.id;
         hdr.dataset.layerId = layer.id;
@@ -2157,6 +2203,63 @@
       };
     }
 
+    // 3D review: Insert menu entries for Scene 3D. Object / Light need a scene selected; Boolean group
+    // needs two objects. The enabled state is refreshed whenever the Insert menu opens.
+    const engine3d = () => this.app.engine;
+    const select3d = (id) => {
+      if (id && this.app.renderer) this.app.renderer.setSelection([id], id);
+      if (id) engine3d().setActiveLayerId?.(id);
+      this.renderLayers(); this.buildControls?.(); this.app.render();
+    };
+    const wire3d = (id, fn) => {
+      const b = getEl(id, { silent: true });
+      if (!b) return;
+      b.addEventListener('click', () => { if (!b.disabled) fn(); });
+    };
+    wire3d('btn-insert-scene3d', () => {
+      if (this.app.pushHistory) this.app.pushHistory();
+      select3d(engine3d().addSceneTree());
+    });
+    wire3d('btn-insert-3d-object', () => {
+      const scene = this.currentScene3d();
+      if (!scene) return;
+      if (this.app.pushHistory) this.app.pushHistory();
+      select3d(engine3d().addObjectToScene(scene.id));
+    });
+    wire3d('btn-insert-3d-light', () => {
+      const scene = this.currentScene3d();
+      if (!scene) return;
+      if (this.app.pushHistory) this.app.pushHistory();
+      const existing = this.getLayerDescendants(scene.id)
+        .filter((l) => l.type === 'sceneLight3d' && l.params?.type === 'directional')
+        .map((l) => Number(l.params.azimuth) || 0);
+      const id = engine3d().addLightToScene(scene.id, 'directional');
+      // A new sun aims at the widest gap between the existing suns so it never hides behind one.
+      const lamp = engine3d().getLayerById(id);
+      if (lamp?.params && existing.length) {
+        const sorted = existing.map((a) => ((a % 360) + 360) % 360).sort((a, b) => a - b);
+        let best = { gap: -1, mid: 0 };
+        sorted.forEach((a, i) => {
+          const next = i + 1 < sorted.length ? sorted[i + 1] : sorted[0] + 360;
+          if (next - a > best.gap) best = { gap: next - a, mid: (a + (next - a) / 2) % 360 };
+        });
+        lamp.params.azimuth = Math.round(best.mid);
+      }
+      try { engine3d().generate(scene.id); } catch (_) { /* keep UI alive */ }
+      select3d(id);
+    });
+    wire3d('btn-insert-3d-boolean', () => {
+      const ids = this.selected3dObjectIds();
+      if (ids.length < 2) return;
+      if (this.app.pushHistory) this.app.pushHistory();
+      const gid = engine3d().createBooleanGroupFromSelection(ids);
+      const scene = this.sceneGroupOf(gid || '');
+      if (scene) { try { engine3d().generate(scene.id); } catch (_) { /* keep UI alive */ } }
+      select3d(gid);
+    });
+    wire3d('btn-insert-import-3d', () => getEl('btn-import-3d', { silent: true })?.click());
+    this.syncInsertMenu3d();
+
     // ── Layer bar color palette picker ──────────────────────────────
     const _updateSectBars = (p) => {
       const panel = document.getElementById('settings-panel');
@@ -2291,6 +2394,40 @@
     return layer.modifier;
   }
 
+  // 3D review — scene membership helpers shared by drag guards, regen and Insert menu.
+  const SCENE_CHILD_TYPES = ['object3d', 'booleanGroup3d', 'sceneLight3d', 'sceneGround3d'];
+  function sceneGroupOf(layerOrId) {
+    const engine = this.app && this.app.engine;
+    let node = typeof layerOrId === 'string' ? engine.getLayerById(layerOrId) : layerOrId;
+    const seen = new Set();
+    while (node && !seen.has(node.id)) {
+      seen.add(node.id);
+      if (node.type === 'scene3d' && node.isGroup) return node;
+      node = node.parentId ? engine.getLayerById(node.parentId) : null;
+    }
+    return null;
+  }
+  // Why a drop would be refused (string, used as the inline cue) or null when allowed.
+  // `newParentId` is where the layer would end up.
+  function sceneDropRefusal(src, newParentId) {
+    if (!src || !SCENE_CHILD_TYPES.includes(src.type)) return null;
+    const ownScene = this.sceneGroupOf(src);
+    if (!ownScene) return null;
+    const parent = newParentId ? this.app.engine.getLayerById(newParentId) : null;
+    const targetScene = parent ? this.sceneGroupOf(parent) : null;
+    if (targetScene && (src.type === 'object3d' || targetScene.id === ownScene.id)) return null;
+    if (src.type === 'sceneLight3d') return 'A light only works inside a 3D Scene';
+    if (src.type === 'sceneGround3d') return 'The ground only works inside a 3D Scene';
+    if (src.type === 'object3d') return 'Drop on a 3D Scene to move this object';
+    return 'This belongs inside its 3D Scene';
+  }
+  // Re-render every scene a set of layers belongs to (after a reparent).
+  function regenScenesFor(layers, extraSceneIds = []) {
+    const ids = new Set(extraSceneIds.filter(Boolean));
+    (layers || []).forEach((l) => { const g = l && this.sceneGroupOf(l); if (g) ids.add(g.id); });
+    ids.forEach((id) => { try { this.app.engine.generate(id); } catch (_) { /* keep UI alive */ } });
+  }
+
   function assignLayersToParent(parentId, targetLayers, options = {}) {
     const layers = (targetLayers || []).filter((layer) => layer && layer.id !== parentId);
     if (!layers.length) return [];
@@ -2310,6 +2447,7 @@
     // Scene-tree Increment C — capture each mover's OLD parent so an object3d
     // leaving a boolean group can be reset to a plain 'solid' role below.
     const oldParentIds = new Map(moveIds.map((id) => [id, map.get(id)?.parentId ?? null]));
+    const oldSceneIds = moveIds.map((id) => this.sceneGroupOf(oldParentIds.get(id) || '')?.id);
     moveIds.forEach((id) => {
       const layer = map.get(id);
       if (layer) layer.parentId = parentId;
@@ -2343,6 +2481,12 @@
     this.app.engine.reorderLayers(remaining);
     this.normalizeGroupOrder();
     this.app.computeDisplayGeometry();
+    // 3D review — a scene object that changed scenes must re-render in the new
+    // scene and disappear from the old one; the engine only reparents.
+    if (moveIds.some((id) => SCENE_CHILD_TYPES.includes(map.get(id)?.type))) {
+      this.regenScenesFor(moveIds.map((id) => map.get(id)), oldSceneIds);
+      this.app.computeDisplayGeometry();
+    }
 
     // Morph consumes its children as live, editable shapes (you reshape an end
     // and the blend re-folds) — so its children stay UNLOCKED. Mirror and other
@@ -2537,8 +2681,10 @@
     const duplicates = [];
     const duplicateDescendants = [];
     sorted.forEach((layer) => {
+      if (layer.type === 'sceneGround3d') return; // one ground per scene
       const dup = this.app.engine.duplicateLayer(layer.id);
       if (dup) {
+        this.offsetSceneDuplicate(dup);
         duplicates.push(dup);
         const getDesc = (pid) => {
           const out = [];
@@ -2565,6 +2711,63 @@
     this.buildControls();
     this.app.render();
     return duplicates;
+  }
+
+  // 3D review: a copy of a scene object, light or whole scene lands slightly off the original so it
+  // does not hide exactly behind it. Objects slide along X, a sun turns, positioned lights slide.
+  function offsetSceneDuplicate(dup) {
+    if (!dup) return;
+    const OBJ_DX = 30;
+    const SUN_TURN = 40;
+    const nudge = (l) => {
+      const p = l.params;
+      if (!p) return;
+      if (l.type === 'object3d' && p.transform) p.transform.x = (Number(p.transform.x) || 0) + OBJ_DX;
+      else if (l.type === 'sceneLight3d') {
+        if (p.type === 'ambient') return; // no direction or position to offset
+        if (p.position && typeof p.position === 'object') p.position.x = (Number(p.position.x) || 0) + OBJ_DX;
+        else if (Number.isFinite(Number(p.azimuth))) p.azimuth = (Number(p.azimuth) + SUN_TURN) % 360;
+      }
+    };
+    const scene = this.sceneGroupOf(dup);
+    if (dup.type === 'scene3d' && dup.isGroup) this.getLayerDescendants(dup.id).forEach(nudge);
+    else if (SCENE_CHILD_TYPES.includes(dup.type)) {
+      if (dup.type === 'booleanGroup3d') this.getLayerDescendants(dup.id).forEach(nudge);
+      else nudge(dup);
+    }
+    if (scene) { try { this.app.engine.generate(scene.id); } catch (_) { /* keep UI alive */ } }
+  }
+
+  // Selected object3d layers that share one parent (the operands a Boolean group can take).
+  function selected3dObjectIds() {
+    const ids = [...(this.app.renderer?.selectedLayerIds || [])]
+      .map((id) => this.app.engine.getLayerById(id))
+      .filter((l) => l && l.type === 'object3d');
+    if (!ids.length) return [];
+    return ids.every((l) => l.parentId === ids[0].parentId) ? ids.map((l) => l.id) : [];
+  }
+
+  // The scene Insert > 3D entries act on: the active layer's scene, else the scene the whole
+  // selection shares.
+  function currentScene3d() {
+    const engine = this.app.engine;
+    const active = this.sceneGroupOf(engine.getActiveLayer?.());
+    if (active) return active;
+    const scenes = new Map();
+    [...(this.app.renderer?.selectedLayerIds || [])].forEach((id) => {
+      const g = this.sceneGroupOf(id);
+      if (g) scenes.set(g.id, g); else scenes.set('none', null);
+    });
+    return scenes.size === 1 && !scenes.has('none') ? [...scenes.values()][0] : null;
+  }
+
+  function syncInsertMenu3d() {
+    const doc = G.document;
+    const scene = this.currentScene3d();
+    const set = (id, on) => { const b = doc.getElementById(id); if (b) b.disabled = !on; };
+    set('btn-insert-3d-object', !!scene);
+    set('btn-insert-3d-light', !!scene);
+    set('btn-insert-3d-boolean', this.selected3dObjectIds().length >= 2);
   }
 
   function getLayerChildren(layerId) {
@@ -3081,6 +3284,13 @@
       proto.shouldLeaveParentScope = function(...args) { return shouldLeaveParentScope.apply(this, args); };
       proto.isDescendant = function(targetId, ancestorId) { return isDescendant.call(this, targetId, ancestorId); };
       proto.sceneNestContainerFor = function(tgt) { return sceneNestContainerFor.call(this, tgt); };
+      proto.sceneGroupOf = function(l) { return sceneGroupOf.call(this, l); };
+      proto.sceneDropRefusal = function(src, pid) { return sceneDropRefusal.call(this, src, pid); };
+      proto.regenScenesFor = function(l, x) { return regenScenesFor.call(this, l, x); };
+      proto.offsetSceneDuplicate = function(d) { return offsetSceneDuplicate.call(this, d); };
+      proto.selected3dObjectIds = function() { return selected3dObjectIds.call(this); };
+      proto.currentScene3d = function() { return currentScene3d.call(this); };
+      proto.syncInsertMenu3d = function() { return syncInsertMenu3d.call(this); };
       proto.normalizeGroupOrder = function() { return normalizeGroupOrder.call(this); };
       proto.moveSelectedLayers = function(direction) { return moveSelectedLayers.call(this, direction); };
       proto.arrangeSelection = function(where) { return arrangeSelection.call(this, where); };

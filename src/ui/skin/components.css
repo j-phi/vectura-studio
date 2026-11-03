@@ -7883,6 +7883,19 @@
 .lvl-grp-acts { display: flex; align-items: center; gap: 1px; opacity: 0; transition: opacity .12s }
 .lvl-grp-hdr.is-active .lvl-grp-acts { opacity: 1 }
 @media (hover: hover) { .lvl-grp-hdr:hover .lvl-grp-acts { opacity: 1 } } /* TUX-036 */
+/* 3D Scene rows host seven action icons; laid out beside the name they squeeze it to "3D Scen…".
+   Float the strip over the row's right edge instead, so the name keeps the full width until an icon is wanted. */
+.lvl-grp-hdr.scene-grp .lvl-grp-content { position: relative }
+.lvl-grp-hdr.scene-grp .lvl-grp-acts {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  padding-left: 14px; border-radius: 4px;
+  background: linear-gradient(to right, transparent, var(--ui-panel) 14px);
+}
+/* Reserve the strip's width only while it is shown, so the name is never covered. */
+.lvl-grp-hdr.scene-grp.is-active .lvl-grp-name { padding-right: 112px }
+@media (hover: hover) { .lvl-grp-hdr.scene-grp:hover .lvl-grp-name { padding-right: 112px } }
+/* A refused scene drop (light or ground outside its scene): red dashed outline, no insertion line. */
+.lvl-drop-refuse { outline: 1.5px dashed #f87171; outline-offset: -2px; cursor: not-allowed }
 .lvl-caret {
   display: flex; align-items: center; justify-content: center;
   color: var(--ui-border-hi); transition: transform .15s; width: 14px; height: 14px;
