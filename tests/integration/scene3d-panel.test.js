@@ -479,8 +479,8 @@ describe('Scene3D panel — behavior (vs3-)', () => {
     // A real treatment shows the detail rows. U3: the Highlight band count is
     // no longer offered (measured dead in every context, r3 §2b), so only the
     // Tone section's Bands row remains.
-    expect(labels()).toContain('HL density');
-    expect(labels()).toContain('HL pen');
+    expect(labels()).toContain('Highlight density');
+    expect(labels()).toContain('Highlight pen');
     expect(bandsRows()).toBe(1);
     // …and the option list spells the no-highlight choice "None", never "Keep".
     const optLabels = Array.from(rowByLabel('Treatment').querySelectorAll('option')).map((o) => o.textContent);
@@ -493,8 +493,8 @@ describe('Scene3D panel — behavior (vs3-)', () => {
     fire(treatSel, 'change');
     expect(layer.params.styleTable.scene.params.highlightTreatment).toBe(SH.NONE_VALUE);
     expect(selectedLabel()).toBe('None');
-    expect(labels()).not.toContain('HL density');
-    expect(labels()).not.toContain('HL pen');
+    expect(labels()).not.toContain('Highlight density');
+    expect(labels()).not.toContain('Highlight pen');
     expect(bandsRows()).toBe(1);
   });
 
@@ -759,7 +759,7 @@ describe('Scene3D panel — behavior (vs3-)', () => {
     // mappers, so its label is the generic "Fill density").
     const density = container.querySelector('input.ctrl-slider[aria-label="Fill density"]');
     expect(density).toBeTruthy();
-    density.value = '72';
+    density.value = String(Math.log2(72));
     fire(density, 'input');
     fire(density, 'change');
     expect(layer.params.styleTable.byObject['obj-1'].params.fillDensity).toBe(72);
@@ -1123,7 +1123,7 @@ describe('Scene3D panel — behavior (vs3-)', () => {
     const labels = Array.from(container.querySelectorAll('.vs3-lbl')).map((e) => e.textContent);
     expect(labels).toContain('Diameter');
     expect(labels).toContain('Thickness');
-    expect(labels).toContain('Fidelity');
+    expect(labels).toContain('Mesh detail');
   });
 
   test('detaching the panel root self-heals: global listeners + portaled flyout are cleaned up', () => {

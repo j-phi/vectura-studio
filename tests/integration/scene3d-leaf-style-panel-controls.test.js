@@ -184,8 +184,9 @@ describe('Scene3D panel style controls: angle dial / density domain / leaf borde
       setHatchMapper(container);
       const density = container.querySelector('input.ctrl-slider[aria-label="Fill density"]');
       expect(density).toBeTruthy();
-      expect(density.min).toBe('1');
-      expect(density.max).toBe('500');
+      // log track: 2^min = 1, 2^max = 500 (the stored range is unchanged)
+      expect(2 ** Number(density.min)).toBeCloseTo(1, 3);
+      expect(2 ** Number(density.max)).toBeCloseTo(500, 1);
     });
 
     test('leaf panel Density slider declares min 1 / max 500', () => {
@@ -193,8 +194,9 @@ describe('Scene3D panel style controls: angle dial / density domain / leaf borde
       clickTab(container, 'style');
       const density = container.querySelector('input.ctrl-slider[aria-label="Fill density"]');
       expect(density).toBeTruthy();
-      expect(density.min).toBe('1');
-      expect(density.max).toBe('500');
+      // log track: 2^min = 1, 2^max = 500 (the stored range is unchanged)
+      expect(2 ** Number(density.min)).toBeCloseTo(1, 3);
+      expect(2 ** Number(density.max)).toBeCloseTo(500, 1);
     });
   });
 

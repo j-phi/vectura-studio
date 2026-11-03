@@ -97,7 +97,7 @@ describe('Scene3D panel: correctness fixes (tree scenes)', () => {
   describe('A5b no empty Inspector on a tree scene', () => {
     test('the scene tab has no Inspector section (objects/lights/ground are layers with their own panels)', () => {
       const { container } = mountTree({ objects: 1 });
-      expect(container.querySelector('.vs3-inspector:not(.vs3-shadow):not(.vs3-output)')).toBeFalsy();
+      expect(container.querySelector('.vs3-inspector:not(.vs3-shadow):not(.vs3-output):not(.vs3-camera)')).toBeFalsy();
     });
   });
 
@@ -148,7 +148,7 @@ describe('Scene3D panel: correctness fixes (tree scenes)', () => {
       sel.value = 'hatch'; fire(sel, 'change');
       const density = container.querySelector('input.ctrl-slider[aria-label="Fill density"]');
       expect(density).toBeTruthy();
-      density.value = '80'; fire(density, 'input'); fire(density, 'change');
+      density.value = String(Math.log2(80)); fire(density, 'input'); fire(density, 'change');
       expect(layer.params.style.params.fillDensity).toBe(80);
       const angle = container.querySelector('input.angle-inp[aria-label="Fill angle (degrees)"]');
       expect(angle).toBeTruthy();
