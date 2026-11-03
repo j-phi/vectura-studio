@@ -202,7 +202,7 @@
     mechanism: 'The shipped default: rulings are selected from a small set of discrete coverage rungs at one constant pen weight, so tone is carried by which rulings are drawn.',
     strengths: 'The measured baseline every other fill style is judged against.',
     weaknesses: 'One draw/skip verdict per ruling, so its coverage steps are visible and it cannot reach a deep shadow.',
-    chooseWhen: 'The default. Rung detail (Fine) pushes the step below the visible threshold. Spacing switches to a continuous field with smooth easing (Sigmoid or L*-linear curve, Screen / Foreshortened / Surface / Quantised metric, Plot-floor or Touching closest approach). Extra marks adds flicks where rungs drop, or a deep-shadow traverse.',
+    chooseWhen: 'The default. Rung detail (Fine) pushes the step below the visible threshold. Spacing switches to a continuous field with smooth easing (Sigmoid or L*-linear curve, Screen / Foreshortened / Surface / Quantized metric, Plot-floor or Touching closest approach). Extra marks adds flicks where rungs drop, or a deep-shadow traverse.',
     caveat: null,
     simulated: false,
     tier: 'production',
@@ -612,7 +612,7 @@
   // camera-facing mesh record `faceMonoLines` computes mid-render, which this
   // config has no channel to) — that one boolean is pinned here and guarded by
   // `tests/unit/scene3d-solid-cap-reachability.test.js`, which fails the
-  // moment the engine's own measured behaviour disagrees with it.
+  // moment the engine's own measured behavior disagrees with it.
   SCENE_FILL_STYLES.isFaceted = (primitiveMode) => {
     const P = Vectura.Scene3D && Vectura.Scene3D.Params;
     const curved = P && P.CURVED_FILL_PRIMITIVES;
@@ -667,7 +667,7 @@
   // superellipsoid, pyramid), and every greyed id except the ones below
   // draws differently from Ladder. Many of those pictures are degraded (the
   // spiral/stipple sinks publish no width profile, so a ribbon law draws its
-  // bare centrelines — `CURVED_SPIRAL_STIPPLE_DEGRADED_NOTE`), but a
+  // bare centerlines — `CURVED_SPIRAL_STIPPLE_DEGRADED_NOTE`), but a
   // different picture is not "no effect", so they are offered again with that
   // note in the (i) popover instead of being greyed.
   //
@@ -682,7 +682,7 @@
   const CURVED_SPIRAL_STIPPLE_INERT = ['deepFillTSP'];
   // Ribbon (variable-width) and three-pen laws: live but degraded on the
   // curved Spiral/Stipple sinks. Read by `curvedSinkNote` for the (i) popover.
-  SCENE_FILL_STYLES.CURVED_SPIRAL_STIPPLE_DEGRADED_NOTE = 'On a curved shape, Spiral and Stipple carry no stroke width, so this style draws its centrelines only (or skips rungs). It still differs from Ladder.';
+  SCENE_FILL_STYLES.CURVED_SPIRAL_STIPPLE_DEGRADED_NOTE = 'On a curved shape, Spiral and Stipple carry no stroke width, so this style draws its centerlines only (or skips rungs). It still differs from Ladder.';
   SCENE_FILL_STYLES.CURVED_SPIRAL_STIPPLE_INERT = CURVED_SPIRAL_STIPPLE_INERT;
   // Never lies in either direction: with no shape context (mixed/scene-scope
   // selection, or a build missing either source above) it FAILS OPEN and
@@ -927,6 +927,37 @@
   };
   Vectura.STROKE_FILL_STYLES = STROKE_FILL_STYLES;
 
+  // ── Shared Scene 3D wording (context bar AND the docked 3D panel) ─────────
+  // One label for "this ink follows the layer's pen". Every pen picker that
+  // offers an inherit option reads it from here.
+  const SCENE_PEN_INHERIT = 'Same as layer';
+  Vectura.SCENE_PEN_INHERIT = SCENE_PEN_INHERIT;
+
+  // Per-object "Cast shadow". The engine (shadows.js) treats everything except
+  // an explicit `shadow.enabled === false` as casting, so Auto and On were the
+  // same thing; the control is a plain On | Off. Storage is unchanged: null /
+  // undefined / true all read as On and a stored false reads as Off. Writing On
+  // stores `true`, Off stores `false`.
+  const SCENE_CAST_SHADOW = {
+    label: 'Cast shadow',
+    aria: 'Object casts shadow',
+    options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
+    fromStored: (enabled) => (enabled === false ? 'off' : 'on'),
+    toStored: (value) => value !== 'off',
+  };
+  Vectura.SCENE_CAST_SHADOW = SCENE_CAST_SHADOW;
+
+  // Friendly names for the scene tree's layer types (bar titles). Raw type
+  // names ("Scene Light3d") never reach the user.
+  const SCENE_LEAF_TITLES = {
+    scene3d: '3D Scene',
+    object3d: 'Object',
+    sceneLight3d: 'Light',
+    sceneGround3d: 'Ground',
+    booleanGroup3d: 'Boolean group',
+  };
+  Vectura.SCENE_LEAF_TITLES = SCENE_LEAF_TITLES;
+
   Vectura.CONTEXT_BAR = {
     // ── TB-1/8: timings & geometry (constant screen px; zoom-independent) ──
     timing: {
@@ -1019,7 +1050,7 @@
       // stays open until you click elsewhere; copy for the rows lives in
       // CONTEXT_BAR.sceneFlyouts below.
       sceneStyle: { label: 'Style', tooltip: 'Fill style, pen, density & border' },
-      sceneShadow: { label: 'Shadow', tooltip: 'Cast shadow — fill angle, style & pen' },
+      sceneShadow: { label: 'Shadow', tooltip: 'Shadows — this object’s casting and the scene’s shadow style' },
       sceneHighlight: { label: 'Highlight', tooltip: 'Highlight treatment' },
       sceneXray: { label: 'X-ray', tooltip: 'See-through / hidden-line style' },
       // I22: swap the selected object(s) primitive. Option list in
@@ -1030,6 +1061,24 @@
       // helpers, hover hints, orbit pad. Ground geometry/fill is real print
       // output and is unaffected. Backs SETTINGS.sceneHelpersVisible.
       sceneHelpers: { tooltipOn: 'Hide viewport helpers', tooltipOff: 'Show viewport helpers' },
+      // Two or more objects selected in a scene: fuse them into one boolean group
+      // (same engine call as the Layers panel right-click).
+      sceneCreateBoolean: { label: 'Boolean group', tooltip: 'Create boolean group' },
+      // Scene group bar. "Add" leads (a scene is for building); Ungroup dissolves
+      // the whole scene into loose layers, so it is last and says so.
+      sceneAdd: {
+        label: 'Add', tooltip: 'Add a shape, light or ground to this scene',
+        shapeHead: 'Shape', lightHead: 'Light', groundHead: 'Ground',
+        lights: [
+          { type: 'directional', label: 'Sun' },
+          { type: 'point', label: 'Point' },
+          { type: 'spot', label: 'Spot' },
+          { type: 'area', label: 'Area' },
+          { type: 'ambient', label: 'Ambient' },
+        ],
+        ground: 'Add ground',
+      },
+      sceneUngroup: { label: 'Ungroup', tooltip: 'Ungroup scene — dissolves it into loose layers' },
     },
 
     // ── Scene-object flyout copy + option lists (ask #8) ───────────────────
@@ -1083,7 +1132,7 @@
           label: STROKE_FILL_STYLES.LABEL,
           aria: STROKE_FILL_STYLES.ARIA,
         },
-        pen: { label: 'Pen', aria: 'Style pen', inherit: 'Layer pen' },
+        pen: { label: 'Pen', aria: 'Style pen', inherit: SCENE_PEN_INHERIT },
         angle: { label: 'Angle', aria: 'Hatch angle' },
         density: { label: 'Density', aria: 'Fill density' },
         reset: { label: 'Reset override', tooltip: 'Clear this object’s style override' },
@@ -1094,11 +1143,11 @@
         borderStrength: { label: 'Weight', aria: 'Border strength' },
         // Offset shifts the border ring in/out of the silhouette: negative
         // pulls it inward, positive pushes it outward. mm; obj.border.offset.
-        borderOffset: { label: 'Offset', aria: 'Border offset in millimetres — negative inward, positive outward' },
-        borderPen: { label: 'Pen', aria: 'Border pen', inherit: 'Edge pen' },
+        borderOffset: { label: 'Offset', aria: 'Border offset in millimeters — negative inward, positive outward' },
+        borderPen: { label: 'Pen', aria: 'Border pen', inherit: SCENE_PEN_INHERIT },
         onOff: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }],
         mappers: [
-          { value: 'none', label: 'None' },
+          { value: 'none', label: 'Outline only' },
           { value: 'wireframe', label: 'Wireframe' },
           { value: 'hatch', label: 'Hatch' },
           { value: 'crosshatch', label: 'Crosshatch' },
@@ -1111,8 +1160,13 @@
         fillMappers: ['hatch', 'crosshatch', 'contour', 'spiral', 'stipple'],
       },
       shadow: {
-        cast: { label: 'Cast', aria: 'Object casts shadow' },
-        castOptions: [{ value: 'inherit', label: 'Auto' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
+        // The flyout has two parts: what THIS object does, and the settings the
+        // whole scene's shadows share. The headings keep them from reading as one
+        // list of per-object knobs.
+        objectHead: 'This object',
+        sceneHead: 'Scene shadows',
+        cast: { label: SCENE_CAST_SHADOW.label, aria: SCENE_CAST_SHADOW.aria },
+        castOptions: SCENE_CAST_SHADOW.options,
         mode: { label: 'Mode', aria: 'Shadow mode (additive hatch or inverse ground-fill thinning)' },
         modeOptions: [{ value: 'additive', label: 'Additive' }, { value: 'inverse', label: 'Inverse' }],
         // RC1 — Angle is the bearing of the FILL LINES drawn inside the shadow
@@ -1121,7 +1175,7 @@
         // gizmo, or dragging the shadow itself.) The pre-RC1 strings here said
         // "sun bearing" / "Scene-wide (sun)" and both ctxbar and panel had to
         // override them locally; this config is now the single source of truth.
-        angle: { label: 'Angle', aria: 'Shadow fill angle (scene-wide)', note: 'Fill lines (scene-wide)' },
+        angle: { label: 'Angle', aria: 'Shadow fill angle (scene-wide)' },
         // When on, shadows.js derives the fill bearing from the light travel
         // direction, which makes the manual Angle dial inert — the flyout then
         // shows derivedNote instead of the dial.
@@ -1130,12 +1184,12 @@
           aria: 'Shadow fill angle follows the light bearing',
           derivedNote: 'Angle is derived from the light bearing.',
         },
-        style: { label: 'Style', aria: 'Shadow line style' },
+        style: { label: 'Line type', aria: 'Shadow line type' },
         styleOptions: [
           { value: 'solid', label: 'Solid' }, { value: 'dashed', label: 'Dashed' },
           { value: 'dotted', label: 'Dotted' }, { value: 'dashdot', label: 'Dash-dot' },
         ],
-        pen: { label: 'Pen', aria: 'Shadow pen', inherit: 'Caster pen' },
+        pen: { label: 'Pen', aria: 'Shadow pen', inherit: SCENE_PEN_INHERIT },
         density: { label: 'Density', aria: 'Shadow density' },
         layers: { label: 'Layers', aria: 'Shadow penumbra layers' },
         layerOptions: [{ value: 'off', label: 'Off' }, { value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4' }],
@@ -1161,8 +1215,8 @@
         treatment: { label: 'Treatment', aria: 'Highlight treatment' },
         // Shared with the 3D panel — see SCENE_HIGHLIGHT above. Do not fork.
         treatments: SCENE_HIGHLIGHT.TREATMENTS,
-        strength: { label: 'Strength', aria: 'Highlight density' },
-        pen: { label: 'Pen', aria: 'Highlight pen', inherit: 'Inherit' },
+        strength: { label: 'Highlight density', aria: 'Highlight density' },
+        pen: { label: 'Pen', aria: 'Highlight pen', inherit: SCENE_PEN_INHERIT },
         // I7 — when the treatment is "Alt fill" the flyout reveals this picker so
         // the alternate fill drawn in the highlight region is configurable (not a
         // fixed default). Mirrors params.js ALT_FILL_MAPPERS.
@@ -1184,7 +1238,7 @@
         backFaces: { label: 'Back faces', aria: 'Show far surface' },
         backDensity: { label: 'Back density', aria: 'Far-surface density' },
         backLine: { label: 'Back line', aria: 'Far-surface line style' },
-        pen: { label: 'Back pen', aria: 'Far-surface pen', inherit: 'Object pen' },
+        pen: { label: 'Back pen', aria: 'Far-surface pen', inherit: SCENE_PEN_INHERIT },
         // U5 (R3-3): no 'Solid' — an occluded line always drew dashed.
         lineOptions: [
           { value: 'dashed', label: 'Dashed' }, { value: 'dotted', label: 'Dotted' }, { value: 'dashdot', label: 'Dash-dot' },

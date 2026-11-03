@@ -150,20 +150,20 @@ describe('Contextual Task Bar — scene TREE object context (RC2)', () => {
     shadowPill.click();
     const fly = openFly();
     expect(fly).toBeTruthy();
-    ['Cast', 'Style', 'Pen', 'Density', 'Layers'].forEach((r) => {
+    ['Cast shadow', 'Line type', 'Pen', 'Density', 'Layers'].forEach((r) => {
       expect(rowCtl(fly, r)).toBeTruthy();
     });
 
     // Cast is PER-OBJECT → must land on the CHILD layer's params (tree scenes
     // have no inline objects[] for it to hide in).
-    const castSeg = rowCtl(fly, 'Cast').querySelector('button[data-value="off"], [data-value="off"]');
+    const castSeg = rowCtl(fly, 'Cast shadow').querySelector('button[data-value="off"], [data-value="off"]');
     expect(castSeg).toBeTruthy();
     castSeg.click();
     expect(objChild.params.shadow.enabled).toBe(false);
 
     // Jay's ask verbatim — "configure the shadow line style as well as the
     // pen(s) used". Both are scene-scope, on the GROUP's params.shadow bag.
-    const styleSel = rowCtl(openFly(), 'Style').querySelector('select');
+    const styleSel = rowCtl(openFly(), 'Line type').querySelector('select');
     styleSel.value = 'dashed';
     styleSel.dispatchEvent(new window.Event('change', { bubbles: true }));
     expect(group.params.shadow.shadowLineType).toBe('dashed');
