@@ -64,12 +64,13 @@
   // the page for tens of seconds. These clamp at the point of consumption, with
   // generous headroom over what the UI exposes so every legitimate (and legacy)
   // file renders exactly as before:
-  //   detail     UI 6..48 (default 24)         -> 4..64
+  //   detail     UI 6..48 (default 24)         -> 4..100 (a converted topoform carries
+  //                                              its own 10..100 detail, default 72)
   //   size       PRIMITIVE_SIZE_RANGE max 300  -> x4 headroom (<= 1200 mm)
   //   scale      UI 0.1..5                     -> 0.01..50
   //   focalLength perspective collapses to a dot below ~25 -> floor 25
   const DETAIL_MIN = 4;
-  const DETAIL_MAX = 64;
+  const DETAIL_MAX = 100;
   const SIZE_MAX = 1200;
   const SCALE_MIN = 0.01;
   const SCALE_MAX = 50;
