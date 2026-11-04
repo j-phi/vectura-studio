@@ -23,10 +23,15 @@ describe('scene drag honors preview3dQuality', () => {
     renderer.draw = () => {};
     runtime.window.requestAnimationFrame = (fn) => { fn(); return 1; };
     globalThis.requestAnimationFrame = runtime.window.requestAnimationFrame;
-    SETTINGS.preview3dQuality = setting;
+    if (setting !== undefined) SETTINGS.preview3dQuality = setting;
     renderer._scheduleSceneDragRegen(scene.id);
     return { seen, after: SETTINGS.preview3dQuality };
   }
+
+  test('a fresh session drags at draft (the default users already had)', async () => {
+    const { seen } = await frameQuality(undefined);
+    expect(seen).toEqual([{ q: 'draft', preview: true }]);
+  });
 
   test.each(['draft', 'balanced', 'high'])('%s reaches the drag frame and is restored', async (q) => {
     const { seen, after } = await frameQuality(q);

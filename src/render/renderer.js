@@ -14524,7 +14524,7 @@
       // Scene-tree — a scene GROUP's objects are CHILD object3d layers, so a
       // duplicate must clone the child LAYER (new id, same scene-group parent)
       // via the engine — NOT push onto params.objects, which would corrupt the
-      // tree. The clone's own transform is nudged so it sits beside the source.
+      // tree. The engine's native duplicate offset places it beside the source.
       if (layer.isGroup) {
         const sources = (objectIds || [])
           .map((id) => this._sceneChildLayerFor(layer, id))
@@ -14535,30 +14535,9 @@
         sources.forEach((src) => {
           const clone = this.engine.duplicateLayer(src.id);
           if (!clone) return;
-          if (clone.type === 'booleanGroup3d') {
-            // A booleanGroup3d has NO positional transform of its own — the
-            // compositor emits only {id,name,op,children} for it, so nudging the
-            // group's params.transform is ignored and the copy stacks exactly on
-            // the original. Its position lives entirely on its OPERAND object3d
-            // children (deep-cloned with new ids under the clone by
-            // duplicateLayer), so offset THOSE instead.
-            const operands = (this.engine.getLayerChildren
-              ? this.engine.getLayerChildren(clone.id)
-              : []).filter((c) => c && c.type === 'object3d' && c.params);
-            if (!operands.length) return;
-            operands.forEach((op) => {
-              const ot = op.params.transform || (op.params.transform = {});
-              ot.x = (Number(ot.x) || 0) + 10;
-              ot.z = (Number(ot.z) || 0) + 10;
-            });
-            newIds.push(clone.id);
-            return;
-          }
-          if (!clone.params) return;
-          const t = clone.params.transform || (clone.params.transform = {});
-          t.x = (Number(t.x) || 0) + 10;
-          t.z = (Number(t.z) || 0) + 10;
-          newIds.push(clone.id);
+          // engine.duplicateLayer offsets the copy natively (object x+30, and a
+          // boolean group's operands), so the renderer adds no nudge of its own.
+          if (clone.type === 'booleanGroup3d' || clone.params) newIds.push(clone.id);
         });
         if (!newIds.length) return [];
         this.setSceneSelection({ layerId: layer.id, mode: 'object', objectIds: newIds, faceKeys: [], edgeKeys: [] });
