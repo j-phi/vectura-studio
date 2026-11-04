@@ -18900,3 +18900,6 @@ body.touch-ui .pen-studio .pen-studio-matrix-row { min-height: calc(var(--touch-
   .pen-studio, .pen-studio * { transition: none !important; animation: none !important; }
 }
 /* END PEN STUDIO */
+
+/* A 3D Scene's 2D Pos / Scale / Rotation do nothing (only its Seed is real). */
+#algorithm-transform-section.is-seed-only #algorithm-transform-body > :not(#seed-controls) { display: none !important; }

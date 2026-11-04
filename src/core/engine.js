@@ -1787,6 +1787,11 @@
       if (newParentId && this.getLayerById(newParentId)) this._insertUnderParent(obj, newParentId);
       else this.layers.push(obj);
       if (newParent && newParent.isGroup) newParent.groupCollapsed = false;
+      // The object, its old scene and its new scene all change what they draw:
+      // regenerate them so nothing vanishes or lingers until the next edit.
+      const sceneIds = new Set([this._sceneGroupOf(oldParent)?.id, this._sceneGroupOf(newParent)?.id].filter(Boolean));
+      try { this.generate(objectId); } catch (_) { /* keep engine alive */ }
+      sceneIds.forEach((sid) => { try { this.generate(sid); } catch (_) { /* keep engine alive */ } });
       this.computeAllDisplayGeometry();
       return true;
     }
@@ -2220,6 +2225,8 @@
     duplicateLayer(id) {
       const source = this.layers.find((l) => l.id === id);
       if (!source) return null;
+      // One ground per scene: a copy would be a second, competing ground.
+      if (source.type === 'sceneGround3d' && this._sceneGroupOf(source)) return null;
       const subtreeIds = new Set([source.id]);
       let grew = true;
       while (grew) {
@@ -2264,9 +2271,80 @@
       });
       this.layers.splice(maxIdx + 1, 0, ...copies);
       const root = copies[members.indexOf(source)];
+      // Scene-tree copies land slightly off the original so they do not hide
+      // exactly behind it; each member is nudged exactly once.
+      let touchedScene = false;
+      copies.forEach((c) => { if (this._offsetSceneDuplicate(c)) touchedScene = true; });
       this.activeLayerId = root.id;
+      if (touchedScene) {
+        const scene = this._sceneGroupOf(root) || (root.type === 'scene3d' && root.isGroup ? root : null);
+        if (scene) { try { this.generate(scene.id); } catch (_) { /* keep engine alive */ } }
+      }
       this.computeAllDisplayGeometry();
       return root;
+    }
+
+    // Why a layer can't be ungrouped / pulled out of its group, or null. A scene
+    // group's objects, lights and ground only draw inside the scene, so
+    // dissolving it (or pulling a member out) leaves loose layers drawing nothing.
+    ungroupRefusal(layerOrId) {
+      const l = typeof layerOrId === 'string' ? this.getLayerById(layerOrId) : layerOrId;
+      if (!l) return null;
+      if (l.type === 'scene3d' && l.isGroup) {
+        return "A 3D Scene can't be ungrouped — its objects, lights and ground only draw inside a scene.";
+      }
+      const parent = l.parentId ? this.getLayerById(l.parentId) : null;
+      if (parent && parent.type === 'scene3d' && parent.isGroup
+        && ['object3d', 'booleanGroup3d', 'sceneLight3d', 'sceneGround3d'].includes(l.type)) {
+        return 'Objects, lights and the ground only draw inside a 3D Scene.';
+      }
+      return null;
+    }
+
+    // Engine-level ungroup entry: refuses scene groups (nothing changes, undo
+    // untouched), otherwise dissolves a plain group into its parent.
+    ungroupLayer(id) {
+      const layer = this.getLayerById(id);
+      if (!layer) return { ok: false, message: '' };
+      const message = this.ungroupRefusal(layer);
+      if (message) return { ok: false, message };
+      if (!(layer.isGroup && layer.groupType === 'group')) return { ok: false, message: '' };
+      const dest = layer.parentId ?? null;
+      this.layers.forEach((l) => { if (l.parentId === id) l.parentId = dest; });
+      this.layers = this.layers.filter((l) => l.id !== id);
+      this.computeAllDisplayGeometry();
+      return { ok: true, message: '' };
+    }
+
+    // The scene3d group that owns a layer (walking up parentId), or null.
+    _sceneGroupOf(layerOrId) {
+      let node = typeof layerOrId === 'string' ? this.getLayerById(layerOrId) : layerOrId;
+      const seen = new Set();
+      while (node && !seen.has(node.id)) {
+        seen.add(node.id);
+        if (node.type === 'scene3d' && node.isGroup) return node;
+        node = node.parentId ? this.getLayerById(node.parentId) : null;
+      }
+      return null;
+    }
+
+    // Native duplicate offsets: object x +30, sun azimuth +40, point/spot/area
+    // x +30, ambient unchanged. Returns true when the layer is a scene member.
+    _offsetSceneDuplicate(l) {
+      const p = l && l.params;
+      if (!p) return false;
+      if (l.type === 'object3d') {
+        if (!p.transform || typeof p.transform !== 'object') p.transform = {};
+        p.transform.x = (Number(p.transform.x) || 0) + 30;
+        return true;
+      }
+      if (l.type === 'sceneLight3d') {
+        if (p.type === 'ambient') return true;
+        if (p.position && typeof p.position === 'object') p.position.x = (Number(p.position.x) || 0) + 30;
+        else if (Number.isFinite(Number(p.azimuth))) p.azimuth = (Number(p.azimuth) + 40) % 360;
+        return true;
+      }
+      return l.type === 'sceneGround3d' || l.type === 'booleanGroup3d';
     }
 
     _cloneLayerShallow(source, newId, dupName) {
@@ -2970,10 +3048,12 @@
       const memoKey = tier === 'full' ? this._sceneComposeKey(algo, assembled, bounds, group) : null;
       const memo = memoKey ? this._sceneComposeMemo.get(group) : null;
       let paths = [];
+      let statusSource = null;
       this.sceneComposeStats.lastTier = tier;
       const modules = memoKey ? sceneModuleFingerprint(algo) : null;
       if (memo && memo.key === memoKey && sameFingerprint(memo.modules, modules)) {
         paths = cloneScenePaths(memo.paths);
+        statusSource = { booleanStatus: memo.booleanStatus };
         this.sceneComposeStats.hits += 1;
       } else {
         const rng = new SeededRNG(group.params.seed);
@@ -2982,6 +3062,7 @@
         let failed = false;
         try {
           paths = algo.generate(assembled, rng, noise, bounds) || [];
+          statusSource = paths;
         } catch (err) {
           console.error('[Engine] Scene group compose failed:', err);
           paths = [];
@@ -2994,11 +3075,23 @@
           // A fresh settled measurement re-arms the law tier for the next drag.
           group._sceneLastLawDraftMs = null;
           if (memoKey && !failed) {
-            this._sceneComposeMemo.set(group, { key: memoKey, modules, paths: cloneScenePaths(paths) });
+            this._sceneComposeMemo.set(group, { key: memoKey, modules, paths: cloneScenePaths(paths), booleanStatus: statusSource && statusSource.booleanStatus });
           }
         } else if (tier === 'law') {
           group._sceneLastLawDraftMs = ms;
         }
+      }
+      // Boolean status (ok|empty|budget|draft per group id) rides on the
+      // generate result when the scene module reports it; mirror it onto the
+      // scene layer and each boolean group so panels can show a notice. Plain
+      // runtime fields — exportState never serializes them.
+      {
+        const status = statusSource && statusSource.booleanStatus;
+        const has = status && typeof status === 'object';
+        group.booleanStatus = has ? status : undefined;
+        this.getLayerDescendants(group.id).forEach((l) => {
+          if (l.type === 'booleanGroup3d') l.booleanStatus = has ? status[l.id] : undefined;
+        });
       }
       // Provenance (mirrors the leaf `layer._pathsFromDraft`): consumers that
       // bake the group's ink (expand / flatten) must force a full recompose.

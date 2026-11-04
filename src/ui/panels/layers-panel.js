@@ -1888,6 +1888,13 @@
   function ungroupSelection() {
     const selectedIds = Array.from(this.app.renderer?.selectedLayerIds || []);
     if (!selectedIds.length) return;
+    // A 3D Scene (or a member pulled out of one) draws nothing once loose.
+    const refusal = selectedIds.map((id) => this.app.engine.ungroupRefusal?.(id)).find(Boolean);
+    if (refusal) {
+      const T = window.Vectura?.UI?.overlays?.Toast;
+      if (T && typeof T.show === 'function') T.show({ message: refusal, variant: 'info' });
+      return;
+    }
     const layers = this.app.engine.layers;
     const groupsToDissolve = new Set();
     const childrenToExtract = [];
@@ -2681,10 +2688,9 @@
     const duplicates = [];
     const duplicateDescendants = [];
     sorted.forEach((layer) => {
-      if (layer.type === 'sceneGround3d') return; // one ground per scene
+      // the engine refuses a second ground (returns null)
       const dup = this.app.engine.duplicateLayer(layer.id);
       if (dup) {
-        this.offsetSceneDuplicate(dup);
         duplicates.push(dup);
         const getDesc = (pid) => {
           const out = [];
@@ -2711,31 +2717,6 @@
     this.buildControls();
     this.app.render();
     return duplicates;
-  }
-
-  // 3D review: a copy of a scene object, light or whole scene lands slightly off the original so it
-  // does not hide exactly behind it. Objects slide along X, a sun turns, positioned lights slide.
-  function offsetSceneDuplicate(dup) {
-    if (!dup) return;
-    const OBJ_DX = 30;
-    const SUN_TURN = 40;
-    const nudge = (l) => {
-      const p = l.params;
-      if (!p) return;
-      if (l.type === 'object3d' && p.transform) p.transform.x = (Number(p.transform.x) || 0) + OBJ_DX;
-      else if (l.type === 'sceneLight3d') {
-        if (p.type === 'ambient') return; // no direction or position to offset
-        if (p.position && typeof p.position === 'object') p.position.x = (Number(p.position.x) || 0) + OBJ_DX;
-        else if (Number.isFinite(Number(p.azimuth))) p.azimuth = (Number(p.azimuth) + SUN_TURN) % 360;
-      }
-    };
-    const scene = this.sceneGroupOf(dup);
-    if (dup.type === 'scene3d' && dup.isGroup) this.getLayerDescendants(dup.id).forEach(nudge);
-    else if (SCENE_CHILD_TYPES.includes(dup.type)) {
-      if (dup.type === 'booleanGroup3d') this.getLayerDescendants(dup.id).forEach(nudge);
-      else nudge(dup);
-    }
-    if (scene) { try { this.app.engine.generate(scene.id); } catch (_) { /* keep UI alive */ } }
   }
 
   // Selected object3d layers that share one parent (the operands a Boolean group can take).
@@ -3287,7 +3268,6 @@
       proto.sceneGroupOf = function(l) { return sceneGroupOf.call(this, l); };
       proto.sceneDropRefusal = function(src, pid) { return sceneDropRefusal.call(this, src, pid); };
       proto.regenScenesFor = function(l, x) { return regenScenesFor.call(this, l, x); };
-      proto.offsetSceneDuplicate = function(d) { return offsetSceneDuplicate.call(this, d); };
       proto.selected3dObjectIds = function() { return selected3dObjectIds.call(this); };
       proto.currentScene3d = function() { return currentScene3d.call(this); };
       proto.syncInsertMenu3d = function() { return syncInsertMenu3d.call(this); };

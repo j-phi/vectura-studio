@@ -226,4 +226,16 @@ describe('layers panel — 3D scene UX', () => {
     expect(new Set(copies.map((c) => c.params.transform.x)).size).toBeGreaterThan(0);
     expect(copies.every((c) => c.params.transform.x !== obj.params.transform.x)).toBe(true);
   });
+
+  test('Ungroup on a 3D Scene is refused and leaves the tree intact', async () => {
+    ctx = await boot();
+    const { engine, app } = ctx;
+    const gid = engine.addSceneTree();
+    const n = engine.layers.length;
+    app.renderer.setSelection([gid], gid);
+    app.ui.ungroupSelection();
+    expect(engine.layers.length).toBe(n);
+    expect(engine.getLayerById(gid)).toBeTruthy();
+    expect(engine.getLayerDescendants(gid).length).toBeGreaterThan(0);
+  });
 });
