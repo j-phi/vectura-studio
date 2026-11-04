@@ -64,19 +64,22 @@ describe('top menubar keyboard and click behavior', () => {
     expect(panelOf(t).contains(doc.activeElement)).toBe(true);
   });
 
-  test('ArrowRight / ArrowLeft from an open menu move to the neighbouring trigger', () => {
+  test('ArrowRight / ArrowLeft from an open menu open the neighbouring menu and focus its first visible item', () => {
     const t = trigger('btn-menu-insert');
     ui.setTopMenuOpen(t, true);
     const items = [...panelOf(t).querySelectorAll('.top-menu-item:not(.top-menu-back)')];
     items[0].focus();
     const triggers = ui.topMenuTriggers;
     const idx = triggers.indexOf(t);
-    try { key(items[0], 'ArrowRight'); } catch (err) { throw new Error(err.stack); }
-    expect(doc.activeElement.id).toBe(triggers[(idx + 1) % triggers.length].id);
-    expect(ui.openTopMenuTrigger.id).toBe(triggers[(idx + 1) % triggers.length].id);
-    const nextTrigger = triggers[(idx + 1) % triggers.length];
-    nextTrigger.focus();
-    key(nextTrigger, 'ArrowLeft');
+    const next = triggers[(idx + 1) % triggers.length];
+    key(items[0], 'ArrowRight');
+    expect(ui.openTopMenuTrigger.id).toBe(next.id);
+    const nextFirst = [...panelOf(next).querySelectorAll('.top-menu-item:not([disabled])')]
+      .find((el) => !el.classList.contains('top-menu-back') && !el.closest('.top-menu-subpanel'));
+    expect(doc.activeElement.id || doc.activeElement.textContent).toBe(nextFirst.id || nextFirst.textContent);
+    // ArrowLeft from the neighbouring trigger comes back to the first menu.
+    next.focus();
+    key(next, 'ArrowLeft');
     expect(doc.activeElement.id).toBe(t.id);
   });
 

@@ -342,6 +342,8 @@
           e.preventDefault();
           const next = focusTriggerByDelta(trigger, e.key === 'ArrowRight' ? 1 : -1);
           this.setTopMenuOpen(next, true);
+          const first = getItems(getPanel(next))[0];
+          if (first) first.focus();
           return;
         }
         if (e.key === 'Home') {
