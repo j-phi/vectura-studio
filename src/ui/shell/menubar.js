@@ -267,7 +267,7 @@
     const getPanel = (trigger) => trigger?.parentElement?.querySelector('[data-top-menu-panel]') || null;
     // A submenu's rows (File > Open Recent) belong to its own keyboard scope (recents.js), not the parent panel's.
     const getItems = (panel) =>
-      Array.from(panel?.querySelectorAll('.top-menu-item:not([disabled])') || []).filter((el) => !el.closest('.top-menu-subpanel'));
+      Array.from(panel?.querySelectorAll('.top-menu-item:not([disabled])') || []).filter((el) => !el.closest('.top-menu-subpanel') && el.getClientRects().length > 0);
     const focusTriggerByDelta = (current, delta) => {
       const index = triggers.indexOf(current);
       if (index < 0) return current;
