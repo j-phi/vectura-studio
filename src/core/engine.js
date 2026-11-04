@@ -1787,6 +1787,11 @@
       if (newParentId && this.getLayerById(newParentId)) this._insertUnderParent(obj, newParentId);
       else this.layers.push(obj);
       if (newParent && newParent.isGroup) newParent.groupCollapsed = false;
+      // The object, its old scene and its new scene all change what they draw:
+      // regenerate them so nothing vanishes or lingers until the next edit.
+      const sceneIds = new Set([this._sceneGroupOf(oldParent)?.id, this._sceneGroupOf(newParent)?.id].filter(Boolean));
+      try { this.generate(objectId); } catch (_) { /* keep engine alive */ }
+      sceneIds.forEach((sid) => { try { this.generate(sid); } catch (_) { /* keep engine alive */ } });
       this.computeAllDisplayGeometry();
       return true;
     }
