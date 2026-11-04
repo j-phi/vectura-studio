@@ -136,7 +136,8 @@ describe('Renderer 3D rotation control', () => {
       const bounds = renderer.getSelectionBounds([layer]);
       const control = renderer.get3DRotationControl(layer, bounds);
       const start = renderer.worldToScreen(control.pitchMarker.x, control.pitchMarker.y);
-      const move = renderer.worldToScreen(control.pitchMarker.x, control.center.y - control.pitchTrackHeight / 2);
+      // Pitch drag is relative (~0.45 deg/px, calm-orbit rate), so reach the clamp with a long drag.
+      const move = { x: start.x, y: start.y - 400 };
       const hit = renderer.hit3DRotationControl(start.x, start.y, layer, bounds);
 
       expect(hit.type).toBe('pitch');
@@ -196,7 +197,7 @@ describe('Renderer 3D rotation control', () => {
       const bounds = renderer.getSelectionBounds([layer]);
       const control = renderer.get3DRotationControl(layer, bounds);
       const start = renderer.worldToScreen(control.pitchMarker.x, control.pitchMarker.y);
-      const move = renderer.worldToScreen(control.pitchMarker.x, control.center.y + control.pitchTrackHeight / 2);
+      const move = { x: start.x, y: start.y + 400 };
       const hit = renderer.hit3DRotationControl(start.x, start.y, layer, bounds);
 
       expect(hit.type).toBe('pitch');
