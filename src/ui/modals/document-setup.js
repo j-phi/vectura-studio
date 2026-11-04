@@ -257,16 +257,26 @@
             ${swToggle('set-center-point', 'Center point', 'true')}
             ${swToggle('set-contextual-hints', 'Contextual hints', 'true')}
             ${swToggle('set-context-bar', 'Contextual task bar', 'true')}
+          </div>
+        </div>
+
+        <div class="sect sect--color-3d">
+          <button type="button" class="sect-hdr" data-sect-toggle aria-expanded="false">
+            3D Scenes
+            <span class="sect-arrow"></span>
+          </button>
+          <div class="sect-body" data-sect-body style="max-height:0;overflow:hidden;padding-top:0;padding-bottom:0;visibility:hidden">
             <div class="ctrl-row">
-              <label class="ctrl-lbl" for="set-preview-3d-quality">3D move preview</label>
+              <label class="ctrl-lbl" for="set-preview-3d-quality">3D drag preview quality</label>
               <div class="ctrl-sel-wrap" style="width:120px">
                 <select id="set-preview-3d-quality" class="ctrl-sel">
-                  <option value="draft">Draft (fast)</option>
+                  <option value="draft">Draft (fastest)</option>
                   <option value="balanced">Balanced</option>
                   <option value="high">High fidelity</option>
                 </select>
               </div>
             </div>
+            <p class="ctrl-hint">Detail shown while you drag objects, lights, or the camera in a 3D scene. Higher quality looks closer to the final drawing but can lag on complex scenes.</p>
           </div>
         </div>
 
