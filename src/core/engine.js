@@ -3715,6 +3715,16 @@
         // of a full-quality compose per pointer move.
         if (layer.type === 'scene3d' && layer.containerRole === 'scene') {
           this._composeSceneGroup(layer, { preview: isPreviewRequest(options) });
+          return;
+        }
+        // A scene-tree container child (booleanGroup3d) owns no ink of its own,
+        // but its params (op, shadow, style) drive the owning scene. app.regen()
+        // generates the ACTIVE layer, so without this the Operation buttons wrote
+        // the new op and nothing recomposed: the canvas never changed.
+        const owner = this._sceneOwnerGroup(layer);
+        if (owner) {
+          if (isPreviewRequest(options)) this._composeSceneGroup(owner, { preview: true });
+          else this.computeAllDisplayGeometry();
         }
         return;
       }
