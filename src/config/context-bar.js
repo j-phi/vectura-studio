@@ -957,6 +957,29 @@
   };
   Vectura.SCENE_CAST_SHADOW = SCENE_CAST_SHADOW;
 
+  // Per-object "Receive shadow": whether shadows from OTHER objects land on this
+  // object. Stored `shadow.receive`: null = Auto (follow the scene's "Objects
+  // receive shadows" default), true = On, false = Off. One option list for the
+  // context bar, the Object 3D panel and the Boolean group panel.
+  // `options(sceneDefaultOn)` words the Auto segment with the state it resolves
+  // to, e.g. "Auto (Off)".
+  const SCENE_RECEIVE_ON_OBJECTS_NOTE = 'Default for objects set to Auto. Shadowed areas get denser in each object’s own fill style. Adds render time with many objects.';
+  Vectura.SCENE_RECEIVE_ON_OBJECTS = { label: 'Objects receive shadows', aria: 'Objects receive shadows from other objects', note: SCENE_RECEIVE_ON_OBJECTS_NOTE };
+  const SCENE_RECEIVE_SHADOW = {
+    label: 'Receive shadow',
+    aria: 'Object receives shadows from other objects',
+    note: 'Whether shadows from other objects land on this one. Auto follows the scene setting.',
+    castNote: 'Whether this object’s shadow is drawn. To see it land on another object, turn Receive On for that object.',
+    options: (sceneDefaultOn) => [
+      { value: 'auto', label: sceneDefaultOn ? 'Auto (On)' : 'Auto (Off)' },
+      { value: 'on', label: 'On' },
+      { value: 'off', label: 'Off' },
+    ],
+    fromStored: (receive) => (receive === true ? 'on' : (receive === false ? 'off' : 'auto')),
+    toStored: (value) => (value === 'on' ? true : (value === 'off' ? false : null)),
+  };
+  Vectura.SCENE_RECEIVE_SHADOW = SCENE_RECEIVE_SHADOW;
+
   // Friendly names for the scene tree's layer types (bar titles). Raw type
   // names ("Scene Light3d") never reach the user.
   const SCENE_LEAF_TITLES = {
@@ -1175,7 +1198,8 @@
         // list of per-object knobs.
         objectHead: 'This object',
         sceneHead: 'Scene shadows',
-        cast: { label: SCENE_CAST_SHADOW.label, aria: SCENE_CAST_SHADOW.aria },
+        cast: { label: SCENE_CAST_SHADOW.label, aria: SCENE_CAST_SHADOW.aria, note: SCENE_RECEIVE_SHADOW.castNote },
+        receive: { label: SCENE_RECEIVE_SHADOW.label, aria: SCENE_RECEIVE_SHADOW.aria },
         castOptions: SCENE_CAST_SHADOW.options,
         mode: { label: 'Mode', aria: 'Shadow mode (additive hatch or inverse ground-fill thinning)' },
         modeOptions: [{ value: 'additive', label: 'Additive' }, { value: 'inverse', label: 'Inverse' }],
@@ -1218,8 +1242,8 @@
         // per frame (every object tests every other as a candidate
         // occluder), so the (i) note below warns about render cost before a
         // user opts in — same copy pattern as the Fill Style (i) above.
-        receiveOnObjects: { label: 'Shadows land on objects', aria: 'Shadows land on other 3D objects' },
-        receiveOnObjectsNote: 'Shadows attenuate light on other objects too, drawn in each object’s own fill style. Adds render cost, especially with many objects in the scene.',
+        receiveOnObjects: { label: 'Objects receive shadows', aria: 'Objects receive shadows from other objects' },
+        receiveOnObjectsNote: SCENE_RECEIVE_ON_OBJECTS_NOTE,
       },
       highlight: {
         treatment: { label: 'Treatment', aria: 'Highlight treatment' },

@@ -2802,7 +2802,7 @@ describe('Shadow Fill Style — hidden whenever inert (docked 3D Scene panel)', 
 });
 
 // ══════════════════════════════════════════════════════════════════════════
-// 5. Unit D (stroke-fill handoff item D) — "Shadows land on objects"
+// 5. Unit D (stroke-fill handoff item D) — "Objects receive shadows"
 //    (shadow.shadowReceiveOnObjects). Same WHOLE-STYLE-WINS concern as the
 //    Fill Style picker above, applied to the shadow bag: `shadow.*` is a
 //    plain scene-wide params object (no cascade merge), but a hand-written
@@ -2812,7 +2812,7 @@ describe('Shadow Fill Style — hidden whenever inert (docked 3D Scene panel)', 
 //    scope (the scene layer's own `shadow` bag, not a per-object field).
 // ══════════════════════════════════════════════════════════════════════════
 
-describe('Shadow — "Shadows land on objects" (context-bar Shadow flyout)', () => {
+describe('Shadow — "Objects receive shadows" (context-bar Shadow flyout)', () => {
   let runtime, window, document, app, CB;
 
   beforeAll(async () => {
@@ -2856,9 +2856,9 @@ describe('Shadow — "Shadows land on objects" (context-bar Shadow flyout)', () 
     .find((b) => new RegExp(`^${word}$`, 'i').test((b.textContent || '').trim()));
   const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: true }));
 
-  test('row exists, labelled "Shadows land on objects", defaults Off', () => {
+  test('row exists, labelled "Objects receive shadows", defaults Off', () => {
     const { fly } = openShadow();
-    const ctl = rowCtl(fly, 'Shadows land on objects');
+    const ctl = rowCtl(fly, 'Objects receive shadows');
     expect(ctl).toBeTruthy();
     expect(onOffBtn(ctl, 'off')).toBeTruthy();
     expect(onOffBtn(ctl, 'on')).toBeTruthy();
@@ -2866,14 +2866,14 @@ describe('Shadow — "Shadows land on objects" (context-bar Shadow flyout)', () 
 
   test('carries the same click-driven inline (i) as the Fill Style row, with the render-cost blurb', () => {
     const { fly } = openShadow();
-    const row = rowCtl(fly, 'Shadows land on objects').parentNode;
+    const row = rowCtl(fly, 'Objects receive shadows').parentNode;
     const btn = row.querySelector('.vs3-lawinfo-btn');
     expect(btn).toBeTruthy();
     const box = fly.querySelector(`#${btn.getAttribute('aria-describedby')}`);
     expect(box.classList.contains('is-open')).toBe(false);
     fire(btn, 'click');
     expect(box.classList.contains('is-open')).toBe(true);
-    expect(box.textContent).toMatch(/render cost/i);
+    expect(box.textContent).toMatch(/render time/i);
   });
 
   test('WHOLE-STYLE-WINS — toggling On writes the correct scope and keeps every sibling shadow key', () => {
@@ -2883,7 +2883,7 @@ describe('Shadow — "Shadows land on objects" (context-bar Shadow flyout)', () 
         shadowLineType: 'dashed', shadowAngle: 200,
       },
     });
-    const ctl = rowCtl(fly, 'Shadows land on objects');
+    const ctl = rowCtl(fly, 'Objects receive shadows');
     fire(onOffBtn(ctl, 'on'), 'click');
     // Correct scope: the scene LAYER's shadow bag (scene-wide), not a
     // per-object field — this is a `shadow.*` write like every sibling row.
@@ -2899,18 +2899,18 @@ describe('Shadow — "Shadows land on objects" (context-bar Shadow flyout)', () 
 
   test('ROUND TRIP — toggling On then Off again leaves shadowToneLaw untouched throughout', () => {
     const { scene, fly } = openShadow(['obj-1'], { shadow: { shadowToneLaw: 'mkTick', shadowReceiveOnObjects: false } });
-    let ctl = rowCtl(fly, 'Shadows land on objects');
+    let ctl = rowCtl(fly, 'Objects receive shadows');
     fire(onOffBtn(ctl, 'on'), 'click');
     expect(scene.params.shadow.shadowReceiveOnObjects).toBe(true);
     expect(scene.params.shadow.shadowToneLaw).toBe('mkTick');
-    ctl = rowCtl(openFly(), 'Shadows land on objects');
+    ctl = rowCtl(openFly(), 'Objects receive shadows');
     fire(onOffBtn(ctl, 'off'), 'click');
     expect(scene.params.shadow.shadowReceiveOnObjects).toBe(false);
     expect(scene.params.shadow.shadowToneLaw).toBe('mkTick');
   });
 });
 
-describe('Shadow — "Shadows land on objects" (docked 3D Scene panel)', () => {
+describe('Shadow — "Objects receive shadows" (docked 3D Scene panel)', () => {
   let runtime, window, document;
 
   beforeAll(async () => {
@@ -2944,10 +2944,10 @@ describe('Shadow — "Shadows land on objects" (docked 3D Scene panel)', () => {
     .find((b) => new RegExp(`^${word}$`, 'i').test((b.textContent || '').trim()));
   const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: true }));
 
-  test('row exists, labelled "Shadows land on objects", defaults Off', () => {
+  test('row exists, labelled "Objects receive shadows", defaults Off', () => {
     const { container } = mount();
     const host2 = shadowHost(container);
-    const ctl = rowCtl(host2, 'Shadows land on objects');
+    const ctl = rowCtl(host2, 'Objects receive shadows');
     expect(ctl).toBeTruthy();
     expect(onOffBtn(ctl, 'off')).toBeTruthy();
     expect(onOffBtn(ctl, 'on')).toBeTruthy();
@@ -2956,13 +2956,13 @@ describe('Shadow — "Shadows land on objects" (docked 3D Scene panel)', () => {
   test('carries the same click-driven inline (i) as the Fill Style row, with the render-cost blurb', () => {
     const { container } = mount();
     const host2 = shadowHost(container);
-    const row = rowCtl(host2, 'Shadows land on objects').parentNode;
+    const row = rowCtl(host2, 'Objects receive shadows').parentNode;
     const btn = row.querySelector('.vs3-lawinfo-btn');
     expect(btn).toBeTruthy();
     fire(btn, 'click');
     const pop = row.querySelector('.vs3-lawinfo-pop.is-open');
     expect(pop).toBeTruthy();
-    expect(pop.textContent).toMatch(/render cost/i);
+    expect(pop.textContent).toMatch(/render time/i);
   });
 
   test('WHOLE-STYLE-WINS — toggling On writes the correct scope (layer.params.shadow) and keeps every sibling key', () => {
@@ -2973,7 +2973,7 @@ describe('Shadow — "Shadows land on objects" (docked 3D Scene panel)', () => {
       },
     });
     const host2 = shadowHost(container);
-    const ctl = rowCtl(host2, 'Shadows land on objects');
+    const ctl = rowCtl(host2, 'Objects receive shadows');
     fire(onOffBtn(ctl, 'on'), 'click');
     expect(layer.params.shadow.shadowReceiveOnObjects).toBe(true);
     expect(layer.params.shadow.shadowToneLaw).toBe('mkDotScreen');
@@ -2986,11 +2986,11 @@ describe('Shadow — "Shadows land on objects" (docked 3D Scene panel)', () => {
   test('ROUND TRIP — toggling On then Off again leaves shadowToneLaw untouched throughout', () => {
     const { container, layer } = mount({ shadow: { shadowToneLaw: 'mkScribble', shadowReceiveOnObjects: false } });
     let host2 = shadowHost(container);
-    fire(onOffBtn(rowCtl(host2, 'Shadows land on objects'), 'on'), 'click');
+    fire(onOffBtn(rowCtl(host2, 'Objects receive shadows'), 'on'), 'click');
     expect(layer.params.shadow.shadowReceiveOnObjects).toBe(true);
     expect(layer.params.shadow.shadowToneLaw).toBe('mkScribble');
     host2 = shadowHost(container);
-    fire(onOffBtn(rowCtl(host2, 'Shadows land on objects'), 'off'), 'click');
+    fire(onOffBtn(rowCtl(host2, 'Objects receive shadows'), 'off'), 'click');
     expect(layer.params.shadow.shadowReceiveOnObjects).toBe(false);
     expect(layer.params.shadow.shadowToneLaw).toBe('mkScribble');
   });

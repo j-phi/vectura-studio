@@ -1485,6 +1485,38 @@
     options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
     fromStored: (e) => (e === false ? 'off' : 'on'), toStored: (v) => v !== 'off',
   };
+  const receiveShadowSpec = () => Vectura.SCENE_RECEIVE_SHADOW || {
+    label: 'Receive shadow', aria: 'Object receives shadows from other objects',
+    castNote: 'Whether this object’s shadow is drawn. To see it land on another object, turn Receive On for that object.',
+    options: (on) => [{ value: 'auto', label: on ? 'Auto (On)' : 'Auto (Off)' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
+    fromStored: (r) => (r === true ? 'on' : (r === false ? 'off' : 'auto')),
+    toStored: (v) => (v === 'on' ? true : (v === 'off' ? false : null)),
+  };
+  // Cast + Receive rows for any shadow bag owner (an object def, or a boolean
+  // group layer's params). `sceneOn` is the scene default Auto resolves to.
+  const mountCastReceiveRows = (host, comps, owner, commit, sceneOn) => {
+    const UI = Vectura.UI;
+    const CAST = castShadowSpec();
+    const RECV = receiveShadowSpec();
+    const bag = () => {
+      if (!owner.shadow || typeof owner.shadow !== 'object') owner.shadow = { enabled: null };
+      return owner.shadow;
+    };
+    comps.push(UI.SegCtrl(labeledRow(host, CAST.label), {
+      options: CAST.options,
+      value: CAST.fromStored(owner.shadow && owner.shadow.enabled),
+      ariaLabel: CAST.aria,
+      onChange: (v) => { commit(() => { bag().enabled = CAST.toStored(v); }); },
+    }));
+    const recvRow = labeledRow(host, RECV.label);
+    comps.push(UI.SegCtrl(recvRow, {
+      options: RECV.options(!!sceneOn),
+      value: RECV.fromStored(owner.shadow ? owner.shadow.receive : undefined),
+      ariaLabel: RECV.aria,
+      onChange: (v) => { commit(() => { bag().receive = RECV.toStored(v); }); },
+    }));
+    if (RECV.castNote) buildLawInfoAffordance(recvRow.parentNode || recvRow, [{ text: RECV.castNote }], 'About Cast and Receive shadow');
+  };
   const leafTitle = (type, fallback) => (Vectura.SCENE_LEAF_TITLES || {})[type] || fallback;
   const markRowDisabled = (rowEl, note) => {
     if (!rowEl || !rowEl.classList) return;
@@ -2317,20 +2349,9 @@
       ariaLabel: 'Object visibility',
       onChange: (v) => { commit(() => { obj.visibility = v; }); if (o.onVisibility) o.onVisibility(); },
     }));
-    // Cast shadow: On | Off, shared with the context bar. Stored null / true
-    // both read On; Off stores false.
-    const CAST = castShadowSpec();
-    comps.push(UI.SegCtrl(labeledRow(host, CAST.label), {
-      options: CAST.options,
-      value: CAST.fromStored(obj.shadow && obj.shadow.enabled),
-      ariaLabel: CAST.aria,
-      onChange: (v) => {
-        commit(() => {
-          if (!obj.shadow || typeof obj.shadow !== 'object') obj.shadow = { enabled: null };
-          obj.shadow.enabled = CAST.toStored(v);
-        });
-      },
-    }));
+    // Cast + Receive shadow, shared with the context bar (see
+    // mountCastReceiveRows). Stored cast null / true read On; receive null is Auto.
+    mountCastReceiveRows(host, comps, obj, commit, !!(o.sceneParams && o.sceneParams.shadow && o.sceneParams.shadow.shadowReceiveOnObjects === true));
 
     // ── Emissive — an emissive object glows (radial burst / concentric halo
     // rings, with a blank/bright core) AND acts as a co-located point light on
@@ -2976,6 +2997,16 @@
     });
     comps.push(opSeg);
     opSeg.el.querySelectorAll('.seg-opt').forEach((btn) => { btn.title = OP_TITLES[btn.dataset.value] || ''; });
+    // Shadow: a fused group casts / receives as ONE body, so its toggles live on
+    // the group layer's own params (the engine reads bp.shadow there).
+    subhead(bHost, 'Shadow');
+    const sceneAnc = engine && engine.getLayerById && layer.parentId ? engine.getLayerById(layer.parentId) : null;
+    let rootAnc = sceneAnc;
+    for (let hop = 0; rootAnc && rootAnc.type !== 'scene3d' && rootAnc.parentId && hop < 8; hop += 1) {
+      rootAnc = engine.getLayerById(rootAnc.parentId);
+    }
+    const sceneRecvOn = !!(rootAnc && rootAnc.params && rootAnc.params.shadow && rootAnc.params.shadow.shadowReceiveOnObjects === true);
+    mountCastReceiveRows(bHost, comps, params, commit, sceneRecvOn);
     const children = (engine && engine.getLayerChildren) ? engine.getLayerChildren(layer.id).filter((c) => c && c.type === 'object3d') : [];
     const note = document.createElement('p');
     note.className = 'vs3-empty';
@@ -4775,7 +4806,7 @@
       recvRow.className = 'vs3-row';
       const recvLbl = document.createElement('label');
       recvLbl.className = 'vs3-lbl';
-      recvLbl.textContent = 'Shadows land on objects';
+      recvLbl.textContent = (Vectura.SCENE_RECEIVE_ON_OBJECTS || {}).label || 'Objects receive shadows';
       recvRow.appendChild(recvLbl);
       const recvHost = document.createElement('div');
       recvHost.className = 'vs3-ctl';
@@ -4784,12 +4815,12 @@
       comps.push(UI.SegCtrl(recvHost, {
         options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }],
         value: s.shadowReceiveOnObjects ? 'on' : 'off',
-        ariaLabel: 'Shadows land on other 3D objects',
+        ariaLabel: (Vectura.SCENE_RECEIVE_ON_OBJECTS || {}).aria || 'Objects receive shadows from other objects',
         onChange: (v) => { commit(() => { ensureShadow().shadowReceiveOnObjects = v === 'on'; }); },
       }));
       buildLawInfoAffordance(recvRow, [
-        { text: 'Shadows attenuate light on other objects too, drawn in each object’s own fill style. Adds render cost, especially with many objects in the scene.' },
-      ], 'About Shadows land on objects');
+        { text: (Vectura.SCENE_RECEIVE_ON_OBJECTS || {}).note || 'Default for objects set to Auto. Shadowed areas get denser in each object’s own fill style. Adds render time with many objects.' },
+      ], 'About Objects receive shadows');
 
       // Follow light — shadows.js derives the hatch bearing from the light travel
       // direction when this is on, which makes the manual Angle below INERT. Show
