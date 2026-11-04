@@ -2317,7 +2317,7 @@
       // Label, aria AND note all come from config — its strings were corrected
       // to describe the fill bearing, so there is nothing left to override here.
       const ang = Number.isFinite(bag.shadowAngle) ? bag.shadowAngle : 45;
-      UI.AngleDial(flyRow(fly, C.angle.label), {
+      UI.AngleDial(flyRow(fly, C.angle.label, C.angle.note), {
         value: ang, ariaLabel: C.angle.aria, defaultValue: 45,
         onChange: (v) => setScene('shadow.shadowAngle', norm360(v), { gesture: true, preview: true }),
         onCommit: (v) => setScene('shadow.shadowAngle', norm360(v)),
