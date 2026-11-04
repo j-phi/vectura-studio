@@ -1466,6 +1466,141 @@
     return out;
   };
 
+  // Screen-space depth lookup over a set of a record's faces: z of the face
+  // plane at (x, y) where a face's polygon contains the point (the nearest wins
+  // when several overlap; larger z is nearer the viewer, as in hlr.js). `resample` splits a polyline into short pieces and
+  // stamps each vertex with that depth (falling back to `fallbackZ`).
+  const DEPTH_SAMPLE_STEP_MM = 0.75;
+  // Pull the stamped depth a hair toward the viewer so a fill that lies ON its
+  // own face is never judged hidden by that very face (or its coplanar twins).
+  // (Far below the clipper's own 0.05 bias, so real occluders still win.)
+  const DEPTH_FILL_BIAS = 1e-3;
+  const makeFaceDepthSampler = (record, faceIndices) => {
+    const entries = [];
+    let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+    faceIndices.forEach((fi) => {
+      const face = record.faces[fi];
+      const poly = face && face.polygon;
+      if (!Array.isArray(poly) || poly.length < 3) return;
+      const plane = Vectura.Scene3D.HLR.fitSupportPlane(poly);
+      if (!plane) return;
+      let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
+      poly.forEach((q) => {
+        if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x;
+        if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y;
+      });
+      entries.push({ poly, plane, x0, y0, x1, y1 });
+      if (x0 < minX) minX = x0; if (y0 < minY) minY = y0;
+      if (x1 > maxX) maxX = x1; if (y1 > maxY) maxY = y1;
+    });
+    const N = 32;
+    const w = Math.max(1e-6, (maxX - minX) / N);
+    const h = Math.max(1e-6, (maxY - minY) / N);
+    const cells = new Map();
+    entries.forEach((en) => {
+      for (let gx = Math.floor((en.x0 - minX) / w); gx <= Math.floor((en.x1 - minX) / w); gx++) {
+        for (let gy = Math.floor((en.y0 - minY) / h); gy <= Math.floor((en.y1 - minY) / h); gy++) {
+          const k = gx * 4096 + gy;
+          let b = cells.get(k);
+          if (!b) { b = []; cells.set(k, b); }
+          b.push(en);
+        }
+      }
+    });
+    const inside = (poly, x, y) => {
+      let c = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const a = poly[i]; const b = poly[j];
+        if ((a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / ((b.y - a.y) || 1e-12) + a.x) c = !c;
+      }
+      return c;
+    };
+    const depthAt = (x, y) => {
+      const b = cells.get(Math.floor((x - minX) / w) * 4096 + Math.floor((y - minY) / h));
+      if (!b) return null;
+      let best = null;
+      for (let i = 0; i < b.length; i++) {
+        const en = b[i];
+        if (x < en.x0 - 1e-6 || x > en.x1 + 1e-6 || y < en.y0 - 1e-6 || y > en.y1 + 1e-6) continue;
+        if (!inside(en.poly, x, y)) continue;
+        const z = en.plane.A * x + en.plane.B * y + en.plane.C;
+        if (best === null || z > best) best = z;
+      }
+      return best;
+    };
+    const resample = (line, fallbackZ) => {
+      const out = [];
+      const push = (x, y) => {
+        // Probe a hair inward of exact edges so boundary points still find a face.
+        const z = depthAt(x, y);
+        out.push({ x, y, z: (z === null ? fallbackZ : z) + DEPTH_FILL_BIAS });
+      };
+      for (let i = 0; i < line.length; i++) {
+        if (i === 0) { push(line[0].x, line[0].y); continue; }
+        const a = line[i - 1]; const b = line[i];
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        const n = Math.max(1, Math.ceil(len / DEPTH_SAMPLE_STEP_MM));
+        for (let k = 1; k <= n; k++) push(a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n);
+      }
+      return out;
+    };
+    return { depthAt, resample };
+  };
+
+  // Even-odd point-in-region test against a set of boundary segments.
+  const pointInSegments = (x, y, segments) => {
+    let inside = false;
+    for (let i = 0; i < segments.length; i++) {
+      const a = segments[i][0]; const b = segments[i][1];
+      if ((a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / ((b.y - a.y) || 1e-12) + a.x) inside = !inside;
+    }
+    return inside;
+  };
+
+  // Cut a polyline (points may carry z and other fields) to the part inside the
+  // even-odd region bounded by `segments`. Edge crossings are bisected so a cut
+  // line stops on the boundary. Returns an array of polylines (same point shape).
+  const REGION_CLIP_STEP_MM = 0.5;
+  const clipLineToRegion = (line, segments) => {
+    if (!Array.isArray(line) || line.length < 2 || !segments.length) return [];
+    const lerpPt = (a, b, t) => {
+      const o = { ...a };
+      o.x = a.x + (b.x - a.x) * t; o.y = a.y + (b.y - a.y) * t;
+      if (Number.isFinite(a.z) && Number.isFinite(b.z)) o.z = a.z + (b.z - a.z) * t;
+      return o;
+    };
+    const out = [];
+    let cur = null;
+    let prev = null;
+    let prevIn = false;
+    const feed = (pt) => {
+      const inn = pointInSegments(pt.x, pt.y, segments);
+      if (prev && inn !== prevIn) {
+        let lo = 0; let hi = 1;
+        for (let k = 0; k < 8; k++) {
+          const m = (lo + hi) / 2;
+          const q = lerpPt(prev, pt, m);
+          if (pointInSegments(q.x, q.y, segments) === prevIn) lo = m; else hi = m;
+        }
+        const edge = lerpPt(prev, pt, (lo + hi) / 2);
+        if (prevIn) { cur.push(edge); if (cur.length >= 2) out.push(cur); cur = null; } else { cur = [edge]; }
+      }
+      if (inn) { if (!cur) cur = []; cur.push(pt); }
+      prev = pt; prevIn = inn;
+    };
+    for (let i = 0; i < line.length; i++) {
+      if (i > 0) {
+        const a = line[i - 1]; const b = line[i];
+        const n = Math.min(64, Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / REGION_CLIP_STEP_MM)));
+        for (let k = 1; k < n; k++) feed(lerpPt(a, b, k / n));
+      }
+      feed(line[i]);
+    }
+    if (cur && cur.length >= 2) out.push(cur);
+    out.forEach((l) => { if (line.highlight === true) l.highlight = true; });
+    return out;
+  };
+
   // Scanline hatch across the region bounded by `segments` (an arbitrary set of
   // 2D edges forming one or more closed loops), even-odd rule so holes stay
   // empty. Returns [[p0,p1],…]. Continuous across the whole surface, unlike
@@ -4407,7 +4542,11 @@
         // attempted) is the same-object-bias fix W-27c already proved for the
         // analytically-snapped slice rings.
         let silRefine = null;
-        if (SIL_PROTO_ON() && record.id !== 'ground' && Array.isArray(record.world)) {
+        // A fused (boolean) body borrows its primary operand's id, so rChart below
+        // would describe the PRIMARY's analytic surface and bend every other
+        // operand's silhouette chords onto it (hiding box edges behind a sphere
+        // chart). Refinement is only valid for a lone charted primitive.
+        if (SIL_PROTO_ON() && record.id !== 'ground' && record.primitive !== 'csg' && Array.isArray(record.world)) {
           const rObj = objById.get(record.id);
           const rChart = rObj ? curvedChartParams(rObj) : null;
           const rT = rObj && rObj.transform;
@@ -4876,6 +5015,7 @@
           // (no per-point front support plane on a wrapped surface — design v1).
           const curveBounds = objDepthBounds(record);
           const groups = new Map();
+          const csgSources = record.primitive === 'csg' ? record.faceSources : null;
           record.faces.forEach((face, idx) => {
             if (!face.front) return;
             // A face whose SCREEN-SPACE projection is edge-on (zero width —
@@ -4910,9 +5050,13 @@
             // crossing family).
             const crossKey = st.mapper === 'crosshatch'
               ? `|${finite(sp.crossAngleDelta, 90)}|${finite(sp.crossDensityRatio, 1)}|${sp.tripleHatch === true}` : '';
-            const key = `${st.penId || ''}|${st.mapper}|${finite(sp.fillAngle, 45)}|${finite(sp.fillDensity, 50)}${crossKey}`;
+            // A fused (boolean) body hatches each ORIGINAL flat face as its own
+            // region (own tone/spacing, one continuous fill per planar face);
+            // curved sources carry no token and still share one surface region.
+            const srcKey = csgSources && csgSources[idx] ? `|src:${csgSources[idx]}` : '';
+            const key = `${st.penId || ''}|${st.mapper}|${finite(sp.fillAngle, 45)}|${finite(sp.fillDensity, 50)}${crossKey}${srcKey}`;
             let g = groups.get(key);
-            if (!g) { g = { style: st, faces: [] }; groups.set(key, g); }
+            if (!g) { g = { style: st, faces: [], src: csgSources ? csgSources[idx] : null }; groups.set(key, g); }
             g.faces.push(idx);
           });
           groups.forEach((g) => {
@@ -4967,7 +5111,11 @@
             // structurally different, topographic contour. 'surface' (default)
             // keeps the wrapped parallels. Non-contour mappers are unaffected.
             const contourRegion = g.style.mapper === 'contour' && styleWrapFlat(sp, 'contour');
-            const chartParams = !draft && SurfaceFill && !spiralFlatClip && !contourRegion
+            // A fused body's parametric chart only describes its PRIMARY curved
+            // operand; every other region (flat faces, cut walls, a second
+            // curved operand) takes the flat region fill instead.
+            const chartOwnsGroup = !csgSources || g.src === `curved:${record.id}`;
+            const chartParams = !draft && SurfaceFill && !spiralFlatClip && !contourRegion && chartOwnsGroup
               ? curvedChartParams(objById.get(record.id) || {}) : null;
             // X-ray: ask SurfaceFill for the far surface too (a tagged, sparser
             // back family) so a hatched sphere shows through (Phase 6, THE FIX).
@@ -5278,6 +5426,20 @@
                 emitRuns(clip.runs, backMeta, 'dash', null, backTreat, { forceHidden: true });
               }
             });
+            // A fused body is NOT convex, so its own near surface can hide a fill
+            // laid at the group's single nearest depth (everything behind that
+            // plane reads as occluded). Give each flat-fill vertex the depth of
+            // the group's own surface at that screen point instead.
+            // The primary's wrapped fill spans its WHOLE parametric surface; a fused
+            // body only owns the part inside this group's footprint (the rest was
+            // carved away, or is another operand's), so cut the lines to it.
+            if (record.primitive === 'csg' && chartParams) {
+              lines = lines.flatMap((line) => (line.back === true ? [line] : clipLineToRegion(line, boundary)));
+            }
+            if (record.primitive === 'csg' && !record.convex && !chartParams) {
+              const sampler = makeFaceDepthSampler(record, g.faces);
+              lines = lines.map((line) => (line.back === true || line.highlight === true ? line : sampler.resample(line, nearZ)));
+            }
             lines.forEach((line) => {
               if (line.back === true) return;
               const isHL = line.highlight === true;

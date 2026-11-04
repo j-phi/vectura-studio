@@ -103,9 +103,16 @@
         // `shared` slot): a solid's faces keep their own object+face identity;
         // a hole's faces are attributed to the SOLID being carved (its cut walls
         // read as the solid's interior — the group's primary), never the hole.
+        // `src` names the source face: `<object>/<face id>` for FLAT sources (box /
+        // plane / polyhedron) so each original planar face hatches as its own
+        // region, and `curved:<object>` for curved ones, whose tessellation
+        // hatches as one surface (wrapped parallels when it is the primary).
+        const flatSrc = (i) => (FACETED.has(obj.primitive)
+          ? (mesh.faceIds && mesh.faceIds[i] ? `${obj.id}/${mesh.faceIds[i]}` : null)
+          : `curved:${obj.id}`);
         mesh.faceTags = mesh.faces.map((_, i) => (role === 'hole'
-          ? { objectId: ctx.primaryId, faceId: null }
-          : { objectId: obj.id, faceId: (mesh.faceIds && mesh.faceIds[i]) || null }));
+          ? { objectId: ctx.primaryId, faceId: null, src: flatSrc(i) }
+          : { objectId: obj.id, faceId: (mesh.faceIds && mesh.faceIds[i]) || null, src: flatSrc(i) }));
         parts.push({ mesh, role, faceted: FACETED.has(obj.primitive) });
         return;
       }
@@ -199,6 +206,111 @@
     return any ? out : null;
   };
 
+  // ── T-junction repair ──────────────────────────────────────────────────────
+  // The BSP carve splits coplanar faces into triangles whose edges do not line
+  // up: a long edge on one side meets two short edges on the other, with the
+  // middle vertex sitting ON the long edge but not in its index list. The fill
+  // pass finds a region's outline as "edges used by exactly one face", so
+  // unmatched halves read as phantom boundary (the hatch scanline then pairs
+  // hits wrongly and almost nothing is drawn) and the edge pass emits hundreds
+  // of micro-segments. Inserting each such vertex into the long edge's face
+  // makes every shared edge match index-for-index. Geometry is unchanged.
+  const TJ_EPS_REL = 1e-6;
+  const repairTJunctions = (vertices, faces, faceTags) => {
+    const V = vertices.length;
+    if (V < 4 || !faces.length) return faces;
+    let minX = Infinity; let minY = Infinity; let minZ = Infinity;
+    let maxX = -Infinity; let maxY = -Infinity; let maxZ = -Infinity;
+    vertices.forEach((q) => {
+      if (q.x < minX) minX = q.x; if (q.x > maxX) maxX = q.x;
+      if (q.y < minY) minY = q.y; if (q.y > maxY) maxY = q.y;
+      if (q.z < minZ) minZ = q.z; if (q.z > maxZ) maxZ = q.z;
+    });
+    const diag = Math.hypot(maxX - minX, maxY - minY, maxZ - minZ);
+    if (!(diag > 0)) return faces;
+    const eps = Math.max(1e-9, diag * TJ_EPS_REL);
+    const cell = Math.max(diag / 32, eps * 4);
+    const cellKey = (x, y, z) => `${Math.floor((x - minX) / cell)},${Math.floor((y - minY) / cell)},${Math.floor((z - minZ) / cell)}`;
+    // Unique undirected edges, registered in every grid cell their samples touch.
+    const edgeSeen = new Set();
+    const edges = [];
+    const grid = new Map();
+    faces.forEach((f) => {
+      for (let i = 0; i < f.length; i++) {
+        const a = f[i]; const b = f[(i + 1) % f.length];
+        const key = a < b ? `${a}_${b}` : `${b}_${a}`;
+        if (edgeSeen.has(key)) continue;
+        edgeSeen.add(key);
+        const ei = edges.length;
+        edges.push([a, b]);
+        const pa = vertices[a]; const pb = vertices[b];
+        const len = Math.hypot(pb.x - pa.x, pb.y - pa.y, pb.z - pa.z);
+        const steps = Math.min(512, Math.max(1, Math.ceil(len / (cell * 0.5))));
+        let last = null;
+        for (let k = 0; k <= steps; k++) {
+          const t = k / steps;
+          const ck = cellKey(pa.x + (pb.x - pa.x) * t, pa.y + (pb.y - pa.y) * t, pa.z + (pb.z - pa.z) * t);
+          if (ck === last) continue;
+          last = ck;
+          let bucket = grid.get(ck);
+          if (!bucket) { bucket = []; grid.set(ck, bucket); }
+          if (bucket[bucket.length - 1] !== ei) bucket.push(ei);
+        }
+      }
+    });
+    const splits = new Map(); // edge key -> [{ t, v }]
+    for (let vi = 0; vi < V; vi++) {
+      const q = vertices[vi];
+      const cx = Math.floor((q.x - minX) / cell);
+      const cy = Math.floor((q.y - minY) / cell);
+      const cz = Math.floor((q.z - minZ) / cell);
+      const tested = new Set();
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        const bucket = grid.get(`${cx + dx},${cy + dy},${cz + dz}`);
+        if (!bucket) continue;
+        for (let bi = 0; bi < bucket.length; bi++) {
+          const ei = bucket[bi];
+          if (tested.has(ei)) continue;
+          tested.add(ei);
+          const [a, b] = edges[ei];
+          if (a === vi || b === vi) continue;
+          const pa = vertices[a]; const pb = vertices[b];
+          const ex = pb.x - pa.x; const ey = pb.y - pa.y; const ez = pb.z - pa.z;
+          const len2 = ex * ex + ey * ey + ez * ez;
+          if (len2 < eps * eps) continue;
+          const t = ((q.x - pa.x) * ex + (q.y - pa.y) * ey + (q.z - pa.z) * ez) / len2;
+          const tEps = eps / Math.sqrt(len2);
+          if (t <= tEps || t >= 1 - tEps) continue;
+          const dxp = q.x - (pa.x + ex * t); const dyp = q.y - (pa.y + ey * t); const dzp = q.z - (pa.z + ez * t);
+          if (dxp * dxp + dyp * dyp + dzp * dzp > eps * eps) continue;
+          const key = a < b ? `${a}_${b}` : `${b}_${a}`;
+          // Store t along the canonical (min -> max index) direction.
+          const tc = a < b ? t : 1 - t;
+          let list = splits.get(key);
+          if (!list) { list = []; splits.set(key, list); }
+          list.push({ t: tc, v: vi });
+        }
+      }
+    }
+    if (!splits.size) return faces;
+    splits.forEach((list) => list.sort((m, n) => m.t - n.t));
+    return faces.map((f) => {
+      let touched = false;
+      const out = [];
+      for (let i = 0; i < f.length; i++) {
+        const a = f[i]; const b = f[(i + 1) % f.length];
+        out.push(a);
+        const key = a < b ? `${a}_${b}` : `${b}_${a}`;
+        const list = splits.get(key);
+        if (!list) continue;
+        touched = true;
+        const seq = a < b ? list : list.slice().reverse();
+        seq.forEach((sp) => out.push(sp.v));
+      }
+      return touched ? out : f;
+    });
+  };
+
   // The group's declared Style as an override record, or null when the group
   // declares none or it equals what the primary already resolves to.
   const groupFusedStyle = (group, primaryId, styleTable) => {
@@ -235,6 +347,8 @@
     if (ctx.overrun) { diag.status = 'budget'; return null; }
     if (!result || !Array.isArray(result.faces) || !result.faces.length) return null;
     diag.status = 'ok';
+    // Match shared edges index-for-index before any fill/edge classification.
+    result.faces = repairTJunctions(result.vertices, result.faces, result.faceTags);
 
     let faceStyleOverrides = buildFaceStyleOverrides(result.faceTags, primary.id, styleTable);
     // The group's own (fused) Style, when it declares one, restyles every
@@ -253,6 +367,9 @@
       // All-faceted carve (box−box…) hatches per-face; any curved child (a
       // box−cylinder bore) routes through the continuous-region path.
       csgFaceted: !!result.faceted,
+      // Source token per fused face (see `src` above) so the fill hatches each
+      // original planar face, and each curved source, as its own region.
+      faceSources: (result.faceTags || []).map((t) => (t && t.src) || null),
       // Per-fragment source-attributed styles (omitted entirely when the unit is
       // uniform — the byte-identical single-style path).
       ...(faceStyleOverrides ? { faceStyleOverrides } : {}),
