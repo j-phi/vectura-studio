@@ -1209,7 +1209,7 @@
         // gizmo, or dragging the shadow itself.) The pre-RC1 strings here said
         // "sun bearing" / "Scene-wide (sun)" and both ctxbar and panel had to
         // override them locally; this config is now the single source of truth.
-        angle: { label: 'Angle', aria: 'Shadow fill angle (scene-wide)', note: 'Fill lines (scene-wide)' },
+        angle: { label: 'Angle', aria: 'Shadow fill angle (scene-wide)', note: 'Direction of the shadow fill lines.' },
         // When on, shadows.js derives the fill bearing from the light travel
         // direction, which makes the manual Angle dial inert — the flyout then
         // shows derivedNote instead of the dial.
