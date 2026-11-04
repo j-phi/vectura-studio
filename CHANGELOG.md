@@ -6,6 +6,31 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Scene 3D review (1.5.18)
+
+**Fixes**
+- **Switching to 3D Scene builds a full scene.** Changing any layer's algorithm to 3D Scene now gives the same scene tree as Add Layer > 3D Scene (scene, Object, Sun and Ground rows) in one undo step. It no longer builds a dense wireframe sphere with the old layer's pen. Scene children can't be switched to another algorithm.
+- **The 3D gizmo tracks your cursor.** Move arrows follow the pointer exactly in any view. Arrows that point at the camera hide. Rotate rings turn about the axis they show. Scale handles follow the object's own axes and mark the limit. Box face push-pull moves 1:1. Edge-on rings stay usable, and handles win over the orbit pad and the sun disc. Hit areas are touch-sized.
+- **Boolean groups really combine shapes.** Union, Subtract and Intersect all drew a subtraction before. Now each draws its own result, a style set on the group applies to the fused shape, and Solid/Hole roles apply only to Subtract (the panel says so). A notice explains when a result is empty or too detailed. **+ New Group** works.
+- **Faster and safer.** Contour fill on boolean groups and large imported meshes no longer hangs. Saved files with extreme values load fast and draw a sensible object. An OBJ whose faces all collapse gives a clear error.
+- **Dragging in the Layers panel.** Moving an object between scenes redraws both. Lights and the ground can't be dragged out of their scene (you see a red cue and a status message). A scene can't be ungrouped into loose layers that draw nothing. A scene keeps one Ground. Duplicates are offset so they don't stack.
+- **Honest controls.** Fill Angle shows one value everywhere, and angle dials reach their full range. Contour Step and Spiral Pitch start from the real auto value when you switch from Auto to Set. Cast shadow is On or Off (Auto acted as On). Lights, ground and objects no longer show Presets, Randomize or Expand. The Output tab with "later phase" text and the fake STL button are gone.
+- **Drag preview quality** in Document Setup now applies to 3D Scene drags.
+
+**New**
+- **Receive shadow.** Each object has Receive shadow (Auto / On / Off) next to Cast, in the Object tab, the Shadow flyout and the Boolean group panel. The scene setting is now called **Objects receive shadows**. Shadows on objects are clipped to the face and fall from every light. On flat faces they show with Hatch and Crosshatch only. With 10 objects the render costs about 1.4x (was 2.1x).
+- **Camera section** on the Scene tab: Projection, focal length or distance, Zoom, Yaw, Pitch, Roll (synced with the orbit control) and Reset view.
+- **Orbit control label** reads "Orbit view" or "Rotate object", so you can tell what a drag does.
+- **Insert menu** gains 3D Scene, Object, Light, Boolean group and Import 3D Model. Add Layer > Algorithm Layer opens a 2D / 3D / Image chooser.
+- **Object leaf** has Emissive, per-axis Scale and Appearance, shared with the scene inspector. The scene bar leads with Add (Light, Ground, shapes) and works from the keyboard. A Boolean group button appears when 2 or more objects are selected. Panel "+ Sun / Point / Spot / Area / Ambient" create real layers.
+- **About text** for 3D Scene, Object, Light, Ground and Boolean group.
+
+**Changed**
+- **Plainer labels:** Mesh detail, Line sampling, Pen bands, Outline only, Silhouette / Boundary / Crease / Interior, Highlight density, Highlight pen, Center, Quantized, Line type, "Same as layer". Edge weight 0 means Inherit (max 5). Mesh detail is limited to 4 to 100.
+- **Scales:** Density and Object Scale / Zoom use log sliders (stored values unchanged). Light intensity goes to 4. Light Range 0 shows an infinity sign. Smoothing and Simplify grey out when Curves is off.
+- **Less clutter:** Seed and Transform rows are hidden where they do nothing. The selected scene row shows its full name, with actions on hover or focus. Document Setup has a "3D Scenes" section with "3D drag preview quality".
+- **Morph Modifier wording.** Morph blends the outlines of 2D layers. It does not blend 3D Scene parameters.
+
 ### Added: Pen Studio
 - **A workshop for pens.** Open it from **Pens ⋯ ▸ Pen Studio…** or the **Open Pen Studio** button at the bottom of the pen picker. Three columns: **pen boxes** (starter boxes, your own, pin / collapse / export / import, add a pen with a model, color and the sizes you own), the **lab** (the selected pen on every paper: nib vs line, bleed, pen-down blob, crossings, skips and starvation, with an all-papers matrix and sliders for Bleed, Pen-down blob, Overlap, Skips, Starvation and Coverage on dark) and the **pair** view (complementary inks that read on the chosen paper, Randomize, and 3 to 7 woven lines).
 - **Tune, then keep or use.** Slider changes stay a draft (UNSAVED) until you Save changes or Save as new pen. **Use in document** applies the tested pen and size to the document pen, or adds it, as one undo step. Boxes and tuned pens live in this browser; nothing touches the document until you press Use.

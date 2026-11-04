@@ -152,6 +152,20 @@
         pens between bands. <strong>Layers &rarr; Assign pen</strong> sets the single pen of an object.</p>
         <p><strong>Hidden edges.</strong> Dashed occluded edges of a wireframe come from <em>Object &rarr; Edge Styles
         &rarr; Hidden &rarr; Occluded</em>. The old <em>Show hidden</em> switch was folded into it.</p>
+        <p><strong>Adding things.</strong> <strong>Insert</strong> in the menu bar adds a 3D Scene, Object, Light,
+        Boolean group or Import 3D Model. In the scene bar, <strong>Add</strong> opens a menu of lights, ground and
+        shapes; use the arrow keys and Enter to pick. Switching any layer to <strong>3D Scene</strong> builds the same
+        scene tree as Add Layer.</p>
+        <p><strong>Camera.</strong> The Scene tab has a <strong>Camera</strong> section: Projection, focal length or
+        distance, Zoom, Yaw, Pitch, Roll and Reset view. The orbit control moves the same Yaw and Pitch. Its label
+        reads <em>Orbit view</em> when a drag turns the camera and <em>Rotate object</em> when it turns the selected object.</p>
+        <p><strong>Shadows.</strong> <strong>Cast shadow</strong> and <strong>Receive shadow</strong> (Auto, On, Off)
+        sit together in the Object tab and the Shadow flyout. <strong>Objects receive shadows</strong> in the scene
+        sets the default. On flat faces, object shadows show with Hatch and Crosshatch fills only.</p>
+        <p><strong>Boolean groups.</strong> Union, Subtract and Intersect each draw their own result. Solid and Hole
+        roles matter only for Subtract. A group Style applies to the fused shape.</p>
+        <p><strong>Drag limits.</strong> In the Layers panel you can drag an object into another scene. A light or the
+        ground can't leave its scene: the row turns red and the status bar says why. A scene keeps one Ground.</p>
       </div>`;
 
     /* -- Algorithms -- */
