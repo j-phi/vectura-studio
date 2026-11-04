@@ -592,6 +592,49 @@
     return (table && table[primitive]) ? { ...table[primitive] } : null;
   };
 
+  // Scene-tree naming. Objects are named by SHAPE ("Sphere 1", "Box 2"), lights
+  // by type ("Sun 1", "Point 2"), boolean groups by operation ("Union 1"), each
+  // with its own per-scene counter. A name is "automatic" while it still has the
+  // generated "<Label> <n>" form, which is how a later shape / operation change
+  // knows it may rename; a name the user typed (or any legacy "Object 02") never
+  // matches the label being replaced, so it is left alone.
+  const kindLabel = (key) => String(key || 'Object')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/^./, (c) => c.toUpperCase());
+  const BOOLEAN_OP_LABEL = { union: 'Union', subtract: 'Subtract', intersect: 'Intersect' };
+  const escapeRegExp = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const isAutoName = (name, label) => typeof name === 'string'
+    && new RegExp(`^${escapeRegExp(label)} \\d+$`).test(name);
+
+  // Local-space extents of an object3d leaf AFTER its own scale (rotation is
+  // ignored; a rotated object is treated by its bounding sphere where it
+  // matters). Used for spawn placement and the default boolean roles. Null when
+  // the shape cannot be meshed, so every caller has a plain fallback.
+  const objectExtents = (layer) => {
+    const P = layer && layer.params;
+    if (!P) return null;
+    const Scene = window.Vectura && window.Vectura.Scene3D && window.Vectura.Scene3D.Scene;
+    if (!Scene || typeof Scene.buildPrimitiveMesh !== 'function') return null;
+    let mesh = null;
+    try { mesh = Scene.buildPrimitiveMesh({ primitive: P.primitive || 'box', params: P.params || {} }, 1); } catch (_) { mesh = null; }
+    const verts = mesh && mesh.vertices;
+    if (!Array.isArray(verts) || !verts.length) return null;
+    const t = P.transform || {};
+    const uni = Number.isFinite(t.scale) ? t.scale : 1;
+    const sc = { x: Number.isFinite(t.sx) ? t.sx : uni, y: Number.isFinite(t.sy) ? t.sy : uni, z: Number.isFinite(t.sz) ? t.sz : uni };
+    const min = { x: Infinity, y: Infinity, z: Infinity };
+    const max = { x: -Infinity, y: -Infinity, z: -Infinity };
+    verts.forEach((v) => {
+      ['x', 'y', 'z'].forEach((k) => {
+        const c = (Number(v[k]) || 0) * sc[k];
+        if (c < min[k]) min[k] = c;
+        if (c > max[k]) max[k] = c;
+      });
+    });
+    return { min, max };
+  };
+  const extentsVolume = (e) => (e ? Math.max(0, e.max.x - e.min.x) * Math.max(0, e.max.y - e.min.y) * Math.max(0, e.max.z - e.min.z) : 0);
+
   // Line-finish creation seed — a NEW object with a rounded contour is born with
   // Border Curves (`params.curves`) and Fill Curves (`style.params.fillCurves`)
   // ON. Both are otherwise opt-in, and both resolve "absent ⇒ off" in
@@ -1645,6 +1688,46 @@
       return layer.id;
     }
 
+    // Next "<Label> <n>" for a scene: one past the highest n already used with
+    // that label among the scene's descendants (per-kind counter, never reused
+    // while a higher one exists). `type` restricts the scan to one layer type.
+    _nextKindName(sceneOrParentId, label, type) {
+      const scene = this._sceneGroupOf(sceneOrParentId);
+      const rootId = scene ? scene.id : sceneOrParentId;
+      const re = new RegExp(`^${escapeRegExp(label)} (\\d+)$`);
+      let max = 0;
+      this.getLayerDescendants(rootId).forEach((l) => {
+        if (!l || (type && l.type !== type)) return;
+        const m = typeof l.name === 'string' ? re.exec(l.name) : null;
+        if (m) max = Math.max(max, Number(m[1]));
+      });
+      return `${label} ${max + 1}`;
+    }
+
+    // Where a NEW object spawns: beside everything already in the scene (past the
+    // widest right-hand edge plus a gap) and resting on the ground (base at y=0).
+    // Inside a boolean group it keeps the legacy spot so a new operand overlaps
+    // the shapes it combines with.
+    _placeNewObject(layer, sceneGroupId) {
+      const P = layer.params;
+      const t = P.transform || (P.transform = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1 });
+      const own = objectExtents(layer);
+      if (!own) return;
+      t.y = Math.round(-own.min.y * 1000) / 1000;
+      const parent = this.getLayerById(sceneGroupId);
+      if (parent && parent.type === 'booleanGroup3d') return;
+      let edge = -Infinity;
+      this.getLayerDescendants(sceneGroupId).forEach((o) => {
+        if (!o || o.type !== 'object3d' || o.id === layer.id) return;
+        const e = objectExtents(o);
+        const ot = (o.params && o.params.transform) || {};
+        if (e) edge = Math.max(edge, (Number(ot.x) || 0) + e.max.x);
+      });
+      if (!Number.isFinite(edge)) { t.x = 0; return; }
+      const gap = 10;
+      t.x = Math.round((edge + gap - own.min.x) * 1000) / 1000;
+    }
+
     // Add a new object3d LEAF under a scene group (or a booleanGroup3d nested in
     // one). `primitive` defaults to 'box'. The new Layer is born with a real
     // penId (pen-1) via the Layer constructor, so the scene-group compositor
@@ -1654,16 +1737,16 @@
       if (!parent) return null;
       const id = generateId();
       SETTINGS.globalLayerCount = ++this._layerCounter;
-      const num = String(this._layerCounter).padStart(2, '0');
-      const layer = new Layer(id, 'object3d', `Object ${num}`);
       const named = typeof primitive === 'string' ? objectPrimitiveDefaults(primitive) : null;
       const prim = named ? primitive : 'box';
+      const layer = new Layer(id, 'object3d', this._nextKindName(sceneGroupId, kindLabel(prim), 'object3d'));
       layer.params.primitive = prim;
       layer.params.params = named || objectPrimitiveDefaults('box') || {};
       // A rounded contour is born with Border + Fill Curves on (see
       // seedLineFinishDefaults). A box / plane / polyhedron gets neither key.
       seedLineFinishDefaults(layer.params, prim);
       layer.parentId = sceneGroupId;
+      this._placeNewObject(layer, sceneGroupId);
       // A boolean-group parent already implies an operand — seed the role.
       if (parent.type === 'booleanGroup3d') this.applyObject3dBooleanRole(layer, null, parent);
       this._insertUnderParent(layer, sceneGroupId);
@@ -1699,6 +1782,10 @@
       if (!next) return false;
       params.primitive = primitive;
       params.params = next;
+      // The name follows the shape while it is still the generated one.
+      if (isAutoName(layer.name, kindLabel(prevPrim))) {
+        layer.name = this._nextKindName(layer.parentId || layer.id, kindLabel(primitive), 'object3d');
+      }
       // Swapping IS how a user changes shape, so the line-finish default has to
       // land here too — a default that applies on add but not on swap is a half
       // fix. Only a change in ROUNDEDNESS moves the keys, so a rounded → rounded
@@ -1719,9 +1806,8 @@
       if (!parent) return null;
       const id = generateId();
       SETTINGS.globalLayerCount = ++this._layerCounter;
-      const num = String(this._layerCounter).padStart(2, '0');
       const nameFor = { directional: 'Sun', point: 'Point', spot: 'Spot', area: 'Area', ambient: 'Ambient' };
-      const layer = new Layer(id, 'sceneLight3d', `${nameFor[type] || 'Light'} ${num}`);
+      const layer = new Layer(id, 'sceneLight3d', this._nextKindName(sceneGroupId, nameFor[type] || 'Light', 'sceneLight3d'));
       const seed = SCENE_LIGHT_SEED[type] || SCENE_LIGHT_SEED.directional;
       Object.assign(layer.params, JSON.parse(JSON.stringify(seed)));
       layer.parentId = sceneGroupId;
@@ -1744,8 +1830,7 @@
       if (existing) return null;
       const id = generateId();
       SETTINGS.globalLayerCount = ++this._layerCounter;
-      const num = String(this._layerCounter).padStart(2, '0');
-      const layer = new Layer(id, 'sceneGround3d', `Ground ${num}`);
+      const layer = new Layer(id, 'sceneGround3d', 'Ground');
       layer.params.enabled = true;
       layer.parentId = sceneGroupId;
       // The group's inline ground defers to the child now (deleting it ⇒ off).
@@ -1812,8 +1897,7 @@
       const parentId = operands[0].parentId ?? null;
       const gid = generateId();
       SETTINGS.globalLayerCount = ++this._layerCounter;
-      const num = String(this._layerCounter).padStart(2, '0');
-      const bl = new Layer(gid, 'booleanGroup3d', `Boolean ${num}`);
+      const bl = new Layer(gid, 'booleanGroup3d', this._nextKindName(parentId || operands[0].id, BOOLEAN_OP_LABEL.subtract, 'booleanGroup3d'));
       bl.isGroup = true;
       bl.containerRole = 'boolean';
       bl.groupType = 'boolean';
@@ -1829,13 +1913,48 @@
       }, this.layers.findIndex((l) => l.id === parentId));
       if (lastOperandIdx < 0) this.layers.push(bl);
       else this.layers.splice(lastOperandIdx + 1, 0, bl);
+      // The LARGER operand (by bounding volume) is the Solid and the rest are
+      // Holes, so the natural "cut the small shape out of the big one" is the
+      // default whatever order the layers sit in. A tie keeps Layers order.
+      let solidIdx = 0;
+      let bestVol = -1;
+      operands.forEach((op, i) => {
+        const vol = extentsVolume(objectExtents(op));
+        if (vol > bestVol * (1 + 1e-6)) { bestVol = vol; solidIdx = i; }
+      });
       operands.forEach((op, i) => {
         op.parentId = gid;
-        op.params.role = i === 0 ? 'solid' : 'hole';
+        op.params.role = i === solidIdx ? 'solid' : 'hole';
       });
       this.activeLayerId = gid;
       this.computeAllDisplayGeometry();
       return gid;
+    }
+
+    // Set a boolean group's operation. The name follows the operation
+    // ("Subtract 1" -> "Union 1") while it is still the generated one.
+    setBooleanGroupOp(groupId, op) {
+      const layer = this.getLayerById(groupId);
+      if (!layer || layer.type !== 'booleanGroup3d' || !BOOLEAN_OP_LABEL[op]) return false;
+      const prev = layer.params.op;
+      if (prev === op) return false;
+      layer.params.op = op;
+      const prevLabel = BOOLEAN_OP_LABEL[prev];
+      if (prevLabel && isAutoName(layer.name, prevLabel)) {
+        layer.name = this._nextKindName(layer.parentId || layer.id, BOOLEAN_OP_LABEL[op], 'booleanGroup3d');
+      }
+      return true;
+    }
+
+    // Swap which operands are cut and which are cut from: every operand's role
+    // flips Solid <-> Hole (for two operands that is "A - B" becoming "B - A").
+    swapBooleanRoles(groupId) {
+      const layer = this.getLayerById(groupId);
+      if (!layer || layer.type !== 'booleanGroup3d') return false;
+      const operands = this.getLayerChildren(groupId).filter((c) => c && c.type === 'object3d');
+      if (operands.length < 2) return false;
+      operands.forEach((o) => { o.params.role = o.params.role === 'hole' ? 'solid' : 'hole'; });
+      return true;
     }
 
     expandModifierLayer(modifierId) {
