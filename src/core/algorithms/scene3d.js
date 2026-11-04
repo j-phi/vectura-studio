@@ -5935,7 +5935,7 @@
       // scene.booleanStatus (set by Scene3D.Boolean when present). Non-enumerable so
       // the result still behaves as a plain path array; absent when the scene
       // reports none.
-      if (scene.booleanStatus && typeof scene.booleanStatus === 'object') {
+      if (scene.booleanStatus && typeof scene.booleanStatus === 'object' && Object.keys(scene.booleanStatus).length) {
         Object.defineProperty(out, 'booleanStatus', { value: scene.booleanStatus, enumerable: false, configurable: true, writable: true });
       }
       return out;
