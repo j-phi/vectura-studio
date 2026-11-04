@@ -1751,6 +1751,7 @@
       const sceneReceiveDefault = Boolean(p.shadow && p.shadow.shadowReceiveOnObjects);
       const receiveFor = (objectId) => {
         const o = shadowToggles ? shadowToggles.receiveOf(objectId) : null;
+        if (objectId === 'ground') return false; // the ground has its own cast-shadow hatch
         return o === null || o === undefined ? sceneReceiveDefault : o;
       };
       const castFor = (objectId) => (shadowToggles ? shadowToggles.castOf(objectId) : true);
@@ -1870,7 +1871,6 @@
       // exactly like `faceFootprintCache`, so the R3 tone-sample fix below can
       // recover which light actually built a given footprint (needed for its
       // own `shadowFn(worldPoint, fpLight)` calls).
-      const faceFootprintLightCache = new Map();
       const buildFaceFootprint = (scaf, normalWorldArg, selfId) => {
         if (!(shadowReceiveOn && receiveFor(selfId) && toneOn && scaf && lightDir && Shadows
           && typeof Shadows.projectAlongDirToPlane === 'function'
@@ -1888,8 +1888,13 @@
         // shadow is gone"). Deliberately scoped to buildFaceFootprint only —
         // `light`/`lightDir` themselves are left untouched because they also
         // feed `toneOn`, the specular term and `shadowReceiveOn`.
-        const fpLight = (p.lights || []).find((l) => l && l.type !== 'ambient' && l.castShadows !== false) || light;
-        if (!fpLight || fpLight.castShadows === false) { faceFootprintCache.set(scaf.uv, null); return null; } // no light casts shadows
+        // One footprint set PER shadow-casting light (not just the first): a flat
+        // face lit by two suns shows both shadows. Each group is tagged with its
+        // light so the inside pass can grade it against the right sample.
+        const castLights = (p.lights || []).filter((l) => l && l.type !== 'ambient' && l.castShadows !== false && !(l.enabled === false));
+        const fpLightList = castLights.length ? castLights : ((light && light.type !== 'ambient' && light.castShadows !== false) ? [light] : []);
+        if (!fpLightList.length) { faceFootprintCache.set(scaf.uv, null); return null; } // no light casts shadows
+        fpLightList.forEach((fpLight) => {
         const fpDir = (Lighting && fpLight !== light && typeof Lighting.lightWorldDir === 'function')
           ? Lighting.lightWorldDir(fpLight) : lightDir;
         // W-30b — light-type-aware projector. `Shadows.projectLightToPlane`
@@ -1940,11 +1945,11 @@
             const clipped = clipToConvexCCW(ring, faceCCW);
             if (clipped.length >= 3 && Math.abs(ringArea2(clipped)) > 1e-6) group.push(clipped);
           });
-          if (group.length) polys.push(group);
+          if (group.length) { group.light = fpLight; polys.push(group); }
+        });
         });
         const result = polys.length ? polys : null;
         faceFootprintCache.set(scaf.uv, result);
-        faceFootprintLightCache.set(scaf.uv, fpLight);
         return result;
       };
       // I8 — per-sample specular term for light-driven highlight mode. Reads the
@@ -1955,7 +1960,10 @@
       const specShininess = (toneOn && Regions && typeof Regions.shininessForSize === 'function')
         ? Regions.shininessForSize(p.tone && p.tone.specular && p.tone.specular.size) : 24;
       const specularFn = (toneOn && Regions && typeof Regions.specularTerm === 'function')
-        ? (nw, wp) => Regions.specularTerm(nw, wp, activeLights, scene.camera, specShininess) : null;
+        ? (nw, wp) => Regions.specularTerm(nw, wp,
+          // A light blocked at this sample leaves no glint here.
+          shadowFn ? activeLights.filter((l) => !l || l.type === 'ambient' || !shadowFn(wp, l)) : activeLights,
+          scene.camera, specShininess) : null;
       const penWidth = finite(bounds.penWidth, 0.3);
 
       // Mean world position of a face's verts (the point at which point/spot
@@ -3143,6 +3151,8 @@
         // back-face fill pass, which never needed it before this fix either)
         // — guard rather than assume every caller supplies it.
         const footprintPolys = record ? buildFaceFootprint(scaf, normalWorld, record.id) : null;
+        // Set by the footprint branch: lets the crossed families split the same way.
+        let footprintCtx = null;
         if (footprintPolys && footprintPolys.length) {
           // OUTSIDE the footprint: the exact unsplit pass. `plane(...)` is called once
           // (it consumes the narrow-facet plan entry, exactly like the Receive Off
@@ -3158,6 +3168,7 @@
           const outsideRings = [asCCW(scaf.uv)].concat(...footprintPolys);
           maybeLink(Shadows.hatchRingsEvenOdd(outsideRings, baseAngle, outsidePitch), styleParams)
             .forEach((l) => uvLines.push(l));
+          footprintCtx = { outsideRings, insideRatios: [] };
           // A directional hard shadow is BINARY — every point inside it shares
           // the same occluded intensity, so ONE sample (the footprint's own
           // centroid, world-mapped via scaf.toWorld) gives the exact shadowed
@@ -3201,9 +3212,8 @@
           // behavior for every convex caster is untouched, since its own
           // centroid is already occluded and the `!shadowFn(...)` branch
           // below never triggers).
-          const fpLight = faceFootprintLightCache.get(scaf.uv) || light;
           const INWARD_FRACTIONS = [0.99, 0.97, 0.94, 0.9, 0.85, 0.78, 0.7, 0.6, 0.5, 0.35, 0.2];
-          const firstOccludedSample = (group, icx, icy) => {
+          const firstOccludedSample = (group, icx, icy, fpLight) => {
             for (let g = 0; g < group.length; g++) {
               const ring = group[g];
               for (let i = 0; i < ring.length; i++) {
@@ -3220,15 +3230,29 @@
             return null;
           };
           footprintPolys.forEach((group) => {
+            const fpLight = group.light || light;
             const outer = group[0];
             let cx = 0; let cy = 0;
             outer.forEach((pt) => { cx += pt.x; cy += pt.y; });
             cx /= outer.length; cy /= outer.length;
             let sampleWorld = scaf.toWorld({ x: cx, y: cy });
             if (typeof shadowFn === 'function' && !shadowFn(sampleWorld, fpLight)) {
-              sampleWorld = firstOccludedSample(group, cx, cy);
+              sampleWorld = firstOccludedSample(group, cx, cy, fpLight);
             }
-            if (!sampleWorld) return; // no genuinely shadowed sample → emit no split
+            // No sample here is actually shadowed (or the light never reaches it): the
+            // footprint was carved out of the outside pass, so re-rule it at the LIT
+            // pitch (phase-locked) rather than leave a blank patch.
+            const ruleLit = () => {
+              maybeLink(Shadows.hatchRingsEvenOdd(group, baseAngle, outsidePitch), styleParams)
+                .forEach((l) => uvLines.push(l));
+              footprintCtx.insideRatios.push({ group, factor: 1 });
+            };
+            if (!sampleWorld) { ruleLit(); return; }
+            // A light that does not actually reach this sample (outside a spot cone, out
+            // of range) leaves nothing to darken: no inside pass for that group.
+            const litAt = clamp(finite(Regions.combinedIntensity(normalWorld, sampleWorld, activeLights), 0), 0, 1);
+            const shadAt = clamp(finite(intensityFn(normalWorld, sampleWorld), 0), 0, 1);
+            if (!(shadAt < litAt - 1e-6)) { ruleLit(); return; }
             // INSIDE: the same grader, fed the shadowed tone. The face's graded band
             // drops by at least one rung (never below the darkest), and the pitch is
             // the unsplit pitch scaled by the grader's own spacing ratio, so the
@@ -3247,33 +3271,42 @@
             const groupExt = perpExtentOfRing(group[0], baseAngle);
             const ruled = groupExt > 0 ? groupExt / 7 : planeA;
             const insidePlane = Math.max(hatchFloorFor(styleParams.fillDensity), Math.min(planeA, planeA * ratio, ruled));
+            footprintCtx.insideRatios.push({ group, factor: insidePlane / Math.max(1e-6, planeA) });
             maybeLink(Shadows.hatchRingsEvenOdd(group, baseAngle, insidePlane), styleParams)
               .forEach((l) => uvLines.push(l));
           });
         } else {
           push(hatchPolygon(scaf.uv, { angleDeg: baseAngle, spacing: plane(baseAngle, spacing), minSpacing: hatchFloorFor(styleParams.fillDensity) }));
         }
-        // Family B (crosshatch's own cross-pass, or the auto tone-driven
-        // dark-zone second direction) is NOT footprint-split — out of scope
-        // for this fix, unchanged from before: one scalar pass over the WHOLE
-        // face, exactly what `crossFamilies` already did for this family.
+        // Family B (crosshatch's own cross-pass / the tone-driven second direction) is
+        // split by the same footprint via pushFamily below.
+        // A crossed family: the plain hatchPolygon pass, or - when a shadow footprint
+        // lands on this face - the same lattice with the footprint carved out and each
+        // footprint re-ruled at that group's shadowed pitch (same split as family A).
+        const pushFamily = (deg, planeVal, floor) => {
+          if (!footprintCtx) {
+            push(hatchPolygon(scaf.uv, { angleDeg: deg, spacing: planeVal, minSpacing: floor }));
+            return;
+          }
+          const fl = Number.isFinite(floor) ? Math.max(0, floor) : 1;
+          const pitch = Math.max(fl, planeVal);
+          maybeLink(Shadows.hatchRingsEvenOdd(footprintCtx.outsideRings, deg, pitch), styleParams)
+            .forEach((l) => uvLines.push(l));
+          footprintCtx.insideRatios.forEach(({ group, factor }) => {
+            maybeLink(Shadows.hatchRingsEvenOdd(group, deg, Math.max(fl, pitch * factor)), styleParams)
+              .forEach((l) => uvLines.push(l));
+          });
+        };
         const wCross = clamp(finite(crossW, 0), 0, 1);
         if (crossPass) {
           const delta = clamp(finite(styleParams.crossAngleDelta, 90), 10, 170);
           const ratio = clamp(finite(styleParams.crossDensityRatio, 1), 0.25, 2);
-          push(hatchPolygon(scaf.uv, { angleDeg: baseAngle + delta, spacing: plane(baseAngle + delta, spacing * ratio) }));
+          pushFamily(baseAngle + delta, plane(baseAngle + delta, spacing * ratio), undefined);
           if (styleParams.tripleHatch === true && wCross >= 1) {
-            push(hatchPolygon(scaf.uv, {
-              angleDeg: baseAngle + CROSS_OBJ_DEG_C,
-              spacing: plane(baseAngle + CROSS_OBJ_DEG_C, spacing * ratio),
-            }));
+            pushFamily(baseAngle + CROSS_OBJ_DEG_C, plane(baseAngle + CROSS_OBJ_DEG_C, spacing * ratio), undefined);
           }
         } else if (wCross > 0) {
-          push(hatchPolygon(scaf.uv, {
-            angleDeg: baseAngle + CROSS_OBJ_DEG_B,
-            spacing: plane(baseAngle + CROSS_OBJ_DEG_B, spacing / wCross),
-            minSpacing: crossFloorFor(styleParams.fillDensity),
-          }));
+          pushFamily(baseAngle + CROSS_OBJ_DEG_B, plane(baseAngle + CROSS_OBJ_DEG_B, spacing / wCross), crossFloorFor(styleParams.fillDensity));
         }
         return uvLines.map((line) => line.map(scaf.toScreen));
       };
