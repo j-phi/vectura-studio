@@ -38,7 +38,7 @@ describe('3D rotation pad mode label', () => {
     const { renderer, scene } = await setup();
     renderer.setSceneSelection?.({ layerId: scene.id, mode: 'object', objectIds: ['obj-1'] });
     if (!renderer.sceneSelection) renderer.sceneSelection = { layerId: scene.id, mode: 'object', objectIds: ['obj-1'] };
-    expect(renderer.get3DRotationModeInfo(scene)).toEqual({ target: 'object', label: 'Rotate object' });
+    expect(renderer.get3DRotationModeInfo(scene)).toEqual({ target: 'object', label: 'Rotate object', hint: 'Alt-drag to orbit the view' });
     const drawn = [];
     const ctx = renderer.ctx;
     const orig = ctx.fillText ? ctx.fillText.bind(ctx) : null;

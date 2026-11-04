@@ -233,21 +233,21 @@ describe('removing the pass did not remove the picking it claimed to carry', () 
     expect(faces.length).toBe(0);
   });
 
-  test('a click in the ground INTERIOR still resolves a FACE candidate', () => {
+  // Product change (interact, 53ee832): the ground is a huge plane, so only its
+  // drawn lines/hatch are a hit. A click on its bare interior is empty canvas and
+  // deselects, instead of selecting the ground.
+  test('a click in the ground INTERIOR is empty canvas (no FACE candidate)', () => {
     const { renderer, layer } = build();
     const pt = groundInteriorPoint(renderer, layer);
     const stack = renderer._sceneCandidatesAtPoint(pt, 'face');
-    expect(stack.length).toBeGreaterThan(0);
-    expect(stack[0].objectId).toBe('ground');
-    expect(typeof stack[0].faceId).toBe('string');
+    expect(stack.filter((c) => c.objectId === 'ground')).toHaveLength(0);
   });
 
-  test('object-mode picking is unaffected too', () => {
+  test('object-mode picking treats the ground interior as empty canvas too', () => {
     const { renderer, layer } = build();
     const pt = groundInteriorPoint(renderer, layer);
     const stack = renderer._sceneCandidatesAtPoint(pt, 'object');
-    expect(stack.length).toBeGreaterThan(0);
-    expect(stack[0].objectId).toBe('ground');
+    expect(stack.filter((c) => c.objectId === 'ground')).toHaveLength(0);
   });
 
   test('edge-mode picking still finds the ground outline (the surviving pass)', () => {
