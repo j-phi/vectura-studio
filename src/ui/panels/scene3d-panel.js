@@ -1502,13 +1502,22 @@
       if (!owner.shadow || typeof owner.shadow !== 'object') owner.shadow = { enabled: null };
       return owner.shadow;
     };
-    comps.push(UI.SegCtrl(labeledRow(host, CAST.label), {
+    // Under a "Shadow" subhead the rows read "Cast" / "Receive" (the 74 px label
+    // column clips "Receive shadow"); the full wording stays in the tooltip and aria.
+    subhead(host, 'Shadow');
+    const shortRow = (full, short) => {
+      const ctl = labeledRow(host, short);
+      const lbl = ctl.parentNode.querySelector('.vs3-lbl');
+      if (lbl) lbl.title = full;
+      return ctl;
+    };
+    comps.push(UI.SegCtrl(shortRow(CAST.label, 'Cast'), {
       options: CAST.options,
       value: CAST.fromStored(owner.shadow && owner.shadow.enabled),
       ariaLabel: CAST.aria,
       onChange: (v) => { commit(() => { bag().enabled = CAST.toStored(v); }); },
     }));
-    const recvRow = labeledRow(host, RECV.label);
+    const recvRow = shortRow(RECV.label, 'Receive');
     comps.push(UI.SegCtrl(recvRow, {
       options: RECV.options(!!sceneOn),
       value: RECV.fromStored(owner.shadow ? owner.shadow.receive : undefined),
@@ -2353,6 +2362,7 @@
     // mountCastReceiveRows). Stored cast null / true read On; receive null is Auto.
     mountCastReceiveRows(host, comps, obj, commit, !!(o.sceneParams && o.sceneParams.shadow && o.sceneParams.shadow.shadowReceiveOnObjects === true));
 
+    subhead(host, 'Light');
     // ── Emissive — an emissive object glows (radial burst / concentric halo
     // rings, with a blank/bright core) AND acts as a co-located point light on
     // every OTHER object. Default OFF => no ink, no contribution.

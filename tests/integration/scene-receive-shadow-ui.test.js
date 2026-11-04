@@ -122,14 +122,16 @@ describe('Receive shadow — flyout, Object panel and Boolean group panel', () =
   test('Object panel: Receive shadow under Cast shadow writes the same field', () => {
     const { layer, page } = mountInspector();
     const labels = Array.from(page.querySelectorAll('.vs3-lbl')).map((e) => e.textContent);
-    expect(labels.indexOf('Receive shadow')).toBe(labels.indexOf('Cast shadow') + 1);
-    const ctl = rowCtl(page, 'Receive shadow', PNL);
+    expect(labels.indexOf('Receive')).toBe(labels.indexOf('Cast') + 1);
+    expect(Array.from(page.querySelectorAll('.vs3-subhead')).map((e) => e.textContent)).toContain('Shadow');
+    expect(Array.from(page.querySelectorAll('.vs3-lbl')).find((e) => e.textContent === 'Receive').title).toBe('Receive shadow');
+    const ctl = rowCtl(page, 'Receive', PNL);
     expect(seg(ctl, 'auto').textContent).toBe('Auto (Off)');
     seg(ctl, 'on').click();
     expect(layer.params.objects[0].shadow.receive).toBe(true);
-    seg(rowCtl(page, 'Receive shadow', PNL), 'off').click();
+    seg(rowCtl(page, 'Receive', PNL), 'off').click();
     expect(layer.params.objects[0].shadow.receive).toBe(false);
-    seg(rowCtl(page, 'Receive shadow', PNL), 'auto').click();
+    seg(rowCtl(page, 'Receive', PNL), 'auto').click();
     expect(layer.params.objects[0].shadow.receive).toBe(null);
   });
 
@@ -151,11 +153,11 @@ describe('Receive shadow — flyout, Object panel and Boolean group panel', () =
     document.body.appendChild(container);
     const ui = { app: { engine, renderer: { selectedLayerIds: new Set(), setSceneSelection: () => {} }, pushHistory: () => {}, regen: () => {}, render: () => {}, setSelection: () => {} }, renderLayers: () => {}, storeLayerParams: () => {} };
     V.UI.Scene3DPanel.build(ui, layer, container);
-    seg(rowCtl(container, 'Receive shadow', PNL), 'on').click();
+    seg(rowCtl(container, 'Receive', PNL), 'on').click();
     expect(layer.params.shadow.receive).toBe(true);
-    seg(rowCtl(container, 'Cast shadow', PNL), 'off').click();
+    seg(rowCtl(container, 'Cast', PNL), 'off').click();
     expect(layer.params.shadow.enabled).toBe(false);
-    seg(rowCtl(container, 'Receive shadow', PNL), 'auto').click();
+    seg(rowCtl(container, 'Receive', PNL), 'auto').click();
     expect(layer.params.shadow.receive).toBe(null);
   });
 
