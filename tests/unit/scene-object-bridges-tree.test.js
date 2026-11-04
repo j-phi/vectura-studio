@@ -112,9 +112,8 @@ describe('scene-tree object bridges', () => {
     const after = engine.getLayerChildren(gid).filter((c) => c.type === 'object3d').length;
     expect(after).toBe(before + 1);
     // Copy is nudged so it is visible beside the original.
-    // (engine.duplicateLayer applies the native +30 X offset; the renderer's
-    // legacy extra nudge is a pending handoff, hence >=.)
-    expect(clone.params.transform.x).toBeGreaterThanOrEqual(30);
+    // engine.duplicateLayer applies the native +30 X offset; the renderer adds none.
+    expect(clone.params.transform.x).toBe(30);
     // No phantom inline object leaks onto the group.
     expect(engine.getLayerById(gid).params.objects || []).toEqual([]);
   });
@@ -223,10 +222,10 @@ describe('scene-tree object bridges', () => {
       expect(op.id).not.toBe(childIds[0]);
       expect(op.id).not.toBe(childIds[1]);
     });
-    // Each cloned operand is nudged +10 x/z from its source (0→10, 20→30; z 0→10),
-    // so the boolean-group copy is visibly OFFSET (not stacked on the original).
+    // The engine's native duplicate offset puts each operand +30 x from its
+    // source (0→30, 20→50) with no extra renderer nudge.
     const cloneXs = cloneOperands.map((o) => o.params.transform.x).sort((a, b) => a - b);
-    expect(cloneXs[0]).toBeGreaterThanOrEqual(30);
+    expect(cloneXs[0]).toBe(30);
     expect(cloneXs[1] - cloneXs[0]).toBe(20);
     // Original operands are untouched.
     expect(engine.getLayerById(childIds[0]).params.transform.x).toBe(0);
