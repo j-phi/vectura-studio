@@ -92,6 +92,22 @@ describe('document-setup panel compile gate', () => {
       .toThrow(/DocumentSetup\.bindHandlers invoked before DocumentSetup\.bind/);
   });
 
+  it('3D drag preview quality lives in its own 3D Scenes section with a note', () => {
+    DocumentSetup.bind({ getEl: (id) => dom.window.document.getElementById(id) });
+    const doc = dom.window.document;
+    const host = doc.createElement('div');
+    doc.body.appendChild(host);
+    const probe = DocumentSetup.PANEL_HTML;
+    host.innerHTML = probe;
+    const sel = host.querySelector('#set-preview-3d-quality');
+    expect(sel).toBeTruthy();
+    const sect = sel.closest('.sect');
+    expect(sect.querySelector('.sect-hdr').textContent).toMatch(/3D Scenes/);
+    expect(sect.querySelector('label[for="set-preview-3d-quality"]').textContent).toBe('3D drag preview quality');
+    expect(sect.querySelector('.ctrl-hint')).toBeTruthy();
+    host.remove();
+  });
+
   it('after bind(), mount() injects the panel with all expected control IDs', () => {
     DocumentSetup.bind({ getEl: (id) => dom.window.document.getElementById(id) });
     const main = dom.window.document.querySelector('main');

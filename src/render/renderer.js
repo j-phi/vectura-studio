@@ -12314,14 +12314,10 @@
         this._sceneDragRegenRaf = null;
         const id = this._sceneDragRegenLayerId;
         if (!id) return;
-        const SETTINGS = window.Vectura && window.Vectura.SETTINGS;
-        const savedQuality = SETTINGS ? SETTINGS.preview3dQuality : undefined;
-        if (SETTINGS) SETTINGS.preview3dQuality = 'draft';
-        try {
-          this.engine.generate(id, { preview: true });
-        } finally {
-          if (SETTINGS) SETTINGS.preview3dQuality = savedQuality;
-        }
+        // Honors Document Setup > 3D drag preview quality (draft/balanced/high)
+        // through SETTINGS.preview3dQuality, which the engine forwards on the
+        // preview bounds. Draft is the shipped default.
+        this.engine.generate(id, { preview: true });
         this.draw();
       });
     }

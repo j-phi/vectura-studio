@@ -8105,6 +8105,7 @@
 .sect--color-paper   { --sect-bar: #60A5FA; }
 .sect--color-margins { --sect-bar: #34D399; }
 .sect--color-guides  { --sect-bar: #F59E0B; }
+.sect--color-3d      { --sect-bar: #22D3EE; }
 .sect--color-bg      { --sect-bar: #EC4899; }
 .sect--color-plotter { --sect-bar: #FB923C; }
 .sect--color-palette { --sect-bar: #A78BFA; }
