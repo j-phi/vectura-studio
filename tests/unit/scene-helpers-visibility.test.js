@@ -69,6 +69,7 @@ const makeRecordingCtx = () => {
     save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, setTransform() {}, resetTransform() {},
     beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, rect() {}, arc() {}, ellipse() {},
     quadraticCurveTo() {}, bezierCurveTo() {}, setLineDash() {}, getLineDash() { return []; },
+    strokeText() { ops += 1; }, fillText() { ops += 1; }, measureText() { return { width: 0 }; },
     strokeRect() { ops += 1; }, fillRect() { ops += 1; },
     stroke() { ops += 1; }, fill() { ops += 1; },
   };
