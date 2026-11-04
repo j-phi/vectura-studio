@@ -919,11 +919,22 @@
           return;
         }
         if (!this.isLayerDrag) {
+          // Escape belongs to an open menu or a focused field, not the selection.
+          const tg = e.target;
+          if ((tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable))
+            || document.querySelector('[data-top-menu-panel]:not([hidden])')) return;
           // Idle Escape drops the light gizmo (the light stays selected in the tree).
           if (this._dismissLightGizmo()) return;
           // Nothing left to dismiss: Escape clears the object/ground/light
           // selection but keeps the scene active.
-          if (this._deselectSceneChildren(null)) { e.stopPropagation(); }
+          if (this._deselectSceneChildren(null)) { e.stopPropagation(); return; }
+          // Only the scene is selected: a further Escape clears the selection
+          // entirely, like any other layer.
+          const only = this.getSelectedLayers ? this.getSelectedLayers() : [];
+          if (only.length === 1 && only[0].type === 'scene3d' && !this.groupEditMode) {
+            this.clearSelection();
+            this.draw();
+          }
           return;
         }
         if (this.cancelLayerDrag()) {
@@ -12027,7 +12038,8 @@
           base,
           // A plain click on bare canvas inside a scene deselects the object /
           // light / ground but keeps the scene itself active.
-          keepScene: Boolean(sceneLayer.isGroup && !additive && (this.selectedLayerIds.has(sceneLayer.id)
+          keepScene: Boolean(sceneLayer.isGroup && !additive && this._pointInSceneExtent(sceneLayer, world)
+            && (this.selectedLayerIds.has(sceneLayer.id)
             || this.getSelectedLayers().some((l) => this._sceneGroupOfChild(l)?.id === sceneLayer.id))),
         };
         return false;
@@ -12860,6 +12872,22 @@
     // Deselect the scene's object / light / ground child and the scene-internal
     // selection, keeping the scene (group) itself active. Returns true when
     // anything was cleared.
+    // True when `world` lies inside the bounding box of everything the scene draws.
+    _pointInSceneExtent(layer, world) {
+      let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+      (this.getInteractionPaths(layer) || []).forEach((path) => {
+        if (!Array.isArray(path)) return;
+        path.forEach((pt) => {
+          if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
+          if (pt.x < minX) minX = pt.x;
+          if (pt.x > maxX) maxX = pt.x;
+          if (pt.y < minY) minY = pt.y;
+          if (pt.y > maxY) maxY = pt.y;
+        });
+      });
+      return minX <= maxX && world.x >= minX && world.x <= maxX && world.y >= minY && world.y <= maxY;
+    }
+
     _deselectSceneChildren(sceneLayer) {
       const sel = this.getSelectedLayers ? this.getSelectedLayers() : [];
       const only = sel.length === 1 ? sel[0] : null;
