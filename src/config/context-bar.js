@@ -963,13 +963,13 @@
   // context bar, the Object 3D panel and the Boolean group panel.
   // `options(sceneDefaultOn)` words the Auto segment with the state it resolves
   // to, e.g. "Auto (Off)".
-  const SCENE_RECEIVE_ON_OBJECTS_NOTE = 'Default for objects set to Auto. Shadowed areas get denser in each object’s own fill style. Adds render time with many objects.';
+  const SCENE_RECEIVE_ON_OBJECTS_NOTE = 'Default for objects set to Auto. Shadowed areas get denser in each object’s own fill style. Adds render time with many objects. Shadows on flat faces appear with Hatch and Crosshatch fills. Other fill styles on flat faces don’t show them yet.';
   Vectura.SCENE_RECEIVE_ON_OBJECTS = { label: 'Objects receive shadows', aria: 'Objects receive shadows from other objects', note: SCENE_RECEIVE_ON_OBJECTS_NOTE };
   const SCENE_RECEIVE_SHADOW = {
     label: 'Receive shadow',
     aria: 'Object receives shadows from other objects',
-    note: 'Whether shadows from other objects land on this one. Auto follows the scene setting.',
-    castNote: 'Whether this object’s shadow is drawn. To see it land on another object, turn Receive On for that object.',
+    note: 'Whether shadows from other objects land on this one. Auto follows the scene setting. Shadows on flat faces appear with Hatch and Crosshatch fills. Other fill styles on flat faces don’t show them yet.',
+    castNote: 'Whether this object’s shadow is drawn. To see it land on another object, turn Receive On for that object. Shadows on flat faces appear with Hatch and Crosshatch fills. Other fill styles on flat faces don’t show them yet.',
     options: (sceneDefaultOn) => [
       { value: 'auto', label: sceneDefaultOn ? 'Auto (On)' : 'Auto (Off)' },
       { value: 'on', label: 'On' },

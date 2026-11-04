@@ -46,7 +46,7 @@ describe('Scene3D panel: object rows are shared by the leaf and the Inspector', 
     const leaf = labels(mountLeaf().page);
     const insp = labels(mountInspector().page);
     expect(leaf).toEqual(insp);
-    ['Scale X', 'Scale Y', 'Scale Z', 'Emissive', 'Visibility', 'Cast shadow', 'Mesh detail'].forEach((l) => expect(leaf).toContain(l));
+    ['Scale X', 'Scale Y', 'Scale Z', 'Emissive', 'Visibility', 'Cast', 'Receive', 'Mesh detail'].forEach((l) => expect(leaf).toContain(l));
   });
 
   test('the leaf Emissive switch writes layer.params.emissive and reveals the glow controls', () => {
