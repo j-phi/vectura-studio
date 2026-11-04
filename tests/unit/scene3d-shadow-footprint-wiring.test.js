@@ -216,8 +216,10 @@ describe('W-30b — buildFaceFootprint wired to the per-light-type projector (cu
 // `projectLightToPlane`'s `positional` branch is false for `type:
 // 'directional'`, so it falls straight through to the exact same
 // `projectAlongDirToPlane(P, fallbackDir, ...)` call the old code made
-// directly. The golden holds the pre-fix (1e681432) md5, which proves the fix
-// adds a new path without touching the old one.
+// directly. The golden was first the pre-fix (1e681432) md5. It was re-baselined
+// once on purpose when Receive ON stopped re-spacing the lit area (the lit face is
+// now graded exactly like Receive OFF and only the footprint is re-ruled, so the
+// receiver draws 415 paths where it drew 181); from then on it pins that output.
 describe('W-30b — directional-light scene stays BYTE-IDENTICAL across the fix', () => {
   let runtime;
   let V;
@@ -225,7 +227,7 @@ describe('W-30b — directional-light scene stays BYTE-IDENTICAL across the fix'
   beforeAll(async () => { runtime = await loadVecturaRuntime(); V = runtime.window.Vectura; });
   afterAll(() => runtime.cleanup());
 
-  test('directional-light receiver fills match the pre-fix md5 golden', () => {
+  test('directional-light receiver fills (Receive ON) match the committed md5 golden', () => {
     const paths = runScene(V, SUN);
     const md5 = (val) => crypto.createHash('md5').update(JSON.stringify(val)).digest('hex');
     expect(paths.length).toBeGreaterThan(0);
