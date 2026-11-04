@@ -147,7 +147,7 @@
         const sel = renderer && renderer.getSceneSelection ? renderer.getSceneSelection() : null;
         // Scene-tree Increment D — resolve the selected object through
         // _sceneObjectById (child-layer aware), not just inline params.objects.
-        const obj = sel && sel.layerId === layer.id && sel.mode === 'object' && sel.objectIds.length === 1
+        const obj = !(renderer && renderer._orbitForceCamera) && sel && sel.layerId === layer.id && sel.mode === 'object' && sel.objectIds.length === 1
           ? (renderer && renderer._sceneObjectById ? renderer._sceneObjectById(layer, sel.objectIds[0]) : null)
           : null;
         if (obj) {
@@ -167,7 +167,7 @@
         const sel = renderer && renderer.getSceneSelection ? renderer.getSceneSelection() : null;
         // Scene-tree Increment D — write to the selected object's transform via
         // _sceneObjectById (child-layer aware), not just inline params.objects.
-        const obj = sel && sel.layerId === layer.id && sel.mode === 'object' && sel.objectIds.length === 1
+        const obj = !(renderer && renderer._orbitForceCamera) && sel && sel.layerId === layer.id && sel.mode === 'object' && sel.objectIds.length === 1
           ? (renderer && renderer._sceneObjectById ? renderer._sceneObjectById(layer, sel.objectIds[0]) : null)
           : null;
         if (obj) {
@@ -184,6 +184,7 @@
       },
     },
   };
+  const ORBIT_DEG_PER_PX = 0.45;
   const finiteNumber = (value, fallback = 0) => {
     const next = Number(value);
     return Number.isFinite(next) ? next : fallback;
@@ -919,7 +920,10 @@
         }
         if (!this.isLayerDrag) {
           // Idle Escape drops the light gizmo (the light stays selected in the tree).
-          this._dismissLightGizmo();
+          if (this._dismissLightGizmo()) return;
+          // Nothing left to dismiss: Escape clears the object/ground/light
+          // selection but keeps the scene active.
+          if (this._deselectSceneChildren(null)) { e.stopPropagation(); }
           return;
         }
         if (this.cancelLayerDrag()) {
@@ -2166,6 +2170,7 @@
             : drag.type === 'pitch' ? { pitch: drag.startPitch }
               : { yaw: drag.startYaw, pitch: drag.startPitch };
         this._write3DRotation(layer, drag.spec, restore);
+        this._orbitForceCamera = false;
         if (drag.historyPushed && this.app && Array.isArray(this.app.history) && this.app.history.length > 1) {
           this.app.history.pop();
           this.app._notifyHistory?.();
@@ -2174,6 +2179,7 @@
         this.app?.ui?.buildControls?.();
         this.app?.ui?.updateFormula?.();
       }
+      this._orbitForceCamera = false;
       this.updateCursor();
       this.draw();
       return true;
@@ -7470,6 +7476,16 @@
           // meta lookup over CONTRACT B sceneTarget paths — returns false for
           // anything that is not a scene3d interaction, leaving the 2D path
           // byte-identical.
+          // The face push-pull knob is drawn in Direct Selection (face mode), so
+          // its drag must work here too, ahead of any face re-pick underneath.
+          const directSceneLayer = this._sceneLightLayer();
+          if (directSceneLayer && !this.isLayerLocked?.(directSceneLayer.id)) {
+            const directFacePull = this.hitSceneFacePull(sx, sy, directSceneLayer);
+            if (directFacePull && this.beginSceneFacePullDrag(directFacePull, e)) {
+              if (e.cancelable) e.preventDefault();
+              return;
+            }
+          }
           if (this._sceneDownDirect(world, e, modifiers)) {
             if (e.cancelable) e.preventDefault();
             return;
@@ -7691,7 +7707,12 @@
           selectedLayers.length === 1 &&
           !this.isLayerLocked?.(selectedLayers[0].id)
         ) {
-          const rotation3DHit = this.hit3DRotationControl(sx, sy, selectedLayers[0], selectionBounds, e.pointerType);
+          let rotation3DHit = this.hit3DRotationControl(sx, sy, selectedLayers[0], selectionBounds, e.pointerType);
+          // The sun disc stays grabbable where the orbit widget sits on top of it.
+          if (rotation3DHit) {
+            const sunLayer = this._sceneLightLayer();
+            if (sunLayer && this.hitSceneLight(sx, sy, sunLayer)) rotation3DHit = null;
+          }
           // TUX-025: a touch hit that exists only because of the larger finger radius yields to the
           // scene handles (light, shadow, object gizmo, resize, face-pull) at their own tolerances.
           // An armed object/light gizmo handle ALSO beats the orbit pad outright: on a small or
@@ -8068,7 +8089,10 @@
             if (!this._marqueeAdditive) {
               // Touch: the plain-marquee clear runs on the first move past the slop, or at
               // pointerup for a tap-to-deselect, so a pinch never loses the selection (TUX-017).
-              if (this.isTouchPointer(e)) this._deferTouch(() => this.clearSelection(), 'slop');
+              if (this._sceneMarqueePending && this._sceneMarqueePending.keepScene) {
+                // Bare canvas inside a scene: the scene stays active (children were
+                // already deselected by _sceneDownSelect).
+              } else if (this.isTouchPointer(e)) this._deferTouch(() => this.clearSelection(), 'slop');
               else this.clearSelection();
             }
           }
@@ -9184,7 +9208,7 @@
             clearMarquee();
             return;
           }
-        } else if (pending.mode !== 'object') {
+        } else if (pending.mode !== 'object' || (!bigEnough && pending.keepScene)) {
           // A-tool click on empty scene space (marquee never grew): the
           // selection was already cleared on down; just tidy up.
           clearMarquee();
@@ -11725,7 +11749,10 @@
             || (kind === 'sceneFill' && Array.isArray(target.pickPolygon));
           const pickPoly = facePickable && Array.isArray(target.pickPolygon)
             ? target.pickPolygon : path;
-          const inPoly = facePickable ? this.pointInPoly(world, pickPoly) : false;
+          // The ground is a huge plane: only its drawn lines/hatch count as a hit,
+          // never its empty interior, so a click on bare canvas deselects.
+          const isGroundTarget = target.objectId === 'ground';
+          const inPoly = facePickable && !isGroundTarget ? this.pointInPoly(world, pickPoly) : false;
           let distSq = Infinity;
           if (!inPoly) {
             for (let i = 0; i < path.length - 1; i++) {
@@ -11779,6 +11806,7 @@
           const realDepth = new Map();
           for (let fi = 0; fi < pickFaces.length; fi++) {
             const pf = pickFaces[fi];
+            if (pf.objectId === 'ground') continue;
             const z = this._scenePolyDepthAt(pf.poly, world.x, world.y);
             if (z === null) continue;
             const depth = -z; // CONTRACT B: bigger z = nearer camera → smaller depth
@@ -11816,7 +11844,7 @@
         if (objPoints) {
           const directHitIds = new Set(candidates.map((c) => c.objectId));
           objPoints.forEach((rec, objectId) => {
-            if (directHitIds.has(objectId) || rec.pts.length < 3) return;
+            if (directHitIds.has(objectId) || objectId === 'ground' || rec.pts.length < 3) return;
             const hull = this._convexHull2D(rec.pts);
             if (hull.length >= 3 && this.pointInPoly(world, hull)) {
               push({
@@ -11990,12 +12018,17 @@
         // marquee intent so up() can collect objects instead of layers.
         const base = this.sceneSelection;
         if (!additive && this.sceneSelection) this.setSceneSelection(null);
+        if (!additive) this._deselectSceneChildren(sceneLayer);
         this._sceneMarqueePending = {
           layerId: sceneLayer.id,
           mode: 'object',
           additive,
           alt: Boolean(modifiers.alt),
           base,
+          // A plain click on bare canvas inside a scene deselects the object /
+          // light / ground but keeps the scene itself active.
+          keepScene: Boolean(sceneLayer.isGroup && !additive && (this.selectedLayerIds.has(sceneLayer.id)
+            || this.getSelectedLayers().some((l) => this._sceneGroupOfChild(l)?.id === sceneLayer.id))),
         };
         return false;
       }
@@ -12822,6 +12855,23 @@
           l._selectedLightChildId = null;
         }
       });
+    }
+
+    // Deselect the scene's object / light / ground child and the scene-internal
+    // selection, keeping the scene (group) itself active. Returns true when
+    // anything was cleared.
+    _deselectSceneChildren(sceneLayer) {
+      const sel = this.getSelectedLayers ? this.getSelectedLayers() : [];
+      const only = sel.length === 1 ? sel[0] : null;
+      const group = sceneLayer && sceneLayer.isGroup ? sceneLayer : (only ? this._sceneGroupOfChild(only) : null);
+      let changed = false;
+      if (this.sceneSelection) { this.setSceneSelection(null); changed = true; }
+      if (group && only && only.id !== group.id && this._sceneGroupOfChild(only)?.id === group.id) {
+        this.selectLayer(group);
+        changed = true;
+      }
+      if (changed) this.draw();
+      return changed;
     }
 
     // Escape (no drag in flight): drop the light gizmo until the selection changes.
@@ -15038,7 +15088,9 @@
       const objSet = new Set(sel.objectIds);
       const faceSet = new Set(sel.faceKeys);
       const edgeSet = new Set(sel.edgeKeys);
-      const color = SETTINGS.selectionOutlineColor || '#ef4444';
+      const color = sel.mode === 'face'
+        ? getThemeToken('--render-selection-accent', '#2b6cff')
+        : (SETTINGS.selectionOutlineColor || '#ef4444');
       const unit = 1 / Math.max(this.scale || 1, 0.001);
       const strokePaths = [];
       const fillPaths = [];
@@ -15060,12 +15112,23 @@
           strokePaths.push(path);
         }
       });
+      // Face mode: a face with no emitted outline (e.g. a 'none'-mapper box) falls
+      // back to its real projected polygon so the selected face is always visible.
+      if (sel.mode === 'face' && !fillPaths.length && faceSet.size) {
+        this._scenePickFaces(layer).forEach((pf) => {
+          if (!faceSet.has(this._sceneFaceKeyFor(pf)) || !Array.isArray(pf.poly) || pf.poly.length < 3) return;
+          const ring = pf.poly.map((p) => ({ x: p.x, y: p.y }));
+          ring.push({ x: pf.poly[0].x, y: pf.poly[0].y });
+          strokePaths.push(ring);
+          fillPaths.push(ring);
+        });
+      }
       if (!strokePaths.length && !fillPaths.length) return;
       this.ctx.save();
       this.ctx.lineJoin = 'round';
       this.ctx.lineCap = 'round';
       if (fillPaths.length) {
-        this.ctx.globalAlpha = 0.14;
+        this.ctx.globalAlpha = sel.mode === 'face' ? 0.28 : 0.14;
         this.ctx.fillStyle = color;
         this.ctx.beginPath();
         fillPaths.forEach((path) => this.tracePath(path, false));
@@ -15074,7 +15137,7 @@
       }
       if (strokePaths.length) {
         this.ctx.strokeStyle = color;
-        this.ctx.lineWidth = Math.max(0.35, 1.4 * unit);
+        this.ctx.lineWidth = Math.max(0.35, (sel.mode === 'face' ? 2 : 1.4) * unit);
         this.ctx.beginPath();
         strokePaths.forEach((path) => this.tracePath(path, false));
         this.ctx.stroke();
@@ -16701,7 +16764,7 @@
       if (!spec || !spec.nested) return null;
       const rot = spec.get(layer, this) || {};
       return rot.target === 'object'
-        ? { target: 'object', label: 'Rotate object' }
+        ? { target: 'object', label: 'Rotate object', hint: 'Alt-drag to orbit the view' }
         : { target: 'camera', label: 'Orbit view' };
     }
 
@@ -17708,8 +17771,12 @@
         (event?.clientY ?? 0) - rect.top
       );
       const rollAngle = Math.atan2(startWorld.y - control.center.y, startWorld.x - control.center.x);
+      // Alt-drag orbits the VIEW even while an object is selected.
+      const altOrbit = Boolean(event?.altKey && spec.nested);
+      this._orbitForceCamera = altOrbit;
       const startRot = this._read3DRotation(layer, spec);
       this.rotation3DDrag = {
+        altOrbit,
         type: hit.type,
         layerId: layer.id,
         spec,
@@ -17793,16 +17860,17 @@
         const world = this.screenToWorld(0, sy);
         const pitchSpan = Math.max(1, drag.spec.pitchMax - drag.spec.pitchMin);
         let nextPitch;
-        if (drag.pointerType === 'touch') {
+        if (drag.pointerType !== 'touch') {
+          // Relative, calm rate (~0.45 deg/px) — the short pitch track used to map
+          // a 50 px drag across the whole range.
+          nextPitch = drag.startPitch - dy * ORBIT_DEG_PER_PX;
+        } else if (drag.pointerType === 'touch') {
           nextPitch = drag.startPitch + (this._fingerPitchT(drag, world) - drag.fingerPitchT0) * pitchSpan;
-        } else {
-          const pitchT = clamp(this._fingerPitchT(drag, world), 0, 1);
-          nextPitch = drag.spec.pitchMin + pitchT * pitchSpan;
         }
         if (modifiers.shift) nextPitch = Math.round(nextPitch / 15) * 15;
         this._write3DRotation(layer, drag.spec, { pitch: tidyDegrees(clamp(nextPitch, drag.spec.pitchMin, drag.spec.pitchMax)) });
       } else {
-        const sensitivity = modifiers.alt ? 0.18 : 0.45;
+        const sensitivity = modifiers.alt && !drag.altOrbit ? 0.18 : ORBIT_DEG_PER_PX;
         let nextYaw = normalizeDegrees(drag.startYaw + dx * sensitivity);
         let nextPitch = clamp(drag.startPitch - dy * sensitivity, drag.spec.pitchMin, drag.spec.pitchMax);
         if (modifiers.shift) {
@@ -17857,6 +17925,7 @@
     end3DRotationDrag() {
       const drag = this.rotation3DDrag;
       this.rotation3DDrag = null;
+      this._orbitForceCamera = false;
       this.hideDragTooltip();
       if (!drag) return;
       // Cancel any coalesced draft regen still queued from the last move so it
@@ -18269,6 +18338,13 @@
       // bounds.corners, so 2D layers keep the original cursor behavior.
       if (this.activeTool === 'select' && activeLayers.length === 1 && !this.isLayerLocked?.(activeLayers[0].id)) {
         const rotation3DHit = this.hit3DRotationControl(sx, sy, activeLayers[0], bounds || null);
+        const orbitInfo = rotation3DHit ? this.get3DRotationModeInfo(rotation3DHit.layer) : null;
+        if (this.canvas) {
+          const tip = orbitInfo && orbitInfo.hint ? `${orbitInfo.label} \u2014 ${orbitInfo.hint}` : '';
+          if (tip) this.canvas.title = tip;
+          else if (this.canvas.title && this._orbitTipShown) this.canvas.removeAttribute('title');
+          this._orbitTipShown = Boolean(tip);
+        }
         if (rotation3DHit) {
           this.setCanvasCursor('grab', 'rotate-3d');
           return;

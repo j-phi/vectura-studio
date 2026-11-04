@@ -274,7 +274,12 @@
         //   the renderer detects the repeat on a scene layer.
         const sceneShortcutLayer = !e.altKey && this.app.renderer?.getSceneShortcutLayer?.();
         if (sceneShortcutLayer) {
-          if (e.key === 'Tab' && !e.shiftKey) {
+          // Tab belongs to keyboard focus navigation whenever a control (menu
+          // trigger, button, panel row) holds focus; only a bare canvas/body
+          // focus toggles V <-> A.
+          const tabOwnedByFocus = target && target !== document.body && target.tagName !== 'CANVAS'
+            && typeof target.closest === 'function';
+          if (e.key === 'Tab' && !e.shiftKey && !tabOwnedByFocus) {
             e.preventDefault();
             this.setActiveTool?.(this.activeTool === 'direct' ? 'select' : 'direct');
             return;
