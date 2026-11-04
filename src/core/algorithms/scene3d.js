@@ -1854,6 +1854,17 @@
       // convex caster; 2+ for a caster whose silhouette has a hole, e.g. a
       // torus). null when the flag is off, the light is absent/draft, or
       // nothing lands on this face.
+      const perpExtentOfRing = (ring, deg) => {
+        const a = finite(deg, 0) * Math.PI / 180;
+        const nx = -Math.sin(a); const ny = Math.cos(a);
+        let lo = Infinity; let hi = -Infinity;
+        for (let i = 0; i < ring.length; i++) {
+          const t = ring[i].x * nx + ring[i].y * ny;
+          if (t < lo) lo = t;
+          if (t > hi) hi = t;
+        }
+        return hi > lo ? hi - lo : 0;
+      };
       const faceFootprintCache = new Map();
       // W-30c (F3) — the light BEHIND each face footprint. Keyed by `scaf.uv`
       // exactly like `faceFootprintCache`, so the R3 tone-sample fix below can
@@ -2201,8 +2212,14 @@
         let map = null;
         const faces = (record && record.faces) || [];
         if (faces.length && Regions && typeof Regions.rankBands === 'function') {
+          // Shadow-free on purpose: a shadow that happens to cover a face centroid
+          // must not re-rank the whole object's grading (lit areas would drift
+          // between Receive Off and On). Shadows enter per footprint instead.
+          const gradeI = shadowFn
+            ? (nw, wp) => shapeIntensity(Regions.combinedIntensity(nw, wp, activeLights), wp)
+            : intensityFn;
           const I = faces.map((f) => (f && f.normalWorld
-            ? intensityFn(f.normalWorld, faceWorldCentroid(f)) : 0));
+            ? gradeI(f.normalWorld, faceWorldCentroid(f)) : 0));
           const bands = Regions.rankBands(I, p.tone);
           map = new Map();
           faces.forEach((f, i) => map.set(f, bands[i]));
@@ -2461,7 +2478,7 @@
       // the origin), which would silently feed the "outside" pass an
       // already-shadowed intensity and collapse it back onto the "inside"
       // value — the exact confound this flag exists to rule out.
-      const spacingBand = (normalWorld, styleParams, worldPoint, face, record, opts, perPointGrade, noShadowBaseline) => {
+      const spacingBand = (normalWorld, styleParams, worldPoint, face, record, opts, perPointGrade, noShadowBaseline, bandOverride) => {
         const s0 = hatchSpacing(styleParams.fillDensity);
         if (!toneOn) return { spacing: s0, bandIdx: -1, terminator: false };
         // `toneLaw: 'none'` is STAGE 0 — the tone apparatus switched off — and it
@@ -2486,7 +2503,8 @@
         // with no face/record to grade against). Skipped entirely under
         // `perPointGrade` — see the comment on this function's signature.
         const graded = (!perPointGrade && record && face) ? recordBands(record) : null;
-        const bandIdx = (graded && graded.has(face)) ? graded.get(face) : Regions.band(I, p.tone);
+        const bandIdx = Number.isInteger(bandOverride) ? bandOverride
+          : ((graded && graded.has(face)) ? graded.get(face) : Regions.band(I, p.tone));
         let gain = coverageGain(bandIdx);
         // shadowStage parity: the dark-side coverage boost was curved-path only, so
         // faceted objects got no grading below the terminator and read flat.
@@ -2819,7 +2837,9 @@
             undefined, hatchFloorFor(styleParams.fillDensity));
           return lines;
         }
-        const { spacing, zone, glint } = spacingBand(normalWorld, styleParams, worldPoint, face, record, hlOpts);
+        // With Receive on, the face's own grade is the UNSHADOWED one (identical to
+        // Receive Off); the shadow is applied only inside its footprint, below.
+        const { spacing, zone, glint } = spacingBand(normalWorld, styleParams, worldPoint, face, record, hlOpts, false, shadowReceiveOn);
         // worldUp rotates the in-plane base angle so the lines follow world
         // vertical; 'face' leaves the user angle measured in the face frame.
         const baseAngle = (angleRef === 'worldUp' || angleRef === 'light') ? refAngleInUV(angleRef, scaf) + userAngle : userAngle;
@@ -3118,28 +3138,25 @@
         // footprint split needs two genuinely different in-plane pitches, so
         // it computes the conversion directly instead.
         const plane = (deg, screenPitch) => (planeFor ? planeFor(deg, screenPitch) : screenPitch);
-        const planeRaw = (deg, screenPitch) => screenPitch / uvPitchFactor(scaf, deg);
         const push = (segs) => maybeLink(segs, styleParams).forEach((l) => uvLines.push(l));
         // `record` is omitted at one pre-existing call site (the x-ray
         // back-face fill pass, which never needed it before this fix either)
         // — guard rather than assume every caller supplies it.
         const footprintPolys = record ? buildFaceFootprint(scaf, normalWorld, record.id) : null;
         if (footprintPolys && footprintPolys.length) {
-          // NOT the top-of-function `spacing` (sampled at this face's own
-          // geometric centroid): that centroid can itself sit INSIDE a
-          // caster's footprint (a plane centred at the origin with a shadow
-          // that happens to cover the origin, for one), which would silently
-          // feed the "outside" pass an already-shadowed value. `noShadow-
-          // Baseline` asks for the true unshadowed intensity instead — the
-          // physically correct meaning of "the face's normal pitch".
-          const outsideSpacing = spacingBand(normalWorld, styleParams, worldPoint, face, record, hlOpts, true, true).spacing;
-          const outsideScreen = Math.max(hatchFloorFor(styleParams.fillDensity), planeRaw(baseAngle, outsideSpacing));
-          // W-30d — `footprintPolys` is now an array of GROUPS (one per other
-          // object, each 1+ rings); spread every group's rings into one flat
-          // even-odd call so a hole ring correctly re-admits the outside pitch
-          // there, exactly as before for the common one-ring-per-object case.
+          // OUTSIDE the footprint: the exact unsplit pass. `plane(...)` is called once
+          // (it consumes the narrow-facet plan entry, exactly like the Receive Off
+          // path, so the cross passes below keep their grant), the full face is ruled
+          // with hatchPolygon at that pitch, and each ruling is clipped to the part
+          // outside every footprint ring. Rulings that miss the footprint stay
+          // untouched, so outside the shadow ON is identical to OFF.
+          const planeA = plane(baseAngle, spacing);
+          const outsidePitch = Math.max(hatchFloorFor(styleParams.fillDensity), planeA);
+          // hatchRingsEvenOdd over [face, ...footprints] rules the face on the same
+          // grid hatchPolygon would (same extent, same pitch) minus the footprints, and
+          // remembers that grid so the inside rulings below stay phase-locked to it.
           const outsideRings = [asCCW(scaf.uv)].concat(...footprintPolys);
-          maybeLink(Shadows.hatchRingsEvenOdd(outsideRings, baseAngle, outsideScreen), styleParams)
+          maybeLink(Shadows.hatchRingsEvenOdd(outsideRings, baseAngle, outsidePitch), styleParams)
             .forEach((l) => uvLines.push(l));
           // A directional hard shadow is BINARY — every point inside it shares
           // the same occluded intensity, so ONE sample (the footprint's own
@@ -3212,9 +3229,25 @@
               sampleWorld = firstOccludedSample(group, cx, cy);
             }
             if (!sampleWorld) return; // no genuinely shadowed sample → emit no split
-            const insideSpacing = spacingBand(normalWorld, styleParams, sampleWorld, face, record, hlOpts, true).spacing;
-            const insideScreen = Math.max(hatchFloorFor(styleParams.fillDensity), planeRaw(baseAngle, insideSpacing));
-            maybeLink(Shadows.hatchRingsEvenOdd(group, baseAngle, insideScreen), styleParams)
+            // INSIDE: the same grader, fed the shadowed tone. The face's graded band
+            // drops by at least one rung (never below the darkest), and the pitch is
+            // the unsplit pitch scaled by the grader's own spacing ratio, so the
+            // narrow-facet grant carries over and a shadow on a bright face always reads.
+            const baseGraded = recordBands(record);
+            const nBands = toneBandCount();
+            const baseBand = (baseGraded && baseGraded.has(face)) ? baseGraded.get(face)
+              : Regions.band(shapeIntensity(Regions.combinedIntensity(normalWorld, worldPoint, activeLights), worldPoint), p.tone);
+            const shadowedBand = Regions.band(clamp(finite(intensityFn(normalWorld, sampleWorld), 0), 0, 1), p.tone);
+            const insideBand = clamp(Math.min(baseBand - 1, shadowedBand), 0, nBands - 1);
+            const insideSpacing = spacingBand(normalWorld, styleParams, sampleWorld, face, record, hlOpts, true, false, insideBand).spacing;
+            const ratio = clamp(insideSpacing / Math.max(1e-6, spacing), 0.05, 1);
+            // A small shadow on a sparse bright face must still be RULED (the same idea as
+            // the narrow-facet grant): at least ~6 rulings across it, never lighter than
+            // the unsplit pitch and never finer than the plot floor.
+            const groupExt = perpExtentOfRing(group[0], baseAngle);
+            const ruled = groupExt > 0 ? groupExt / 7 : planeA;
+            const insidePlane = Math.max(hatchFloorFor(styleParams.fillDensity), Math.min(planeA, planeA * ratio, ruled));
+            maybeLink(Shadows.hatchRingsEvenOdd(group, baseAngle, insidePlane), styleParams)
               .forEach((l) => uvLines.push(l));
           });
         } else {
