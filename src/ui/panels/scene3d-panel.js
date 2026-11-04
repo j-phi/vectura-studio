@@ -3003,13 +3003,54 @@
       options: [{ value: 'union', label: 'Union' }, { value: 'subtract', label: 'Subtract' }, { value: 'intersect', label: 'Intersect' }],
       value: ['union', 'subtract', 'intersect'].includes(params.op) ? params.op : 'subtract',
       ariaLabel: 'Boolean operation',
-      onChange: (v) => { commit(() => { params.op = v; }); renderBoolStatus(); },
+      onChange: (v) => {
+        commit(() => { if (!(engine && engine.setBooleanGroupOp && engine.setBooleanGroupOp(layer.id, v))) params.op = v; });
+        renderBoolStatus(); renderBoolFormula();
+        try { ui.renderLayers && ui.renderLayers(); } catch (_) { /* */ }
+      },
     });
     comps.push(opSeg);
     opSeg.el.querySelectorAll('.seg-opt').forEach((btn) => { btn.title = OP_TITLES[btn.dataset.value] || ''; });
+    // Which shape is cut from which, with a one-click Swap (Subtract only: Union
+    // and Intersect ignore roles, so they read out without it).
+    const formulaRow = document.createElement('div');
+    formulaRow.className = 'vs3-bool-formulaRow';
+    const formula = document.createElement('span');
+    formula.className = 'vs3-bool-formula';
+    formula.setAttribute('role', 'status');
+    const swapBtn = document.createElement('button');
+    swapBtn.type = 'button';
+    swapBtn.className = 'vs3-bool-swap';
+    swapBtn.textContent = 'Swap';
+    swapBtn.title = 'Swap which shape is cut from which';
+    formulaRow.appendChild(formula);
+    formulaRow.appendChild(swapBtn);
+    bHost.appendChild(formulaRow);
+    const operandsNow = () => ((engine && engine.getLayerChildren) ? engine.getLayerChildren(layer.id).filter((c) => c && c.type === 'object3d') : []);
+    const renderBoolFormula = () => {
+      const ops = operandsNow();
+      const nm = (o) => o.name || 'Object';
+      const isHole = (o) => o.params && o.params.role === 'hole';
+      let text = '';
+      if (params.op === 'union') text = ops.map(nm).join(' + ');
+      else if (params.op === 'intersect') text = ops.map(nm).join(' \u2229 ');
+      else {
+        const solids = ops.filter((o) => !isHole(o)).map(nm);
+        const holes = ops.filter(isHole).map(nm);
+        text = holes.length ? `${solids.join(' + ')} \u2212 ${holes.join(' \u2212 ')}` : solids.join(' + ');
+      }
+      formula.textContent = text;
+      formula.hidden = ops.length < 2;
+      swapBtn.hidden = !(params.op !== 'union' && params.op !== 'intersect') || ops.length < 2;
+    };
+    swapBtn.addEventListener('click', () => {
+      commit(() => { if (engine && engine.swapBooleanRoles) engine.swapBooleanRoles(layer.id); });
+      renderBoolFormula();
+    });
+    renderBoolFormula();
     // Shadow: a fused group casts / receives as ONE body, so its toggles live on
-    // the group layer's own params (the engine reads bp.shadow there).
-    subhead(bHost, 'Shadow');
+    // the group layer's own params (the engine reads bp.shadow there). The
+    // "Shadow" heading comes from mountCastReceiveRows itself.
     const sceneAnc = engine && engine.getLayerById && layer.parentId ? engine.getLayerById(layer.parentId) : null;
     let rootAnc = sceneAnc;
     for (let hop = 0; rootAnc && rootAnc.type !== 'scene3d' && rootAnc.parentId && hop < 8; hop += 1) {
@@ -3021,7 +3062,7 @@
     const note = document.createElement('p');
     note.className = 'vs3-empty';
     note.textContent = children.length
-      ? `${children.length} operand${children.length === 1 ? '' : 's'} — edit each in its own row (roles: first Solid, rest Hole).`
+      ? `${children.length} operand${children.length === 1 ? '' : 's'}. Select an operand in the Layers panel to edit it or change its role.`
       : 'Drag object layers into this group in the Layers panel to add operands.';
     bHost.appendChild(note);
     // The engine reports when a combine could not be carved. Read defensively:
@@ -3042,7 +3083,7 @@
       statusNote.hidden = !statusNote.textContent;
     };
     renderBoolStatus();
-    const syncBoolStatus = () => renderBoolStatus();
+    const syncBoolStatus = () => { renderBoolStatus(); renderBoolFormula(); };
     root.addEventListener('pointerenter', syncBoolStatus);
     root.addEventListener('focusin', syncBoolStatus);
 
@@ -3064,7 +3105,7 @@
       // fully editable (Density, Angle, Stroke, Highlight, ...). X-ray and
       // Border are per-operand settings the fused result takes from its primary
       // operand, so they are edited on that object, not here.
-      const primary = children[0];
+      const primary = children.find((c) => c.params && c.params.role !== 'hole') || children[0];
       renderObjectStyleRows({
         host: sHost, comps: styleComps, params, style, commit, liveSlider, rerender: renderBoolStyle, pens,
         shape: {
