@@ -3022,14 +3022,9 @@
     statusNote.setAttribute('role', 'status');
     bHost.appendChild(statusNote);
     const renderBoolStatus = () => {
-      // Where the engine leaves it varies by build: on the group itself, or keyed
-      // by group id on the scene layer / its generated paths (non-enumerable).
+      // The engine copies each group's status onto the group layer itself
+      // (engine.js composeScene); that is the single source.
       let st = layer.booleanStatus || '';
-      for (let anc = layer, hop = 0; !st && anc && hop < 6; hop += 1) {
-        const bag = anc.booleanStatus || anc.sceneBooleanStatus || (anc.paths && anc.paths.booleanStatus);
-        if (bag && typeof bag === 'object') st = bag[layer.id] || '';
-        anc = anc.parentId && engine && engine.getLayerById ? engine.getLayerById(anc.parentId) : null;
-      }
       if (typeof st !== 'string') st = '';
       const op = OP_WORD[params.op] || 'subtraction';
       statusNote.textContent = st === 'empty' ? `The ${op} removes everything — showing the shapes uncarved.`
