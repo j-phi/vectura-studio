@@ -933,10 +933,10 @@ ${isDevEligible() ? `
     }
 
     if (setPreview3dQuality) {
-      setPreview3dQuality.value = SETTINGS.preview3dQuality || 'balanced';
+      setPreview3dQuality.value = SETTINGS.preview3dQuality || 'draft';
       setPreview3dQuality.onchange = (e) => {
         const next = e.target.value;
-        SETTINGS.preview3dQuality = ['draft', 'balanced', 'high'].includes(next) ? next : 'balanced';
+        SETTINGS.preview3dQuality = ['draft', 'balanced', 'high'].includes(next) ? next : 'draft';
         this.app.persistPreferencesDebounced?.();
       };
     }

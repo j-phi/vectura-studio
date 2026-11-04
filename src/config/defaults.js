@@ -2596,7 +2596,7 @@
     // Fidelity of the live regen while a 3D layer is dragged/transformed.
     // 'draft' = fastest/coarsest, 'high' = near-final. Consumed by the 3D
     // algorithms via bounds.preview3dQuality (see Geometry3D.previewDetailScale).
-    preview3dQuality: 'balanced',
+    preview3dQuality: 'draft',
     // CONTRACT L5: pen-true paper preview. When true the renderer paints the
     // canvas at true pen.color/width with no display-contrast substitution, so
     // dark-stock previews render honestly. 2B reads it in the draw loop and
