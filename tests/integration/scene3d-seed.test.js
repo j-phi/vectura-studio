@@ -29,6 +29,9 @@ describe('scene3d Seed', () => {
     const gid = engine.addSceneTree();
     const oid = engine.addObjectToScene(gid, prim);
     const child = engine.getLayerById(oid);
+    // Pin the pre-"spawn beside siblings" position so this file keeps testing
+    // seeding only, not object placement.
+    Object.assign(child.params.transform, { x: 0, y: 20, z: 0 });
     child.params.style = { penId: null, mapper, params };
     return { engine, gid, oid, child, group: engine.getLayerById(gid) };
   };
