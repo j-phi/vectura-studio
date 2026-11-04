@@ -2220,6 +2220,8 @@
     duplicateLayer(id) {
       const source = this.layers.find((l) => l.id === id);
       if (!source) return null;
+      // One ground per scene: a copy would be a second, competing ground.
+      if (source.type === 'sceneGround3d' && this._sceneGroupOf(source)) return null;
       const subtreeIds = new Set([source.id]);
       let grew = true;
       while (grew) {
@@ -2264,9 +2266,48 @@
       });
       this.layers.splice(maxIdx + 1, 0, ...copies);
       const root = copies[members.indexOf(source)];
+      // Scene-tree copies land slightly off the original so they do not hide
+      // exactly behind it; each member is nudged exactly once.
+      let touchedScene = false;
+      copies.forEach((c) => { if (this._offsetSceneDuplicate(c)) touchedScene = true; });
       this.activeLayerId = root.id;
+      if (touchedScene) {
+        const scene = this._sceneGroupOf(root) || (root.type === 'scene3d' && root.isGroup ? root : null);
+        if (scene) { try { this.generate(scene.id); } catch (_) { /* keep engine alive */ } }
+      }
       this.computeAllDisplayGeometry();
       return root;
+    }
+
+    // The scene3d group that owns a layer (walking up parentId), or null.
+    _sceneGroupOf(layerOrId) {
+      let node = typeof layerOrId === 'string' ? this.getLayerById(layerOrId) : layerOrId;
+      const seen = new Set();
+      while (node && !seen.has(node.id)) {
+        seen.add(node.id);
+        if (node.type === 'scene3d' && node.isGroup) return node;
+        node = node.parentId ? this.getLayerById(node.parentId) : null;
+      }
+      return null;
+    }
+
+    // Native duplicate offsets: object x +30, sun azimuth +40, point/spot/area
+    // x +30, ambient unchanged. Returns true when the layer is a scene member.
+    _offsetSceneDuplicate(l) {
+      const p = l && l.params;
+      if (!p) return false;
+      if (l.type === 'object3d') {
+        if (!p.transform || typeof p.transform !== 'object') p.transform = {};
+        p.transform.x = (Number(p.transform.x) || 0) + 30;
+        return true;
+      }
+      if (l.type === 'sceneLight3d') {
+        if (p.type === 'ambient') return true;
+        if (p.position && typeof p.position === 'object') p.position.x = (Number(p.position.x) || 0) + 30;
+        else if (Number.isFinite(Number(p.azimuth))) p.azimuth = (Number(p.azimuth) + 40) % 360;
+        return true;
+      }
+      return l.type === 'sceneGround3d' || l.type === 'booleanGroup3d';
     }
 
     _cloneLayerShallow(source, newId, dupName) {
