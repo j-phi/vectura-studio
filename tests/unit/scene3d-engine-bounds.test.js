@@ -16,9 +16,10 @@ describe('Scene3D.Scene engine bounds', () => {
   const sphere = (params) => ({ id: 's', primitive: 'sphere', params });
   const extent = (mesh) => Math.max(...mesh.vertices.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z))));
 
-  it('detail 1000 builds the same mesh as the 64 cap, and the UI max (48) is untouched', () => {
+  it('detail 1000 builds the same mesh as the 100 cap, and the UI max (48) is untouched', () => {
     const huge = S.buildPrimitiveMesh(sphere({ radius: 20, detail: 1000 }), 1);
-    const cap = S.buildPrimitiveMesh(sphere({ radius: 20, detail: 64 }), 1);
+    // Cap is 100: a converted topoform carries its own detail (slider 10..100, default 72).
+    const cap = S.buildPrimitiveMesh(sphere({ radius: 20, detail: 100 }), 1);
     expect(huge.vertices.length).toBe(cap.vertices.length);
     const ui = S.buildPrimitiveMesh(sphere({ radius: 20, detail: 48 }), 1);
     expect(ui.vertices.length).toBeLessThan(cap.vertices.length);
