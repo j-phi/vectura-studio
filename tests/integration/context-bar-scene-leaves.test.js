@@ -124,7 +124,7 @@ describe('Contextual Task Bar — scene leaves, shadows, boolean shortcut', () =
     const labels = rowLabels(fly);
     expect(labels).toContain('Line type');
     expect(labels).not.toContain('Style');
-    expect(labels).toContain('Shadows land on objects');
+    expect(labels).toContain('Objects receive shadows');
     expect(fly.textContent).not.toContain('Fill lines (scene-wide)');
   });
 

@@ -2166,6 +2166,19 @@
         mixed: sceneAgree(sc, (id) => castOf(sc.r.getSceneObjectRecord(sc.layerId, id) || {})).mixed,
         onChange: (v) => setObj('shadow.enabled', CAST.toStored(v)),
       });
+      // Receive sits directly under Cast so the pair reads together. Auto shows
+      // the state it resolves to from the scene default.
+      const RECV = Vectura.SCENE_RECEIVE_SHADOW;
+      if (RECV && C.receive) {
+        const recvOf = (o) => RECV.fromStored(o.shadow ? o.shadow.receive : undefined);
+        const recvHost = flyRow(fly, C.receive.label);
+        flyMixedSeg(recvHost, {
+          options: RECV.options(bag.shadowReceiveOnObjects === true), value: recvOf(obj), ariaLabel: C.receive.aria,
+          mixed: sceneAgree(sc, (id) => recvOf(sc.r.getSceneObjectRecord(sc.layerId, id) || {})).mixed,
+          onChange: (v) => setObj('shadow.receive', RECV.toStored(v)),
+        });
+        if (C.cast.note) flyLawInfo(fly, recvHost, [{ text: C.cast.note }], 'About Cast and Receive shadow');
+      }
     }
     // Everything below is shared by every object in the scene.
     flySubhead(fly, C.sceneHead);
