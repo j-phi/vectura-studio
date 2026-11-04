@@ -266,8 +266,8 @@
     this.topMenuTriggers = triggers;
     const getPanel = (trigger) => trigger?.parentElement?.querySelector('[data-top-menu-panel]') || null;
     // A submenu's rows (File > Open Recent) belong to its own keyboard scope (recents.js), not the parent panel's.
-    const getItems = (panel) =>
-      Array.from(panel?.querySelectorAll('.top-menu-item:not([disabled])') || []).filter((el) => !el.closest('.top-menu-subpanel') && el.getClientRects().length > 0);
+    const getItems = (panel, includeHidden = false) =>
+      Array.from(panel?.querySelectorAll('.top-menu-item:not([disabled])') || []).filter((el) => !el.closest('.top-menu-subpanel') && (includeHidden || el.getClientRects().length > 0));
     const focusTriggerByDelta = (current, delta) => {
       const index = triggers.indexOf(current);
       if (index < 0) return current;
@@ -337,6 +337,15 @@
           prev?.focus();
           return;
         }
+        if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft')
+          && !e.target.closest?.('.top-menu-subpanel') && !focused?.hasAttribute?.('aria-haspopup')) {
+          e.preventDefault();
+          const next = focusTriggerByDelta(trigger, e.key === 'ArrowRight' ? 1 : -1);
+          this.setTopMenuOpen(next, true);
+          const first = getItems(getPanel(next))[0];
+          if (first) first.focus();
+          return;
+        }
         if (e.key === 'Home') {
           e.preventDefault();
           items[0]?.focus();
@@ -353,11 +362,26 @@
           trigger.focus();
         }
       });
-      getItems(panel).forEach((item) => {
+      getItems(panel, true).forEach((item) => {
         // A submenu trigger opens its panel; it must not close the menu it lives in.
         if (item.hasAttribute('aria-haspopup')) return;
         item.addEventListener('click', () => {
           this.setTopMenuOpen(null, false);
+          // The activated row just hid with its panel, so focus would fall to
+          // BODY. Hand it to the canvas unless the action opened a dialog or
+          // moved focus itself (checked after the action ran).
+          setTimeout(() => {
+            const ae = document.activeElement;
+            if (ae && ae !== document.body && !panel.contains(ae)) return;
+            const ov = window.Vectura && window.Vectura.UI && window.Vectura.UI.overlays;
+            const legacy = document.getElementById('modal-overlay');
+            if ((ov && ov.Modal && ov.Modal.anyOpen && ov.Modal.anyOpen()) || (legacy && legacy.classList.contains('open'))) return;
+            const canvas = document.getElementById('main-canvas');
+            if (canvas) {
+              if (!canvas.hasAttribute('tabindex')) canvas.setAttribute('tabindex', '-1');
+              canvas.focus({ preventScroll: true });
+            } else trigger.focus();
+          }, 0);
         });
       });
     });

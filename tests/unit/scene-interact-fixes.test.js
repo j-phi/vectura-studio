@@ -107,3 +107,22 @@ describe('3D scene interaction fixes', () => {
     expect(renderer.get3DRotationModeInfo(scene).hint).toMatch(/Alt-drag to orbit the view/);
   });
 });
+
+describe('3D scene Escape and extent', () => {
+  let runtime;
+  afterEach(() => { runtime?.cleanup?.(); runtime = null; });
+
+  test('_pointInSceneExtent: inside the drawn bbox true, far outside false', async () => {
+    runtime = await loadVecturaRuntime({ includeRenderer: true });
+    const { VectorEngine, Renderer, Layer } = runtime.window.Vectura;
+    const engine = new VectorEngine();
+    engine.layers = [];
+    const scene = new Layer('scene-1', 'scene3d', 'Scene');
+    scene.params = { ...scene.params, ...sceneParams() };
+    scene.paths = facePaths();
+    engine.layers.push(scene);
+    const renderer = new Renderer('main-canvas', engine);
+    expect(renderer._pointInSceneExtent(scene, { x: 30, y: 30 })).toBe(true);
+    expect(renderer._pointInSceneExtent(scene, { x: 500, y: 500 })).toBe(false);
+  });
+});
