@@ -17,6 +17,15 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Honest controls.** Fill Angle shows one value everywhere, and angle dials reach their full range. Contour Step and Spiral Pitch start from the real auto value when you switch from Auto to Set. Cast shadow is On or Off (Auto acted as On). Lights, ground and objects no longer show Presets, Randomize or Expand. The Output tab with "later phase" text and the fake STL button are gone.
 - **Drag preview quality** in Document Setup now applies to 3D Scene drags.
 
+**Also fixed after review**
+- **Boolean groups redraw on edit and draw correctly.** Union draws one clean outline, Intersect only the overlap, and Subtract a filled scoop. Fused faces were nearly empty before, even for Subtract. The larger shape is Solid by default. The panel shows "Box 1 - Sphere 1" with a Swap button, and a hint when the shapes don't overlap yet.
+- **Names and spawning.** Objects are named by shape ("Sphere 1", "Box 2"), lights by type, the ground "Ground" and groups by operation. New objects appear beside existing ones.
+- **Face push-pull** works in Direct Selection too, with a face highlight.
+- **Keyboard menus.** Arrow keys, Home, End, Tab and Escape work in every top menu. Focus returns to the canvas after a menu action.
+- **Escape and clicks.** Escape first clears an object, light or ground selection, then the scene. Clicking outside the scene clears everything.
+- **Orbit** runs at a calmer rate, and Alt-drag orbits the view while an object is selected.
+- Dev note: shadow golden values changed only for scenes with Receive shadow on.
+
 **New**
 - **Receive shadow.** Each object has Receive shadow (Auto / On / Off) next to Cast, in the Object tab, the Shadow flyout and the Boolean group panel. The scene setting is now called **Objects receive shadows**. Shadows on objects are clipped to the face and fall from every light. On flat faces they show with Hatch and Crosshatch only. With 10 objects the render costs about 1.4x (was 2.1x).
 - **Camera section** on the Scene tab: Projection, focal length or distance, Zoom, Yaw, Pitch, Roll (synced with the orbit control) and Reset view.

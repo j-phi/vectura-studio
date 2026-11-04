@@ -163,7 +163,12 @@
         sit together in the Object tab and the Shadow flyout. <strong>Objects receive shadows</strong> in the scene
         sets the default. On flat faces, object shadows show with Hatch and Crosshatch fills only.</p>
         <p><strong>Boolean groups.</strong> Union, Subtract and Intersect each draw their own result. Solid and Hole
-        roles matter only for Subtract. A group Style applies to the fused shape.</p>
+        roles matter only for Subtract, and the larger shape is Solid by default. <strong>Swap</strong> flips the
+        two. A hint appears when the shapes don't overlap yet. A group Style applies to the fused shape.</p>
+        <p><strong>Selecting.</strong> Objects are named by shape (Sphere 1, Box 2). <strong>Escape</strong> clears the
+        selected object, light or ground; press it again to clear the scene. Click outside the scene to clear
+        everything. <strong>Alt-drag</strong> orbits the view while an object is selected. Box faces can be pushed and
+        pulled in Direct Selection too. In the top menus use the arrow keys, Home, End, Tab and Escape.</p>
         <p><strong>Drag limits.</strong> In the Layers panel you can drag an object into another scene. A light or the
         ground can't leave its scene: the row turns red and the status bar says why. A scene keeps one Ground.</p>
       </div>`;

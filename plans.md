@@ -267,6 +267,12 @@ or completes.
   - Directional-sun gizmo is approximate.
   - Ambient light default is inconsistent (0.3, 0.25, 0.28 in different places). Left unchanged; pick one.
   - Morph Modifier does not morph 3D Scene parameters (README wording fixed). Add scene-group param morph or leave out of scope.
+  - arm64 golden sections need regenerating on an arm64 machine (`npm run test:update`) for scene3d-golden-corpus 'box-minus-sphere/subtract', scene3d-shadow-footprint-wiring and scene3d-shadow-receive-lighttypes.
+  - Fused boolean faces are hatched flat, not tone-modulated.
+  - Hidden tool-drawer active row does not sync (`tool-drawer.js` `syncRailState`).
+  - Radius/Scale and uniform/per-axis Scale overlap in the object panel.
+  - The scene and object Style tabs repeat each other; Style tab wording is jargon-heavy.
+  - The default ground is drawn as four fragments.
   - Scale on a local axis and face pull grow the object symmetrically about its center; decide whether to anchor the opposite side.
 - **Fast local golden regeneration for both architectures (Jay, 2026-10-27).** Goal: one command on the Mac regenerates arm64 and x64 golden values, with no Docker emulation. Today x64 needs `scripts/test-update-goldens-x64.sh` (linux/amd64 Docker, emulated on Apple silicon and slow), and `npm run test:update` runs every file in one process. Plan:
   - `npm run test:update:all`: run the golden-value files sharded across cores (one Vitest process per file group, under the test queue lock), arm64 natively and x64 at the same time under Rosetta 2 (`arch -x86_64` with a darwin-x64 Node of the pinned major, installed once with `arch -x86_64 nvm install`), then a strict compare pass (`CI=1`) on both.
