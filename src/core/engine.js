@@ -633,6 +633,17 @@
     });
     return { min, max };
   };
+  // Shared default-role rule: the largest operand (bounding volume; ties keep
+  // list order) is the Solid, every other operand a Hole.
+  const assignRolesBySize = (operands) => {
+    let solidIdx = 0;
+    let bestVol = -1;
+    operands.forEach((op, i) => {
+      const vol = extentsVolume(objectExtents(op));
+      if (vol > bestVol * (1 + 1e-6)) { bestVol = vol; solidIdx = i; }
+    });
+    operands.forEach((op, i) => { op.params.role = i === solidIdx ? 'solid' : 'hole'; });
+  };
   const extentsVolume = (e) => (e ? Math.max(0, e.max.x - e.min.x) * Math.max(0, e.max.y - e.min.y) * Math.max(0, e.max.z - e.min.z) : 0);
 
   // Line-finish creation seed — a NEW object with a rounded contour is born with
@@ -1850,7 +1861,8 @@
       if (newParent && newParent.type === 'booleanGroup3d') {
         const others = this.getLayerChildren(newParent.id)
           .filter((c) => c && c.type === 'object3d' && c.id !== obj.id);
-        obj.params.role = others.length === 0 ? 'solid' : 'hole';
+        // Same larger-operand-is-Solid rule as createBooleanGroupFromSelection.
+        assignRolesBySize([...others, obj]);
       } else if (oldParent && oldParent.type === 'booleanGroup3d') {
         obj.params.role = 'solid';
       }
@@ -1916,16 +1928,8 @@
       // The LARGER operand (by bounding volume) is the Solid and the rest are
       // Holes, so the natural "cut the small shape out of the big one" is the
       // default whatever order the layers sit in. A tie keeps Layers order.
-      let solidIdx = 0;
-      let bestVol = -1;
-      operands.forEach((op, i) => {
-        const vol = extentsVolume(objectExtents(op));
-        if (vol > bestVol * (1 + 1e-6)) { bestVol = vol; solidIdx = i; }
-      });
-      operands.forEach((op, i) => {
-        op.parentId = gid;
-        op.params.role = i === solidIdx ? 'solid' : 'hole';
-      });
+      operands.forEach((op) => { op.parentId = gid; });
+      assignRolesBySize(operands);
       this.activeLayerId = gid;
       this.computeAllDisplayGeometry();
       return gid;
