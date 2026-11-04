@@ -1318,7 +1318,13 @@
     // Multiple-Selection subpanel. Single-selection restoration moves the
     // transform section back to its home inside #left-section-algorithm-body.
     const multiSelectedLayers = (this.app.renderer?.getSelectedLayers?.() || []);
-    const isMultiSelection = multiSelectedLayers.length > 1;
+    // A container selected together with ONLY its own descendants (what
+    // "Create boolean group" leaves selected) is one thing, not a multi-selection.
+    const selectionIsOneContainer = multiSelectedLayers.length > 1 && multiSelectedLayers.some((top) => (
+      (top.type === 'booleanGroup3d' || (top.type === 'scene3d' && top.isGroup))
+      && multiSelectedLayers.every((l) => l.id === top.id || this.isDescendant?.(l.id, top.id))
+    ));
+    const isMultiSelection = multiSelectedLayers.length > 1 && !selectionIsOneContainer;
     const algoBodyEl = getEl('left-section-algorithm-body', { silent: true });
     const moduleLabelEl = getEl('primary-module-label', { silent: true });
     const moduleLabelWrap = moduleLabelEl?.parentElement || null;
@@ -1339,6 +1345,7 @@
 
     const multiSelSection = getEl('left-section-multi-selection', { silent: true });
     if (isMultiSelection) {
+      applyTransformChrome('full');
       this._showWelcomePanel(false);
       if (algoSectionEl) algoSectionEl.style.display = 'none';
       if (algoConfigSectionEl) algoConfigSectionEl.style.display = 'none';
@@ -1437,6 +1444,7 @@
       algoAboutEl.style.display = aboutHidden ? 'none' : '';
     }
     if (seedControlsEl) seedControlsEl.style.display = '';
+    applyTransformChrome('full');
     // Return the Transform section to its single-selection home (last child of
     // #left-section-algorithm-body) and restore its inner header so the nested
     // global-section collapse works again.
@@ -5071,14 +5079,34 @@
     if (typeof make === 'function') make(note, [{ text: SEED_NO_EFFECT_NOTE }], 'Why Seed has no effect');
     wrap.appendChild(note);
   }
+  // Scene-tree leaves draw only through their scene: Seed / RANDOMIZE and the
+  // 2D Pos / Scale / Rotation rows move nothing for them (measured live: the
+  // canvas is identical before/after each control). The ONE exception was the
+  // Ground's "Scale X" — its param key `scaleX` is the ground's real WIDTH
+  // factor (Width (X) in the 3D Scene panel), so the generic row was a
+  // mislabeled alias; Width / Depth live in the Scene panel, so it is hidden too.
+  const NO_TRANSFORM_CHROME_TYPES = new Set(['sceneLight3d', 'sceneGround3d', 'object3d', 'booleanGroup3d']);
+  // A scene group's 2D transform does nothing either, but its Seed is real.
+  const SEED_ONLY_CHROME_TYPES = new Set(['scene3d']);
+  function applyTransformChrome(mode) {
+    const getEl = (DEPS && DEPS.getEl)
+      || ((id) => (typeof document !== 'undefined' ? document.getElementById(id) : null));
+    const section = getEl('algorithm-transform-section', { silent: true });
+    if (section) section.style.display = mode === 'none' ? 'none' : '';
+    // Class (not inline display): the Transform panel owns the native rows'
+    // inline display and rewrites it every selection change.
+    if (section) section.classList.toggle('is-seed-only', mode === 'seedOnly');
+  }
   function toggleSeedControls(type, layer) {
     const getEl = (DEPS && DEPS.getEl)
       || ((id) => (typeof document !== 'undefined' ? document.getElementById(id) : null));
-    const show = !SEEDLESS_ALGOS_LIST.includes(type);
+    const chrome = NO_TRANSFORM_CHROME_TYPES.has(type) ? 'none' : (SEED_ONLY_CHROME_TYPES.has(type) ? 'seedOnly' : 'full');
+    applyTransformChrome(chrome);
+    const show = !SEEDLESS_ALGOS_LIST.includes(type) && chrome !== 'none';
     const seedControls = getEl('seed-controls', { silent: true });
     if (seedControls) seedControls.style.display = show ? '' : 'none';
     const label = getEl('transform-label', { silent: true });
-    if (label) label.textContent = show ? 'Transform & Seed' : 'Transform';
+    if (label) label.textContent = chrome === 'seedOnly' ? 'Seed' : (show ? 'Transform & Seed' : 'Transform');
     if (show && SEED_MODE_TYPES.has(type)) applySeedReach(layer);
     else if (show) applySeedReach(null);
   }
