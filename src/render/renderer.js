@@ -16705,6 +16705,19 @@
       };
     }
 
+    // What the 3D rotation pad currently drives. Scene layers route to the
+    // selected object's transform or to the camera (see ROTATION_3D_SPECS.scene3d);
+    // other algorithms have a single meaning and return null (no label).
+    get3DRotationModeInfo(layer) {
+      if (!layer || layer.type !== 'scene3d') return null;
+      const spec = this.get3DRotationSpec(layer);
+      if (!spec || !spec.nested) return null;
+      const rot = spec.get(layer, this) || {};
+      return rot.target === 'object'
+        ? { target: 'object', label: 'Rotate object' }
+        : { target: 'camera', label: 'Orbit view' };
+    }
+
     draw3DRotationControl(layer, bounds) {
       const control = this.get3DRotationControl(layer, bounds);
       if (!control) return;
@@ -16775,6 +16788,32 @@
       this.ctx.moveTo(pitchMarker.x, pitchMarker.y + 4.6 * ms * unit);
       this.ctx.lineTo(pitchMarker.x, pitchMarker.y + 7.2 * ms * unit);
       this.ctx.stroke();
+
+      // Mode label: the same pad orbits the camera with nothing selected and
+      // rotates the selected object otherwise. Name it and tint it so the
+      // difference is visible. Drawing only — hit areas are untouched.
+      const modeInfo = this.get3DRotationModeInfo(layer);
+      if (modeInfo) {
+        const modeColor = modeInfo.target === 'object'
+          ? getThemeToken('--ui-accent', '#63b3ed')
+          : accent;
+        this.ctx.globalAlpha = modeInfo.target === 'object' ? 0.95 : 0.7;
+        this.ctx.beginPath();
+        this.ctx.arc(center.x, center.y, 2.2 * unit, 0, TAU);
+        this.ctx.fillStyle = modeColor;
+        this.ctx.fill();
+        this.ctx.font = `600 ${(touchDraw ? 11 : 9.5) * unit}px system-ui, sans-serif`;
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'top';
+        const ly = center.y + (rollHandle ? ringRadius : padRadius) + 5 * unit;
+        this.ctx.lineWidth = 3 * unit;
+        this.ctx.lineJoin = 'round';
+        this.ctx.strokeStyle = fill;
+        this.ctx.strokeText(modeInfo.label, center.x, ly);
+        this.ctx.fillStyle = modeColor;
+        this.ctx.fillText(modeInfo.label, center.x, ly);
+        this.ctx.globalAlpha = 1;
+      }
 
       if (rollHandle) {
         this.ctx.strokeStyle = axisZ;
