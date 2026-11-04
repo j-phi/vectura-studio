@@ -35,10 +35,12 @@ describe('engine copies scene3d booleanStatus onto layers', () => {
     expect(JSON.stringify(e.exportState())).not.toMatch(/booleanStatus/);
   });
 
-  test('absent status leaves the fields undefined', () => {
+  test('a real compose reports every group (plain union is "ok"), never a stale value', () => {
+    // Scene3D.Scene now always reports a status per boolean group, so an
+    // untouched compose yields 'ok' rather than leaving the fields undefined.
     const { e, gid, bg } = build();
     e.generate(gid);
-    expect(e.getLayerById(gid).booleanStatus).toBeUndefined();
-    expect(e.getLayerById(bg).booleanStatus).toBeUndefined();
+    expect(e.getLayerById(gid).booleanStatus).toEqual({ [bg]: 'ok' });
+    expect(e.getLayerById(bg).booleanStatus).toBe('ok');
   });
 });
