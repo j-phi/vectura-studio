@@ -63,20 +63,26 @@
   // a genuine miss OR a near-parallel (grazing-the-plane) ray — never NaN.
   const DET_EPS = 1e-9;
   const BOUND_EPS = 1e-7;
+  // Allocation-free (this is the hot loop: samples x occluder triangles). Same
+  // arithmetic and epsilons as the vector-helper version it replaces.
   const rayTriangleIntersect = (origin, dir, a, b, c) => {
-    const e1 = sub(b, a);
-    const e2 = sub(c, a);
-    const pvec = cross(dir, e2);
-    const det = dot(e1, pvec);
+    const e1x = b.x - a.x; const e1y = b.y - a.y; const e1z = b.z - a.z;
+    const e2x = c.x - a.x; const e2y = c.y - a.y; const e2z = c.z - a.z;
+    const px = dir.y * e2z - dir.z * e2y;
+    const py = dir.z * e2x - dir.x * e2z;
+    const pz = dir.x * e2y - dir.y * e2x;
+    const det = e1x * px + e1y * py + e1z * pz;
     if (Math.abs(det) < DET_EPS) return null; // parallel to the triangle's plane — documented MISS
     const invDet = 1 / det;
-    const tvec = sub(origin, a);
-    const u = dot(tvec, pvec) * invDet;
+    const tx = origin.x - a.x; const ty = origin.y - a.y; const tz = origin.z - a.z;
+    const u = (tx * px + ty * py + tz * pz) * invDet;
     if (u < -BOUND_EPS || u > 1 + BOUND_EPS) return null;
-    const qvec = cross(tvec, e1);
-    const w = dot(dir, qvec) * invDet;
+    const qx = ty * e1z - tz * e1y;
+    const qy = tz * e1x - tx * e1z;
+    const qz = tx * e1y - ty * e1x;
+    const w = (dir.x * qx + dir.y * qy + dir.z * qz) * invDet;
     if (w < -BOUND_EPS || u + w > 1 + BOUND_EPS) return null;
-    const t = dot(e2, qvec) * invDet;
+    const t = (e2x * qx + e2y * qy + e2z * qz) * invDet;
     return Number.isFinite(t) ? t : null;
   };
 
@@ -135,7 +141,18 @@
           if (r2 > maxR2) maxR2 = r2;
         });
       });
-      objects.push({ objectId, triangles: tris, center, radius: Math.sqrt(maxR2) });
+      // Tight axis-aligned box, so a thin or flat object (a torus ring, a plane) is not
+      // judged by its much larger bounding sphere.
+      let minX = Infinity; let minY = Infinity; let minZ = Infinity;
+      let maxX = -Infinity; let maxY = -Infinity; let maxZ = -Infinity;
+      tris.forEach((t) => {
+        [t.a, t.b, t.c].forEach((q) => {
+          if (q.x < minX) minX = q.x; if (q.x > maxX) maxX = q.x;
+          if (q.y < minY) minY = q.y; if (q.y > maxY) maxY = q.y;
+          if (q.z < minZ) minZ = q.z; if (q.z > maxZ) maxZ = q.z;
+        });
+      });
+      objects.push({ objectId, triangles: tris, center, radius: Math.sqrt(maxR2), box: { minX, minY, minZ, maxX, maxY, maxZ } });
     });
     return { triangles, objects };
   };
@@ -153,6 +170,29 @@
     const t1 = tca + thc;
     if (t1 < 1e-6) return false; // whole sphere behind the ray origin
     if (t0 > maxT) return false; // whole sphere beyond the light itself
+    return true;
+  };
+
+  // Slab test: can the ray (origin + t*dir, t in (MIN, maxT)) touch this AABB? Never a
+  // false negative (a small epsilon pads the box).
+  const rayBoxMayHit = (o, d, box, maxT) => {
+    let t0 = 0; let t1 = maxT;
+    const E = 1e-6;
+    const axes = [['x', 'minX', 'maxX'], ['y', 'minY', 'maxY'], ['z', 'minZ', 'maxZ']];
+    for (let i = 0; i < 3; i++) {
+      const ax = axes[i][0];
+      const lo = box[axes[i][1]] - E; const hi = box[axes[i][2]] + E;
+      const dv = d[ax]; const ov = o[ax];
+      if (Math.abs(dv) < 1e-12) {
+        if (ov < lo || ov > hi) return false;
+      } else {
+        let a = (lo - ov) / dv; let b = (hi - ov) / dv;
+        if (a > b) { const tmp = a; a = b; b = tmp; }
+        if (a > t0) t0 = a;
+        if (b < t1) t1 = b;
+        if (t0 > t1) return false;
+      }
+    }
     return true;
   };
 
@@ -204,6 +244,7 @@
         const grp = objects[oi];
         if (excludeObjectId != null && grp.objectId === excludeObjectId) continue;
         if (!raySphereMayHit(origin, dir, grp.center, grp.radius, maxT)) continue;
+        if (grp.box && !rayBoxMayHit(origin, dir, grp.box, maxT)) continue;
         const tris = grp.triangles;
         for (let i = 0; i < tris.length; i++) {
           const tri = tris[i];
@@ -282,6 +323,7 @@
     resolveToggles,
     pointInShadow,
     rayTriangleIntersect,
+    rayBoxMayHit,
   };
 
   Vectura.Scene3D.ShadowReceive = ShadowReceive;
