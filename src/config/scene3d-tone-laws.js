@@ -1921,7 +1921,7 @@
   }
 
   Vectura.SCENE3D_TONE_LAWS = {
-    VERSION: "762f0d7ec46dfb949065d2e34f8cac7da95ed35d",
+    VERSION: "5034e1c17b3f5d87272f7ae491a03a3a8d640134",
     DEFAULT: 'ladder',
     IDS,
     PRODUCTION,
