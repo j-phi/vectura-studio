@@ -14,6 +14,8 @@ describe('engine copies scene3d booleanStatus onto layers', () => {
     const gid = e.addSceneTree();
     const a = e.getLayerDescendants(gid).find((l) => l.type === 'object3d');
     const b = e.addObjectToScene(gid);
+    // New objects spawn beside the others; overlap them so the carve is real.
+    e.getLayerById(b).params.transform.x = a.params.transform.x;
     const bg = e.createBooleanGroupFromSelection([a.id, b]);
     return { e, gid, bg };
   };

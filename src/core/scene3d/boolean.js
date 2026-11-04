@@ -268,6 +268,31 @@
     return { obj: pseudo, meshData };
   };
 
+  // True when at least two operands exist and NO pair of their world-space
+  // bounding boxes intersects (touching faces count as intersecting).
+  const operandsDisjoint = (Scene, objs) => {
+    if (objs.length < 2) return false;
+    const boxes = [];
+    for (let i = 0; i < objs.length; i += 1) {
+      let mesh = null;
+      try { mesh = Scene.buildPrimitiveMesh(capObjForCsg(objs[i]), 1); } catch (_) { return false; }
+      if (!mesh || !mesh.vertices || !mesh.vertices.length) return false;
+      const lo = [Infinity, Infinity, Infinity]; const hi = [-Infinity, -Infinity, -Infinity];
+      mesh.vertices.forEach((pt) => {
+        const w = Scene.applyObjectTransform(pt, objs[i].transform);
+        [w.x, w.y, w.z].forEach((c, k) => { if (c < lo[k]) lo[k] = c; if (c > hi[k]) hi[k] = c; });
+      });
+      boxes.push({ lo, hi });
+    }
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const a = boxes[i]; const b = boxes[j];
+        if ([0, 1, 2].every((k) => a.lo[k] <= b.hi[k] && b.lo[k] <= a.hi[k])) return false;
+      }
+    }
+    return true;
+  };
+
   // p must already be normalized (Scene3D.Params.normalizeParams).
   const resolveAssembly = (p, detailScale = 1, opts = {}) => {
     const draft = !!(opts && opts.draft);
@@ -310,7 +335,7 @@
 
     const units = [];
     // Machine-readable outcome per top-level boolean group: 'ok' | 'empty' |
-    // 'budget' | 'draft'. Non-enumerable so it never leaks into JSON/array
+    // 'budget' | 'draft' | 'disjoint'. Non-enumerable so it never leaks into JSON/array
     // comparisons; read it as units.booleanStatus.
     const statusByGroup = {};
     Object.defineProperty(units, 'booleanStatus', { value: statusByGroup, enumerable: false });
@@ -323,6 +348,11 @@
       const diag = {};
       const combined = combineGroup(g, objIndex, groupIndex, draft, Scene, CSG, p.styleTable, diag);
       statusByGroup[g.id] = diag.status || 'ok';
+      // Operands that never touch: the carve is a no-op (or empty), so say so
+      // rather than leaving Subtract / Intersect looking broken.
+      if (!draft && statusByGroup[g.id] !== 'budget' && operandsDisjoint(Scene, leafObjectsOf(g).map((cid) => objIndex.get(cid)).filter(Boolean))) {
+        statusByGroup[g.id] = 'disjoint';
+      }
       if (combined) { units.push(combined); return; }
       // Fallback: uncarved leaf objects in child order.
       leafObjectsOf(g).forEach((cid) => {

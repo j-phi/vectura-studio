@@ -3078,7 +3078,10 @@
       let st = layer.booleanStatus || '';
       if (typeof st !== 'string') st = '';
       const op = OP_WORD[params.op] || 'subtraction';
-      statusNote.textContent = st === 'empty' ? `The ${op} removes everything — showing the shapes uncarved.`
+      const cutOp = params.op === 'subtract' || params.op === 'intersect' || !params.op;
+      statusNote.textContent = st === 'disjoint'
+        ? (cutOp ? `These shapes don't overlap yet \u2014 move one into the other to see ${params.op === 'intersect' ? 'where they meet' : 'the cut'}.` : '')
+        : st === 'empty' ? `The ${op} removes everything — showing the shapes uncarved.`
         : (st === 'budget' ? 'This shape is too detailed to combine — showing the shapes uncarved.' : '');
       statusNote.hidden = !statusNote.textContent;
     };
