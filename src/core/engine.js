@@ -3016,10 +3016,12 @@
       const memoKey = tier === 'full' ? this._sceneComposeKey(algo, assembled, bounds, group) : null;
       const memo = memoKey ? this._sceneComposeMemo.get(group) : null;
       let paths = [];
+      let statusSource = null;
       this.sceneComposeStats.lastTier = tier;
       const modules = memoKey ? sceneModuleFingerprint(algo) : null;
       if (memo && memo.key === memoKey && sameFingerprint(memo.modules, modules)) {
         paths = cloneScenePaths(memo.paths);
+        statusSource = { booleanStatus: memo.booleanStatus };
         this.sceneComposeStats.hits += 1;
       } else {
         const rng = new SeededRNG(group.params.seed);
@@ -3028,6 +3030,7 @@
         let failed = false;
         try {
           paths = algo.generate(assembled, rng, noise, bounds) || [];
+          statusSource = paths;
         } catch (err) {
           console.error('[Engine] Scene group compose failed:', err);
           paths = [];
@@ -3040,11 +3043,23 @@
           // A fresh settled measurement re-arms the law tier for the next drag.
           group._sceneLastLawDraftMs = null;
           if (memoKey && !failed) {
-            this._sceneComposeMemo.set(group, { key: memoKey, modules, paths: cloneScenePaths(paths) });
+            this._sceneComposeMemo.set(group, { key: memoKey, modules, paths: cloneScenePaths(paths), booleanStatus: statusSource && statusSource.booleanStatus });
           }
         } else if (tier === 'law') {
           group._sceneLastLawDraftMs = ms;
         }
+      }
+      // Boolean status (ok|empty|budget|draft per group id) rides on the
+      // generate result when the scene module reports it; mirror it onto the
+      // scene layer and each boolean group so panels can show a notice. Plain
+      // runtime fields — exportState never serializes them.
+      {
+        const status = statusSource && statusSource.booleanStatus;
+        const has = status && typeof status === 'object';
+        group.booleanStatus = has ? status : undefined;
+        this.getLayerDescendants(group.id).forEach((l) => {
+          if (l.type === 'booleanGroup3d') l.booleanStatus = has ? status[l.id] : undefined;
+        });
       }
       // Provenance (mirrors the leaf `layer._pathsFromDraft`): consumers that
       // bake the group's ink (expand / flatten) must force a full recompose.
