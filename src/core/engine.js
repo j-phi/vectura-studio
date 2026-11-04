@@ -2284,6 +2284,38 @@
       return root;
     }
 
+    // Why a layer can't be ungrouped / pulled out of its group, or null. A scene
+    // group's objects, lights and ground only draw inside the scene, so
+    // dissolving it (or pulling a member out) leaves loose layers drawing nothing.
+    ungroupRefusal(layerOrId) {
+      const l = typeof layerOrId === 'string' ? this.getLayerById(layerOrId) : layerOrId;
+      if (!l) return null;
+      if (l.type === 'scene3d' && l.isGroup) {
+        return "A 3D Scene can't be ungrouped — its objects, lights and ground only draw inside a scene.";
+      }
+      const parent = l.parentId ? this.getLayerById(l.parentId) : null;
+      if (parent && parent.type === 'scene3d' && parent.isGroup
+        && ['object3d', 'booleanGroup3d', 'sceneLight3d', 'sceneGround3d'].includes(l.type)) {
+        return 'Objects, lights and the ground only draw inside a 3D Scene.';
+      }
+      return null;
+    }
+
+    // Engine-level ungroup entry: refuses scene groups (nothing changes, undo
+    // untouched), otherwise dissolves a plain group into its parent.
+    ungroupLayer(id) {
+      const layer = this.getLayerById(id);
+      if (!layer) return { ok: false, message: '' };
+      const message = this.ungroupRefusal(layer);
+      if (message) return { ok: false, message };
+      if (!(layer.isGroup && layer.groupType === 'group')) return { ok: false, message: '' };
+      const dest = layer.parentId ?? null;
+      this.layers.forEach((l) => { if (l.parentId === id) l.parentId = dest; });
+      this.layers = this.layers.filter((l) => l.id !== id);
+      this.computeAllDisplayGeometry();
+      return { ok: true, message: '' };
+    }
+
     // The scene3d group that owns a layer (walking up parentId), or null.
     _sceneGroupOf(layerOrId) {
       let node = typeof layerOrId === 'string' ? this.getLayerById(layerOrId) : layerOrId;

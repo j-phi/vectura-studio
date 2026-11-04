@@ -1888,6 +1888,13 @@
   function ungroupSelection() {
     const selectedIds = Array.from(this.app.renderer?.selectedLayerIds || []);
     if (!selectedIds.length) return;
+    // A 3D Scene (or a member pulled out of one) draws nothing once loose.
+    const refusal = selectedIds.map((id) => this.app.engine.ungroupRefusal?.(id)).find(Boolean);
+    if (refusal) {
+      const T = window.Vectura?.UI?.overlays?.Toast;
+      if (T && typeof T.show === 'function') T.show({ message: refusal, variant: 'info' });
+      return;
+    }
     const layers = this.app.engine.layers;
     const groupsToDissolve = new Set();
     const childrenToExtract = [];
