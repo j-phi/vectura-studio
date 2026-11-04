@@ -905,9 +905,11 @@
     if (SFS && o.layerParams && typeof o.commit === 'function') {
       const disabledNote = SFS.disabledNote(law);
       const sfCtl = o.row(SFS.LABEL);
+      // A greyed row has no value to show: the stored default ("Spiral") would
+      // read as an active choice, so it shows a dash until the row applies.
       const sfSelect = UI.Select(sfCtl, {
-        options: SFS.OPTIONS,
-        value: SFS.resolve(o.layerParams[SFS.PARAM]),
+        options: disabledNote ? [{ value: '', label: '—' }] : SFS.OPTIONS,
+        value: disabledNote ? '' : SFS.resolve(o.layerParams[SFS.PARAM]),
         ariaLabel: SFS.ARIA,
         disabled: Boolean(disabledNote),
         // A greyed row must not write even if something drives the <select>
@@ -1477,6 +1479,13 @@
   // Disable a rendered row with its reason: greyed, not focusable, the
   // reason in its tooltip AND in a click-driven (i) (the Fill Style row's
   // affordance), so it is not hover-only.
+  const penInheritLabel = () => Vectura.SCENE_PEN_INHERIT || 'Same as layer';
+  const castShadowSpec = () => Vectura.SCENE_CAST_SHADOW || {
+    label: 'Cast shadow', aria: 'Object casts shadow',
+    options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
+    fromStored: (e) => (e === false ? 'off' : 'on'), toStored: (v) => v !== 'off',
+  };
+  const leafTitle = (type, fallback) => (Vectura.SCENE_LEAF_TITLES || {})[type] || fallback;
   const markRowDisabled = (rowEl, note) => {
     if (!rowEl || !rowEl.classList) return;
     rowEl.classList.add('is-disabled');
@@ -2033,7 +2042,7 @@
     }
     if (!curved) {
       o.comps.push(UI.Select(o.row('Highlight pen'), {
-        options: [{ value: '', label: 'Inherit' }].concat((o.pens || []).map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
+        options: [{ value: '', label: penInheritLabel() }].concat((o.pens || []).map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
         value: rp.highlightPenId || '',
         ariaLabel: 'Highlight pen',
         onChange: (v) => o.write('highlightPenId', v || null),
@@ -2096,7 +2105,7 @@
       onChange: (v) => (o.writeMany ? o.writeMany({ xrayCueWeight: v === 'on', xrayCueDensity: cueDensityOn, xrayDepthCue: undefined }) : o.write('xrayCueWeight', v === 'on')),
     }));
     o.comps.push(UI.Select(o.row('Back pen'), {
-      options: [{ value: '', label: 'Inherit' }].concat((o.pens || []).map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
+      options: [{ value: '', label: penInheritLabel() }].concat((o.pens || []).map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
       value: rp.xrayBackPenId || '',
       ariaLabel: 'X-ray back-face pen',
       onChange: (v) => o.write('xrayBackPenId', v || null),
@@ -2308,17 +2317,17 @@
       ariaLabel: 'Object visibility',
       onChange: (v) => { commit(() => { obj.visibility = v; }); if (o.onVisibility) o.onVisibility(); },
     }));
-    // Cast shadow (Auto / On / Off), stored on obj.shadow.enabled (null | true | false).
-    const castVal = obj.shadow && obj.shadow.enabled === false ? 'off'
-      : (obj.shadow && obj.shadow.enabled === true ? 'on' : 'inherit');
-    comps.push(UI.SegCtrl(labeledRow(host, 'Cast shadow'), {
-      options: [{ value: 'inherit', label: 'Auto' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
-      value: castVal,
-      ariaLabel: 'Object casts shadow',
+    // Cast shadow: On | Off, shared with the context bar. Stored null / true
+    // both read On; Off stores false.
+    const CAST = castShadowSpec();
+    comps.push(UI.SegCtrl(labeledRow(host, CAST.label), {
+      options: CAST.options,
+      value: CAST.fromStored(obj.shadow && obj.shadow.enabled),
+      ariaLabel: CAST.aria,
       onChange: (v) => {
         commit(() => {
           if (!obj.shadow || typeof obj.shadow !== 'object') obj.shadow = { enabled: null };
-          obj.shadow.enabled = v === 'on' ? true : (v === 'off' ? false : null);
+          obj.shadow.enabled = CAST.toStored(v);
         });
       },
     }));
@@ -2378,7 +2387,7 @@
       }));
       const emPens = (Vectura.SETTINGS && Array.isArray(Vectura.SETTINGS.pens)) ? Vectura.SETTINGS.pens : [];
       comps.push(UI.Select(labeledRow(emSub, 'Glow pen'), {
-        options: [{ value: '', label: 'Inherit' }].concat(emPens.map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
+        options: [{ value: '', label: penInheritLabel() }].concat(emPens.map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
         value: em.penId || '',
         ariaLabel: 'Emissive glow pen (Inherit = object pen)',
         onChange: (v) => { commit(() => { ensureEmissive().penId = v || null; }); },
@@ -2398,7 +2407,7 @@
     const { host, comps, params, style, commit, liveSlider, rerender, shape, pens } = c;
     const slider = (h, label, props) => { comps.push(UI.Slider(labeledRow(h, label), props)); };
     comps.push(UI.Select(labeledRow(host, 'Pen'), {
-      options: [{ value: '', label: 'Layer pen' }].concat(pens.map((p) => ({ value: p.id, label: p.name || p.id }))),
+      options: [{ value: '', label: penInheritLabel() }].concat(pens.map((p) => ({ value: p.id, label: p.name || p.id }))),
       value: style.penId || '',
       ariaLabel: c.penAria || 'Style pen',
       onChange: c.onPenChange,
@@ -2407,7 +2416,7 @@
         options: typeOptionsFor(style.params),
         value: style.mapper || 'wireframe',
         ariaLabel: c.typeAria || 'Fill type',
-        onChange: (v) => { commit(() => { style.mapper = v; if (!style.params || typeof style.params !== 'object') style.params = {}; }); rerender(); },
+        onChange: (v) => { commit(() => { style.mapper = v; if (!style.params || typeof style.params !== 'object') style.params = {}; if (c.markUserSet) style.params.userSet = true; }); rerender(); },
       });
       comps.push(typeSelect);
       attachSelectArrowStep(selectElOf(typeSelect));
@@ -2639,7 +2648,14 @@
       nameCtl.appendChild(nameInput);
 
       // Role — only meaningful inside a boolean group (solid / hole).
-      if (inBoolean) {
+      if (inBoolean && parent.params && parent.params.op && parent.params.op !== 'subtract') {
+        const roleRow = labeledRow(host, 'Role');
+        const note = document.createElement('span');
+        note.className = 'vs3-empty';
+        note.textContent = 'Roles apply to Subtract';
+        roleRow.appendChild(note);
+        if (roleRow.parentNode) markRowDisabled(roleRow.parentNode, 'Roles apply to Subtract');
+      } else if (inBoolean) {
         comps.push(UI.SegCtrl(labeledRow(host, 'Role'), {
           options: [{ value: 'solid', label: 'Solid' }, { value: 'hole', label: 'Hole' }],
           value: params.role === 'hole' ? 'hole' : 'solid',
@@ -2829,7 +2845,7 @@
         if (!overridden) return;
         const cur = readEdge(key);
         comps.push(UI.Select(labeledRow(host, 'Pen'), {
-          options: [{ value: '', label: 'Inherit' }].concat(pens.map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
+          options: [{ value: '', label: penInheritLabel() }].concat(pens.map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
           value: cur.pen || '',
           ariaLabel: `${label} edge pen`,
           onChange: (val) => writeEdge(key, { pen: val || null }),
@@ -2956,7 +2972,7 @@
       options: [{ value: 'union', label: 'Union' }, { value: 'subtract', label: 'Subtract' }, { value: 'intersect', label: 'Intersect' }],
       value: ['union', 'subtract', 'intersect'].includes(params.op) ? params.op : 'subtract',
       ariaLabel: 'Boolean operation',
-      onChange: (v) => { commit(() => { params.op = v; }); },
+      onChange: (v) => { commit(() => { params.op = v; }); renderBoolStatus(); },
     });
     comps.push(opSeg);
     opSeg.el.querySelectorAll('.seg-opt').forEach((btn) => { btn.title = OP_TITLES[btn.dataset.value] || ''; });
@@ -2967,6 +2983,32 @@
       ? `${children.length} operand${children.length === 1 ? '' : 's'} — edit each in its own row (roles: first Solid, rest Hole).`
       : 'Drag object layers into this group in the Layers panel to add operands.';
     bHost.appendChild(note);
+    // The engine reports when a combine could not be carved. Read defensively:
+    // older engines never set it.
+    const OP_WORD = { union: 'union', subtract: 'subtraction', intersect: 'intersection' };
+    const statusNote = document.createElement('p');
+    statusNote.className = 'vs3-empty vs3-bool-status';
+    statusNote.setAttribute('role', 'status');
+    bHost.appendChild(statusNote);
+    const renderBoolStatus = () => {
+      // Where the engine leaves it varies by build: on the group itself, or keyed
+      // by group id on the scene layer / its generated paths (non-enumerable).
+      let st = layer.booleanStatus || '';
+      for (let anc = layer, hop = 0; !st && anc && hop < 6; hop += 1) {
+        const bag = anc.booleanStatus || anc.sceneBooleanStatus || (anc.paths && anc.paths.booleanStatus);
+        if (bag && typeof bag === 'object') st = bag[layer.id] || '';
+        anc = anc.parentId && engine && engine.getLayerById ? engine.getLayerById(anc.parentId) : null;
+      }
+      if (typeof st !== 'string') st = '';
+      const op = OP_WORD[params.op] || 'subtraction';
+      statusNote.textContent = st === 'empty' ? `The ${op} removes everything — showing the shapes uncarved.`
+        : (st === 'budget' ? 'This shape is too detailed to combine — showing the shapes uncarved.' : '');
+      statusNote.hidden = !statusNote.textContent;
+    };
+    renderBoolStatus();
+    const syncBoolStatus = () => renderBoolStatus();
+    root.addEventListener('pointerenter', syncBoolStatus);
+    root.addEventListener('focusin', syncBoolStatus);
 
     // Style tab. Rebuildable in place (U9): the Fill Style row appears/hides
     // with the fill type, and its note block + option list both depend on the
@@ -2996,7 +3038,8 @@
         withXray: false,
         penAria: 'Fused style pen',
         typeAria: 'Fused fill type',
-        onPenChange: (v) => { commit(() => { style.penId = v || null; }); },
+        onPenChange: (v) => { commit(() => { style.penId = v || null; if (!style.params || typeof style.params !== 'object') style.params = {}; style.params.userSet = true; }); },
+        markUserSet: true,
       });
     };
     const renderBoolStyle = () => withSelectFocusKept(sHost, renderBoolStyleImpl);
@@ -4013,7 +4056,8 @@
 
         // Hole badge: 'Hole' when subtracting into a solid, 'Hole?' when the
         // hole is ungrouped (inert — renders solid until pointed at a solid).
-        if (obj.role === 'hole') {
+        const holeGroup = objInGroup(obj.id);
+        if (obj.role === 'hole' && (!holeGroup || holeGroup.op === 'subtract')) {
           const badge = document.createElement('span');
           badge.className = 'vs3-tree-role';
           const wired = !!objInGroup(obj.id);
@@ -4821,7 +4865,7 @@
       penRow.appendChild(penHost);
       host.appendChild(penRow);
       comps.push(UI.Select(penHost, {
-        options: [{ value: '', label: 'Inherit' }].concat(pens.map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
+        options: [{ value: '', label: penInheritLabel() }].concat(pens.map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
         value: s.shadowPenId || '',
         ariaLabel: 'Shadow pen (Inherit = caster pen)',
         onChange: (v) => { commit(() => { ensureShadow().shadowPenId = v || null; }); },
@@ -5277,7 +5321,7 @@
       styleHost.appendChild(penRow);
       const pens = (Vectura.SETTINGS && Array.isArray(Vectura.SETTINGS.pens)) ? Vectura.SETTINGS.pens : [];
       styleComps.push(UI.Select(penHost, {
-        options: [{ value: '', label: 'Layer pen' }].concat(
+        options: [{ value: '', label: penInheritLabel() }].concat(
           pens.map((p) => ({ value: p.id, label: p.name || p.id })),
         ),
         value: resolved.penId || '',
@@ -5533,7 +5577,7 @@
           styleHost.appendChild(clsHdr);
 
           styleComps.push(UI.Select(labeledHost('Pen'), {
-            options: [{ value: '', label: 'Inherit' }].concat(pens.map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
+            options: [{ value: '', label: penInheritLabel() }].concat(pens.map((pn) => ({ value: pn.id, label: pn.name || pn.id }))),
             value: cur.pen || '',
             ariaLabel: `${label} edge pen`,
             onChange: (v) => writeEdge(key, { pen: v || null }),
