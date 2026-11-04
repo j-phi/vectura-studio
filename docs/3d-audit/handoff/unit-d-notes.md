@@ -77,5 +77,6 @@ OFF by default, not force-fixed further per the brief's own stop condition.
 ## Known gaps (unchanged)
 - Point/spot lights: no integration-level proof through `combinedIntensity`.
 - Area lights lose all N-sample softening when occluded (hard gate before averaging).
-- Family B (crosshatch/dark-zone) is not footprint-split.
+- Family B (crosshatch/dark-zone) is footprint-split (pushFamily) since the receive-ON identity fix.
+- Flat faces drawn with Contour, Spiral or Stipple show no object shadows: the footprint split exists only in the hatch/crosshatch path (`faceHatchLines`); curved receivers and every other fill style still get the per-sample term.
 - `scene3d-hlr-spatial-index-identity.test.js` green; flag OFF byte-identical to before.
