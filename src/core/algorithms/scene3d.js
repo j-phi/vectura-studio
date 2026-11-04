@@ -1828,7 +1828,8 @@
           const edgeT = (p0, p1) => {
             const dxp = p1.x - p0.x; const dyp = p1.y - p0.y;
             const denom = ex * dyp - ey * dxp;
-            const t = denom ? ((a.x - p0.x) * ey - (a.y - p0.y) * ex) / denom : 0;
+            // parameter where p0 + t*(p1-p0) meets the clip edge's line (was negated: crossing points landed outside the face)
+            const t = denom ? ((p0.x - a.x) * ey - (p0.y - a.y) * ex) / denom : 0;
             return { x: p0.x + t * dxp, y: p0.y + t * dyp };
           };
           const input = output;
@@ -1855,6 +1856,11 @@
       // convex caster; 2+ for a caster whose silhouette has a hole, e.g. a
       // torus). null when the flag is off, the light is absent/draft, or
       // nothing lands on this face.
+      // Footprint re-ruling constants: divide the shadow's extent by 7 so a small shadow
+      // still gets about 6 rulings; never divide by ~0; never tighter than 1/20 of the lit pitch.
+      const SHADOW_MIN_RULINGS = 7;
+      const SPACING_EPS = 1e-6;
+      const SHADOW_RATIO_MIN = 0.05;
       const perpExtentOfRing = (ring, deg) => {
         const a = finite(deg, 0) * Math.PI / 180;
         const nx = -Math.sin(a); const ny = Math.cos(a);
@@ -3264,14 +3270,15 @@
             const shadowedBand = Regions.band(clamp(finite(intensityFn(normalWorld, sampleWorld), 0), 0, 1), p.tone);
             const insideBand = clamp(Math.min(baseBand - 1, shadowedBand), 0, nBands - 1);
             const insideSpacing = spacingBand(normalWorld, styleParams, sampleWorld, face, record, hlOpts, true, false, insideBand).spacing;
-            const ratio = clamp(insideSpacing / Math.max(1e-6, spacing), 0.05, 1);
+            const ratio = clamp(insideSpacing / Math.max(SPACING_EPS, spacing), SHADOW_RATIO_MIN, 1);
             // A small shadow on a sparse bright face must still be RULED (the same idea as
-            // the narrow-facet grant): at least ~6 rulings across it, never lighter than
-            // the unsplit pitch and never finer than the plot floor.
+            // the narrow-facet grant): pitch at most extent / SHADOW_MIN_RULINGS (about 6
+            // rulings across it), never lighter than the unsplit pitch and never finer
+            // than the plot floor.
             const groupExt = perpExtentOfRing(group[0], baseAngle);
-            const ruled = groupExt > 0 ? groupExt / 7 : planeA;
+            const ruled = groupExt > 0 ? groupExt / SHADOW_MIN_RULINGS : planeA;
             const insidePlane = Math.max(hatchFloorFor(styleParams.fillDensity), Math.min(planeA, planeA * ratio, ruled));
-            footprintCtx.insideRatios.push({ group, factor: insidePlane / Math.max(1e-6, planeA) });
+            footprintCtx.insideRatios.push({ group, factor: insidePlane / Math.max(SPACING_EPS, planeA) });
             maybeLink(Shadows.hatchRingsEvenOdd(group, baseAngle, insidePlane), styleParams)
               .forEach((l) => uvLines.push(l));
           });
