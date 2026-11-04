@@ -332,6 +332,7 @@
       // a box (Scene3D.Boolean sets this); curved-involving carves fall back to
       // the continuous-region path. Plain objects leave it false.
       csgFaceted: !!meshData.csgFaceted,
+      faceSources: meshData.faceSources || null,
       // Per-fragment source-attributed styles for a CSG carve (Scene3D.Boolean),
       // keyed by faceId. The generator folds these into a non-persistent byFace
       // clone so each fragment resolves to its ORIGINATING object's style. Null
