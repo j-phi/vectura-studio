@@ -11561,6 +11561,14 @@
       return true;
     }
 
+    // Gizmo/bridge reads need `params.id` to equal the child layer id. Stamp it
+    // NON-enumerably so a read (mounting the inspector) never alters the stored
+    // params: serialization, snapshots and composed ink stay byte-identical.
+    _stampSceneObjectId(params, id) {
+      if (params.id === id) return;
+      Object.defineProperty(params, 'id', { value: id, writable: true, configurable: true, enumerable: false });
+    }
+
     _sceneObjectById(layer, id) {
       const inline = this._sceneObjects(layer).find((o) => o && o.id === id);
       if (inline) return inline;
@@ -11572,7 +11580,7 @@
       if (layer && layer.isGroup && id) {
         const child = this.engine.getLayerById ? this.engine.getLayerById(id) : null;
         if (child && child.type === 'object3d' && child.params) {
-          if (child.params.id !== id) child.params.id = id;
+          this._stampSceneObjectId(child.params, id);
           return child.params;
         }
       }
@@ -11617,7 +11625,7 @@
         const out = [];
         this.engine.getLayerChildren(layer.id).forEach((child) => {
           if (child && child.type === 'object3d' && child.params) {
-            if (child.params.id !== child.id) child.params.id = child.id;
+            this._stampSceneObjectId(child.params, child.id);
             out.push(child.params);
           }
         });
