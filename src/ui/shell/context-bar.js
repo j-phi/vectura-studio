@@ -995,12 +995,13 @@
   // generators: swapping the algorithm, applying a preset, rerolling the seed or
   // baking to static paths ("Expand", which destroys the live scene) are all
   // meaningless or destructive for them, so they get a plain titled bar.
-  const SCENE_LEAF_TYPES = ['object3d', 'sceneLight3d', 'sceneGround3d'];
+  const SCENE_LEAF_TYPES = Object.keys(Vectura.SCENE_LEAF_TITLES || {}).filter((t) => t !== 'scene3d' && t !== 'booleanGroup3d');
   const sceneLeafTitle = (type) => (Vectura.SCENE_LEAF_TITLES || {})[type] || prettifyType(type);
   // Static (non-interactive) name chip: says WHAT is selected.
-  const makeTitleChip = (text) => {
+  const makeTitleChip = (text, layer) => {
     const chip = el('span', 'ctxbar-text-field ctxbar-title-chip');
-    const lbl = el('span', 'ctxbar-text-fieldlabel'); lbl.textContent = text;
+    const name = layer && layer.name && !String(layer.name).startsWith(text) ? ` · ${layer.name}` : '';
+    const lbl = el('span', 'ctxbar-text-fieldlabel'); lbl.textContent = text + name;
     chip.appendChild(lbl);
     return chip;
   };
@@ -1014,7 +1015,7 @@
   };
   const renderSceneLeaf = (ctx) => {
     const layer = ctx.primaryLayer;
-    els.content.appendChild(makeTitleChip(sceneLeafTitle(layer.type)));
+    els.content.appendChild(makeTitleChip(sceneLeafTitle(layer.type), layer));
     // A light is not ink, so a pen means nothing for it.
     if (layer.type !== 'sceneLight3d') appendPenChip(ctx);
     els.content.appendChild(makeLockBtn(ctx, layerLocked(layer)));
@@ -1038,10 +1039,13 @@
       onClick: () => doRandomizeAlgo(layer), disabled: locked,
     }));
     // Expand into group — bakes the generator to child shape layers (editable).
-    els.content.appendChild(makeBtn({
-      icon: ic.expand, label: (b.expand && b.expand.label), tooltip: (b.expand && b.expand.tooltip),
-      onClick: () => doExpandLayer(layer), disabled: locked,
-    }));
+    // Never for a legacy monolith scene: baking destroys the live scene.
+    if (layer.type !== 'scene3d') {
+      els.content.appendChild(makeBtn({
+        icon: ic.expand, label: (b.expand && b.expand.label), tooltip: (b.expand && b.expand.tooltip),
+        onClick: () => doExpandLayer(layer), disabled: locked,
+      }));
+    }
     appendPenChip(ctx);
     els.content.appendChild(makeBtn({
       icon: locked ? ic.unlock : ic.lock,
@@ -1075,12 +1079,8 @@
     };
     const run = (fn) => { a.pushHistory && a.pushHistory(); after(fn()); };
     const items = [];
-    if (typeof engine.addObjectToScene === 'function') {
-      items.push({ header: M.shapeHead });
-      ((cfg().sceneFlyouts && cfg().sceneFlyouts.shape && cfg().sceneFlyouts.shape.primitives) || []).forEach((p) => {
-        items.push({ label: p.label, onSelect: () => run(() => engine.addObjectToScene(group.id, p.value)) });
-      });
-    }
+    // Light and Ground lead: they are the rows a scene is missing most often, and
+    // the shape list below is long enough to scroll.
     if (typeof engine.addLightToScene === 'function') {
       items.push({ header: M.lightHead });
       (M.lights || []).forEach((l) => items.push({ label: l.label, onSelect: () => run(() => engine.addLightToScene(group.id, l.type)) }));
@@ -1091,15 +1091,21 @@
       items.push({ header: M.groundHead });
       items.push({ label: M.ground, onSelect: () => run(() => engine.addGroundToScene(group.id)) });
     }
+    if (typeof engine.addObjectToScene === 'function') {
+      items.push({ header: M.shapeHead });
+      ((cfg().sceneFlyouts && cfg().sceneFlyouts.shape && cfg().sceneFlyouts.shape.primitives) || []).forEach((p) => {
+        items.push({ label: p.label, onSelect: () => run(() => engine.addObjectToScene(group.id, p.value)) });
+      });
+    }
     return items;
   };
   const renderSceneGroup = (ctx) => {
     const b = B(); const ic = IC();
     const group = ctx.primaryLayer;
-    els.content.appendChild(makeTitleChip(sceneLeafTitle(group.type)));
+    els.content.appendChild(makeTitleChip(sceneLeafTitle(group.type), group));
     const M = b.sceneAdd || {};
     const field = makeDropField('ctxbar-scene-add-field', M.label, M.tooltip, ic.addLayer);
-    els.content.appendChild(makeMenuFlyout(field, sceneAddItems(group), 'ctxbar-algo-flyout'));
+    els.content.appendChild(makeMenuFlyout(field, () => sceneAddItems(group), 'ctxbar-algo-flyout'));
     els.content.appendChild(makeBtn({
       icon: ic.isolate, tooltip: (b.isolate && b.isolate.tooltip), onClick: () => doIsolate(group),
     }));
@@ -1114,7 +1120,7 @@
     if (ctx.primaryLayer && ctx.primaryLayer.type === 'scene3d') { renderSceneGroup(ctx); return; }
     const b = B(); const ic = IC();
     if (ctx.primaryLayer && ctx.primaryLayer.type === 'booleanGroup3d') {
-      els.content.appendChild(makeTitleChip(sceneLeafTitle(ctx.primaryLayer.type)));
+      els.content.appendChild(makeTitleChip(sceneLeafTitle(ctx.primaryLayer.type), ctx.primaryLayer));
     }
     els.content.appendChild(makeBtn({
       icon: ic.ungroup, label: (b.ungroup && b.ungroup.label), tooltip: (b.ungroup && b.ungroup.tooltip),
@@ -1652,17 +1658,9 @@
     if (note) { const n = el('div', 'ctxbar-fly-note'); n.textContent = note; fly.appendChild(n); }
     return host;
   };
-  const flySubhead = (fly, text) => { const h = el('div', 'ctxbar-fly-subhead'); h.textContent = text; fly.appendChild(h); return h; };
+  const flySubhead = (fly, text) => { const h = el('div', 'ctxbar-fly-subhead'); h.textContent = text; fly.appendChild(h); };
   // Returns the node so a caller can qualify it (the Fill Style caveat adds
   // `.is-caveat`, which paints it in the warning color).
-  // First sentence of a longer description ("Parallel hatching — The default."),
-  // used as the inline summary above an (i) disclosure.
-  const firstSentence = (text) => {
-    const t = String(text || '').trim();
-    if (!t) return '';
-    const m = t.match(/^.+?[.!?](?=\s|$)/);
-    return (m ? m[0] : t).trim();
-  };
   const flyNote = (fly, text) => { const n = el('div', 'ctxbar-fly-note'); n.textContent = text; fly.appendChild(n); return n; };
 
   // fs-y1 Job 1 — the Fill Style (i) info panel, mirrored into the ctxbar
@@ -1866,7 +1864,7 @@
       // One-line summary inline; the full description sits behind the (i)
       // below so the flyout is not a wall of text.
       const note = FS.note(law);
-      const noteSummary = firstSentence(note.text);
+      const noteSummary = FS.summary ? FS.summary(law) : '';
       if (noteSummary) flyNote(fly, noteSummary);
       // fs-y1 Job 1 — the (i): mechanism/strengths/weaknesses, the SAME
       // per-law paragraphs the docked panel's popover holds (kept out of
@@ -2152,7 +2150,7 @@
     const setScene = (path, value, opts) => sc.r.setSceneParam(sc.layerId, path, value, opts);
     // On | Off only: the engine casts unless `enabled === false`, so stored
     // null / true both read On (config SCENE_CAST_SHADOW owns the mapping).
-    const CAST = Vectura.SCENE_CAST_SHADOW;
+    const CAST = Vectura.SCENE_CAST_SHADOW || { fromStored: (v) => (v === false ? 'off' : 'on'), toStored: (v) => v !== 'off' };
     const castOf = (o) => CAST.fromStored(o.shadow ? o.shadow.enabled : undefined);
     const castVal = castOf(obj);
     // Cast is the only per-object control here; the sun/style/pen/density/layers
@@ -2795,7 +2793,52 @@
     }
     const caret = el('span', 'ctxbar-text-caret'); caret.textContent = '▾'; caret.setAttribute('aria-hidden', 'true');
     field.appendChild(caret);
+    bindDropFieldKeys(field);
     return field;
+  };
+  // Keyboard for every menu built on a drop field: Enter / Space / ArrowDown opens
+  // it and focuses the first item; Up / Down / Home / End move; Escape closes and
+  // returns focus to the field. Items are the flyout's `.ctxbar-menu-item` rows
+  // (or its first form control for the scene flyouts).
+  const MENU_ITEM_SEL = '.ctxbar-menu-item, [data-algo-type]';
+  const bindDropFieldKeys = (field) => {
+    const flyOf = () => (field.parentNode && field.parentNode.querySelector('.ctxbar-align-flyout')) || null;
+    const itemsOf = (fly) => Array.from(fly.querySelectorAll(MENU_ITEM_SEL));
+    const focusables = (fly) => {
+      const rows = itemsOf(fly);
+      return rows.length ? rows : Array.from(fly.querySelectorAll('select, input, button'));
+    };
+    const bindFly = (fly) => {
+      if (!fly || fly.__ctxbarKeys) return;
+      fly.__ctxbarKeys = true;
+      fly.addEventListener('keydown', (e) => {
+        const k = e.key;
+        if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); if (state.closeFlyout) state.closeFlyout(); field.focus(); return; }
+        const rows = itemsOf(fly);
+        if (!rows.length || (k !== 'ArrowDown' && k !== 'ArrowUp' && k !== 'Home' && k !== 'End')) return;
+        e.preventDefault(); e.stopPropagation();
+        const cur = rows.indexOf(G.document.activeElement);
+        let next = cur;
+        if (k === 'ArrowDown') next = cur < 0 ? 0 : Math.min(rows.length - 1, cur + 1);
+        else if (k === 'ArrowUp') next = cur <= 0 ? 0 : cur - 1;
+        else if (k === 'Home') next = 0;
+        else next = rows.length - 1;
+        rows[next].focus();
+      });
+    };
+    field.addEventListener('keydown', (e) => {
+      const k = e.key;
+      if (k === 'Escape' && field.getAttribute('aria-expanded') === 'true') {
+        e.preventDefault(); e.stopPropagation(); if (state.closeFlyout) state.closeFlyout(); return;
+      }
+      if (k !== 'Enter' && k !== ' ' && k !== 'ArrowDown') return;
+      e.preventDefault(); e.stopPropagation();
+      if (field.getAttribute('aria-expanded') !== 'true') field.click();
+      const fly = flyOf();
+      bindFly(fly);
+      const first = fly && focusables(fly)[0];
+      if (first) first.focus();
+    });
   };
   // Wraps `field` with a vertical menu flyout (reuses the align-flyout box +
   // menu-item styling, like the text-weight dropdown). `items` entries are
@@ -2809,20 +2852,27 @@
       field.setAttribute('aria-expanded', 'false'); if (state.closeFlyout === close) state.closeFlyout = null;
       noteFlyoutClosed(fly);
     };
+    // `items` may be a function: it is re-run every time the menu opens, so an
+    // entry that depends on the current scene (e.g. "Add ground") is never stale.
+    const build = () => {
+      fly.textContent = '';
+      ((typeof items === 'function' ? items() : items) || []).forEach((it) => {
+        if (it.header) { const h = el('div', 'ctxbar-align-group-label'); h.textContent = it.header; fly.appendChild(h); return; }
+        const item = el('button', 'ctxbar-menu-item', { type: 'button', tabindex: '-1' });
+        item.textContent = it.label;
+        if (it.active) { item.classList.add('is-active'); item.style.color = 'var(--ui-accent, #4e9ee1)'; }
+        item.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); close(); it.onSelect && it.onSelect(); });
+        fly.appendChild(item);
+      });
+    };
     const openFn = () => {
       if (state.closeFlyout && state.closeFlyout !== close) state.closeFlyout(); // close any other open flyout
+      if (typeof items === 'function') build();
       open = true; fly.classList.add('is-open'); fly.setAttribute('aria-hidden', 'false');
       field.setAttribute('aria-expanded', 'true'); state.closeFlyout = close;
       noteFlyoutOpened(fly);
     };
-    (items || []).forEach((it) => {
-      if (it.header) { const h = el('div', 'ctxbar-align-group-label'); h.textContent = it.header; fly.appendChild(h); return; }
-      const item = el('button', 'ctxbar-menu-item', { type: 'button', tabindex: '-1' });
-      item.textContent = it.label;
-      if (it.active) { item.classList.add('is-active'); item.style.color = 'var(--ui-accent, #4e9ee1)'; }
-      item.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); close(); it.onSelect && it.onSelect(); });
-      fly.appendChild(item);
-    });
+    build();
     field.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); open ? close() : openFn(); });
     wrap.appendChild(field); wrap.appendChild(fly);
     return wrap;

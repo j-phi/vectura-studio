@@ -567,6 +567,16 @@
     if (e.simulated) caveat = caveat ? `${SCENE_FILL_STYLES.SIMULATED_NOTE} ${caveat}` : SCENE_FILL_STYLES.SIMULATED_NOTE;
     return { text, caveat };
   };
+  // One-line summary for a flyout: the mark class plus the first sentence of the
+  // mechanism ("Parallel hatching — The shipped default: ..."). The longer
+  // note() text sits behind the (i) disclosure.
+  SCENE_FILL_STYLES.summary = (id) => {
+    const e = SCENE_FILL_STYLES.entry(id);
+    if (!e) return '';
+    const m = String(e.mechanism || e.chooseWhen || '').trim().match(/^.+?[.!?](?=\s|$)/);
+    const sentence = m ? m[0] : String(e.mechanism || e.chooseWhen || '').trim();
+    return e.markClassLabel ? `${e.markClassLabel} — ${sentence}` : sentence;
+  };
   // Test hook: every roster id must have a mark class, and every mark class id
   // used must exist. Returns the offending ids so a failure names them.
   SCENE_FILL_STYLES.assertComplete = () => {
@@ -803,7 +813,7 @@
     return { mono, contourDead: mono, angleDead: mono && !readsAngle };
   };
   SCENE_FILL_STYLES.MONO_CONTOUR_SUFFIX = ' — same as Hatch';
-  SCENE_FILL_STYLES.MONO_CONTOUR_NOTE = 'This Fill Style draws in screen space, so Contour draws the same picture as Hatch. Contour is greyed in the Type list.';
+  SCENE_FILL_STYLES.MONO_CONTOUR_NOTE = 'This Fill Style draws in screen space, so Contour draws the same picture as Hatch. Contour is grayed in the Type list.';
   SCENE_FILL_STYLES.MONO_ANGLE_NOTE = 'This Fill Style has no direction to turn. It follows the light or grows its own pattern, so Angle changes nothing.';
   SCENE_FILL_STYLES.MONO_CROSS_NOTE = 'This Fill Style has no direction to cross. Crosshatch draws the same picture as Hatch, so Cross angle and Cross density change nothing.';
   // The Type list for a style bag: Contour is disabled (kept, never removed)
@@ -814,7 +824,7 @@
     return options.map((opt) => (opt && opt.value === 'contour'
       ? { ...opt, label: opt.label + SCENE_FILL_STYLES.MONO_CONTOUR_SUFFIX, disabled: true } : opt));
   };
-  SCENE_FILL_STYLES.FACETED_NOTE = 'This shape is faceted: fill styles greyed out above draw exactly like Ladder here, whichever one is picked.';
+  SCENE_FILL_STYLES.FACETED_NOTE = 'This shape is faceted: fill styles grayed out above draw exactly like Ladder here, whichever one is picked.';
   SCENE_FILL_STYLES.FACETED_CAP_NOTE = 'This solid has no planar fill support, and its body exceeds the fill engine’s per-object face budget — so even the styles that work on a box/plane fall back to Ladder here. Only NO TONE still differs. A simpler solid (fewer faces) can restore the rest.';
   // fs-e1 item 3 — the cap note's "Only NO TONE still differs" is FALSE for a
   // faceted primitive under Type=Contour/Spiral/Stipple: those mappers never

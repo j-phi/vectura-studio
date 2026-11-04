@@ -216,7 +216,10 @@ describe('Contextual Task Bar — scene leaves, shadows, boolean shortcut', () =
     pill('Style').click();
     const fly = openFly();
     const notes = Array.from(fly.querySelectorAll(':scope > .ctxbar-fly-note')).map((n) => n.textContent);
-    expect(notes.every((t) => t.length <= 120)).toBe(true);
+    expect(notes.length).toBeGreaterThan(0);
+    // A full first sentence, not a fragment like "Parallel hatching — The default."
+    expect(notes[0]).toContain('The shipped default');
+    expect(notes.every((t) => t.length <= 220)).toBe(true);
     const info = fly.querySelector('.ctxbar-fly-lawinfo');
     expect(info).toBeTruthy();
     expect(info.textContent).toContain('Rung detail');
@@ -267,5 +270,71 @@ describe('Contextual Task Bar — scene leaves, shadows, boolean shortcut', () =
       expect(D[k].length).toBeGreaterThan(40);
       expect(D[k]).not.toMatch(/No description/);
     });
+  });
+
+  // ── keyboard + Add menu behavior (review fixes) ────────────────────────
+  const key = (el, k) => el.dispatchEvent(new window.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  const selectSceneGroup = (group) => {
+    app.renderer.setSelection([group.id], group.id);
+    app.renderer.setSceneSelection(null);
+    CB.restoreState();
+  };
+
+  test('Add menu is keyboard operable: Enter opens and focuses the first item; arrows move; Escape closes and refocuses', () => {
+    const { group } = buildTree();
+    selectSceneGroup(group);
+    const field = host().querySelector('.ctxbar-scene-add-field');
+    document.body.appendChild(host().closest('.ctxbar') || host());
+    key(field, 'Enter');
+    expect(field.getAttribute('aria-expanded')).toBe('true');
+    const rows = Array.from(host().querySelectorAll('.ctxbar-algo-flyout.is-open .ctxbar-menu-item'));
+    expect(document.activeElement).toBe(rows[0]);
+    key(rows[0], 'ArrowDown');
+    expect(document.activeElement).toBe(rows[1]);
+    key(rows[1], 'End');
+    expect(document.activeElement).toBe(rows[rows.length - 1]);
+    key(rows[rows.length - 1], 'Home');
+    expect(document.activeElement).toBe(rows[0]);
+    key(rows[0], 'Escape');
+    expect(field.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(field);
+    key(field, ' ');
+    expect(field.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  test('Add menu leads with Light then Ground, shapes after; "Add ground" reflects the current scene', () => {
+    const { group, groundChild } = buildTree();
+    selectSceneGroup(group);
+    const field = host().querySelector('.ctxbar-scene-add-field');
+    const labels = () => Array.from(host().querySelectorAll('.ctxbar-algo-flyout .ctxbar-align-group-label')).map((n) => n.textContent);
+    field.click();
+    expect(labels()).toEqual(['Light', 'Shape']); // ground already exists
+    field.click();
+    app.engine.removeLayer ? app.engine.removeLayer(groundChild.id) : (app.engine.layers = app.engine.layers.filter((l) => l.id !== groundChild.id));
+    field.click();
+    expect(labels()).toEqual(['Light', 'Ground', 'Shape']);
+  });
+
+  test('legacy monolith scene3d layer has no Expand', () => {
+    clearLayers();
+    const scene = new window.Vectura.Layer('mono-x', 'scene3d', 'Scene');
+    app.engine.layers.push(scene);
+    app.renderer.setSelection([scene.id], scene.id);
+    app.renderer.setSceneSelection(null);
+    CB.restoreState();
+    expect(barLabels().join('|')).not.toContain('Expand');
+  });
+
+  test('leaf title chip names the layer after the type', () => {
+    const { lightChild } = buildTree();
+    lightChild.name = 'Key lamp';
+    selectLeaf(lightChild);
+    expect(barText()).toContain('Light · Key lamp');
+  });
+
+  test('no British "greyed" in the config copy', () => {
+    const C = window.Vectura.SCENE_FILL_STYLES;
+    expect(C.MONO_CONTOUR_NOTE).not.toMatch(/greyed/);
+    expect(C.FACETED_NOTE).not.toMatch(/greyed/);
   });
 });
