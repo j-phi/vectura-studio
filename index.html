@@ -165,6 +165,18 @@
                 <span>Delete</span>
                 <span class="top-menu-shortcut" data-shortcut-mac="Delete" data-shortcut-win="Delete"></span>
               </button>
+              <button id="btn-menu-cut" class="top-menu-item" type="button" hidden role="menuitem">
+                <span>Cut</span>
+                <span class="top-menu-shortcut" data-shortcut-mac="Cmd+X" data-shortcut-win="Ctrl+X"></span>
+              </button>
+              <button id="btn-menu-copy" class="top-menu-item" type="button" hidden role="menuitem">
+                <span>Copy</span>
+                <span class="top-menu-shortcut" data-shortcut-mac="Cmd+C" data-shortcut-win="Ctrl+C"></span>
+              </button>
+              <button id="btn-menu-paste" class="top-menu-item" type="button" hidden role="menuitem">
+                <span>Paste</span>
+                <span class="top-menu-shortcut" data-shortcut-mac="Cmd+V" data-shortcut-win="Ctrl+V"></span>
+              </button>
               <hr class="top-menu-sep" role="separator">
               <button id="btn-group-layers" class="top-menu-item" type="button" role="menuitem">
                 <span>Group</span>
@@ -238,6 +250,61 @@
               </button>
             </div>
           </div>
+          <div class="top-menu" data-top-menu hidden>
+            <button id="btn-menu-effect" class="top-menu-trigger" type="button" data-top-menu-trigger aria-haspopup="true" aria-expanded="false">
+              Effect
+            </button>
+            <div class="top-menu-panel" data-top-menu-panel role="menu" aria-label="Effect menu">
+              <button id="btn-effect-apply-last" class="top-menu-item" type="button" role="menuitem">
+                <span>Apply last effect</span>
+                <span class="top-menu-shortcut" data-shortcut-mac="Shift+Opt+E" data-shortcut-win="Shift+Alt+E"></span>
+              </button>
+              <hr class="top-menu-sep" role="separator">
+              <button id="btn-effect-distort" class="top-menu-item" type="button" role="menuitem" aria-haspopup="menu">
+                <span>Distort</span>
+                <span class="top-menu-chevron" aria-hidden="true">›</span>
+              </button>
+              <button id="btn-effect-shape" class="top-menu-item" type="button" role="menuitem" aria-haspopup="menu">
+                <span>Shape</span>
+                <span class="top-menu-chevron" aria-hidden="true">›</span>
+              </button>
+              <button id="btn-effect-clip" class="top-menu-item" type="button" role="menuitem" aria-haspopup="menu">
+                <span>Clip</span>
+                <span class="top-menu-chevron" aria-hidden="true">›</span>
+              </button>
+              <button id="btn-effect-mirror" class="top-menu-item" type="button" role="menuitem" aria-haspopup="menu">
+                <span>Mirror</span>
+                <span class="top-menu-chevron" aria-hidden="true">›</span>
+              </button>
+              <hr class="top-menu-sep" role="separator">
+              <button id="btn-effect-copy" class="top-menu-item" type="button" role="menuitem">
+                <span>Copy effects</span>
+                <span class="top-menu-shortcut" data-shortcut-mac="" data-shortcut-win=""></span>
+              </button>
+              <button id="btn-effect-paste" class="top-menu-item" type="button" role="menuitem">
+                <span>Paste effects</span>
+                <span class="top-menu-shortcut" data-shortcut-mac="" data-shortcut-win=""></span>
+              </button>
+              <button id="btn-effect-clear" class="top-menu-item" type="button" role="menuitem">
+                <span>Clear effects</span>
+                <span class="top-menu-shortcut" data-shortcut-mac="" data-shortcut-win=""></span>
+              </button>
+              <hr class="top-menu-sep" role="separator">
+              <button id="btn-effect-expand" class="top-menu-item" type="button" role="menuitem">
+                <span>Expand effects</span>
+                <span class="top-menu-shortcut" data-shortcut-mac="" data-shortcut-win=""></span>
+              </button>
+              <button id="btn-effect-scale" class="top-menu-item" type="button" role="menuitem">
+                <span>Scale effects…</span>
+                <span class="top-menu-shortcut" data-shortcut-mac="" data-shortcut-win=""></span>
+              </button>
+              <hr class="top-menu-sep" role="separator">
+              <button id="btn-effect-hide-all" class="top-menu-item" type="button" role="menuitem">
+                <span>Hide all effects</span>
+                <span class="top-menu-shortcut" data-shortcut-mac="" data-shortcut-win=""></span>
+              </button>
+            </div>
+          </div>
           <div class="top-menu" data-top-menu>
             <button id="btn-menu-view" class="top-menu-trigger" type="button" data-top-menu-trigger aria-haspopup="true" aria-expanded="false">
               View
@@ -273,6 +340,9 @@
             <div class="top-menu-panel" data-top-menu-panel role="menu" aria-label="Insert menu">
               <button id="btn-insert-mirror-modifier" class="top-menu-item" type="button" role="menuitem">
                 <span>Mirror Modifier</span>
+              </button>
+              <button id="btn-insert-morph-modifier" class="top-menu-item" type="button" hidden role="menuitem">
+                <span>Morph Modifier</span>
               </button>
             </div>
           </div>
@@ -419,6 +489,8 @@
       </div>
 
       <div class="pane-body flex-1 overflow-y-auto" id="left-panel-content">
+        <div id="left-tabs" class="left-tabs" role="tablist" aria-label="Layer sections" hidden></div>
+        <div id="left-section-effects" class="left-section-effects" role="tabpanel" aria-label="Effects" hidden></div>
         <div id="left-welcome">
           <div id="left-welcome-intro" class="p-4">
             <p class="text-[11px] uppercase text-vectura-muted tracking-widest mb-3">Welcome</p>
@@ -1051,6 +1123,8 @@
   <script src="./src/config/pen-studio.js?v=1.5.30" defer></script>
   <script src="./src/config/paper-texture-sources.js?v=1.5.30" defer></script>
   <script src="./src/config/modifiers.js?v=1.5.30" defer></script>
+  <script src="./src/config/effects.js?v=1.5.30" defer></script>
+  <script src="./src/config/effects-ui.js?v=1.5.30" defer></script>
   <script src="./src/config/palettes.js?v=1.5.30" defer></script>
   <script src="./src/config/user-presets.js?v=1.5.30" defer></script>
   <script src="./src/config/descriptions.js?v=1.5.30" defer></script>
@@ -1137,6 +1211,13 @@
   <script src="./src/core/wallpaper-groups.js?v=1.5.30" defer></script>
   <script src="./src/core/modifiers.js?v=1.5.30" defer></script>
   <script src="./src/core/morph-modifier.js?v=1.5.30" defer></script>
+  <script src="./src/core/falloff.js?v=1.5.30" defer></script>
+  <script src="./src/core/effects/registry.js?v=1.5.30" defer></script>
+  <script src="./src/core/effects/basic.js?v=1.5.30" defer></script>
+  <script src="./src/core/effects/mirror.js?v=1.5.30" defer></script>
+  <script src="./src/core/effects/noise-displace.js?v=1.5.30" defer></script>
+  <script src="./src/core/effects-ops.js?v=1.5.30" defer></script>
+  <script src="./src/core/effects-expand.js?v=1.5.30" defer></script>
   <script src="./src/core/algorithms/petalis.js?v=1.5.30" defer></script>
   <script src="./src/core/algorithms/flowfield.js?v=1.5.30" defer></script>
   <script src="./src/core/algorithms/boids.js?v=1.5.30" defer></script>
@@ -1243,6 +1324,7 @@
   <script src="./src/render/paper-image.js?v=1.5.30" defer></script>
   <script src="./src/render/paper-texture.js?v=1.5.30" defer></script>
   <script src="./src/render/ink-renderer.js?v=1.5.30" defer></script>
+  <script src="./src/render/effect-overlays.js?v=1.5.30" defer></script>
   <script src="./src/render/renderer.js?v=1.5.30" defer></script>
   <!-- Skin SDK: tokens.js exposes window.Vectura.UI.tokens.get for renderer/UI lookups;
        skin-manager.js owns the active <link id="active-skin"> swap and dispatches the
@@ -1286,6 +1368,12 @@
        ControlDefsData at IIFE time, so it must load AFTER control-defs-data.js
        and before src/ui/ui.js (which mixes its methods into UI.prototype). -->
   <script src="./src/ui/ui-petal-designer.js?v=1.5.30" defer></script>
+  <script src="./src/ui/components/stack-row.js?v=1.5.30" defer></script>
+  <script src="./src/ui/components/type-picker.js?v=1.5.30" defer></script>
+  <script src="./src/ui/components/picture-toggle.js?v=1.5.30" defer></script>
+  <script src="./src/ui/components/paired-slider.js?v=1.5.30" defer></script>
+  <script src="./src/ui/components/dial-slider.js?v=1.5.30" defer></script>
+  <script src="./src/ui/components/falloff-block.js?v=1.5.30" defer></script>
   <script src="./src/ui/controls-registry.js?v=1.5.30" defer></script>
   <script src="./src/ui/panels/algo-config-panel.js?v=1.5.30" defer></script>
   <script src="./src/ui/ui-text-specimen.js?v=1.5.30" defer></script>
@@ -1440,6 +1528,18 @@
   <script src="./src/ui/start-page/recents.js?v=1.5.30" defer></script>
   <script src="./src/ui/start-page/plates/section.js?v=1.5.30" defer></script>
   <script src="./src/ui/start-page/start-page.js?v=1.5.30" defer></script>
+  <script src="./src/ui/effects/effects-commands.js?v=1.5.30" defer></script>
+  <script src="./src/ui/effects/effect-menus.js?v=1.5.30" defer></script>
+  <script src="./src/ui/effects/effect-thumb.js?v=1.5.30" defer></script>
+  <script src="./src/ui/effects/effect-editor.js?v=1.5.30" defer></script>
+  <script src="./src/ui/effects/editors/mirror-editor.js?v=1.5.30" defer></script>
+  <script src="./src/ui/effects/editors/noise-editor.js?v=1.5.30" defer></script>
+  <script src="./src/ui/effects/editors/basic-editors.js?v=1.5.30" defer></script>
+  <script src="./src/ui/effects/effects-tab.js?v=1.5.30" defer></script>
+  <script src="./src/ui/effects/fx-drag.js?v=1.5.30" defer></script>
+  <script src="./src/ui/effects/layers-effect-rows.js?v=1.5.30" defer></script>
+  <script src="./src/ui/effects/scale-effects-dialog.js?v=1.5.30" defer></script>
+  <script src="./src/ui/layer-clipboard.js?v=1.5.30" defer></script>
   <script src="./src/ui/ui.js?v=1.5.30" defer></script>
   <script src="./src/ui/ui-tutorial.js?v=1.5.30" defer></script>
   <script src="./src/app/app.js?v=1.5.30" defer></script>

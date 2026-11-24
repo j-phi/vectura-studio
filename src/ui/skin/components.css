@@ -18903,3 +18903,60 @@ body.touch-ui .pen-studio .pen-studio-matrix-row { min-height: calc(var(--touch-
 .vs3-markspace-hint { margin: -2px 0 6px; padding: 0 2px; font-size: 11px; line-height: 1.3; color: var(--text-dim, var(--text-muted, inherit)); opacity: 0.85; }
 .vs3-markspace-hint[data-level-s="1"]::before { content: "\2713\00a0"; }
 .vs3-row.vs3-row-long-lbl .vs3-lbl { white-space: normal; overflow-wrap: break-word; line-height: 1.2; }
+
+/* ==== Layer Effects: per-unit CSS regions (W0 scaffold). Write only inside your own region. ==== */
+
+/* ==== FX-REGION FX-COMPONENTS BEGIN ==== */
+/* (owner: FX-COMPONENTS region, empty) */
+/* ==== FX-REGION FX-COMPONENTS END ==== */
+/* ---- end of FX-COMPONENTS region marker ---- */
+
+/* ==== FX-REGION FX-TAB BEGIN ==== */
+/* (owner: FX-TAB region, empty) */
+/* ==== FX-REGION FX-TAB END ==== */
+/* ---- end of FX-TAB region marker ---- */
+
+/* ==== FX-REGION FX-LAYERS BEGIN ==== */
+/* (owner: FX-LAYERS region, empty) */
+/* ==== FX-REGION FX-LAYERS END ==== */
+/* ---- end of FX-LAYERS region marker ---- */
+
+/* ==== FX-REGION FX-MENUS BEGIN ==== */
+/* (owner: FX-MENUS region, empty) */
+/* ==== FX-REGION FX-MENUS END ==== */
+/* ---- end of FX-MENUS region marker ---- */
+
+/* ==== FX-REGION FX-CANVAS BEGIN ==== */
+/* (owner: FX-CANVAS region, empty) */
+/* ==== FX-REGION FX-CANVAS END ==== */
+/* ---- end of FX-CANVAS region marker ---- */
+
+/* ==== FX-REGION FX-MIRROR BEGIN ==== */
+/* (owner: FX-MIRROR region, empty) */
+/* ==== FX-REGION FX-MIRROR END ==== */
+/* ---- end of FX-MIRROR region marker ---- */
+
+/* ==== FX-REGION FX-NOISE BEGIN ==== */
+/* (owner: FX-NOISE region, empty) */
+/* ==== FX-REGION FX-NOISE END ==== */
+/* ---- end of FX-NOISE region marker ---- */
+
+/* ==== FX-REGION FX-SCALE BEGIN ==== */
+/* (owner: FX-SCALE region, empty) */
+/* ==== FX-REGION FX-SCALE END ==== */
+/* ---- end of FX-SCALE region marker ---- */
+
+/* ==== FX-REGION FX-NOISE-PICKER BEGIN ==== */
+/* (owner: FX-NOISE-PICKER region, empty) */
+/* ==== FX-REGION FX-NOISE-PICKER END ==== */
+/* ---- end of FX-NOISE-PICKER region marker ---- */
+
+/* ==== FX-REGION FX-ALGO BEGIN ==== */
+/* (owner: FX-ALGO region, empty) */
+/* ==== FX-REGION FX-ALGO END ==== */
+/* ---- end of FX-ALGO region marker ---- */
+
+/* ==== FX-REGION FX-EDITORS BEGIN ==== */
+/* (owner: FX-EDITORS region, empty) */
+/* ==== FX-REGION FX-EDITORS END ==== */
+/* ---- end of FX-EDITORS region marker ---- */

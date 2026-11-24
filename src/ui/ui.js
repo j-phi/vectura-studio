@@ -1806,6 +1806,23 @@
     window.Vectura.UI.LayersPanel.installOn(UI.prototype);
   }
 
+  // Layer Effects (W0 scaffold): guarded so stubs without installOn are no-ops.
+  if (typeof window.Vectura?.UI?.EffectsCommands?.installOn === 'function') {
+    window.Vectura.UI.EffectsCommands.installOn(UI.prototype);
+  }
+  if (typeof window.Vectura?.UI?.EffectsTab?.installOn === 'function') {
+    window.Vectura.UI.EffectsTab.installOn(UI.prototype);
+  }
+  if (typeof window.Vectura?.UI?.LayersEffectRows?.installOn === 'function') {
+    window.Vectura.UI.LayersEffectRows.installOn(UI.prototype);
+  }
+  if (typeof window.Vectura?.UI?.LayerClipboard?.installOn === 'function') {
+    window.Vectura.UI.LayerClipboard.installOn(UI.prototype);
+  }
+  if (typeof window.Vectura?.UI?.EffectMenus?.installOn === 'function') {
+    window.Vectura.UI.EffectMenus.installOn(UI.prototype);
+  }
+
   // Phase 2 step 4: hand legacy IIFE-locals to panels/pens-panel.js.
   if (window.Vectura?.UI?.PensPanel?.bind) {
     window.Vectura.UI.PensPanel.bind({ getEl, escapeHtml, SETTINGS, PALETTES, getThemeToken });
