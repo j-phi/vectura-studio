@@ -2842,7 +2842,7 @@
  * All hues are tokenized + tinted off --mp-type-color which
  * the JS sets to the active mirror type hue (line/radial/arc/wall).
  * ============================================================ */
-.mp-root {
+.mp-root, .vx-root {
   --mp-type-color: var(--ui-accent);
   --mirror-line-hue: #4e9ee1;
   --mirror-radial-hue: #c084fc;
@@ -2853,12 +2853,12 @@
 }
 
 /* ── Stack section ── */
-.mp-root .mp-stack { display: flex; flex-direction: column; }
-.mp-root .mp-stack-hdr {
+.mp-root .mp-stack, .vx-root .vx-stack { display: flex; flex-direction: column; }
+.mp-root .mp-stack-hdr, .vx-root .vx-stack-hdr {
   display: flex; align-items: center; justify-content: space-between;
   padding: 6px 0 8px;
 }
-.mp-root .mp-stack-lbl {
+.mp-root .mp-stack-lbl, .vx-root .vx-stack-lbl {
   font-size: var(--font-size-xs);
   color: var(--ui-text-2);
   font-weight: 700; letter-spacing: 0.08em;
@@ -2866,7 +2866,7 @@
   display: inline-flex; align-items: center; gap: 6px;
   font-family: var(--font-ui);
 }
-.mp-root .mp-stack-count {
+.mp-root .mp-stack-count, .vx-root .vx-stack-count {
   font-family: var(--font-mono); color: var(--mp-type-color);
   font-weight: 700;
   padding: 1px 6px;
@@ -2874,13 +2874,13 @@
   border-radius: 9999px;
   font-size: 10px;
 }
-.mp-root .mp-stack-list {
+.mp-root .mp-stack-list, .vx-root .vx-stack-list {
   display: flex; flex-direction: column;
   gap: 4px;
 }
 
 /* ── Stack row ── */
-.mp-root .mp-row {
+.mp-root .mp-row, .vx-root .vx-row {
   display: grid;
   grid-template-columns: 36px 1fr auto;
   align-items: center;
@@ -2893,14 +2893,16 @@
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s;
 }
-.mp-root .mp-row:hover { background: var(--ui-ctrl-hov, var(--ui-ctrl)); }
-.mp-root .mp-row.is-selected {
+.mp-root .mp-row:hover, .vx-root .vx-row:hover { background: var(--ui-ctrl-hov, var(--ui-ctrl)); }
+.mp-root .mp-row.is-selected, .vx-root .vx-row.is-selected {
   background: var(--ui-ctrl-hov, var(--ui-ctrl));
   box-shadow: 0 0 0 1px var(--mp-row-color, var(--ui-accent));
 }
 .mp-root .mp-row.is-disabled .mp-row-thumb,
-.mp-root .mp-row.is-disabled .mp-row-meta { opacity: 0.45; }
-.mp-root .mp-row-thumb {
+.mp-root .mp-row.is-disabled .mp-row-meta,
+.vx-root .vx-row.is-disabled .vx-row-thumb,
+.vx-root .vx-row.is-disabled .vx-row-meta { opacity: 0.45; }
+.mp-root .mp-row-thumb, .vx-root .vx-row-thumb {
   width: 36px; aspect-ratio: 1.4;
   background: var(--ui-bg);
   border: 1px solid var(--ui-border);
@@ -2908,27 +2910,27 @@
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; padding: 0; cursor: pointer;
 }
-.mp-root .mp-row-thumb svg { width: 80%; height: 80%; }
-.mp-root .mp-row-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.mp-root .mp-row-name {
+.mp-root .mp-row-thumb svg, .vx-root .vx-row-thumb svg { width: 80%; height: 80%; }
+.mp-root .mp-row-meta, .vx-root .vx-row-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mp-root .mp-row-name, .vx-root .vx-row-name {
   font-size: 12px; font-weight: 600; color: var(--ui-text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   display: flex; align-items: center; gap: 6px;
 }
-.mp-root .mp-row-dot {
+.mp-root .mp-row-dot, .vx-root .vx-row-dot {
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--mp-row-color, var(--ui-accent));
   box-shadow: 0 0 4px var(--mp-row-color, var(--ui-accent));
   flex-shrink: 0;
 }
-.mp-root .mp-row-summary {
+.mp-root .mp-row-summary, .vx-root .vx-row-summary {
   font-size: 9.5px; color: var(--ui-muted);
   font-family: var(--font-mono); letter-spacing: 0.04em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   text-transform: uppercase;
 }
-.mp-root .mp-row-actions { display: flex; gap: 1px; }
-.mp-root .mp-icon-btn {
+.mp-root .mp-row-actions, .vx-root .vx-row-actions { display: flex; gap: 1px; }
+.mp-root .mp-icon-btn, .vx-root .vx-icon-btn {
   width: 22px; height: 22px;
   background: none; border: none; padding: 0;
   color: var(--ui-muted); cursor: pointer;
@@ -2936,17 +2938,17 @@
   display: inline-flex; align-items: center; justify-content: center;
   transition: background 0.1s, color 0.1s;
 }
-.mp-root .mp-icon-btn:hover { background: var(--ui-ctrl-hov, var(--ui-ctrl)); color: var(--ui-text); }
-.mp-root .mp-icon-btn.active { color: var(--ui-accent); }
-.mp-root .mp-icon-btn.mp-icon-danger:hover { color: var(--ui-danger); }
-.mp-root .mp-icon-btn svg {
+.mp-root .mp-icon-btn:hover, .vx-root .vx-icon-btn:hover { background: var(--ui-ctrl-hov, var(--ui-ctrl)); color: var(--ui-text); }
+.mp-root .mp-icon-btn.active, .vx-root .vx-icon-btn.active { color: var(--ui-accent); }
+.mp-root .mp-icon-btn.mp-icon-danger:hover, .vx-root .vx-icon-btn.vx-icon-danger:hover { color: var(--ui-danger); }
+.mp-root .mp-icon-btn svg, .vx-root .vx-icon-btn svg {
   width: 14px; height: 14px;
   stroke: currentColor; fill: none;
   stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
 }
 
 /* ── Add-mirror button ── */
-.mp-root .mp-stack-add {
+.mp-root .mp-stack-add, .vx-root .vx-stack-add {
   display: flex; align-items: center; justify-content: center; gap: 6px;
   padding: 8px;
   background: transparent;
@@ -2960,31 +2962,31 @@
   letter-spacing: 0.02em;
   margin-top: 2px;
 }
-.mp-root .mp-stack-add:hover {
+.mp-root .mp-stack-add:hover, .vx-root .vx-stack-add:hover {
   border-color: var(--mp-type-color); color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 12%, transparent);
 }
-.mp-root .mp-stack-add.is-active {
+.mp-root .mp-stack-add.is-active, .vx-root .vx-stack-add.is-active {
   border-style: solid;
   border-color: var(--mp-type-color);
   color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 12%, transparent);
 }
-.mp-root .mp-stack-add svg {
+.mp-root .mp-stack-add svg, .vx-root .vx-stack-add svg {
   width: 12px; height: 12px;
   stroke: currentColor; fill: none;
   stroke-width: 2; stroke-linecap: round;
 }
 
 /* ── Editor ── */
-.mp-root .mp-editor {
+.mp-root .mp-editor, .vx-root .vx-editor {
   background: var(--ui-panel-alt, var(--ui-ctrl));
   border: 1px solid var(--ui-border);
   border-radius: var(--radius-md);
   display: flex; flex-direction: column;
   overflow: hidden;
 }
-.mp-root .mp-editor-hdr {
+.mp-root .mp-editor-hdr, .vx-root .vx-editor-hdr {
   display: flex; align-items: center; justify-content: space-between;
   gap: var(--spacing-sm);
   padding: 8px var(--spacing-md);
@@ -2996,23 +2998,23 @@
   position: relative;
   transition: background 0.14s;
 }
-.mp-root .mp-editor-hdr.is-clickable { cursor: pointer; }
-.mp-root .mp-editor-hdr.is-clickable:hover {
+.mp-root .mp-editor-hdr.is-clickable, .vx-root .vx-editor-hdr.is-clickable { cursor: pointer; }
+.mp-root .mp-editor-hdr.is-clickable:hover, .vx-root .vx-editor-hdr.is-clickable:hover {
   background: linear-gradient(90deg,
     color-mix(in srgb, var(--mp-type-color) 22%, transparent) 0%,
     color-mix(in srgb, var(--mp-type-color) 12%, transparent) 100%);
 }
-.mp-root .mp-editor-hdr.is-picker {
+.mp-root .mp-editor-hdr.is-picker, .vx-root .vx-editor-hdr.is-picker {
   background: linear-gradient(90deg,
     color-mix(in srgb, var(--ui-accent) 22%, transparent) 0%,
     color-mix(in srgb, var(--ui-accent) 12%, transparent) 100%);
   border-bottom-color: var(--ui-accent);
 }
-.mp-root .mp-editor-hdr-left {
+.mp-root .mp-editor-hdr-left, .vx-root .vx-editor-hdr-left {
   display: flex; flex-direction: column; gap: 3px;
   min-width: 0;
 }
-.mp-root .mp-step-tag {
+.mp-root .mp-step-tag, .vx-root .vx-step-tag {
   font-family: var(--font-mono);
   font-size: 9px;
   color: color-mix(in srgb, var(--mp-type-color) 70%, var(--ui-text-2));
@@ -3020,20 +3022,20 @@
   font-weight: 700;
   text-transform: uppercase;
 }
-.mp-root .mp-editor-hdr.is-picker .mp-step-tag { color: var(--ui-accent); }
-.mp-root .mp-type-chip {
+.mp-root .mp-editor-hdr.is-picker .mp-step-tag, .vx-root .vx-editor-hdr.is-picker .vx-step-tag { color: var(--ui-accent); }
+.mp-root .mp-type-chip, .vx-root .vx-type-chip {
   display: flex; align-items: center; gap: 8px;
   font-size: 14px; font-weight: 700;
   color: var(--mp-type-color);
   letter-spacing: -0.01em;
 }
-.mp-root .mp-editor-hdr.is-picker .mp-type-chip { color: var(--ui-accent); }
-.mp-root .mp-chip-dot {
+.mp-root .mp-editor-hdr.is-picker .mp-type-chip, .vx-root .vx-editor-hdr.is-picker .vx-type-chip { color: var(--ui-accent); }
+.mp-root .mp-chip-dot, .vx-root .vx-chip-dot {
   width: 9px; height: 9px; border-radius: 50%;
   background: currentColor;
   box-shadow: 0 0 8px currentColor;
 }
-.mp-root .mp-change-cta {
+.mp-root .mp-change-cta, .vx-root .vx-change-cta {
   display: inline-flex; align-items: center; gap: 6px;
   height: 30px; padding: 0 12px;
   border: 0;
@@ -3050,49 +3052,49 @@
   transition: transform 0.12s, box-shadow 0.12s, background 0.12s;
   flex-shrink: 0;
 }
-.mp-root .mp-change-cta:hover {
+.mp-root .mp-change-cta:hover, .vx-root .vx-change-cta:hover {
   transform: translateY(-1px);
   background: color-mix(in srgb, white 12%, var(--mp-type-color));
 }
-.mp-root .mp-change-cta:active { transform: translateY(0); }
-.mp-root .mp-change-cta svg {
+.mp-root .mp-change-cta:active, .vx-root .vx-change-cta:active { transform: translateY(0); }
+.mp-root .mp-change-cta svg, .vx-root .vx-change-cta svg {
   width: 14px; height: 14px;
   stroke: currentColor; fill: none;
   stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
 }
-.mp-root .mp-change-cta.is-cancel {
+.mp-root .mp-change-cta.is-cancel, .vx-root .vx-change-cta.is-cancel {
   background: var(--ui-danger); color: var(--ui-on-danger);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--ui-danger) 50%, transparent),
     0 4px 14px color-mix(in srgb, var(--ui-danger) 30%, transparent);
 }
-.mp-root .mp-editor-body {
+.mp-root .mp-editor-body, .vx-root .vx-editor-body {
   padding: var(--spacing-md, 12px);
   display: flex; flex-direction: column;
   gap: var(--spacing-md, 12px);
   position: relative;
 }
-.mp-root .mp-editor-body.is-locked {
+.mp-root .mp-editor-body.is-locked, .vx-root .vx-editor-body.is-locked {
   opacity: 0.45;
   pointer-events: none;
   user-select: none;
 }
-.mp-root .mp-editor-hdr.is-locked .mp-change-cta {
+.mp-root .mp-editor-hdr.is-locked .mp-change-cta, .vx-root .vx-editor-hdr.is-locked .vx-change-cta {
   opacity: 0.45;
   pointer-events: none;
 }
 
 /* ── 4-up type picker ── */
-.mp-root .mp-picker-wrap { display: flex; flex-direction: column; gap: var(--spacing-md, 12px); }
-.mp-root .mp-picker-prompt {
+.mp-root .mp-picker-wrap, .vx-root .vx-picker-wrap { display: flex; flex-direction: column; gap: var(--spacing-md, 12px); }
+.mp-root .mp-picker-prompt, .vx-root .vx-picker-prompt {
   color: var(--ui-text-2);
   font-size: var(--font-size-sm);
   line-height: 1.45;
 }
-.mp-root .mp-picker-grid {
+.mp-root .mp-picker-grid, .vx-root .vx-picker-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
 }
-.mp-root .mp-type-card {
+.mp-root .mp-type-card, .vx-root .vx-type-card {
   position: relative; text-align: left;
   background: var(--ui-panel-alt, var(--ui-ctrl));
   border: 1px solid var(--ui-border);
@@ -3103,17 +3105,17 @@
   overflow: hidden;
   color: inherit;
 }
-.mp-root .mp-type-card:hover {
+.mp-root .mp-type-card:hover, .vx-root .vx-type-card:hover {
   transform: translateY(-1px);
   border-color: var(--mp-card-color, var(--ui-accent));
 }
-.mp-root .mp-type-card.is-current {
+.mp-root .mp-type-card.is-current, .vx-root .vx-type-card.is-current {
   background: linear-gradient(180deg,
     color-mix(in srgb, var(--mp-card-color, var(--ui-accent)) 14%, transparent) 0%,
     transparent 80%);
   box-shadow: 0 0 0 1px var(--mp-card-color, var(--ui-accent)) inset;
 }
-.mp-root .mp-type-preview {
+.mp-root .mp-type-preview, .vx-root .vx-type-preview {
   width: 100%; aspect-ratio: 1.6;
   background: var(--ui-bg);
   border: 1px solid var(--ui-border);
@@ -3121,24 +3123,24 @@
   margin-bottom: 6px;
   display: flex; align-items: center; justify-content: center;
 }
-.mp-root .mp-type-preview svg { width: 80%; height: 80%; }
-.mp-root .mp-type-name {
+.mp-root .mp-type-preview svg, .vx-root .vx-type-preview svg { width: 80%; height: 80%; }
+.mp-root .mp-type-name, .vx-root .vx-type-name {
   font-size: 12px; font-weight: 700;
   color: var(--ui-text);
   display: flex; align-items: center; gap: 6px;
 }
-.mp-root .mp-type-dot {
+.mp-root .mp-type-dot, .vx-root .vx-type-dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--mp-card-color, var(--ui-accent));
   box-shadow: 0 0 6px var(--mp-card-color, var(--ui-accent));
 }
-.mp-root .mp-type-tag {
+.mp-root .mp-type-tag, .vx-root .vx-type-tag {
   font-size: var(--font-size-xs);
   color: var(--ui-muted);
   margin-top: 2px;
   line-height: 1.35;
 }
-.mp-root .mp-current-marker {
+.mp-root .mp-current-marker, .vx-root .vx-current-marker {
   position: absolute; top: 6px; right: 6px;
   font-family: var(--font-mono);
   font-size: 8px;
@@ -3150,28 +3152,28 @@
   border-radius: 9999px;
   display: none;
 }
-.mp-root .mp-type-card.is-current .mp-current-marker { display: inline-flex; }
+.mp-root .mp-type-card.is-current .mp-current-marker, .vx-root .vx-type-card.is-current .vx-current-marker { display: inline-flex; }
 
 /* ── Common control bits ── */
-.mp-root .mp-ctrl-grp { display: flex; flex-direction: column; gap: 4px; }
-.mp-root .mp-ctrl-lbl {
+.mp-root .mp-ctrl-grp, .vx-root .vx-field { display: flex; flex-direction: column; gap: 4px; }
+.mp-root .mp-ctrl-lbl, .vx-root .vx-field-lbl {
   font-size: var(--font-size-sm); font-weight: 500;
   color: var(--ui-text-2);
   display: flex; align-items: center; gap: 6px;
 }
-.mp-root .mp-val-tag {
+.mp-root .mp-val-tag, .vx-root .mp-val-tag {
   margin-left: auto;
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   color: var(--mp-type-color);
   font-variant-numeric: tabular-nums;
 }
-.mp-root .mp-ctrl-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mp-root .mp-ctrl-row-2, .vx-root .vx-paired { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* Locked control (e.g. tile-height/angle on square/hex wallpaper groups) */
-.mp-root .mp-ctrl-grp.is-locked { opacity: 0.45; }
-.mp-root .mp-ctrl-grp.is-locked .mp-slider { cursor: not-allowed; pointer-events: none; }
-.mp-root .mp-lock-hint {
+.mp-root .mp-ctrl-grp.is-locked, .vx-root .vx-field.is-locked { opacity: 0.45; }
+.mp-root .mp-ctrl-grp.is-locked .mp-slider, .vx-root .vx-field.is-locked .mp-slider { cursor: not-allowed; pointer-events: none; }
+.mp-root .mp-lock-hint, .vx-root .mp-lock-hint {
   margin-left: 6px;
   font-size: var(--font-size-xs);
   text-transform: uppercase;
@@ -3181,7 +3183,7 @@
 }
 
 /* sliders */
-.mp-root .mp-slider {
+.mp-root .mp-slider, .vx-root .mp-slider {
   -webkit-appearance: none; appearance: none;
   width: 100%; height: 4px; border-radius: 2px;
   cursor: pointer; outline: none;
@@ -3190,7 +3192,7 @@
     var(--mp-type-color) var(--fill, 50%),
     var(--ui-border) var(--fill, 50%) 100%);
 }
-.mp-root .mp-slider::-webkit-slider-thumb {
+.mp-root .mp-slider::-webkit-slider-thumb, .vx-root .mp-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 14px; height: 14px; border-radius: 50%;
   background: var(--mp-type-color);
@@ -3198,7 +3200,7 @@
   box-shadow: 0 0 0 1.5px var(--mp-type-color);
   cursor: pointer;
 }
-.mp-root .mp-slider::-moz-range-thumb {
+.mp-root .mp-slider::-moz-range-thumb, .vx-root .mp-slider::-moz-range-thumb {
   width: 14px; height: 14px; border-radius: 50%;
   background: var(--mp-type-color);
   border: 2.5px solid var(--ui-panel, var(--ui-bg));
@@ -3207,8 +3209,8 @@
 }
 
 /* mode tile 3-up */
-.mp-root .mp-mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.mp-root .mp-mode-tile {
+.mp-root .mp-mode-row, .vx-root .mp-mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mp-root .mp-mode-tile, .vx-root .mp-mode-tile {
   background: var(--ui-ctrl);
   border: 1px solid var(--ui-border);
   border-radius: var(--radius-sm);
@@ -3218,27 +3220,27 @@
   transition: background-color 0.12s, color 0.12s, border-color 0.12s;
   color: var(--ui-text-2);
 }
-.mp-root .mp-mode-tile:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
-.mp-root .mp-mode-tile.active {
+.mp-root .mp-mode-tile:hover, .vx-root .mp-mode-tile:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
+.mp-root .mp-mode-tile.active, .vx-root .mp-mode-tile.active {
   border-color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 14%, var(--ui-ctrl));
   color: var(--mp-type-color);
 }
-.mp-root .mp-mode-tile svg {
+.mp-root .mp-mode-tile svg, .vx-root .mp-mode-tile svg {
   width: 32px; height: 32px;
   stroke-width: 1.4; fill: none;
 }
-.mp-root .mp-mode-tile .mp-mt-name {
+.mp-root .mp-mode-tile .mp-mt-name, .vx-root .mp-mode-tile .mp-mt-name {
   font-size: var(--font-size-xs); font-weight: 600;
   text-transform: uppercase; letter-spacing: 0.04em;
 }
 
 /* angle dial */
-.mp-root .mp-dial-row {
+.mp-root .mp-dial-row, .vx-root .vx-dial-row {
   display: grid; grid-template-columns: 56px 1fr; gap: 10px;
   align-items: center;
 }
-.mp-root .mp-dial {
+.mp-root .mp-dial, .vx-root .vx-dial {
   position: relative;
   width: 50px; height: 50px;
   border-radius: 50%;
@@ -3249,19 +3251,19 @@
   touch-action: none;
   user-select: none;
 }
-.mp-root .mp-dial.is-dragging { cursor: grabbing; }
-.mp-root .mp-dial-row.is-locked .mp-dial {
+.mp-root .mp-dial.is-dragging, .vx-root .vx-dial.is-dragging { cursor: grabbing; }
+.mp-root .mp-dial-row.is-locked .mp-dial, .vx-root .vx-dial-row.is-locked .vx-dial {
   opacity: 0.45;
   cursor: not-allowed;
   pointer-events: none;
 }
-.mp-root .mp-dial::after {
+.mp-root .mp-dial::after, .vx-root .vx-dial::after {
   content: ''; position: absolute; inset: 5px;
   border-radius: 50%;
   border: 1px dashed var(--ui-border-hi, var(--ui-border));
   pointer-events: none;
 }
-.mp-root .mp-dial-pin {
+.mp-root .mp-dial-pin, .vx-root .vx-dial-pin {
   position: absolute;
   width: 2px; height: 20px;
   background: var(--mp-type-color);
@@ -3272,12 +3274,12 @@
   box-shadow: 0 0 6px var(--mp-type-color);
   pointer-events: none;
 }
-.mp-root .mp-dial-knob {
+.mp-root .mp-dial-knob, .vx-root .mp-dial-knob {
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--ui-text);
   z-index: 2; pointer-events: none;
 }
-.mp-root .mp-dial-tick {
+.mp-root .mp-dial-tick, .vx-root .mp-dial-tick {
   position: absolute;
   width: 1px; height: 4px;
   background: var(--ui-border-hi, var(--ui-border));
@@ -3286,13 +3288,13 @@
   transform: translate(-50%, -50%) rotate(0deg) translateY(-21px);
   pointer-events: none;
 }
-.mp-root .mp-dial-tick.mp-tick-90  { transform: translate(-50%, -50%) rotate(90deg)  translateY(-21px); }
-.mp-root .mp-dial-tick.mp-tick-180 { transform: translate(-50%, -50%) rotate(180deg) translateY(-21px); }
-.mp-root .mp-dial-tick.mp-tick-270 { transform: translate(-50%, -50%) rotate(270deg) translateY(-21px); }
+.mp-root .mp-dial-tick.mp-tick-90, .vx-root .mp-dial-tick.mp-tick-90  { transform: translate(-50%, -50%) rotate(90deg)  translateY(-21px); }
+.mp-root .mp-dial-tick.mp-tick-180, .vx-root .mp-dial-tick.mp-tick-180 { transform: translate(-50%, -50%) rotate(180deg) translateY(-21px); }
+.mp-root .mp-dial-tick.mp-tick-270, .vx-root .mp-dial-tick.mp-tick-270 { transform: translate(-50%, -50%) rotate(270deg) translateY(-21px); }
 
 /* side tiles (binary pair) */
-.mp-root .mp-side-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.mp-root .mp-side-tile {
+.mp-root .mp-side-row, .vx-root .mp-side-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mp-root .mp-side-tile, .vx-root .mp-side-tile {
   background: var(--ui-ctrl);
   border: 1px solid var(--ui-border);
   border-radius: var(--radius-sm);
@@ -3303,43 +3305,45 @@
   transition: background-color 0.12s, color 0.12s, border-color 0.12s;
   color: var(--ui-text-2);
 }
-.mp-root .mp-side-tile:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
-.mp-root .mp-side-tile.active {
+.mp-root .mp-side-tile:hover, .vx-root .mp-side-tile:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
+.mp-root .mp-side-tile.active, .vx-root .mp-side-tile.active {
   border-color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 14%, var(--ui-ctrl));
   color: var(--mp-type-color);
 }
-.mp-root .mp-side-tile svg { width: 24px; height: 24px; stroke-width: 1.4; fill: none; }
-.mp-root .mp-side-tile .mp-st-name {
+.mp-root .mp-side-tile svg, .vx-root .mp-side-tile svg { width: 24px; height: 24px; stroke-width: 1.4; fill: none; }
+.mp-root .mp-side-tile .mp-st-name, .vx-root .mp-side-tile .mp-st-name {
   font-size: 11px; font-weight: 600;
 }
-.mp-root .mp-side-tile--text { grid-template-columns: 1fr; padding: 8px 6px; }
-.mp-root .mp-side-tile--text .mp-st-name { text-align: center; }
+.mp-root .mp-side-tile--text, .vx-root .mp-side-tile--text { grid-template-columns: 1fr; padding: 8px 6px; }
+.mp-root .mp-side-tile--text .mp-st-name, .vx-root .mp-side-tile--text .mp-st-name { text-align: center; }
 
 /* wallpaper atlas */
-.mp-root .mp-atlas-head {
+.mp-root .mp-atlas-head, .vx-root .mp-atlas-head {
   display: flex; align-items: center; justify-content: space-between;
   padding: 6px 0 4px;
   margin-top: 4px;
   border-top: 1px solid var(--ui-border);
 }
-.mp-root .mp-atlas-head:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
-.mp-root .mp-ash-title {
+.mp-root .mp-atlas-head:first-of-type, .vx-root .mp-atlas-head:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+.mp-root .mp-ash-title, .vx-root .mp-ash-title {
   font-size: var(--font-size-xs); font-weight: 700;
   color: var(--ui-text-2);
   letter-spacing: 0.08em; text-transform: uppercase;
   display: inline-flex; align-items: center; gap: 6px;
 }
-.mp-root .mp-ash-count {
+.mp-root .mp-ash-count, .vx-root .mp-ash-count {
   font-family: var(--font-mono); font-size: var(--font-size-xs);
   color: var(--ui-muted);
 }
 .mp-root .mp-atlas-head.is-active-family .mp-ash-title,
-.mp-root .mp-atlas-head.is-active-family .mp-ash-count { color: var(--mirror-wall-hue); }
-.mp-root .mp-atlas-grid {
+.mp-root .mp-atlas-head.is-active-family .mp-ash-count,
+.vx-root .mp-atlas-head.is-active-family .mp-ash-title,
+.vx-root .mp-atlas-head.is-active-family .mp-ash-count { color: var(--mirror-wall-hue); }
+.mp-root .mp-atlas-grid, .vx-root .mp-atlas-grid {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
 }
-.mp-root .mp-atlas-cell {
+.mp-root .mp-atlas-cell, .vx-root .mp-atlas-cell {
   aspect-ratio: 1;
   background: var(--ui-bg);
   border: 1px solid var(--ui-border);
@@ -3352,33 +3356,33 @@
   color: var(--ui-text-2);
   padding: 0;
 }
-.mp-root .mp-atlas-cell:hover {
+.mp-root .mp-atlas-cell:hover, .vx-root .mp-atlas-cell:hover {
   border-color: var(--ui-border-hi, var(--ui-border));
   transform: scale(1.04);
   z-index: 1;
 }
-.mp-root .mp-atlas-cell.active {
+.mp-root .mp-atlas-cell.active, .vx-root .mp-atlas-cell.active {
   border-color: var(--mirror-wall-hue);
   box-shadow: 0 0 0 1px var(--mirror-wall-hue) inset, 0 0 14px rgba(92, 217, 154, 0.18);
   color: var(--mirror-wall-hue);
 }
-.mp-root .mp-atlas-cell svg {
+.mp-root .mp-atlas-cell svg, .vx-root .mp-atlas-cell svg {
   width: 100%; height: 100%;
   stroke: currentColor; stroke-width: 1; fill: currentColor;
   fill-opacity: 0.85;
 }
-.mp-root .mp-atlas-cell .mp-ac-code {
+.mp-root .mp-atlas-cell .mp-ac-code, .vx-root .mp-atlas-cell .mp-ac-code {
   position: absolute; bottom: 1px; right: 3px;
   font-family: var(--font-mono); font-size: 8px;
   color: var(--ui-muted);
 }
-.mp-root .mp-atlas-cell.active .mp-ac-code { color: var(--mirror-wall-hue); }
+.mp-root .mp-atlas-cell.active .mp-ac-code, .vx-root .mp-atlas-cell.active .mp-ac-code { color: var(--mirror-wall-hue); }
 
 /* wallpaper composable-symmetry chip rows (lattice / rotation / mirrors) */
-.mp-root .mp-chip-row {
+.mp-root .mp-chip-row, .vx-root .mp-chip-row {
   display: flex; flex-wrap: wrap; gap: 4px;
 }
-.mp-root .mp-chip {
+.mp-root .mp-chip, .vx-root .mp-chip {
   font-size: 11px; font-weight: 600;
   background: var(--ui-ctrl);
   border: 1px solid var(--ui-border);
@@ -3388,23 +3392,23 @@
   cursor: pointer;
   transition: background-color 0.12s, color 0.12s, border-color 0.12s;
 }
-.mp-root .mp-chip:hover:not(:disabled) { border-color: var(--ui-border-hi, var(--ui-border)); }
-.mp-root .mp-chip.is-active {
+.mp-root .mp-chip:hover:not(:disabled), .vx-root .mp-chip:hover:not(:disabled) { border-color: var(--ui-border-hi, var(--ui-border)); }
+.mp-root .mp-chip.is-active, .vx-root .mp-chip.is-active {
   border-color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 14%, var(--ui-ctrl));
   color: var(--mp-type-color);
 }
-.mp-root .mp-chip:disabled {
+.mp-root .mp-chip:disabled, .vx-root .mp-chip:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.mp-root .mp-wall-desc {
+.mp-root .mp-wall-desc, .vx-root .mp-wall-desc {
   font-size: var(--font-size-xs);
   color: var(--ui-muted);
   padding: 4px 0 0;
   line-height: 1.35;
 }
-.mp-root .mp-wall-badge {
+.mp-root .mp-wall-badge, .vx-root .mp-wall-badge {
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   color: var(--mirror-wall-hue);
@@ -3579,7 +3583,7 @@
 .morph-panel .morph-toggle:focus-visible { outline: 2px solid var(--morph-accent); outline-offset: 2px; }
 
 /* info trigger + popover */
-.mp-root .mp-info-trigger {
+.mp-root .mp-info-trigger, .vx-root .mp-info-trigger {
   width: 14px; height: 14px;
   border: 1px solid color-mix(in srgb, var(--mp-type-color) 40%, var(--ui-border));
   border-radius: 50%;
@@ -3594,12 +3598,12 @@
   transition: background-color 0.14s, color 0.14s, border-color 0.14s;
   flex-shrink: 0;
 }
-.mp-root .mp-info-trigger:hover {
+.mp-root .mp-info-trigger:hover, .vx-root .mp-info-trigger:hover {
   background: var(--mp-type-color);
   color: #141417;
   border-color: var(--mp-type-color);
 }
-.mp-root .mp-info-backdrop {
+.mp-root .mp-info-backdrop, .vx-root .mp-info-backdrop {
   position: absolute; inset: 0;
   background: rgba(8, 8, 10, 0.65);
   backdrop-filter: blur(2px);
@@ -3607,8 +3611,8 @@
   display: none;
   cursor: pointer;
 }
-.mp-root .mp-info-backdrop.is-open { display: block; }
-.mp-root .mp-info-popover {
+.mp-root .mp-info-backdrop.is-open, .vx-root .mp-info-backdrop.is-open { display: block; }
+.mp-root .mp-info-popover, .vx-root .mp-info-popover {
   position: absolute;
   top: 12px; left: 12px; right: 12px;
   z-index: 50;
@@ -3625,15 +3629,15 @@
   max-height: calc(100% - 24px);
   overflow-y: auto;
 }
-.mp-root .mp-info-popover.is-open { display: block; }
-.mp-root .mp-ip-head {
+.mp-root .mp-info-popover.is-open, .vx-root .mp-info-popover.is-open { display: block; }
+.mp-root .mp-ip-head, .vx-root .mp-ip-head {
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: 12px;
   margin-bottom: 10px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--ui-border);
 }
-.mp-root .mp-ip-title-tag {
+.mp-root .mp-ip-title-tag, .vx-root .mp-ip-title-tag {
   display: block;
   font-family: var(--font-mono);
   font-size: 9px;
@@ -3643,12 +3647,12 @@
   text-transform: uppercase;
   margin-bottom: 3px;
 }
-.mp-root .mp-ip-title {
+.mp-root .mp-ip-title, .vx-root .mp-ip-title {
   font-size: 13px;
   font-weight: 700;
   color: var(--ui-text);
 }
-.mp-root .mp-ip-close {
+.mp-root .mp-ip-close, .vx-root .mp-ip-close {
   width: 22px; height: 22px;
   background: var(--ui-ctrl);
   border: 1px solid var(--ui-border);
@@ -3660,19 +3664,19 @@
   flex-shrink: 0;
   transition: background-color 0.12s, color 0.12s, border-color 0.12s;
 }
-.mp-root .mp-ip-close:hover {
+.mp-root .mp-ip-close:hover, .vx-root .mp-ip-close:hover {
   background: var(--ui-danger); border-color: var(--ui-danger); color: var(--ui-on-danger);
 }
-.mp-root .mp-ip-close svg {
+.mp-root .mp-ip-close svg, .vx-root .mp-ip-close svg {
   width: 10px; height: 10px;
   stroke: currentColor; fill: none;
   stroke-width: 2.4; stroke-linecap: round;
 }
-.mp-root .mp-ip-body p { margin: 0; }
-.mp-root .mp-ip-body p + p { margin-top: 6px; }
-.mp-root .mp-ip-body strong { color: var(--ui-text); font-weight: 600; }
-.mp-root .mp-ip-body em { color: var(--ui-text-2); font-style: italic; }
-.mp-root .mp-ip-body code {
+.mp-root .mp-ip-body p, .vx-root .mp-ip-body p { margin: 0; }
+.mp-root .mp-ip-body p + p, .vx-root .mp-ip-body p + p { margin-top: 6px; }
+.mp-root .mp-ip-body strong, .vx-root .mp-ip-body strong { color: var(--ui-text); font-weight: 600; }
+.mp-root .mp-ip-body em, .vx-root .mp-ip-body em { color: var(--ui-text-2); font-style: italic; }
+.mp-root .mp-ip-body code, .vx-root .mp-ip-body code {
   font-family: var(--font-mono); font-size: 10.5px;
   background: color-mix(in srgb, var(--mp-type-color) 14%, var(--ui-ctrl));
   border: 1px solid color-mix(in srgb, var(--mp-type-color) 35%, var(--ui-border));
@@ -3681,7 +3685,7 @@
   color: var(--mp-type-color);
   margin: 0 1px;
 }
-.mp-root .mp-ip-note {
+.mp-root .mp-ip-note, .vx-root .mp-ip-note {
   margin-top: 10px;
   padding: 6px 8px;
   background: color-mix(in srgb, var(--mp-type-color) 8%, var(--ui-panel-alt, var(--ui-ctrl)));
@@ -3691,14 +3695,14 @@
   color: var(--ui-text-2);
   line-height: 1.45;
 }
-.mp-root .mp-ip-key {
+.mp-root .mp-ip-key, .vx-root .mp-ip-key {
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid var(--ui-border);
   display: flex; flex-direction: column;
   gap: 6px;
 }
-.mp-root .mp-ip-key h5 {
+.mp-root .mp-ip-key h5, .vx-root .mp-ip-key h5 {
   margin: 0 0 4px;
   font-size: var(--font-size-xs);
   text-transform: uppercase;
@@ -3706,7 +3710,7 @@
   color: var(--ui-muted);
   font-weight: 700;
 }
-.mp-root .mp-ip-key-row {
+.mp-root .mp-ip-key-row, .vx-root .mp-ip-key-row {
   display: grid;
   grid-template-columns: 58px 36px 1fr;
   gap: 8px;
@@ -3715,7 +3719,7 @@
   color: var(--ui-text-2);
   line-height: 1.4;
 }
-.mp-root .mp-ip-key-code {
+.mp-root .mp-ip-key-code, .vx-root .mp-ip-key-code {
   font-family: var(--font-mono);
   font-size: 10.5px;
   background: color-mix(in srgb, var(--mp-type-color) 14%, var(--ui-ctrl));
@@ -3727,7 +3731,7 @@
   white-space: nowrap;
   font-weight: 700;
 }
-.mp-root .mp-ip-key-svg {
+.mp-root .mp-ip-key-svg, .vx-root .mp-ip-key-svg {
   width: 36px; height: 24px;
   stroke: var(--mp-type-color);
   stroke-width: 1.4;
@@ -3739,7 +3743,7 @@
 }
 
 /* ── Wallpaper Styles/Build mode toggle ───────────────────────────────────── */
-.mp-root .mp-wallmode {
+.mp-root .mp-wallmode, .vx-root .mp-wallmode {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -3748,7 +3752,7 @@
   border-radius: var(--radius-md);
   align-self: flex-start;
 }
-.mp-root .mp-wallmode-btn {
+.mp-root .mp-wallmode-btn, .vx-root .mp-wallmode-btn {
   font-size: 11px; font-weight: 600;
   padding: 4px 12px;
   border: none; border-radius: var(--radius-sm);
@@ -3757,16 +3761,16 @@
   cursor: pointer;
   transition: background-color 0.12s, color 0.12s;
 }
-.mp-root .mp-wallmode-btn.is-active {
+.mp-root .mp-wallmode-btn.is-active, .vx-root .mp-wallmode-btn.is-active {
   background: color-mix(in srgb, var(--mp-type-color) 18%, var(--ui-ctrl));
   color: var(--mp-type-color);
 }
 
 /* ── Wallpaper Styles gallery (cards + dice) ──────────────────────────────── */
-.mp-root .mp-wallgrid-bar {
+.mp-root .mp-wallgrid-bar, .vx-root .mp-wallgrid-bar {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
 }
-.mp-root .mp-wallgrid-dice {
+.mp-root .mp-wallgrid-dice, .vx-root .mp-wallgrid-dice {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 12px; font-weight: 600;
   padding: 6px 12px;
@@ -3777,22 +3781,22 @@
   cursor: pointer;
   transition: background-color 0.14s, border-color 0.14s, transform 0.08s;
 }
-.mp-root .mp-wallgrid-dice:hover {
+.mp-root .mp-wallgrid-dice:hover, .vx-root .mp-wallgrid-dice:hover {
   background: color-mix(in srgb, var(--mp-type-color) 22%, var(--ui-ctrl));
 }
-.mp-root .mp-wallgrid-dice:active { transform: scale(0.96); }
-.mp-root .mp-wallgrid-dice-glyph { font-size: 15px; line-height: 1; }
-.mp-root .mp-wallgrid-dice-hint {
+.mp-root .mp-wallgrid-dice:active, .vx-root .mp-wallgrid-dice:active { transform: scale(0.96); }
+.mp-root .mp-wallgrid-dice-glyph, .vx-root .mp-wallgrid-dice-glyph { font-size: 15px; line-height: 1; }
+.mp-root .mp-wallgrid-dice-hint, .vx-root .mp-wallgrid-dice-hint {
   font-size: var(--font-size-xs);
   color: var(--ui-muted);
 }
-.mp-root .mp-wallgrid-section {
+.mp-root .mp-wallgrid-section, .vx-root .mp-wallgrid-section {
   font-size: 10px; font-weight: 700;
   letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ui-text-2, var(--ui-muted));
   margin-top: 2px;
 }
-.mp-root .mp-wallgrid {
+.mp-root .mp-wallgrid, .vx-root .mp-wallgrid {
   container-type: inline-size;
   container-name: mp-wallgrid;
   display: grid;
@@ -3801,12 +3805,12 @@
 }
 /* Responsive grid via container query (panel width, not viewport). */
 @container mp-wallgrid (min-width: 300px) {
-  .mp-root .mp-wallgrid { grid-template-columns: repeat(4, 1fr); }
+  .mp-root .mp-wallgrid, .vx-root .mp-wallgrid { grid-template-columns: repeat(4, 1fr); }
 }
 @container mp-wallgrid (min-width: 420px) {
-  .mp-root .mp-wallgrid { grid-template-columns: repeat(5, 1fr); }
+  .mp-root .mp-wallgrid, .vx-root .mp-wallgrid { grid-template-columns: repeat(5, 1fr); }
 }
-.mp-root .mp-stylecard {
+.mp-root .mp-stylecard, .vx-root .mp-stylecard {
   position: relative;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 6px 4px 5px;
@@ -3817,19 +3821,19 @@
   color: var(--ui-text-2);
   transition: border-color 0.12s, background-color 0.12s, box-shadow 0.12s, transform 0.08s;
 }
-.mp-root .mp-stylecard:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
-.mp-root .mp-stylecard:active { transform: scale(0.97); }
-.mp-root .mp-stylecard:focus-visible {
+.mp-root .mp-stylecard:hover, .vx-root .mp-stylecard:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
+.mp-root .mp-stylecard:active, .vx-root .mp-stylecard:active { transform: scale(0.97); }
+.mp-root .mp-stylecard:focus-visible, .vx-root .mp-stylecard:focus-visible {
   outline: 2px solid var(--mp-type-color);
   outline-offset: 2px;
 }
-.mp-root .mp-stylecard.is-active {
+.mp-root .mp-stylecard.is-active, .vx-root .mp-stylecard.is-active {
   border-color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 16%, var(--ui-ctrl));
   box-shadow: 0 0 0 1px var(--mp-type-color), 0 0 9px -3px var(--mp-type-color);
 }
 /* Unmistakable "selected" badge on the active card. */
-.mp-root .mp-stylecard.is-active::after {
+.mp-root .mp-stylecard.is-active::after, .vx-root .mp-stylecard.is-active::after {
   content: '✓';
   position: absolute; top: 4px; right: 4px;
   width: 14px; height: 14px;
@@ -3839,23 +3843,23 @@
   color: var(--ui-bg);
   pointer-events: none;
 }
-.mp-root .mp-stylecard--preset {
+.mp-root .mp-stylecard--preset, .vx-root .mp-stylecard--preset {
   border-color: color-mix(in srgb, var(--mp-type-color) 30%, var(--ui-border));
 }
-.mp-root .mp-stylecard-thumb {
+.mp-root .mp-stylecard-thumb, .vx-root .mp-stylecard-thumb {
   width: 100%; aspect-ratio: 1 / 1;
   border-radius: 4px;
   overflow: hidden;
   background: var(--ui-bg);
   display: block;
 }
-.mp-root .mp-stylecard-thumb canvas { display: block; width: 100%; height: 100%; }
-.mp-root .mp-stylecard-name {
+.mp-root .mp-stylecard-thumb canvas, .vx-root .mp-stylecard-thumb canvas { display: block; width: 100%; height: 100%; }
+.mp-root .mp-stylecard-name, .vx-root .mp-stylecard-name {
   font-size: 10px; font-weight: 600;
   text-align: center; line-height: 1.2;
   color: var(--ui-text);
 }
-.mp-root .mp-stylecard-sub {
+.mp-root .mp-stylecard-sub, .vx-root .mp-stylecard-sub {
   font-size: 9px;
   letter-spacing: 0.04em;
   color: var(--ui-text-2, var(--ui-muted));
@@ -4057,7 +4061,7 @@
 }
 
 /* ── Snapping feedback (auto-changed chips + transient line) ───────────────── */
-.mp-root .mp-snap-line {
+.mp-root .mp-snap-line, .vx-root .mp-snap-line {
   font-size: var(--font-size-xs);
   color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 10%, transparent);
@@ -4066,11 +4070,11 @@
   padding: 5px 8px;
   line-height: 1.35;
 }
-.mp-root .mp-wall-badge-id {
+.mp-root .mp-wall-badge-id, .vx-root .mp-wall-badge-id {
   font-family: var(--font-mono);
   opacity: 0.7;
 }
-.mp-root .mp-lock-note {
+.mp-root .mp-lock-note, .vx-root .mp-lock-note {
   font-size: var(--font-size-xs);
   color: var(--ui-muted);
   line-height: 1.35;
@@ -4078,7 +4082,7 @@
 }
 
 /* Mirror panel — reorder drag + multiplier warning */
-.mp-root .mp-stack-warn {
+.mp-root .mp-stack-warn, .vx-root .vx-stack-warn {
   font-family: var(--font-mono); font-size: 9px;
   letter-spacing: 0.04em;
   color: var(--ui-danger);
@@ -4090,13 +4094,13 @@
   text-transform: uppercase;
   font-weight: 700;
 }
-.mp-root .mp-row { cursor: grab; }
-.mp-root .mp-row[draggable="true"]:active { cursor: grabbing; }
-.mp-root .mp-row--dragging {
+.mp-root .mp-row, .vx-root .vx-row { cursor: grab; }
+.mp-root .mp-row[draggable="true"]:active, .vx-root .vx-row[draggable="true"]:active { cursor: grabbing; }
+.mp-root .mp-row--dragging, .vx-root .mp-row--dragging {
   opacity: 0.5;
   outline: 1px dashed var(--mp-row-color, var(--ui-accent));
 }
-.mp-root .mp-drop-indicator {
+.mp-root .mp-drop-indicator, .vx-root .mp-drop-indicator {
   height: 2px;
   border-radius: 999px;
   background: var(--ui-accent);
@@ -14783,7 +14787,7 @@ body:not(.mobile-layout) .workspace-shell:has(> #tool-bar.toolbar-docked-top) > 
   }
   /* Per-class variants of the visual only. */
   [data-ui-skin] input.pen-sld[type='range']:not(.tux-nope) { --tux-track: var(--touch-slider-track-pen); }
-  [data-ui-skin] .mp-root input.mp-slider[type='range']:not(.tux-nope) { --tux-fill-color: var(--mp-type-color); }
+  [data-ui-skin] .mp-root input.mp-slider[type='range']:not(.tux-nope), [data-ui-skin] .vx-root input.mp-slider[type='range']:not(.tux-nope) { --tux-fill-color: var(--mp-type-color); }
   [data-ui-skin] .morph-panel input.morph-slider[type='range']:not(.tux-nope) { --tux-fill-color: var(--morph-accent); }
   /* Draw-order: gradient reveal track, 6px, white thumb with a tinted halo ring. */
   [data-ui-skin] input.draw-order-slider[type='range']:not(.tux-nope) { --tux-track: 6px; }
@@ -15080,7 +15084,8 @@ body .lvl-layer-list, body #pen-list, body .pen-pick-list, body .vtp-fp-list, bo
 body .gm-module-menu, body .settings-panel-body, body .right-panel-section-scroll,
 body .palette-picker-menu, body .hg-preset-popover, body .mp-root .mp-info-popover,
 body .ctxbar-menu, body .ctxbar-align-flyout, body .ctxbar-algo-flyout, body .ctxbar-scene-flyout,
-body .vtp-size-pop, body .lvl-algo-submenu, body .algo-draw-picker {
+body .vtp-size-pop, body .lvl-algo-submenu, body .algo-draw-picker,
+body .vx-root .mp-info-popover {
   overscroll-behavior: contain;
 }
 /* === END TUX-002 === */
@@ -15455,10 +15460,10 @@ body.touch-ui .petal-designer-window:not(.petal-designer-inline) .petal-hist { d
  * (0,2,0) `.mp-root .mp-icon-btn` 22px rule above. The gap keeps the hit rects apart. */
 /* Three 44px buttons beside the thumb leave the name ~52px wide in a 290px pane. The actions drop
  * to their own right-aligned line so the name keeps >= 96px (no viewport media query, Q1). */
-body.touch-ui .mp-root .mp-row { grid-template-columns: 36px minmax(0, 1fr); }
-body.touch-ui .mp-root .mp-row-name-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-body.touch-ui .mp-root .mp-row-actions { grid-column: 1 / -1; justify-content: flex-end; gap: 2px; }
-body.touch-ui .mp-root .mp-row-actions .mp-icon-btn {
+body.touch-ui .mp-root .mp-row, body.touch-ui .vx-root .vx-row { grid-template-columns: 36px minmax(0, 1fr); }
+body.touch-ui .mp-root .mp-row-name-text, body.touch-ui .vx-root .vx-row-name-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+body.touch-ui .mp-root .mp-row-actions, body.touch-ui .vx-root .vx-row-actions { grid-column: 1 / -1; justify-content: flex-end; gap: 2px; }
+body.touch-ui .mp-root .mp-row-actions .mp-icon-btn, body.touch-ui .vx-root .vx-row-actions .vx-icon-btn {
   width: var(--touch-target-min); height: var(--touch-target-min);
   min-width: var(--touch-target-min); min-height: var(--touch-target-min);
 }
@@ -16049,7 +16054,8 @@ body.touch-ui .ctxbar.ctxbar--fill { margin-top: calc(-1 * var(--safe-bottom, 0p
   .mp-ctrl-lbl,
   .vtp-scrub-name,
   .vtp-field-cap label,
-  [data-reset-hold] {
+  [data-reset-hold],
+.vx-field-lbl {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
@@ -16062,28 +16068,28 @@ body.touch-ui .ctxbar.ctxbar--fill { margin-top: calc(-1 * var(--safe-bottom, 0p
  * panning the pane. Unscoped (0,1,0) beats the `button` rules. Hit boxes extend with a ::before
  * so the 14x20 visual stays. The extension goes left and up/down only, away from the title,
  * toggle and delete buttons. */
-.noise-grip, .pen-grip, .optimization-grip, .mp-row-grip, .angle-dial { touch-action: none; }
-.mp-root .mp-row-grip {
+.noise-grip, .pen-grip, .optimization-grip, .mp-row-grip, .angle-dial, .vx-row-grip { touch-action: none; }
+.mp-root .mp-row-grip, .vx-root .vx-row-grip {
   background: transparent; border: none; padding: 2px; cursor: grab;
   display: grid; grid-template-columns: repeat(2, 4px); gap: 2px; place-content: center;
   align-self: center; justify-self: start; position: relative;
 }
-.mp-root .mp-row-grip .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ui-muted); }
-.mp-root .mp-row-grip:active { cursor: grabbing; }
-.mp-root .mp-row { grid-template-columns: auto 36px 1fr auto; }
-.mp-root .mp-row.dragging { opacity: 0.6; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); transform: scale(1.01); }
+.mp-root .mp-row-grip .dot, .vx-root .vx-row-grip .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ui-muted); }
+.mp-root .mp-row-grip:active, .vx-root .vx-row-grip:active { cursor: grabbing; }
+.mp-root .mp-row, .vx-root .vx-row { grid-template-columns: auto 36px 1fr auto; }
+.mp-root .mp-row.dragging, .vx-root .vx-row.dragging { opacity: 0.6; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); transform: scale(1.01); }
 .noise-card.dragging, .image-effect-card.dragging, .optimization-card.dragging { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
 @media (pointer: coarse) {
-  .optimization-grip, .mp-row-grip { position: relative; }
-  .optimization-grip::before, .mp-root .mp-row-grip::before {
+  .optimization-grip, .mp-row-grip, .vx-row-grip { position: relative; }
+  .optimization-grip::before, .mp-root .mp-row-grip::before, .vx-root .vx-row-grip::before {
     content: ''; position: absolute; left: 50%; top: 50%;
     width: var(--touch-target-min); height: var(--touch-target-min);
     transform: translate(-50%, -50%);
   }
 }
-body.touch-ui .mp-root .mp-row { grid-template-columns: auto 36px minmax(0, 1fr); }
-body.touch-ui .optimization-grip, body.touch-ui .mp-root .mp-row-grip { position: relative; }
-body.touch-ui .optimization-grip::before, body.touch-ui .mp-root .mp-row-grip::before {
+body.touch-ui .mp-root .mp-row, body.touch-ui .vx-root .vx-row { grid-template-columns: auto 36px minmax(0, 1fr); }
+body.touch-ui .optimization-grip, body.touch-ui .mp-root .mp-row-grip, body.touch-ui .vx-root .vx-row-grip { position: relative; }
+body.touch-ui .optimization-grip::before, body.touch-ui .mp-root .mp-row-grip::before, body.touch-ui .vx-root .vx-row-grip::before {
   content: ''; position: absolute; left: 50%; top: 50%;
   width: var(--touch-target-min); height: var(--touch-target-min);
   transform: translate(-50%, -50%);
@@ -16767,17 +16773,17 @@ body.touch-ui #left-pane :is(.pathfinder-panel-grid-shape-modes, .pathfinder-pan
 body.touch-ui #left-pane .pathfinder-panel-shape-modes { flex-wrap: wrap; }
 body.touch-ui #left-pane :is(.pf-btn, .pf-mode-btn, .pf-expand-btn) { height: var(--touch-target-min); }
 /* Mirror modifier panel. */
-body.touch-ui .mp-root :is(.mp-stack-add, .mp-change-cta, .mp-side-tile) { min-height: var(--touch-target-min); box-sizing: border-box; }
-body.touch-ui .mp-root .mp-change-cta { height: var(--touch-target-min); }
-body.touch-ui .mp-root .mp-row { grid-template-columns: var(--touch-target-min) 1fr auto; }
-body.touch-ui .mp-root .mp-row-thumb { width: var(--touch-target-min); height: var(--touch-target-min); aspect-ratio: auto; }
-body.touch-ui .mp-root .mp-ctrl-row-2 { grid-template-columns: 1fr; }
-body.touch-ui .mp-root .mp-info-trigger { position: relative; }
-body.touch-ui .mp-root .mp-info-trigger::before {
+body.touch-ui .mp-root :is(.mp-stack-add, .mp-change-cta, .mp-side-tile), body.touch-ui .vx-root :is(.vx-stack-add, .vx-change-cta, .mp-side-tile) { min-height: var(--touch-target-min); box-sizing: border-box; }
+body.touch-ui .mp-root .mp-change-cta, body.touch-ui .vx-root .vx-change-cta { height: var(--touch-target-min); }
+body.touch-ui .mp-root .mp-row, body.touch-ui .vx-root .vx-row { grid-template-columns: var(--touch-target-min) 1fr auto; }
+body.touch-ui .mp-root .mp-row-thumb, body.touch-ui .vx-root .vx-row-thumb { width: var(--touch-target-min); height: var(--touch-target-min); aspect-ratio: auto; }
+body.touch-ui .mp-root .mp-ctrl-row-2, body.touch-ui .vx-root .vx-paired { grid-template-columns: 1fr; }
+body.touch-ui .mp-root .mp-info-trigger, body.touch-ui .vx-root .mp-info-trigger { position: relative; }
+body.touch-ui .mp-root .mp-info-trigger::before, body.touch-ui .vx-root .mp-info-trigger::before {
   content: ''; position: absolute; left: 50%; top: 50%;
   width: var(--touch-target-min); height: var(--touch-target-min); transform: translate(-50%, -50%);
 }
-body.touch-ui .mp-root .mp-ctrl-lbl:has(> .mp-info-trigger) { min-height: var(--touch-target-min); }
+body.touch-ui .mp-root .mp-ctrl-lbl:has(> .mp-info-trigger), body.touch-ui .vx-root .vx-field-lbl:has(> .mp-info-trigger) { min-height: var(--touch-target-min); }
 /* === END TUX-041 slice B4 === */
 
 /* === TUX-046 follow-up: scroll cue on long modals ===
@@ -18907,7 +18913,67 @@ body.touch-ui .pen-studio .pen-studio-matrix-row { min-height: calc(var(--touch-
 /* ==== Layer Effects: per-unit CSS regions (W0 scaffold). Write only inside your own region. ==== */
 
 /* ==== FX-REGION FX-COMPONENTS BEGIN ==== */
-/* (owner: FX-COMPONENTS region, empty) */
+/* Shared design-system components (src/ui/components/{stack-row,type-picker,picture-toggle,paired-slider,
+   dial-slider,falloff-block}.js). The Mirror look lives in the .mp-root rules above, aliased to the
+   generic .vx-root / .vx-* selectors; this region holds only what is new for non-Mirror clients. */
+.vx-root { --mp-type-color: var(--vx-type-color, var(--ui-accent)); }
+
+/* Category glyph beside the color dot on a stack row (color is never the only carrier). */
+.vx-root .vx-row-cat {
+  display: inline-flex; align-items: center; flex: none;
+  color: var(--vx-row-color, var(--ui-accent));
+}
+.vx-root .vx-row-cat svg { width: 12px; height: 12px; display: block; }
+.vx-root .vx-row[data-fx-keyscope]:focus-visible {
+  outline: 2px solid var(--vx-row-color, var(--ui-accent)); outline-offset: 1px;
+}
+
+/* Type picker: grouped, searchable grid. */
+.vx-root .vx-picker-group { display: flex; flex-direction: column; gap: 6px; }
+.vx-root .vx-picker-group[hidden], .vx-root .vx-type-card[hidden], .vx-root .vx-picker-empty[hidden] { display: none; }
+.vx-root .vx-picker-group-label {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.vx-root .vx-picker-search {
+  width: 100%; box-sizing: border-box; min-height: 30px; padding: 4px 10px;
+  background: var(--ui-ctrl); color: var(--ui-text);
+  border: 1px solid var(--ui-border); border-radius: 6px;
+  font: inherit; font-size: 12px;
+}
+.vx-root .vx-picker-search:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.vx-root .vx-picker-empty { color: var(--ui-muted); font-size: 12px; padding: 6px 2px; }
+
+/* Falloff block. */
+.vx-root .vx-falloff { display: flex; flex-direction: column; gap: 8px; }
+.vx-root .vx-fo-card {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 8px; border: 1px solid var(--ui-border); border-radius: 8px;
+  background: var(--ui-panel-alt, var(--ui-ctrl));
+}
+.vx-root .vx-fo-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.vx-root .vx-fo-title { font-size: 12px; font-weight: 600; color: var(--ui-text); }
+.vx-root .vx-fo-modes { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.vx-root .vx-fo-mode {
+  min-height: 26px; padding: 3px 8px; border-radius: 6px; cursor: pointer;
+  background: var(--ui-ctrl); color: var(--ui-text-2);
+  border: 1px solid var(--ui-border);
+  font: inherit; font-size: 11px; font-weight: 600;
+}
+.vx-root .vx-fo-mode:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
+.vx-root .vx-fo-mode.active {
+  color: var(--ui-text); border-color: var(--ui-accent);
+  background: color-mix(in srgb, var(--ui-accent) 16%, var(--ui-ctrl));
+}
+.vx-root .vx-fo-remove { flex: none; }
+.vx-root .vx-fo-invert { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ui-text-2); cursor: pointer; }
+.vx-root .vx-falloff > .vx-fo-add { align-self: stretch; }
+
+/* Touch: the new controls keep 44 px targets. */
+body.touch-ui .vx-root :is(.vx-fo-mode, .vx-fo-remove, .vx-fo-add, .vx-picker-search, .vx-fo-invert) {
+  min-height: var(--touch-target-min); box-sizing: border-box;
+}
+body.touch-ui .vx-root .vx-fo-remove { min-width: var(--touch-target-min); }
 /* ==== FX-REGION FX-COMPONENTS END ==== */
 /* ---- end of FX-COMPONENTS region marker ---- */
 

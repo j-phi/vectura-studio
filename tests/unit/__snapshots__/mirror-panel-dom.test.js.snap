@@ -1,0 +1,2112 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`MirrorPanel DOM structure (snapshot of the pre-component markup) > arc editor 1`] = `
+"<div class="mp-root" data-testid="mirror-panel" style="--mp-type-color: #f0a85f;">
+<section class="mp-stack" id="mirror-stack">
+<div class="mp-stack-hdr">
+<div class="mp-stack-lbl">
+Mirror stack
+<span class="mp-stack-count">
+1
+</span>
+</div>
+</div>
+<div class="mp-stack-list">
+<div class="mp-row noise-card is-selected" style="--mp-row-color: #f0a85f;" data-mirror-id="mirror-1" draggable="true">
+<button class="mp-row-grip" type="button" aria-label="Reorder mirror">
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+</button>
+<button class="mp-row-thumb" type="button" aria-label="Select mirror" tabindex="-1">
+<svg>
+<use href="#mp-prev-arc">
+</use>
+</svg>
+</button>
+<div class="mp-row-meta">
+<div class="mp-row-name">
+<span class="mp-row-dot">
+</span>
+<span class="mp-row-name-text">
+Arc · r 80
+</span>
+</div>
+<div class="mp-row-summary">
+R 80 · -180→180° · OUTER · 100%
+</div>
+</div>
+<div class="mp-row-actions">
+<button type="button" class="mp-icon-btn active" data-act="toggle" title="Hide" aria-label="Disable mirror" aria-pressed="true">
+<svg>
+<use href="#mp-ic-eye">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn" data-act="lock" title="Lock" aria-label="Lock mirror" aria-pressed="false">
+<svg>
+<use href="#mp-ic-lock">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn mp-icon-danger" data-act="delete" title="Delete" aria-label="Delete mirror">
+<svg>
+<use href="#mp-ic-trash">
+</use>
+</svg>
+</button>
+</div>
+</div>
+<button type="button" class="mp-stack-add">
+<svg>
+<use href="#mp-ic-plus">
+</use>
+</svg>
+Add mirror
+</button>
+</div>
+</section>
+<section class="mp-editor">
+<div class="mp-editor-hdr is-clickable">
+<div class="mp-editor-hdr-left">
+<span class="mp-step-tag">
+Editing mirror
+</span>
+<span class="mp-type-chip">
+<span class="mp-chip-dot">
+</span>
+Arc mirror
+</span>
+</div>
+<button type="button" class="mp-change-cta" data-act="change-type">
+<svg>
+<use href="#mp-ic-pick">
+</use>
+</svg>
+Change type
+</button>
+</div>
+<div class="mp-editor-body">
+<div class="mp-info-backdrop" data-info-close="">
+</div>
+<div class="mp-info-popover" data-info-id="arc-side" role="dialog" aria-modal="true">
+<div class="mp-ip-head">
+<div>
+<span class="mp-ip-title-tag">
+Arc mirror · which side is warped
+</span>
+<div class="mp-ip-title">
+Reflect side
+</div>
+</div>
+<button type="button" class="mp-ip-close" data-info-close="" aria-label="Close">
+<svg>
+<use href="#mp-ic-cross">
+</use>
+</svg>
+</button>
+</div>
+<div class="mp-ip-body">
+<p>
+The arc surface (the dashed circle) splits the canvas into
+<strong>
+inside
+</strong>
+and
+<strong>
+outside
+</strong>
+. Pick which side stays untouched and which gets the warped reflection.
+</p>
+<p>
+<code>
+Outer
+</code>
+— geometry outside the circle stays straight; the inside becomes the inversion.
+</p>
+<p>
+<code>
+Inner
+</code>
+— geometry inside the circle stays straight; the outside fans/splays away from the surface.
+</p>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl">
+Reflect side
+<button type="button" class="mp-info-trigger" data-info-open="arc-side" title="About reflect side" aria-label="About reflect side">
+i
+</button>
+</div>
+<div class="mp-side-row">
+<button type="button" class="mp-side-tile active" aria-pressed="true" data-set="replacedSide" data-val="outer">
+<svg>
+<use href="#mp-side-inner">
+</use>
+</svg>
+<div class="mp-st-name">
+Outer
+</div>
+</button>
+<button type="button" class="mp-side-tile" aria-pressed="false" data-set="replacedSide" data-val="inner">
+<svg>
+<use href="#mp-side-outer">
+</use>
+</svg>
+<div class="mp-st-name">
+Inner
+</div>
+</button>
+</div>
+</div>
+<div class="mp-ctrl-row-2">
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Radius
+</div>
+<div class="mp-sld-host" data-mp-slider="radius" data-min="10" data-max="400" data-label="Radius">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 17.94871794871795%;">
+<input type="range" class="ctrl-slider" min="10" max="400" step="1" aria-label="Radius" style="--fill: 17.94871794871795%;" data-param="radius">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Radius: numeric">
+</div>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Copies
+</div>
+<div class="mp-sld-host" data-mp-slider="copies" data-min="1" data-max="12" data-label="Copies">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 0%;">
+<input type="range" class="ctrl-slider" min="1" max="12" step="1" aria-label="Copies" style="--fill: 0%;" data-param="copies">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Copies: numeric">
+</div>
+</div>
+</div>
+</div>
+<div class="mp-ctrl-row-2">
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Arc start
+</div>
+<div class="mp-sld-host" data-mp-slider="arcStart" data-min="-180" data-max="180" data-fmt="deg" data-label="Arc start">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 0%;">
+<input type="range" class="ctrl-slider" min="-180" max="180" step="1" aria-label="Arc start" style="--fill: 0%;" data-param="arcStart">
+</div>
+<input type="text" inputmode="text" enterkeyhint="done" class="slider-val" aria-label="Arc start: numeric">
+</div>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Arc end
+</div>
+<div class="mp-sld-host" data-mp-slider="arcEnd" data-min="-180" data-max="180" data-fmt="deg" data-label="Arc end">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 100%;">
+<input type="range" class="ctrl-slider" min="-180" max="180" step="1" aria-label="Arc end" style="--fill: 100%;" data-param="arcEnd">
+</div>
+<input type="text" inputmode="text" enterkeyhint="done" class="slider-val" aria-label="Arc end: numeric">
+</div>
+</div>
+</div>
+</div>
+<div class="mp-ctrl-row-2">
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Strength
+</div>
+<div class="mp-sld-host" data-mp-slider="strength" data-min="0" data-max="100" data-fmt="pct" data-label="Strength">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 100%;">
+<input type="range" class="ctrl-slider" min="0" max="100" step="1" aria-label="Strength" style="--fill: 100%;" data-param="strength">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Strength: numeric">
+</div>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Falloff
+</div>
+<div class="mp-sld-host" data-mp-slider="falloff" data-min="0" data-max="100" data-fmt="pct" data-label="Falloff">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 0%;">
+<input type="range" class="ctrl-slider" min="0" max="100" step="1" aria-label="Falloff" style="--fill: 0%;" data-param="falloff">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Falloff: numeric">
+</div>
+</div>
+</div>
+</div>
+<div class="mp-ctrl-row-2">
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Min radius
+</div>
+<div class="mp-sld-host" data-mp-slider="minRadius" data-min="0" data-max="400" data-label="Min radius">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 0%;">
+<input type="range" class="ctrl-slider" min="0" max="400" step="1" aria-label="Min radius" style="--fill: 0%;" data-param="minRadius">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Min radius: numeric">
+</div>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+</div>
+</div>
+<div class="mp-dial-row">
+<div class="mp-dial" role="slider" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0" aria-label="Rotation offset" data-dial-param="rotationOffset">
+<span class="mp-dial-tick">
+</span>
+<span class="mp-dial-tick mp-tick-90">
+</span>
+<span class="mp-dial-tick mp-tick-180">
+</span>
+<span class="mp-dial-tick mp-tick-270">
+</span>
+<div class="mp-dial-pin" style="--angle: 0deg;">
+</div>
+<div class="mp-dial-knob">
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Rotation offset
+</div>
+<div class="mp-sld-host" data-mp-slider="rotationOffset" data-min="0" data-max="360" data-fmt="deg" data-label="Rotation offset">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 0%;">
+<input type="range" class="ctrl-slider" min="0" max="360" step="1" aria-label="Rotation offset" style="--fill: 0%;" data-param="rotationOffset" data-range-touch="off">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Rotation offset: numeric">
+</div>
+</div>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl">
+Clip output
+</div>
+<div class="mp-side-row mp-side-row--text">
+<button type="button" class="mp-side-tile mp-side-tile--text" aria-pressed="false" data-set="clipToArc" data-val="true">
+<div class="mp-st-name">
+Clip to arc
+</div>
+</button>
+<button type="button" class="mp-side-tile mp-side-tile--text active" aria-pressed="true" data-set="clipToArc" data-val="false">
+<div class="mp-st-name">
+Free
+</div>
+</button>
+</div>
+</div>
+<div class="mp-ctrl-row-2">
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Center X
+</div>
+<div class="mp-sld-host" data-mp-slider="centerX" data-min="-200" data-max="200" data-label="Center X">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 50%;">
+<input type="range" class="ctrl-slider" min="-200" max="200" step="1" aria-label="Center X" style="--fill: 50%;" data-param="centerX">
+</div>
+<input type="text" inputmode="text" enterkeyhint="done" class="slider-val" aria-label="Center X: numeric">
+</div>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Center Y
+</div>
+<div class="mp-sld-host" data-mp-slider="centerY" data-min="-200" data-max="200" data-label="Center Y">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 50%;">
+<input type="range" class="ctrl-slider" min="-200" max="200" step="1" aria-label="Center Y" style="--fill: 50%;" data-param="centerY">
+</div>
+<input type="text" inputmode="text" enterkeyhint="done" class="slider-val" aria-label="Center Y: numeric">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>"
+`;
+
+exports[`MirrorPanel DOM structure (snapshot of the pre-component markup) > line editor 1`] = `
+"<div class="mp-root" data-testid="mirror-panel" style="--mp-type-color: #4e9ee1;">
+<section class="mp-stack" id="mirror-stack">
+<div class="mp-stack-hdr">
+<div class="mp-stack-lbl">
+Mirror stack
+<span class="mp-stack-count">
+1
+</span>
+</div>
+</div>
+<div class="mp-stack-list">
+<div class="mp-row noise-card is-selected" style="--mp-row-color: #4e9ee1;" data-mirror-id="mirror-1" draggable="true">
+<button class="mp-row-grip" type="button" aria-label="Reorder mirror">
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+</button>
+<button class="mp-row-thumb" type="button" aria-label="Select mirror" tabindex="-1">
+<svg>
+<use href="#mp-prev-line">
+</use>
+</svg>
+</button>
+<div class="mp-row-meta">
+<div class="mp-row-name">
+<span class="mp-row-dot">
+</span>
+<span class="mp-row-name-text">
+Line · 90°
+</span>
+</div>
+<div class="mp-row-summary">
+90° · SHIFT 0,0 · SIDE +
+</div>
+</div>
+<div class="mp-row-actions">
+<button type="button" class="mp-icon-btn active" data-act="toggle" title="Hide" aria-label="Disable mirror" aria-pressed="true">
+<svg>
+<use href="#mp-ic-eye">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn" data-act="lock" title="Lock" aria-label="Lock mirror" aria-pressed="false">
+<svg>
+<use href="#mp-ic-lock">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn mp-icon-danger" data-act="delete" title="Delete" aria-label="Delete mirror">
+<svg>
+<use href="#mp-ic-trash">
+</use>
+</svg>
+</button>
+</div>
+</div>
+<button type="button" class="mp-stack-add">
+<svg>
+<use href="#mp-ic-plus">
+</use>
+</svg>
+Add mirror
+</button>
+</div>
+</section>
+<section class="mp-editor">
+<div class="mp-editor-hdr is-clickable">
+<div class="mp-editor-hdr-left">
+<span class="mp-step-tag">
+Editing mirror
+</span>
+<span class="mp-type-chip">
+<span class="mp-chip-dot">
+</span>
+Line mirror
+</span>
+</div>
+<button type="button" class="mp-change-cta" data-act="change-type">
+<svg>
+<use href="#mp-ic-pick">
+</use>
+</svg>
+Change type
+</button>
+</div>
+<div class="mp-editor-body">
+<div class="mp-info-backdrop" data-info-close="">
+</div>
+<div class="mp-info-popover" data-info-id="source-side" role="dialog" aria-modal="true">
+<div class="mp-ip-head">
+<div>
+<span class="mp-ip-title-tag">
+Line mirror · which half is kept
+</span>
+<div class="mp-ip-title">
+Source side
+</div>
+</div>
+<button type="button" class="mp-ip-close" data-info-close="" aria-label="Close">
+<svg>
+<use href="#mp-ic-cross">
+</use>
+</svg>
+</button>
+</div>
+<div class="mp-ip-body">
+<p>
+Pick which side of the mirror axis is the
+<strong>
+source
+</strong>
+— the half whose geometry gets reflected over to the other side.
+</p>
+<p>
+<code>
+Positive
+</code>
+keeps the right (or above-axis) side as the source; the opposite side becomes the reflection.
+</p>
+<p>
+<code>
+Negative
+</code>
+keeps the left (or below-axis) side instead.
+</p>
+<div class="mp-ip-note">
+Reflecting a half-shape that touches the axis gives a smooth, joined silhouette. Useful for arches, faces, lettering.
+</div>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl">
+Source side
+<button type="button" class="mp-info-trigger" data-info-open="source-side" title="About source side" aria-label="About source side">
+i
+</button>
+</div>
+<div class="mp-side-row">
+<button type="button" class="mp-side-tile active" aria-pressed="true" data-set="replacedSide" data-val="positive">
+<svg>
+<use href="#mp-side-neg">
+</use>
+</svg>
+<div class="mp-st-name">
+Positive
+</div>
+</button>
+<button type="button" class="mp-side-tile" aria-pressed="false" data-set="replacedSide" data-val="negative">
+<svg>
+<use href="#mp-side-pos">
+</use>
+</svg>
+<div class="mp-st-name">
+Negative
+</div>
+</button>
+</div>
+</div>
+<div class="mp-dial-row">
+<div class="mp-dial" role="slider" aria-valuemin="0" aria-valuemax="360" aria-valuenow="90" aria-label="Angle" data-dial-param="angle">
+<span class="mp-dial-tick">
+</span>
+<span class="mp-dial-tick mp-tick-90">
+</span>
+<span class="mp-dial-tick mp-tick-180">
+</span>
+<span class="mp-dial-tick mp-tick-270">
+</span>
+<div class="mp-dial-pin" style="--angle: 90deg;">
+</div>
+<div class="mp-dial-knob">
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Angle
+</div>
+<div class="mp-sld-host" data-mp-slider="angle" data-min="0" data-max="360" data-fmt="deg" data-label="Angle">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 25%;">
+<input type="range" class="ctrl-slider" min="0" max="360" step="1" aria-label="Angle" style="--fill: 25%;" data-param="angle" data-range-touch="off">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Angle: numeric">
+</div>
+</div>
+</div>
+</div>
+<div class="mp-ctrl-row-2">
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Shift X
+</div>
+<div class="mp-sld-host" data-mp-slider="xShift" data-min="-200" data-max="200" data-label="Shift X">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 50%;">
+<input type="range" class="ctrl-slider" min="-200" max="200" step="1" aria-label="Shift X" style="--fill: 50%;" data-param="xShift">
+</div>
+<input type="text" inputmode="text" enterkeyhint="done" class="slider-val" aria-label="Shift X: numeric">
+</div>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Shift Y
+</div>
+<div class="mp-sld-host" data-mp-slider="yShift" data-min="-200" data-max="200" data-label="Shift Y">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 50%;">
+<input type="range" class="ctrl-slider" min="-200" max="200" step="1" aria-label="Shift Y" style="--fill: 50%;" data-param="yShift">
+</div>
+<input type="text" inputmode="text" enterkeyhint="done" class="slider-val" aria-label="Shift Y: numeric">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>"
+`;
+
+exports[`MirrorPanel DOM structure (snapshot of the pre-component markup) > picker: new mode 1`] = `
+"<div class="mp-root" data-testid="mirror-panel" style="--mp-type-color: #4e9ee1;">
+<section class="mp-stack" id="mirror-stack">
+<div class="mp-stack-hdr">
+<div class="mp-stack-lbl">
+Mirror stack
+<span class="mp-stack-count">
+1
+</span>
+</div>
+</div>
+<div class="mp-stack-list">
+<div class="mp-row noise-card" style="--mp-row-color: #4e9ee1;" data-mirror-id="mirror-1" draggable="true">
+<button class="mp-row-grip" type="button" aria-label="Reorder mirror">
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+</button>
+<button class="mp-row-thumb" type="button" aria-label="Select mirror" tabindex="-1">
+<svg>
+<use href="#mp-prev-line">
+</use>
+</svg>
+</button>
+<div class="mp-row-meta">
+<div class="mp-row-name">
+<span class="mp-row-dot">
+</span>
+<span class="mp-row-name-text">
+Line · 90°
+</span>
+</div>
+<div class="mp-row-summary">
+90° · SHIFT 0,0 · SIDE +
+</div>
+</div>
+<div class="mp-row-actions">
+<button type="button" class="mp-icon-btn active" data-act="toggle" title="Hide" aria-label="Disable mirror" aria-pressed="true">
+<svg>
+<use href="#mp-ic-eye">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn" data-act="lock" title="Lock" aria-label="Lock mirror" aria-pressed="false">
+<svg>
+<use href="#mp-ic-lock">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn mp-icon-danger" data-act="delete" title="Delete" aria-label="Delete mirror">
+<svg>
+<use href="#mp-ic-trash">
+</use>
+</svg>
+</button>
+</div>
+</div>
+<button type="button" class="mp-stack-add is-active">
+<svg>
+<use href="#mp-ic-plus">
+</use>
+</svg>
+Add mirror
+</button>
+</div>
+</section>
+<section class="mp-editor">
+<div class="mp-editor-hdr is-picker">
+<div class="mp-editor-hdr-left">
+<span class="mp-step-tag">
+Step 1 / 2 — pick a type
+</span>
+<span class="mp-type-chip">
+<span class="mp-chip-dot">
+</span>
+Choose a mirror type
+</span>
+</div>
+<button type="button" class="mp-change-cta is-cancel" data-act="picker-cancel">
+<svg>
+<use href="#mp-ic-cross">
+</use>
+</svg>
+Cancel
+</button>
+</div>
+<div class="mp-editor-body">
+<div class="mp-picker-wrap">
+<div class="mp-picker-prompt">
+Each card previews the actual transformation. Click one to add it to the stack.
+</div>
+<div class="mp-picker-grid">
+<button type="button" class="mp-type-card" data-pick="line" style="--mp-card-color: #4e9ee1;">
+<span class="mp-current-marker">
+CURRENT
+</span>
+<div class="mp-type-preview">
+<svg>
+<use href="#mp-prev-line">
+</use>
+</svg>
+</div>
+<div class="mp-type-name">
+<span class="mp-type-dot">
+</span>
+Line
+</div>
+<div class="mp-type-tag">
+Reflect across a straight axis
+</div>
+</button>
+<button type="button" class="mp-type-card" data-pick="radial" style="--mp-card-color: #c084fc;">
+<span class="mp-current-marker">
+CURRENT
+</span>
+<div class="mp-type-preview">
+<svg>
+<use href="#mp-prev-radial">
+</use>
+</svg>
+</div>
+<div class="mp-type-name">
+<span class="mp-type-dot">
+</span>
+Radial
+</div>
+<div class="mp-type-tag">
+N-fold kaleidoscope around a point
+</div>
+</button>
+<button type="button" class="mp-type-card" data-pick="arc" style="--mp-card-color: #f0a85f;">
+<span class="mp-current-marker">
+CURRENT
+</span>
+<div class="mp-type-preview">
+<svg>
+<use href="#mp-prev-arc">
+</use>
+</svg>
+</div>
+<div class="mp-type-name">
+<span class="mp-type-dot">
+</span>
+Arc
+</div>
+<div class="mp-type-tag">
+Reflect through a circular surface
+</div>
+</button>
+<button type="button" class="mp-type-card" data-pick="wallpaper" style="--mp-card-color: #5cd99a;">
+<span class="mp-current-marker">
+CURRENT
+</span>
+<div class="mp-type-preview">
+<svg>
+<use href="#mp-prev-wall">
+</use>
+</svg>
+</div>
+<div class="mp-type-name">
+<span class="mp-type-dot">
+</span>
+Wallpaper
+</div>
+<div class="mp-type-tag">
+Tile with one of 17 symmetries
+</div>
+</button>
+</div>
+</div>
+</div>
+</section>
+</div>"
+`;
+
+exports[`MirrorPanel DOM structure (snapshot of the pre-component markup) > picker: replace mode marks the current type 1`] = `
+"<div class="mp-root" data-testid="mirror-panel" style="--mp-type-color: #f0a85f;">
+<section class="mp-stack" id="mirror-stack">
+<div class="mp-stack-hdr">
+<div class="mp-stack-lbl">
+Mirror stack
+<span class="mp-stack-count">
+1
+</span>
+</div>
+</div>
+<div class="mp-stack-list">
+<div class="mp-row noise-card" style="--mp-row-color: #f0a85f;" data-mirror-id="mirror-1" draggable="true">
+<button class="mp-row-grip" type="button" aria-label="Reorder mirror">
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+</button>
+<button class="mp-row-thumb" type="button" aria-label="Select mirror" tabindex="-1">
+<svg>
+<use href="#mp-prev-arc">
+</use>
+</svg>
+</button>
+<div class="mp-row-meta">
+<div class="mp-row-name">
+<span class="mp-row-dot">
+</span>
+<span class="mp-row-name-text">
+Arc · r 80
+</span>
+</div>
+<div class="mp-row-summary">
+R 80 · -180→180° · OUTER · 100%
+</div>
+</div>
+<div class="mp-row-actions">
+<button type="button" class="mp-icon-btn active" data-act="toggle" title="Hide" aria-label="Disable mirror" aria-pressed="true">
+<svg>
+<use href="#mp-ic-eye">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn" data-act="lock" title="Lock" aria-label="Lock mirror" aria-pressed="false">
+<svg>
+<use href="#mp-ic-lock">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn mp-icon-danger" data-act="delete" title="Delete" aria-label="Delete mirror">
+<svg>
+<use href="#mp-ic-trash">
+</use>
+</svg>
+</button>
+</div>
+</div>
+<button type="button" class="mp-stack-add">
+<svg>
+<use href="#mp-ic-plus">
+</use>
+</svg>
+Add mirror
+</button>
+</div>
+</section>
+<section class="mp-editor">
+<div class="mp-editor-hdr is-picker">
+<div class="mp-editor-hdr-left">
+<span class="mp-step-tag">
+Step 1 / 2 — pick a type
+</span>
+<span class="mp-type-chip">
+<span class="mp-chip-dot">
+</span>
+Change mirror type
+</span>
+</div>
+<button type="button" class="mp-change-cta is-cancel" data-act="picker-cancel">
+<svg>
+<use href="#mp-ic-cross">
+</use>
+</svg>
+Cancel
+</button>
+</div>
+<div class="mp-editor-body">
+<div class="mp-picker-wrap">
+<div class="mp-picker-prompt">
+Pick a new type. Parameters reset to that type's defaults.
+</div>
+<div class="mp-picker-grid">
+<button type="button" class="mp-type-card" data-pick="line" style="--mp-card-color: #4e9ee1;">
+<span class="mp-current-marker">
+CURRENT
+</span>
+<div class="mp-type-preview">
+<svg>
+<use href="#mp-prev-line">
+</use>
+</svg>
+</div>
+<div class="mp-type-name">
+<span class="mp-type-dot">
+</span>
+Line
+</div>
+<div class="mp-type-tag">
+Reflect across a straight axis
+</div>
+</button>
+<button type="button" class="mp-type-card" data-pick="radial" style="--mp-card-color: #c084fc;">
+<span class="mp-current-marker">
+CURRENT
+</span>
+<div class="mp-type-preview">
+<svg>
+<use href="#mp-prev-radial">
+</use>
+</svg>
+</div>
+<div class="mp-type-name">
+<span class="mp-type-dot">
+</span>
+Radial
+</div>
+<div class="mp-type-tag">
+N-fold kaleidoscope around a point
+</div>
+</button>
+<button type="button" class="mp-type-card is-current" data-pick="arc" style="--mp-card-color: #f0a85f;">
+<span class="mp-current-marker">
+CURRENT
+</span>
+<div class="mp-type-preview">
+<svg>
+<use href="#mp-prev-arc">
+</use>
+</svg>
+</div>
+<div class="mp-type-name">
+<span class="mp-type-dot">
+</span>
+Arc
+</div>
+<div class="mp-type-tag">
+Reflect through a circular surface
+</div>
+</button>
+<button type="button" class="mp-type-card" data-pick="wallpaper" style="--mp-card-color: #5cd99a;">
+<span class="mp-current-marker">
+CURRENT
+</span>
+<div class="mp-type-preview">
+<svg>
+<use href="#mp-prev-wall">
+</use>
+</svg>
+</div>
+<div class="mp-type-name">
+<span class="mp-type-dot">
+</span>
+Wallpaper
+</div>
+<div class="mp-type-tag">
+Tile with one of 17 symmetries
+</div>
+</button>
+</div>
+</div>
+</div>
+</section>
+</div>"
+`;
+
+exports[`MirrorPanel DOM structure (snapshot of the pre-component markup) > radial editor 1`] = `
+"<div class="mp-root" data-testid="mirror-panel" style="--mp-type-color: #c084fc;">
+<section class="mp-stack" id="mirror-stack">
+<div class="mp-stack-hdr">
+<div class="mp-stack-lbl">
+Mirror stack
+<span class="mp-stack-count">
+1
+</span>
+</div>
+</div>
+<div class="mp-stack-list">
+<div class="mp-row noise-card is-selected" style="--mp-row-color: #c084fc;" data-mirror-id="mirror-1" draggable="true">
+<button class="mp-row-grip" type="button" aria-label="Reorder mirror">
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+</button>
+<button class="mp-row-thumb" type="button" aria-label="Select mirror" tabindex="-1">
+<svg>
+<use href="#mp-prev-radial">
+</use>
+</svg>
+</button>
+<div class="mp-row-meta">
+<div class="mp-row-name">
+<span class="mp-row-dot">
+</span>
+<span class="mp-row-name-text">
+Radial · 6× dihedral
+</span>
+</div>
+<div class="mp-row-summary">
+6 WEDGES · DIHEDRAL · 0°
+</div>
+</div>
+<div class="mp-row-actions">
+<button type="button" class="mp-icon-btn active" data-act="toggle" title="Hide" aria-label="Disable mirror" aria-pressed="true">
+<svg>
+<use href="#mp-ic-eye">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn" data-act="lock" title="Lock" aria-label="Lock mirror" aria-pressed="false">
+<svg>
+<use href="#mp-ic-lock">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn mp-icon-danger" data-act="delete" title="Delete" aria-label="Delete mirror">
+<svg>
+<use href="#mp-ic-trash">
+</use>
+</svg>
+</button>
+</div>
+</div>
+<button type="button" class="mp-stack-add">
+<svg>
+<use href="#mp-ic-plus">
+</use>
+</svg>
+Add mirror
+</button>
+</div>
+</section>
+<section class="mp-editor">
+<div class="mp-editor-hdr is-clickable">
+<div class="mp-editor-hdr-left">
+<span class="mp-step-tag">
+Editing mirror
+</span>
+<span class="mp-type-chip">
+<span class="mp-chip-dot">
+</span>
+Radial mirror
+</span>
+</div>
+<button type="button" class="mp-change-cta" data-act="change-type">
+<svg>
+<use href="#mp-ic-pick">
+</use>
+</svg>
+Change type
+</button>
+</div>
+<div class="mp-editor-body">
+<div class="mp-info-backdrop" data-info-close="">
+</div>
+<div class="mp-info-popover" data-info-id="radial-mode" role="dialog" aria-modal="true">
+<div class="mp-ip-head">
+<div>
+<span class="mp-ip-title-tag">
+Radial mirror · how wedges relate
+</span>
+<div class="mp-ip-title">
+Symmetry mode
+</div>
+</div>
+<button type="button" class="mp-ip-close" data-info-close="" aria-label="Close">
+<svg>
+<use href="#mp-ic-cross">
+</use>
+</svg>
+</button>
+</div>
+<div class="mp-ip-body">
+<p>
+Three ways to arrange copies around the center.
+</p>
+<p>
+<strong>
+Rotation
+</strong>
+— every wedge is just a rotated copy of the source. No reflections. Looks like a windmill.
+</p>
+<p>
+<strong>
+Dihedral
+</strong>
+— rotation
+<em>
+plus
+</em>
+reflection. Every wedge has a mirror twin, doubling the symmetry. The classic kaleidoscope.
+</p>
+<p>
+<strong>
+Edge
+</strong>
+— alternating wedges are mirror-flipped across each wedge boundary. Cleanest plotter output: each wedge holds one slice of the source.
+</p>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl">
+Symmetry mode
+<button type="button" class="mp-info-trigger" data-info-open="radial-mode" title="About symmetry modes" aria-label="About symmetry modes">
+i
+</button>
+</div>
+<div class="mp-mode-row">
+<button type="button" class="mp-mode-tile" aria-pressed="false" data-set="mode" data-val="rotation">
+<svg>
+<use href="#mp-mode-rotate">
+</use>
+</svg>
+<div class="mp-mt-name">
+Rotation
+</div>
+</button>
+<button type="button" class="mp-mode-tile active" aria-pressed="true" data-set="mode" data-val="dihedral">
+<svg>
+<use href="#mp-mode-dihedral">
+</use>
+</svg>
+<div class="mp-mt-name">
+Dihedral
+</div>
+</button>
+<button type="button" class="mp-mode-tile" aria-pressed="false" data-set="mode" data-val="edge">
+<svg>
+<use href="#mp-mode-edge">
+</use>
+</svg>
+<div class="mp-mt-name">
+Edge
+</div>
+</button>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Wedges
+</div>
+<div class="mp-sld-host" data-mp-slider="count" data-min="2" data-max="24" data-label="Wedges">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 18.181818181818183%;">
+<input type="range" class="ctrl-slider" min="2" max="24" step="1" aria-label="Wedges" style="--fill: 18.181818181818183%;" data-param="count">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Wedges: numeric">
+</div>
+</div>
+</div>
+<div class="mp-dial-row">
+<div class="mp-dial" role="slider" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0" aria-label="Rotation offset" data-dial-param="angle">
+<span class="mp-dial-tick">
+</span>
+<span class="mp-dial-tick mp-tick-90">
+</span>
+<span class="mp-dial-tick mp-tick-180">
+</span>
+<span class="mp-dial-tick mp-tick-270">
+</span>
+<div class="mp-dial-pin" style="--angle: 0deg;">
+</div>
+<div class="mp-dial-knob">
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Rotation offset
+</div>
+<div class="mp-sld-host" data-mp-slider="angle" data-min="0" data-max="360" data-fmt="deg" data-label="Rotation offset">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 0%;">
+<input type="range" class="ctrl-slider" min="0" max="360" step="1" aria-label="Rotation offset" style="--fill: 0%;" data-param="angle" data-range-touch="off">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Rotation offset: numeric">
+</div>
+</div>
+</div>
+</div>
+<div class="mp-ctrl-row-2">
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Center X
+</div>
+<div class="mp-sld-host" data-mp-slider="centerX" data-min="-200" data-max="200" data-label="Center X">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 50%;">
+<input type="range" class="ctrl-slider" min="-200" max="200" step="1" aria-label="Center X" style="--fill: 50%;" data-param="centerX">
+</div>
+<input type="text" inputmode="text" enterkeyhint="done" class="slider-val" aria-label="Center X: numeric">
+</div>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Center Y
+</div>
+<div class="mp-sld-host" data-mp-slider="centerY" data-min="-200" data-max="200" data-label="Center Y">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 50%;">
+<input type="range" class="ctrl-slider" min="-200" max="200" step="1" aria-label="Center Y" style="--fill: 50%;" data-param="centerY">
+</div>
+<input type="text" inputmode="text" enterkeyhint="done" class="slider-val" aria-label="Center Y: numeric">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>"
+`;
+
+exports[`MirrorPanel DOM structure (snapshot of the pre-component markup) > stack states: disabled + locked row, multiplier badge 1`] = `
+"<div class="mp-root" data-testid="mirror-panel" style="--mp-type-color: #c084fc;">
+<section class="mp-stack" id="mirror-stack">
+<div class="mp-stack-hdr">
+<div class="mp-stack-lbl">
+Mirror stack
+<span class="mp-stack-count">
+3
+</span>
+<span class="mp-stack-warn" title="High path-count multiplier">
+~144× paths
+</span>
+</div>
+</div>
+<div class="mp-stack-list">
+<div class="mp-row noise-card is-disabled" style="--mp-row-color: #c084fc;" data-mirror-id="mirror-1" draggable="true">
+<button class="mp-row-grip" type="button" aria-label="Reorder mirror">
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+</button>
+<button class="mp-row-thumb" type="button" aria-label="Select mirror" tabindex="-1">
+<svg>
+<use href="#mp-prev-radial">
+</use>
+</svg>
+</button>
+<div class="mp-row-meta">
+<div class="mp-row-name">
+<span class="mp-row-dot">
+</span>
+<span class="mp-row-name-text">
+Radial · 6× dihedral
+</span>
+</div>
+<div class="mp-row-summary">
+6 WEDGES · DIHEDRAL · 0°
+</div>
+</div>
+<div class="mp-row-actions">
+<button type="button" class="mp-icon-btn" data-act="toggle" title="Show" aria-label="Enable mirror" aria-pressed="false">
+<svg>
+<use href="#mp-ic-eye-off">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn active" data-act="lock" title="Unlock" aria-label="Unlock mirror" aria-pressed="true">
+<svg>
+<use href="#mp-ic-lock">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn mp-icon-danger" data-act="delete" title="Delete" aria-label="Delete mirror">
+<svg>
+<use href="#mp-ic-trash">
+</use>
+</svg>
+</button>
+</div>
+</div>
+<div class="mp-row noise-card" style="--mp-row-color: #c084fc;" data-mirror-id="mirror-2" draggable="true">
+<button class="mp-row-grip" type="button" aria-label="Reorder mirror">
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+</button>
+<button class="mp-row-thumb" type="button" aria-label="Select mirror" tabindex="-1">
+<svg>
+<use href="#mp-prev-radial">
+</use>
+</svg>
+</button>
+<div class="mp-row-meta">
+<div class="mp-row-name">
+<span class="mp-row-dot">
+</span>
+<span class="mp-row-name-text">
+Radial · 6× dihedral
+</span>
+</div>
+<div class="mp-row-summary">
+6 WEDGES · DIHEDRAL · 0°
+</div>
+</div>
+<div class="mp-row-actions">
+<button type="button" class="mp-icon-btn active" data-act="toggle" title="Hide" aria-label="Disable mirror" aria-pressed="true">
+<svg>
+<use href="#mp-ic-eye">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn" data-act="lock" title="Lock" aria-label="Lock mirror" aria-pressed="false">
+<svg>
+<use href="#mp-ic-lock">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn mp-icon-danger" data-act="delete" title="Delete" aria-label="Delete mirror">
+<svg>
+<use href="#mp-ic-trash">
+</use>
+</svg>
+</button>
+</div>
+</div>
+<div class="mp-row noise-card is-selected" style="--mp-row-color: #c084fc;" data-mirror-id="mirror-3" draggable="true">
+<button class="mp-row-grip" type="button" aria-label="Reorder mirror">
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+</button>
+<button class="mp-row-thumb" type="button" aria-label="Select mirror" tabindex="-1">
+<svg>
+<use href="#mp-prev-radial">
+</use>
+</svg>
+</button>
+<div class="mp-row-meta">
+<div class="mp-row-name">
+<span class="mp-row-dot">
+</span>
+<span class="mp-row-name-text">
+Radial · 6× dihedral
+</span>
+</div>
+<div class="mp-row-summary">
+6 WEDGES · DIHEDRAL · 0°
+</div>
+</div>
+<div class="mp-row-actions">
+<button type="button" class="mp-icon-btn active" data-act="toggle" title="Hide" aria-label="Disable mirror" aria-pressed="true">
+<svg>
+<use href="#mp-ic-eye">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn" data-act="lock" title="Lock" aria-label="Lock mirror" aria-pressed="false">
+<svg>
+<use href="#mp-ic-lock">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn mp-icon-danger" data-act="delete" title="Delete" aria-label="Delete mirror">
+<svg>
+<use href="#mp-ic-trash">
+</use>
+</svg>
+</button>
+</div>
+</div>
+<button type="button" class="mp-stack-add">
+<svg>
+<use href="#mp-ic-plus">
+</use>
+</svg>
+Add mirror
+</button>
+</div>
+</section>
+<section class="mp-editor">
+<div class="mp-editor-hdr is-clickable">
+<div class="mp-editor-hdr-left">
+<span class="mp-step-tag">
+Editing mirror
+</span>
+<span class="mp-type-chip">
+<span class="mp-chip-dot">
+</span>
+Radial mirror
+</span>
+</div>
+<button type="button" class="mp-change-cta" data-act="change-type">
+<svg>
+<use href="#mp-ic-pick">
+</use>
+</svg>
+Change type
+</button>
+</div>
+<div class="mp-editor-body">
+<div class="mp-info-backdrop" data-info-close="">
+</div>
+<div class="mp-info-popover" data-info-id="radial-mode" role="dialog" aria-modal="true">
+<div class="mp-ip-head">
+<div>
+<span class="mp-ip-title-tag">
+Radial mirror · how wedges relate
+</span>
+<div class="mp-ip-title">
+Symmetry mode
+</div>
+</div>
+<button type="button" class="mp-ip-close" data-info-close="" aria-label="Close">
+<svg>
+<use href="#mp-ic-cross">
+</use>
+</svg>
+</button>
+</div>
+<div class="mp-ip-body">
+<p>
+Three ways to arrange copies around the center.
+</p>
+<p>
+<strong>
+Rotation
+</strong>
+— every wedge is just a rotated copy of the source. No reflections. Looks like a windmill.
+</p>
+<p>
+<strong>
+Dihedral
+</strong>
+— rotation
+<em>
+plus
+</em>
+reflection. Every wedge has a mirror twin, doubling the symmetry. The classic kaleidoscope.
+</p>
+<p>
+<strong>
+Edge
+</strong>
+— alternating wedges are mirror-flipped across each wedge boundary. Cleanest plotter output: each wedge holds one slice of the source.
+</p>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl">
+Symmetry mode
+<button type="button" class="mp-info-trigger" data-info-open="radial-mode" title="About symmetry modes" aria-label="About symmetry modes">
+i
+</button>
+</div>
+<div class="mp-mode-row">
+<button type="button" class="mp-mode-tile" aria-pressed="false" data-set="mode" data-val="rotation">
+<svg>
+<use href="#mp-mode-rotate">
+</use>
+</svg>
+<div class="mp-mt-name">
+Rotation
+</div>
+</button>
+<button type="button" class="mp-mode-tile active" aria-pressed="true" data-set="mode" data-val="dihedral">
+<svg>
+<use href="#mp-mode-dihedral">
+</use>
+</svg>
+<div class="mp-mt-name">
+Dihedral
+</div>
+</button>
+<button type="button" class="mp-mode-tile" aria-pressed="false" data-set="mode" data-val="edge">
+<svg>
+<use href="#mp-mode-edge">
+</use>
+</svg>
+<div class="mp-mt-name">
+Edge
+</div>
+</button>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Wedges
+</div>
+<div class="mp-sld-host" data-mp-slider="count" data-min="2" data-max="24" data-label="Wedges">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 18.181818181818183%;">
+<input type="range" class="ctrl-slider" min="2" max="24" step="1" aria-label="Wedges" style="--fill: 18.181818181818183%;" data-param="count">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Wedges: numeric">
+</div>
+</div>
+</div>
+<div class="mp-dial-row">
+<div class="mp-dial" role="slider" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0" aria-label="Rotation offset" data-dial-param="angle">
+<span class="mp-dial-tick">
+</span>
+<span class="mp-dial-tick mp-tick-90">
+</span>
+<span class="mp-dial-tick mp-tick-180">
+</span>
+<span class="mp-dial-tick mp-tick-270">
+</span>
+<div class="mp-dial-pin" style="--angle: 0deg;">
+</div>
+<div class="mp-dial-knob">
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Rotation offset
+</div>
+<div class="mp-sld-host" data-mp-slider="angle" data-min="0" data-max="360" data-fmt="deg" data-label="Rotation offset">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 0%;">
+<input type="range" class="ctrl-slider" min="0" max="360" step="1" aria-label="Rotation offset" style="--fill: 0%;" data-param="angle" data-range-touch="off">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Rotation offset: numeric">
+</div>
+</div>
+</div>
+</div>
+<div class="mp-ctrl-row-2">
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Center X
+</div>
+<div class="mp-sld-host" data-mp-slider="centerX" data-min="-200" data-max="200" data-label="Center X">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 50%;">
+<input type="range" class="ctrl-slider" min="-200" max="200" step="1" aria-label="Center X" style="--fill: 50%;" data-param="centerX">
+</div>
+<input type="text" inputmode="text" enterkeyhint="done" class="slider-val" aria-label="Center X: numeric">
+</div>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Center Y
+</div>
+<div class="mp-sld-host" data-mp-slider="centerY" data-min="-200" data-max="200" data-label="Center Y">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 50%;">
+<input type="range" class="ctrl-slider" min="-200" max="200" step="1" aria-label="Center Y" style="--fill: 50%;" data-param="centerY">
+</div>
+<input type="text" inputmode="text" enterkeyhint="done" class="slider-val" aria-label="Center Y: numeric">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>"
+`;
+
+exports[`MirrorPanel DOM structure (snapshot of the pre-component markup) > wallpaper editor (build mode panel chrome) 1`] = `
+"<div class="mp-root" data-testid="mirror-panel" style="--mp-type-color: #5cd99a;">
+<section class="mp-stack" id="mirror-stack">
+<div class="mp-stack-hdr">
+<div class="mp-stack-lbl">
+Mirror stack
+<span class="mp-stack-count">
+1
+</span>
+</div>
+</div>
+<div class="mp-stack-list">
+<div class="mp-row noise-card is-selected" style="--mp-row-color: #5cd99a;" data-mirror-id="mirror-1" draggable="true">
+<button class="mp-row-grip" type="button" aria-label="Reorder mirror">
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+</button>
+<button class="mp-row-thumb" type="button" aria-label="Select mirror" tabindex="-1">
+<svg>
+<use href="#mp-prev-wall">
+</use>
+</svg>
+</button>
+<div class="mp-row-meta">
+<div class="mp-row-name">
+<span class="mp-row-dot">
+</span>
+<span class="mp-row-name-text">
+Wallpaper · square · 4-fold · mirrored
+</span>
+</div>
+<div class="mp-row-summary">
+P4M · 60×60 · 0°
+</div>
+</div>
+<div class="mp-row-actions">
+<button type="button" class="mp-icon-btn active" data-act="toggle" title="Hide" aria-label="Disable mirror" aria-pressed="true">
+<svg>
+<use href="#mp-ic-eye">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn" data-act="lock" title="Lock" aria-label="Lock mirror" aria-pressed="false">
+<svg>
+<use href="#mp-ic-lock">
+</use>
+</svg>
+</button>
+<button type="button" class="mp-icon-btn mp-icon-danger" data-act="delete" title="Delete" aria-label="Delete mirror">
+<svg>
+<use href="#mp-ic-trash">
+</use>
+</svg>
+</button>
+</div>
+</div>
+<button type="button" class="mp-stack-add">
+<svg>
+<use href="#mp-ic-plus">
+</use>
+</svg>
+Add mirror
+</button>
+</div>
+</section>
+<section class="mp-editor">
+<div class="mp-editor-hdr is-clickable">
+<div class="mp-editor-hdr-left">
+<span class="mp-step-tag">
+Editing mirror
+</span>
+<span class="mp-type-chip">
+<span class="mp-chip-dot">
+</span>
+Wallpaper mirror
+</span>
+</div>
+<button type="button" class="mp-change-cta" data-act="change-type">
+<svg>
+<use href="#mp-ic-pick">
+</use>
+</svg>
+Change type
+</button>
+</div>
+<div class="mp-editor-body">
+<div class="mp-wallmode" role="tablist" aria-label="Wallpaper editor mode">
+<button type="button" class="mp-wallmode-btn" role="tab" aria-selected="false" data-wall-mode="styles">
+Styles
+</button>
+<button type="button" class="mp-wallmode-btn is-active" role="tab" aria-selected="true" data-wall-mode="build">
+Build
+</button>
+</div>
+<div class="mp-info-backdrop" data-info-close="">
+</div>
+<div class="mp-info-popover" data-info-id="wall-rect" role="dialog" aria-modal="true">
+<div class="mp-ip-head">
+<div>
+<span class="mp-ip-title-tag">
+Lattice · the repeat grid
+</span>
+<div class="mp-ip-title">
+Lattice shape
+</div>
+</div>
+<button type="button" class="mp-ip-close" data-info-close="" aria-label="Close">
+<svg>
+<use href="#mp-ic-cross">
+</use>
+</svg>
+</button>
+</div>
+<div class="mp-ip-body">
+<p>
+The
+<strong>
+lattice
+</strong>
+is the invisible grid your motif repeats on — the shape of one tile before any mirroring or spinning.
+</p>
+<p>
+<strong>
+Square
+</strong>
+and
+<strong>
+Hexagon
+</strong>
+are the most symmetric, so they unlock the richest patterns.
+<strong>
+Rectangle
+</strong>
+,
+<strong>
+Rhombus
+</strong>
+(a stretched diamond), and
+<strong>
+Parallelogram
+</strong>
+(a leaning rectangle) give looser, more directional repeats.
+</p>
+<div class="mp-ip-note">
+Pick the lattice first — it decides which rotations and mirrors are even possible. Then dial those in with the rows below. The Tile width / height sliders set the size of one repeat.
+</div>
+</div>
+</div>
+<div class="mp-info-popover" data-info-id="wall-sq" role="dialog" aria-modal="true">
+<div class="mp-ip-head">
+<div>
+<span class="mp-ip-title-tag">
+Rotation · how many turns match
+</span>
+<div class="mp-ip-title">
+Rotation order
+</div>
+</div>
+<button type="button" class="mp-ip-close" data-info-close="" aria-label="Close">
+<svg>
+<use href="#mp-ic-cross">
+</use>
+</svg>
+</button>
+</div>
+<div class="mp-ip-body">
+<p>
+<strong>
+Rotation order
+</strong>
+is how many times you can spin the tile in a full circle and have it land back on itself. Higher numbers = more pinwheel energy.
+</p>
+<div class="mp-ip-key">
+<div class="mp-ip-key-row">
+<span class="mp-ip-key-code">
+2-fold
+</span>
+<svg class="mp-ip-key-svg" viewBox="0 0 36 24">
+<use href="#mp-krot2">
+</use>
+</svg>
+<span>
+Half-turn (180°). The tile matches when flipped upside down.
+</span>
+</div>
+<div class="mp-ip-key-row">
+<span class="mp-ip-key-code">
+3-fold
+</span>
+<svg class="mp-ip-key-svg" viewBox="0 0 36 24">
+<use href="#mp-krot3">
+</use>
+</svg>
+<span>
+Third-turn (120°). Triangular, three-armed spins.
+</span>
+</div>
+<div class="mp-ip-key-row">
+<span class="mp-ip-key-code">
+4-fold
+</span>
+<svg class="mp-ip-key-svg" viewBox="0 0 36 24">
+<use href="#mp-krot4">
+</use>
+</svg>
+<span>
+Quarter-turn (90°). Crisp pinwheels — needs a square lattice.
+</span>
+</div>
+<div class="mp-ip-key-row">
+<span class="mp-ip-key-code">
+6-fold
+</span>
+<svg class="mp-ip-key-svg" viewBox="0 0 36 24">
+<use href="#mp-krot6">
+</use>
+</svg>
+<span>
+Sixth-turn (60°). Snowflake spin — needs a hexagon lattice.
+</span>
+</div>
+</div>
+<div class="mp-ip-note">
+<strong>
+1-fold
+</strong>
+means no rotation at all — the tile only slides. Greyed-out options don’t fit the current lattice; switch lattice to unlock them.
+</div>
+</div>
+</div>
+<div class="mp-info-popover" data-info-id="wall-hex" role="dialog" aria-modal="true">
+<div class="mp-ip-head">
+<div>
+<span class="mp-ip-title-tag">
+Mirrors · reflected vs slid copies
+</span>
+<div class="mp-ip-title">
+Mirror type
+</div>
+</div>
+<button type="button" class="mp-ip-close" data-info-close="" aria-label="Close">
+<svg>
+<use href="#mp-ic-cross">
+</use>
+</svg>
+</button>
+</div>
+<div class="mp-ip-body">
+<p>
+Mirrors decide whether copies are
+<strong>
+flipped reflections
+</strong>
+or just
+<strong>
+slid-over duplicates
+</strong>
+— the difference between a kaleidoscope and a wallpaper roll.
+</p>
+<div class="mp-ip-key">
+<div class="mp-ip-key-row">
+<span class="mp-ip-key-code">
+Straight
+</span>
+<svg class="mp-ip-key-svg" viewBox="0 0 36 24">
+<use href="#mp-km">
+</use>
+</svg>
+<span>
+A true reflection — fold the pattern on the line and both halves match.
+</span>
+</div>
+<div class="mp-ip-key-row">
+<span class="mp-ip-key-code">
+Glide
+</span>
+<svg class="mp-ip-key-svg" viewBox="0 0 36 24">
+<use href="#mp-kg">
+</use>
+</svg>
+<span>
+Slide along the line,
+<em>
+then
+</em>
+flip — like staggered footprints.
+</span>
+</div>
+</div>
+<p>
+<strong>
+None
+</strong>
+leaves copies unmirrored.
+<strong>
+Through corners
+</strong>
+and
+<strong>
+Through edges
+</strong>
+are two ways mirror lines can cross a hexagon tile — corners point the reflections at the tile’s tips, edges run them along its sides.
+<strong>
+All
+</strong>
+turns on every mirror the lattice allows (full kaleidoscope).
+</p>
+<div class="mp-ip-note">
+Only the mirror types that fit your lattice + rotation appear as chips — the rest are hidden automatically.
+</div>
+</div>
+</div>
+<div class="mp-snap-line" data-testid="wall-snap-line" aria-live="polite" hidden="">
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl">
+Lattice
+<button type="button" class="mp-info-trigger" data-info-open="wall-rect" title="About lattice families" aria-label="About lattice families">
+i
+</button>
+</div>
+<div class="mp-chip-row" data-symmetry-row="lattice">
+<button type="button" class="mp-chip" aria-pressed="false" data-sym-axis="lattice" data-sym-val="oblique" title="Parallelogram">
+Parallelogram
+</button>
+<button type="button" class="mp-chip" aria-pressed="false" data-sym-axis="lattice" data-sym-val="rectangular" title="Rectangle">
+Rectangle
+</button>
+<button type="button" class="mp-chip" aria-pressed="false" data-sym-axis="lattice" data-sym-val="rhombic" title="Rhombus">
+Rhombus
+</button>
+<button type="button" class="mp-chip is-active" aria-pressed="true" data-sym-axis="lattice" data-sym-val="square" title="Square">
+Square
+</button>
+<button type="button" class="mp-chip" aria-pressed="false" data-sym-axis="lattice" data-sym-val="hexagonal" title="Hexagon">
+Hexagon
+</button>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl">
+Rotation order
+<button type="button" class="mp-info-trigger" data-info-open="wall-sq" title="About rotation orders" aria-label="About rotation orders">
+i
+</button>
+</div>
+<div class="mp-chip-row" data-symmetry-row="rotation">
+<button type="button" class="mp-chip" aria-pressed="false" data-sym-axis="rotation" data-sym-val="1" disabled="" aria-disabled="true" title="1-fold rotation not available for square lattice">
+1-fold
+</button>
+<button type="button" class="mp-chip" aria-pressed="false" data-sym-axis="rotation" data-sym-val="2" disabled="" aria-disabled="true" title="2-fold rotation not available for square lattice">
+2-fold
+</button>
+<button type="button" class="mp-chip" aria-pressed="false" data-sym-axis="rotation" data-sym-val="3" disabled="" aria-disabled="true" title="3-fold rotation not available for square lattice">
+3-fold
+</button>
+<button type="button" class="mp-chip is-active" aria-pressed="true" data-sym-axis="rotation" data-sym-val="4" title="4-fold rotation">
+4-fold
+</button>
+<button type="button" class="mp-chip" aria-pressed="false" data-sym-axis="rotation" data-sym-val="6" disabled="" aria-disabled="true" title="6-fold rotation not available for square lattice">
+6-fold
+</button>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl">
+Mirrors
+<button type="button" class="mp-info-trigger" data-info-open="wall-hex" title="About mirror types" aria-label="About mirror types">
+i
+</button>
+</div>
+<div class="mp-chip-row" data-symmetry-row="mirrors">
+<button type="button" class="mp-chip is-active" aria-pressed="true" data-sym-axis="mirrors" data-sym-val="straight" title="Straight">
+Straight
+</button>
+<button type="button" class="mp-chip" aria-pressed="false" data-sym-axis="mirrors" data-sym-val="glide" title="Glide">
+Glide
+</button>
+<button type="button" class="mp-chip" aria-pressed="false" data-sym-axis="mirrors" data-sym-val="none" title="None">
+None
+</button>
+</div>
+</div>
+<div class="mp-wall-desc" data-testid="wall-desc">
+Full square symmetry — quarter-turns plus mirrors. Like a windowpane.
+</div>
+<div class="mp-ctrl-row-2">
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Tile width
+</div>
+<div class="mp-sld-host" data-mp-slider="tileWidth" data-min="20" data-max="400" data-label="Tile width">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 10.526315789473683%;">
+<input type="range" class="ctrl-slider" min="20" max="400" step="1" aria-label="Tile width" style="--fill: 10.526315789473683%;" data-param="tileWidth">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Tile width: numeric">
+</div>
+</div>
+</div>
+<div class="mp-ctrl-grp is-locked">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Tile height
+<span class="mp-lock-hint" data-testid="wall-lock-hint">
+locked by symmetry
+</span>
+</div>
+<div class="mp-sld-host" data-mp-slider="tileHeight" data-min="20" data-max="400" data-locked="1" data-label="Tile height">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 10.526315789473683%;">
+<input type="range" class="ctrl-slider" min="20" max="400" step="1" aria-label="Tile height" style="--fill: 10.526315789473683%;" data-param="tileHeight" disabled="">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Tile height: numeric" disabled="">
+</div>
+</div>
+<div class="mp-lock-note" data-testid="wall-lock-note">
+This pattern's symmetry sets the tile height to match the tile width automatically. Switch the Lattice (e.g. to Parallelogram) to unlock it.
+</div>
+</div>
+</div>
+<div class="mp-dial-row is-locked">
+<div class="mp-dial" role="slider" aria-valuemin="45" aria-valuemax="135" aria-valuenow="90" aria-label="Tile angle" data-dial-param="tileAngle" data-dial-mode="range" aria-disabled="true">
+<span class="mp-dial-tick">
+</span>
+<span class="mp-dial-tick mp-tick-90">
+</span>
+<span class="mp-dial-tick mp-tick-270">
+</span>
+<div class="mp-dial-pin" style="--angle: 0deg;">
+</div>
+<div class="mp-dial-knob">
+</div>
+</div>
+<div class="mp-ctrl-grp is-locked">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Tile angle
+<span class="mp-lock-hint" data-testid="wall-lock-hint">
+locked by symmetry
+</span>
+</div>
+<div class="mp-sld-host" data-mp-slider="tileAngle" data-min="45" data-max="135" data-fmt="deg" data-locked="1" data-label="Tile angle">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 50%;">
+<input type="range" class="ctrl-slider" min="45" max="135" step="1" aria-label="Tile angle" style="--fill: 50%;" data-param="tileAngle" disabled="" data-range-touch="off">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Tile angle: numeric" disabled="">
+</div>
+</div>
+<div class="mp-lock-note" data-testid="wall-lock-note">
+This pattern's symmetry sets the tile angle automatically. Switch the Lattice (e.g. to Parallelogram) to unlock it.
+</div>
+</div>
+</div>
+<div class="mp-dial-row">
+<div class="mp-dial" role="slider" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0" aria-label="Pattern angle" data-dial-param="rotation" data-dial-mode="compass">
+<span class="mp-dial-tick">
+</span>
+<span class="mp-dial-tick mp-tick-90">
+</span>
+<span class="mp-dial-tick mp-tick-180">
+</span>
+<span class="mp-dial-tick mp-tick-270">
+</span>
+<div class="mp-dial-pin" style="--angle: 0deg;">
+</div>
+<div class="mp-dial-knob">
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Pattern angle
+</div>
+<div class="mp-sld-host" data-mp-slider="rotation" data-min="0" data-max="360" data-fmt="deg" data-label="Pattern angle">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 0%;">
+<input type="range" class="ctrl-slider" min="0" max="360" step="1" aria-label="Pattern angle" style="--fill: 0%;" data-param="rotation" data-range-touch="off">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Pattern angle: numeric">
+</div>
+</div>
+</div>
+</div>
+<div class="mp-ctrl-row-2">
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Center X
+</div>
+<div class="mp-sld-host" data-mp-slider="centerX" data-min="-200" data-max="200" data-label="Center X">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 50%;">
+<input type="range" class="ctrl-slider" min="-200" max="200" step="1" aria-label="Center X" style="--fill: 50%;" data-param="centerX">
+</div>
+<input type="text" inputmode="text" enterkeyhint="done" class="slider-val" aria-label="Center X: numeric">
+</div>
+</div>
+</div>
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Center Y
+</div>
+<div class="mp-sld-host" data-mp-slider="centerY" data-min="-200" data-max="200" data-label="Center Y">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 50%;">
+<input type="range" class="ctrl-slider" min="-200" max="200" step="1" aria-label="Center Y" style="--fill: 50%;" data-param="centerY">
+</div>
+<input type="text" inputmode="text" enterkeyhint="done" class="slider-val" aria-label="Center Y: numeric">
+</div>
+</div>
+</div>
+</div>
+<div class="mp-ctrl-row-2">
+<div class="mp-ctrl-grp">
+<div class="mp-ctrl-lbl" data-reset-hold="">
+Tile scale
+</div>
+<div class="mp-sld-host" data-mp-slider="domainScale" data-min="0.3" data-max="2" data-step="0.05" data-fmt="scale" data-label="Tile scale">
+<div class="slider-row">
+<div class="sld-fx-wrap" style="--fill: 41.17647058823529%;">
+<input type="range" class="ctrl-slider" min="0.3" max="2" step="0.05" aria-label="Tile scale" style="--fill: 41.17647058823529%;" data-param="domainScale">
+</div>
+<input type="text" inputmode="decimal" enterkeyhint="done" class="slider-val" aria-label="Tile scale: numeric">
+</div>
+</div>
+</div>
+</div>
+<div class="mp-wall-badge" data-testid="wall-name-badge">
+→ Square Mirror
+</div>
+</div>
+</section>
+</div>"
+`;
