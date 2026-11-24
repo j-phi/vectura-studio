@@ -693,6 +693,51 @@
     }
   };
 
+  // Path displacement: the Noise Rack kernel extracted from svgdistort.js
+  // (which stays the parity oracle). Every point moves by the stack's x/y
+  // samples; the y sample reads at (x + offset, y + offset). Returns new
+  // paths (meta carried by reference), never mutating the input. Used by the
+  // Noise displace effect.
+  //   opts: { noise (SimpleNoise), seed, offset = 4000, limitExtremes }
+  const displacePaths = (paths, noises, opts = {}) => {
+    const layers = (Array.isArray(noises) ? noises : []).filter((nl) => nl && nl.enabled !== false);
+    if (!layers.length) return (paths || []).map((p) => {
+      const out = p.map((pt) => ({ x: pt.x, y: pt.y }));
+      if (p.meta) out.meta = p.meta;
+      return out;
+    });
+    const offset = Number.isFinite(opts.offset) ? opts.offset : 4000;
+    const rack = createEvaluator({ noise: opts.noise, seed: opts.seed ?? 0 });
+    const maxAmp = layers.reduce((sum, nl) => sum + Math.abs(nl.amplitude ?? 0), 0) || 1;
+    return (paths || []).map((path) => {
+      const out = path.map((pt) => {
+        const { x, y } = pt;
+        let cx;
+        let cy;
+        layers.forEach((nl) => {
+          const amp = nl.amplitude ?? 1;
+          const dx = rack.sampleScalar(x, y, nl, { worldX: x, worldY: y }) * amp;
+          const dy = rack.sampleScalar(x + offset, y + offset, nl, { worldX: x, worldY: y }) * amp;
+          cx = combineBlend({ combined: cx, value: dx, blend: nl.blend || 'add', maxAmplitude: maxAmp });
+          cy = combineBlend({ combined: cy, value: dy, blend: nl.blend || 'add', maxAmplitude: maxAmp });
+        });
+        let mx = cx ?? 0;
+        let my = cy ?? 0;
+        if (opts.limitExtremes) {
+          const mag = Math.hypot(mx, my);
+          if (mag > 1e-9) {
+            const k = (maxAmp * Math.tanh(mag / maxAmp)) / mag;
+            mx *= k;
+            my *= k;
+          }
+        }
+        return { x: x + mx, y: y + my };
+      });
+      if (path.meta) out.meta = path.meta;
+      return out;
+    });
+  };
+
   window.Vectura.NoiseRack = {
     name: 'Noise Rack',
     version: 1,
@@ -701,5 +746,7 @@
     createImageLumaSampler,
     resolveEffectiveZoom,
     defaultConfigFor,
+    baseLayerShape,
+    displacePaths,
   };
 })();

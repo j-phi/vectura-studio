@@ -94,6 +94,12 @@
       this.groupParams = null;
       this.groupCollapsed = false;
       this.modifier = null;
+      // Layer Effects (format v3). Stored top-level, NOT in params: an algorithm
+      // switch replaces params wholesale and presets carry params only, so
+      // effects survive both. Top to bottom = run order.
+      this.effects = [];
+      this.effectsEnabled = true;
+      this.effectsCollapsed = false;
       this.mask = {
         enabled: false,
         sourceIds: [],

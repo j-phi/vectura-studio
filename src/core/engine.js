@@ -54,7 +54,14 @@
   // left alone). Increment B's inline-union compositor keeps any un-expanded
   // monolith rendering byte-identically, so this changes the layer TREE, not
   // the emitted geometry.
-  const VECTURA_FORMAT_VERSION = 2;
+  //
+  // v3 (Layer Effects): every layer and group carries `effects[]`,
+  // `effectsEnabled` and `effectsCollapsed`. The payload change is purely
+  // additive, so the 2 → 3 step is the identity (a v2 file loads with
+  // effects = []). The monolith → tree expansion above stays gated on the
+  // SOURCE version being below 2, NOT below the current version.
+  const VECTURA_FORMAT_VERSION = 3;
+  const SCENE_TREE_FORMAT_VERSION = 2;
 
   // Keyed by SOURCE version: STATE_MIGRATIONS[n] upgrades a version-n payload
   // to version n+1. importState walks the chain up to VECTURA_FORMAT_VERSION.
@@ -63,6 +70,7 @@
     1: (state) => state, // 1 → 2: payload shape unchanged; the monolith → tree
     //                            expansion is a layer-graph rewrite applied on
     //                            live layers (_migrateMonolithScenesToTree).
+    2: (state) => state, // 2 → 3: effects[] added to each layer; absent means none.
   };
 
   // Payloads NEWER than this build load as-is (best-effort forward compat);
@@ -879,6 +887,88 @@
     });
   };
 
+  // ── Layer Effects helpers ────────────────────────────────────────────────
+  // Bounding box of a path list (circle primitives measured from their meta).
+  const fxPathsBBox = (paths) => {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    (paths || []).forEach((path) => {
+      if (!Array.isArray(path)) return;
+      const meta = path.meta;
+      if (meta && meta.kind === 'circle') {
+        const cx = meta.cx ?? meta.x;
+        const cy = meta.cy ?? meta.y;
+        const rx = meta.rx ?? meta.r;
+        const ry = meta.ry ?? meta.r;
+        if ([cx, cy, rx, ry].every(Number.isFinite)) {
+          minX = Math.min(minX, cx - rx);
+          maxX = Math.max(maxX, cx + rx);
+          minY = Math.min(minY, cy - ry);
+          maxY = Math.max(maxY, cy + ry);
+        }
+        if (path.length < 3) return;
+      }
+      for (let i = 0; i < path.length; i += 1) {
+        const pt = path[i];
+        if (pt.x < minX) minX = pt.x;
+        if (pt.x > maxX) maxX = pt.x;
+        if (pt.y < minY) minY = pt.y;
+        if (pt.y > maxY) maxY = pt.y;
+      }
+    });
+    if (!Number.isFinite(minX)) return null;
+    return { minX, minY, maxX, maxY };
+  };
+  const fxBBoxObj = (b) => {
+    const w = b.maxX - b.minX;
+    const h = b.maxY - b.minY;
+    return { minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY, cx: b.minX + w / 2, cy: b.minY + h / 2, w, h };
+  };
+  // D6: every owner's context comes from BASE (pre-effect) geometry.
+  const fxContextFromBBox = (b, pageAnchor, docBounds, extra = {}) => {
+    const bbox = fxBBoxObj(b);
+    return {
+      anchor: { x: bbox.cx, y: bbox.cy },
+      bbox,
+      R: Math.hypot(bbox.w, bbox.h) / 2,
+      pageAnchor,
+      docBounds,
+      ...extra,
+    };
+  };
+  // Inverse of buildParamPostTransform (scale → rotate about origin, then translate).
+  const fxInverseTransform = (p, origin) => {
+    const rot = ((p.rotation ?? 0) * Math.PI) / 180;
+    const cosR = Math.cos(rot);
+    const sinR = Math.sin(rot);
+    const sx = p.scaleX || 1;
+    const sy = p.scaleY || 1;
+    const posX = p.posX ?? 0;
+    const posY = p.posY ?? 0;
+    return (pt) => {
+      const x = pt.x - origin.x - posX;
+      const y = pt.y - origin.y - posY;
+      const ux = x * cosR + y * sinR;
+      const uy = -x * sinR + y * cosR;
+      return { x: ux / sx + origin.x, y: uy / sy + origin.y };
+    };
+  };
+  const transformCircleBounds = (meta, transform) => {
+    const c = transform({ x: meta.cx ?? meta.x, y: meta.cy ?? meta.y });
+    const r = Math.max(meta.rx ?? meta.r ?? 0, meta.ry ?? meta.r ?? 0);
+    return { cx: c.x, cy: c.y, rx: r, ry: r };
+  };
+  const fxHasActive = (owner) =>
+    Boolean(owner && owner.effectsEnabled !== false && Array.isArray(owner.effects)
+      && owner.effects.some((e) => e && e.enabled !== false));
+  const cloneEffectList = (list) => {
+    const E = window.Vectura && window.Vectura.Effects;
+    if (E && E.clone) return E.clone(list, { newIds: false });
+    return JSON.parse(JSON.stringify(list || []));
+  };
+
   class VectorEngine {
     constructor() {
       this.layers = [];
@@ -887,6 +977,8 @@
       this.profileKey = SETTINGS.paperSize || 'a4';
       this.currentProfile = this.resolveProfile();
       this.onLayerRemoved = null;
+      // Layer Effects: runtime-only switch (not serialized, not in undo).
+      this.effectsHidden = false;
       this.onSceneInkReady = null; // (group) => void: a worker bake settle installed ink (the app redraws)
       this.sceneBakeClient = null; // the worker client of the preview bake settles (lazy ComposeClient.create(); tests inject)
       // NEW-3 — per scene group: { key, fn, paths } of the last FULL compose.
@@ -1822,7 +1914,7 @@
             ? { type: child.type, params: clone(child.params) }
             : null;
           const regen = canParamMorph
-            ? (ip) => this.generateParamMorphPaths(child.type, ip, { penId: child.penId })
+            ? (ip) => this.generateParamMorphPaths(child.type, ip, { penId: child.penId, effects: child })
             : null;
           return { outline, fillPaths, fills, penId: child.penId || null, morphSource, regen };
         });
@@ -1987,6 +2079,9 @@
           groupParams: layer.groupParams ? JSON.parse(JSON.stringify(layer.groupParams)) : null,
           groupCollapsed: layer.groupCollapsed,
           modifier: layer.modifier ? JSON.parse(JSON.stringify(layer.modifier)) : null,
+          effects: cloneEffectList(layer.effects),
+          effectsEnabled: layer.effectsEnabled !== false,
+          effectsCollapsed: Boolean(layer.effectsCollapsed),
           sourcePaths:
             usesManualSourceGeometry(layer) && layer.sourcePaths
               ? layer.sourcePaths.map((path) =>
@@ -2061,6 +2156,13 @@
         layer.groupParams = data.groupParams ? JSON.parse(JSON.stringify(data.groupParams)) : null;
         layer.groupCollapsed = Boolean(data.groupCollapsed);
         layer.modifier = data.modifier ? JSON.parse(JSON.stringify(data.modifier)) : null;
+        // Layer Effects (v3). Absent in older payloads → none. normalizeList clamps
+        // to schema ranges and keeps unknown types as inert pass-through entries.
+        layer.effects = window.Vectura?.Effects?.normalizeList
+          ? window.Vectura.Effects.normalizeList(data.effects)
+          : (Array.isArray(data.effects) ? JSON.parse(JSON.stringify(data.effects)) : []);
+        layer.effectsEnabled = data.effectsEnabled !== false;
+        layer.effectsCollapsed = Boolean(data.effectsCollapsed);
         layer.sourcePaths =
           usesManualSourceGeometry(layer) && Array.isArray(data.sourcePaths)
             ? data.sourcePaths.map((item) => {
@@ -2142,7 +2244,7 @@
       // idempotent besides. Increment B's inline-union render path stays as the
       // permanent safety net for any monolith that is NOT expanded (v2 presets,
       // forward-compat), so the render is unchanged either way.
-      if (sourceFormatVersion < VECTURA_FORMAT_VERSION) {
+      if (sourceFormatVersion < SCENE_TREE_FORMAT_VERSION) {
         this._migrateMonolithScenesToTree();
       }
       // Sync _layerCounter from SETTINGS after applyState has already restored globalLayerCount.
@@ -2233,6 +2335,11 @@
       layer.sourcePaths =
         usesManualSourceGeometry(source) && source.sourcePaths ? clonePaths(source.sourcePaths) : null;
       layer.modifier = source.modifier ? JSON.parse(JSON.stringify(source.modifier)) : null;
+      layer.effects = window.Vectura?.Effects?.clone
+        ? window.Vectura.Effects.clone(source.effects, { newIds: true })
+        : cloneEffectList(source.effects);
+      layer.effectsEnabled = source.effectsEnabled !== false;
+      layer.effectsCollapsed = Boolean(source.effectsCollapsed);
       layer.penId = source.penId;
       layer.color = source.color;
       layer.strokeWidth = source.strokeWidth;
@@ -2556,7 +2663,10 @@
           (current, modifierLayer) => applyModifierToPaths(current, modifierLayer.modifier, this.getBounds()),
           basePaths
         );
-      const baseEffective = applyStrokeAlignToPaths(layer, clonePaths(effective || []));
+      // Group effects (inside the mask boundary), innermost-first, after any legacy
+      // modifier containers (D10). Fills are appended below and stay unmoved (D3).
+      const withGroupFx = layer.parentId ? this._applyGroupEffectsForLeaf(layer, effective, 'inside') : effective;
+      const baseEffective = applyStrokeAlignToPaths(layer, clonePaths(withGroupFx || []));
       const fillPaths = window.Vectura?.PaintBucketOps?.generateGeometryForLayer?.(layer) || [];
       layer.effectivePaths = fillPaths.length ? baseEffective.concat(fillPaths) : baseEffective;
       layer.effectiveStats = countPathPoints(layer.effectivePaths);
@@ -2592,8 +2702,244 @@
         );
       }
 
+      // Group effects outside the mask boundary: they run on the masked result.
+      if (layer.parentId) currentPaths = this._applyGroupEffectsForLeaf(layer, currentPaths, 'outside');
+
       layer.displayPaths = currentPaths;
       layer.displayStats = countPathPoints(currentPaths);
+    }
+
+    // ── Layer Effects ──────────────────────────────────────────────────────
+    // Layer effects run in the layer's LOCAL frame inside _generateImpl (after the
+    // algorithm and its sidecars, before the origin/transform/fit). Group effects
+    // run in DOCUMENT space inside the display pipeline, innermost-first.
+
+    // 3D scene trees (scene3d groups, their object3d/boolean children) take no
+    // effects in v1 (D7): their ink is composed asynchronously by the scene pass.
+    _inSceneTree(layer) {
+      if (!layer) return false;
+      if (layer.type === 'scene3d' || layer.type === 'object3d' || layer.type === 'booleanGroup3d') return true;
+      return this.getLayerAncestors(layer).some((a) => a.type === 'scene3d' && a.containerRole === 'scene');
+    }
+
+    _effectsApi() {
+      const E = window.Vectura && window.Vectura.Effects;
+      return E && typeof E.applyList === 'function' ? E : null;
+    }
+
+    _fxCfg() {
+      return (window.Vectura && window.Vectura.EFFECTS_CONFIG) || {};
+    }
+
+    // Leaf pass: record the base context, then run the layer's own list.
+    _applyLayerEffects(layer, rawPaths, { p, origin, transform, bounds, fastPreview }) {
+      const base = fxPathsBBox(rawPaths);
+      if (!base) {
+        layer._fxBase = null;
+        layer._fxCtx = null;
+        layer._fxStages = [];
+        return rawPaths;
+      }
+      const page = { x: bounds.width / 2, y: bounds.height / 2 };
+      const pageLocal = fxInverseTransform(p, origin)(page);
+      // Document-space bbox of the transformed pre-effect geometry (group contexts).
+      let docBox;
+      if (Math.abs(p.rotation ?? 0) < 1e-9) {
+        const a = transform({ x: base.minX, y: base.minY });
+        const b = transform({ x: base.maxX, y: base.maxY });
+        docBox = { minX: Math.min(a.x, b.x), minY: Math.min(a.y, b.y), maxX: Math.max(a.x, b.x), maxY: Math.max(a.y, b.y) };
+      } else {
+        const moved = [];
+        rawPaths.forEach((path) => {
+          if (!Array.isArray(path)) return;
+          const t = path.map((pt) => transform(pt));
+          if (path.meta && path.meta.kind === 'circle') t.meta = { kind: 'circle', ...transformCircleBounds(path.meta, transform) };
+          moved.push(t);
+        });
+        docBox = fxPathsBBox(moved) || base;
+      }
+      layer._fxBase = { bbox: fxBBoxObj(base), docBBox: docBox };
+      const ctx = fxContextFromBBox(base, pageLocal, bounds, {
+        space: 'local',
+        resampleMm: this._fxCfg().resampleMm,
+        ownerId: layer.id,
+      });
+      layer._fxCtx = ctx;
+      layer._fxStages = [];
+      const E = this._effectsApi();
+      if (!E || this.effectsHidden || !fxHasActive(layer) || this._inSceneTree(layer)) return rawPaths;
+      const result = E.applyList(rawPaths, layer.effects, {
+        ...ctx,
+        hidden: false,
+        effectsEnabled: layer.effectsEnabled !== false,
+        captureStages: !fastPreview,
+      });
+      layer._fxStages = result.stages;
+      return result.paths;
+    }
+
+    // Group chain for a leaf, innermost-first. Stops BELOW the nearest morph
+    // ancestor (a morph group applies its own effects to the blend). Each entry
+    // says whether the group's effects run outside the mask boundary: a group
+    // G is outside for leaf L when G is, or contains, a masking ancestor of L.
+    getGroupEffectChain(leaf) {
+      if (!leaf || this._inSceneTree(leaf)) return [];
+      const maskLayers = this.getAncestorMaskLayers(leaf);
+      const chain = [];
+      for (const anc of this.getLayerAncestors(leaf)) {
+        if (!anc.isGroup) continue;
+        if (anc.modifier && anc.modifier.type === 'morph') break;
+        const outside = maskLayers.some((m) => m.id === anc.id
+          || this.getLayerAncestors(m).some((a) => a.id === anc.id));
+        chain.push({ group: anc, outside });
+      }
+      return chain;
+    }
+
+    // Context for an owner. Layers: the local context captured by the last
+    // generate. Groups: the union of the descendants' base (pre-effect)
+    // document bboxes, cached per display pass.
+    getEffectContext(ownerId) {
+      const owner = typeof ownerId === 'object' ? ownerId : this.layers.find((l) => l.id === ownerId);
+      if (!owner || this._inSceneTree(owner)) return null;
+      if (!owner.isGroup) return owner._fxCtx || null;
+      if (owner._fxCtxPass === this._fxPass && owner._fxCtx) return owner._fxCtx;
+      let u = null;
+      this.getLayerDescendants(owner.id).forEach((d) => {
+        if (d.isGroup || !d._fxBase || !d._fxBase.docBBox) return;
+        const b = d._fxBase.docBBox;
+        u = u
+          ? { minX: Math.min(u.minX, b.minX), minY: Math.min(u.minY, b.minY), maxX: Math.max(u.maxX, b.maxX), maxY: Math.max(u.maxY, b.maxY) }
+          : { ...b };
+      });
+      const bounds = this.getBounds();
+      owner._fxCtx = u
+        ? fxContextFromBBox(u, { x: bounds.width / 2, y: bounds.height / 2 }, bounds, {
+          space: 'document',
+          resampleMm: this._fxCfg().resampleMm,
+          ownerId: owner.id,
+        })
+        : null;
+      owner._fxCtxPass = this._fxPass;
+      return owner._fxCtx;
+    }
+
+    // Frame mapping for overlays, handles and mirror guides.
+    getEffectFrame(ownerId) {
+      const owner = typeof ownerId === 'object' ? ownerId : this.layers.find((l) => l.id === ownerId);
+      const ctx = owner ? this.getEffectContext(owner) : null;
+      if (!owner || !ctx) return null;
+      if (owner.isGroup) {
+        return { space: 'document', toDoc: (pt) => ({ x: pt.x, y: pt.y }), toLocal: (pt) => ({ x: pt.x, y: pt.y }), ctx };
+      }
+      const origin = owner.origin || { x: 0, y: 0 };
+      return {
+        space: 'local',
+        toDoc: buildParamPostTransform(owner.params, origin).transform,
+        toLocal: fxInverseTransform(owner.params, origin),
+        ctx,
+      };
+    }
+
+    // Run one group's list over document-space paths.
+    _applyGroupEffectList(paths, group) {
+      const E = this._effectsApi();
+      if (!E || this.effectsHidden || !fxHasActive(group)) return paths;
+      const ctx = this.getEffectContext(group);
+      if (!ctx) return paths;
+      return E.applyList(paths, group.effects, { ...ctx, hidden: false, effectsEnabled: group.effectsEnabled !== false }).paths;
+    }
+
+    // Group effects for one leaf at one stage ('inside' | 'outside' the mask).
+    _applyGroupEffectsForLeaf(layer, paths, stage) {
+      if (!layer.parentId) return paths;
+      // A mask SOURCE keeps its raw geometry until its masked children are built (the
+      // mask boundary must be the unmoved shape, or the children would be moved
+      // twice). Its group effects run afterwards in _applyMaskSourceGroupEffects.
+      if (layer.mask && layer.mask.enabled) { layer._fxSplit = { inside: [], outside: [] }; return paths; }
+      let split = layer._fxSplit;
+      if ((stage === 'inside' || !split) && !this.getLayerAncestors(layer).some((a) => a.isGroup && fxHasActive(a))) {
+        layer._fxSplit = { inside: [], outside: [] };
+        return paths;
+      }
+      if (stage === 'inside' || !split) {
+        const chain = this.getGroupEffectChain(layer).filter((e) => fxHasActive(e.group));
+        split = {
+          inside: chain.filter((e) => !e.outside).map((e) => e.group.id),
+          outside: chain.filter((e) => e.outside).map((e) => e.group.id),
+        };
+        layer._fxSplit = split;
+      }
+      const ids = stage === 'inside' ? split.inside : split.outside;
+      let out = paths;
+      ids.forEach((gid) => {
+        const g = this.layers.find((l) => l.id === gid);
+        if (g) out = this._applyGroupEffectList(out, g);
+      });
+      return out;
+    }
+
+    // Post-pass for mask sources: after every masked child has been built from the
+    // raw silhouette, move the source itself by its whole group chain, innermost-first.
+    _applyMaskSourceGroupEffects() {
+      this.layers.forEach((layer) => {
+        if (!layer || layer.isGroup || !layer.parentId || !(layer.mask && layer.mask.enabled)) return;
+        const chain = this.getGroupEffectChain(layer).filter((e) => fxHasActive(e.group));
+        if (!chain.length) return;
+        const run = (paths) => chain.reduce((acc, e) => this._applyGroupEffectList(acc, e.group), paths);
+        if (Array.isArray(layer.effectivePaths) && layer.effectivePaths.length) {
+          layer.effectivePaths = run(layer.effectivePaths);
+          layer.effectiveStats = countPathPoints(layer.effectivePaths);
+        }
+        if (layer.visible && Array.isArray(layer.displayPaths) && layer.displayPaths.length) {
+          layer.displayPaths = run(layer.displayPaths);
+          layer.displayStats = countPathPoints(layer.displayPaths);
+        }
+      });
+    }
+
+    // Effects an owner's chain adds on top of a morph group's blend: the morph
+    // group's own list, then its ancestors' up to the next morph.
+    _applyMorphGroupEffects(group, paths) {
+      let out = this._applyGroupEffectList(paths, group);
+      for (const anc of this.getLayerAncestors(group)) {
+        if (!anc.isGroup) continue;
+        if (anc.modifier && anc.modifier.type === 'morph') break;
+        out = this._applyGroupEffectList(out, anc);
+      }
+      return out;
+    }
+
+    applyEffectsToPaths(ownerId, paths) {
+      const owner = typeof ownerId === 'object' ? ownerId : this.layers.find((l) => l.id === ownerId);
+      const E = this._effectsApi();
+      const ctx = owner ? this.getEffectContext(owner) : null;
+      if (!owner || !E || !ctx) return paths;
+      return E.applyList(paths, owner.effects, { ...ctx, hidden: this.effectsHidden, effectsEnabled: owner.effectsEnabled !== false }).paths;
+    }
+
+    // Re-run effects without regenerating algorithms. Leaves reuse their raw
+    // cache (a leaf without one falls back to a full generate); a group id needs
+    // no leaf pass at all, because group effects live in the display pipeline.
+    regenerateEffects(ownerIds, opts = {}) {
+      const ids = Array.isArray(ownerIds) ? ownerIds : [ownerIds];
+      const leaves = new Set();
+      ids.forEach((id) => {
+        const owner = this.layers.find((l) => l.id === id);
+        if (owner && !owner.isGroup) leaves.add(owner.id);
+      });
+      leaves.forEach((id) => {
+        this.generate(id, { effectsOnly: true, skipDisplay: true, preview: opts.preview === true });
+      });
+      this.computeAllDisplayGeometry();
+    }
+
+    setEffectsHidden(on) {
+      const next = Boolean(on);
+      if (next === this.effectsHidden) return;
+      this.effectsHidden = next;
+      const owners = this.layers.filter((l) => l && !l.isGroup && Array.isArray(l.effects) && l.effects.length).map((l) => l.id);
+      this.regenerateEffects(owners);
     }
 
     getRenderablePaths(layer, options = {}) {
@@ -2633,6 +2979,7 @@
     }
 
     computeAllDisplayGeometry() {
+      this._fxPass = (this._fxPass || 0) + 1;
       this.layers.forEach((layer) => {
         if (!layer) return;
         if (layer.morphedPaths) delete layer.morphedPaths;
@@ -2676,6 +3023,7 @@
         if (!layer || layer.isGroup) return;
         this.computeLayerDisplayGeometry(layer.id);
       });
+      this._applyMaskSourceGroupEffects();
       // Compound silhouettes read their children's DISPLAY geometry, which the
       // loop above has only just refreshed; the pre-display pass saw the
       // previous pass's. Re-derive once more (the cache signature carries a
@@ -3815,6 +4163,19 @@
 
       const origin = computeGeometryOrigin(raw, width, height);
       const { transform, transformMeta } = buildParamPostTransform(p, origin);
+      // Layer Effects: a morph child's own effects run on each regenerated
+      // intermediate (local frame, pre-transform), exactly as in _generateImpl.
+      if (opts.effects && !this.effectsHidden && fxHasActive(opts.effects) && this._effectsApi()) {
+        const base = fxPathsBBox(raw);
+        if (base) {
+          const bnds = this.getBounds();
+          const pageLocal = fxInverseTransform(p, origin)({ x: bnds.width / 2, y: bnds.height / 2 });
+          const ctx = fxContextFromBBox(base, pageLocal, bnds, { space: 'local', resampleMm: this._fxCfg().resampleMm });
+          raw = this._effectsApi().applyList(raw, opts.effects.effects, {
+            ...ctx, hidden: false, effectsEnabled: opts.effects.effectsEnabled !== false,
+          }).paths;
+        }
+      }
       const out = [];
       raw.forEach((path) => {
         if (!Array.isArray(path)) return;
@@ -3882,11 +4243,14 @@
           ? { type: child.type, params: clone(child.params) }
           : null;
         const regen = canParamMorph
-          ? (ip) => this.generateParamMorphPaths(child.type, ip, { penId: child.penId })
+          ? (ip) => this.generateParamMorphPaths(child.type, ip, { penId: child.penId, effects: child })
           : null;
         return { outline, fillPaths, fills, penId: child.penId || null, morphSource, regen };
       });
-      const morphed = multiFn(pathsPerChild, group.modifier, b) || [];
+      let morphed = multiFn(pathsPerChild, group.modifier, b) || [];
+      // Effects on the morph group itself (and its non-morph ancestors up to the
+      // next morph) run on the blended ink.
+      morphed = this._applyMorphGroupEffects(group, morphed);
       group.morphedPaths = morphed;
       // Same staleness rule as the scene compose: refoldMorphGroupsForLayers
       // runs on the live-drag hot path, outside the optimize sweep.
@@ -4042,20 +4406,33 @@
         }))
         : null;
 
+      // Layer Effects: `effectsOnly` reuses the cached pre-effect raw output (and its
+      // sidecars, which ride on the array object) and skips the algorithm entirely.
+      // The cache is replaced by every normal generate, so it can never outlive a
+      // param change that went through generate(). A full-quality cache serves a
+      // draft request too (slider drags); a draft cache never serves a full one.
+      const fxCache = options && options.effectsOnly === true
+        && layer._fxRaw && (!layer._fxRaw.fast || fastPreview) ? layer._fxRaw : null;
+
       // Shape layers: bake simplify/smoothing destructively into sourcePath anchors
       // (reversible — originalAnchors snapshot lives on path.meta).
-      if (usesManualSourceGeometry(layer)) applyShapeAnchorRebuild(layer, bounds);
+      if (!fxCache && usesManualSourceGeometry(layer)) applyShapeAnchorRebuild(layer, bounds);
 
       const algo = Algorithms[layer.type] || Algorithms.flowfield;
       let rawPaths;
-      try {
-        rawPaths =
-          usesManualSourceGeometry(layer) && layer.sourcePaths
-            ? clonePaths(layer.sourcePaths)
-            : algo.generate(p, rng, noise, bounds) || [];
-      } catch (err) {
-        console.error('[Engine] Algorithm generation failed for layer type:', layer.type, err);
-        rawPaths = [];
+      if (fxCache) {
+        rawPaths = fxCache.rawPaths;
+      } else {
+        try {
+          rawPaths =
+            usesManualSourceGeometry(layer) && layer.sourcePaths
+              ? clonePaths(layer.sourcePaths)
+              : algo.generate(p, rng, noise, bounds) || [];
+        } catch (err) {
+          console.error('[Engine] Algorithm generation failed for layer type:', layer.type, err);
+          rawPaths = [];
+        }
+        layer._fxRaw = { rawPaths, fast: fastPreview };
       }
       const helperPaths = rawPaths.helpers ? clonePaths(rawPaths.helpers) : null;
       const maskPolygons = rawPaths.maskPolygons ? clonePaths(rawPaths.maskPolygons) : null;
@@ -4138,10 +4515,14 @@
         return curveOpts ? applyCurveFit(path, curveOpts) : path;
       };
 
+      // The origin and the effect context come from the PRE-effect raw paths, so an
+      // effect never moves the layer's transform pivot (D6).
       const origin = computeGeometryOrigin(rawPaths, width, height);
       layer.origin = origin;
 
       const { transform, transformMeta } = buildParamPostTransform(p, origin);
+
+      rawPaths = this._applyLayerEffects(layer, rawPaths, { p, origin, transform, bounds: this.getBounds(), fastPreview });
 
       const transformed = rawPaths.map((path) => {
         if (!Array.isArray(path)) return path;
@@ -4300,6 +4681,7 @@
       layer.glyphs = transformedGlyphs;
       layer.textFrame = frameSidecar ? frameSidecar.map((pt) => transform(pt)) : null;
       layer.textOverset = oversetSidecar;
+      if (options && options.skipDisplay === true) return;
       this.computeAllDisplayGeometry();
     }
 
