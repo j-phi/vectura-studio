@@ -209,4 +209,57 @@ describe('Export SVG modal', () => {
     window.URL.revokeObjectURL = originalRevoke;
     window.HTMLAnchorElement.prototype.click = origClick;
   });
+
+  describe('Layer Effects: hidden-effects export warning', () => {
+    const warn = () => document.getElementById('export-fx-warning');
+
+    test('the warning is hidden while effects are shown', () => {
+      closeAnyOpenModal();
+      app.engine.setEffectsHidden(false);
+      app.ui.openExportModal();
+      expect(warn()).toBeTruthy();
+      expect(warn().hidden).toBe(true);
+      closeAnyOpenModal();
+    });
+
+    test('the warning shows while effects are hidden and follows the toggle', () => {
+      closeAnyOpenModal();
+      app.engine.setEffectsHidden(true);
+      app.ui.openExportModal();
+      expect(warn().hidden).toBe(false);
+      expect(warn().textContent).toBe('Effects are hidden. The export will not include them.');
+      window.dispatchEvent(new window.CustomEvent('vectura:effects-hidden', { detail: { hidden: false } }));
+      expect(warn().hidden).toBe(true);
+      closeAnyOpenModal();
+      app.engine.setEffectsHidden(false);
+    });
+
+    test('an effect overlay never leaks into the exported SVG', () => {
+      closeAnyOpenModal();
+      const id = app.engine.addLayer('lissajous');
+      app.engine.activeLayerId = id;
+      app.renderer.setSelection([id], id);
+      app.ui.effects.run('add', { type: 'clip' });
+      const layer = app.engine.getLayerById(id);
+      app.ui.effects.select(id, layer.effects[0].id);
+      expect(window.Vectura.EffectOverlays.collect(app.renderer).length).toBeGreaterThan(0);
+      let svgText = null;
+      const origCreate = window.URL.createObjectURL;
+      window.URL.createObjectURL = (blob) => { svgText = blob; return 'blob:fake'; };
+      const origClick = window.HTMLAnchorElement.prototype.click;
+      window.HTMLAnchorElement.prototype.click = () => {};
+      app.ui.exportSVG();
+      window.URL.createObjectURL = origCreate;
+      window.HTMLAnchorElement.prototype.click = origClick;
+      expect(svgText).toBeTruthy();
+      return new Promise((resolve) => {
+        const fr = new window.FileReader();
+        fr.onload = () => resolve(String(fr.result));
+        fr.readAsText(svgText);
+      }).then((text) => {
+        expect(text).not.toMatch(/fx-hidden-chip|stroke-dasharray|fx-cat/);
+        app.engine.removeLayer(id);
+      });
+    });
+  });
 });
