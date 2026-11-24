@@ -1,10 +1,68 @@
 /*
- * Vectura Studio - Layer Effects W0 scaffold stub.
- * Effect schemas, defaults and ranges (Vectura.EFFECTS).
- * Intentionally empty: registers the namespace only, so optional-chained
- * callers are safe. Replaced by the owning unit (see layer-effects plan).
+ * Vectura Studio - Layer Effects configuration (Vectura.EFFECTS_CONFIG).
+ *
+ * Single home for effect types, categories, defaults, ranges and pipeline
+ * constants. The registry (src/core/effects/registry.js) and the kernels read
+ * from here, so no literal lives in engine or UI code. `Vectura.EFFECTS` is
+ * kept as an alias of the same object (W0 stub name).
  */
 (() => {
   const Vectura = (window.Vectura = window.Vectura || {});
-  Vectura.EFFECTS = Vectura.EFFECTS || {};
+
+  const EFFECTS_CONFIG = {
+    // Plotter-friendly resample step for displacement effects (mm) and the
+    // vertex budget that bounds it (the step grows when a layer is too dense).
+    resampleMm: 0.5,
+    maxPointsPerPath: 20000,
+    maxTotalPoints: 1500000,
+    // Stage thumbnails decimate each effect's output to this many points.
+    thumbPoints: 400,
+    // Noise displace samples the second axis at this offset (world units), as svgdistort does.
+    noiseOffset: 4000,
+    categories: {
+      distort: { label: 'Distort' },
+      noise: { label: 'Noise' },
+      shape: { label: 'Shape' },
+      clip: { label: 'Clip' },
+      mirror: { label: 'Mirror' },
+    },
+    // Registration order (the order the kernel files load).
+    types: ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise'],
+    defaults: {
+      ripple: { amplitude: 3.2, wavelength: 9, phase: 0, direction: 'radial', limitExtremes: false },
+      jitter: { amount: 0.6, limitExtremes: false },
+      twist: { angle: 25 },
+      taper: { amount: 40, axis: 'vertical' },
+      clip: { shape: 'circle', radius: 73, center: 'anchor' },
+      noise: { amplitude: 1.5, zoom: 0.05, limitExtremes: false },
+      mirror: { center: 'layer', guidesVisible: true, guidesLocked: false },
+    },
+    ranges: {
+      ripple: {
+        amplitude: { min: 0, max: 6, step: 0.1, unit: 'mm', scale: 'mm' },
+        wavelength: { min: 2, max: 30, step: 0.5, unit: 'mm', scale: 'mm' },
+        phase: { min: 0, max: 360, step: 1, unit: 'deg' },
+      },
+      jitter: { amount: { min: 0, max: 3, step: 0.05, unit: 'mm', scale: 'mm' } },
+      twist: { angle: { min: -180, max: 180, step: 1, unit: 'deg' } },
+      taper: { amount: { min: 0, max: 100, step: 1, unit: '%' } },
+      clip: { radius: { min: 5, max: 200, step: 1, unit: '%' } },
+      noise: {
+        amplitude: { min: 0, max: 20, step: 0.1, unit: 'mm', scale: 'mm' },
+        zoom: { min: 0.001, max: 0.5, step: 0.001, unit: null, scale: 'inv-mm' },
+      },
+    },
+    labels: {
+      ripple: 'Ripple',
+      jitter: 'Jitter',
+      twist: 'Twist',
+      taper: 'Taper',
+      clip: 'Clip · Circle',
+      noise: 'Noise displace',
+      mirror: 'Mirror',
+    },
+  };
+
+  Vectura.EFFECTS_CONFIG = EFFECTS_CONFIG;
+  Vectura.EFFECTS = EFFECTS_CONFIG;
 })();
