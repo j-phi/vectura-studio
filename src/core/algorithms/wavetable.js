@@ -31,24 +31,12 @@
         const dampenExtremes = Boolean(p.dampenExtremes);
         const overlapPadding = Math.max(0, p.overlapPadding ?? 0);
         const flatCaps = Boolean(p.flatCaps);
-        const edgeFade = Math.min(100, Math.max(0, p.edgeFade ?? 0));
-        const edgeFadeStrength = Math.min(1, edgeFade / 100);
-        const edgeFadeThreshold = Math.min(100, Math.max(0, p.edgeFadeThreshold ?? 0));
-        const edgeFadeThresholdStrength = Math.min(1, edgeFadeThreshold / 100);
-        const edgeFadeFeather = Math.min(100, Math.max(0, p.edgeFadeFeather ?? 0));
-        const edgeFadeFeatherStrength = Math.min(1, edgeFadeFeather / 100);
-        const edgeFadeMode = ['none', 'left', 'right', 'both'].includes(p.edgeFadeMode)
-          ? p.edgeFadeMode
-          : 'both';
-        const verticalFade = Math.min(100, Math.max(0, p.verticalFade ?? 0));
-        const verticalFadeStrength = Math.min(1, verticalFade / 100);
-        const verticalFadeThreshold = Math.min(100, Math.max(0, p.verticalFadeThreshold ?? 0));
-        const verticalFadeThresholdStrength = Math.min(1, verticalFadeThreshold / 100);
-        const verticalFadeFeather = Math.min(100, Math.max(0, p.verticalFadeFeather ?? 0));
-        const verticalFadeFeatherStrength = Math.min(1, verticalFadeFeather / 100);
-        const verticalFadeMode = ['none', 'top', 'bottom', 'both'].includes(p.verticalFadeMode)
-          ? p.verticalFadeMode
-          : 'both';
+        // Edge / Vertical Noise Dampening: computed by the shared Falloff core
+        // (saved keys edgeFade*, verticalFade* are unchanged).
+        const Falloff = window.Vectura.Falloff;
+        const dampening = Falloff.fromWavetableParams(p);
+        const edgeFn = Falloff.axisFn(dampening.edges);
+        const verticalFn = Falloff.axisFn(dampening.vertical);
         const lineOffsetAngle = ((p.lineOffset ?? 180) * Math.PI) / 180;
         const lineOffsetX = Math.sin(lineOffsetAngle);
         const lineOffsetY = -Math.cos(lineOffsetAngle);
@@ -314,52 +302,8 @@
           return combined ?? 0;
         };
         const resolveVerticalNoiseAmplitude = (noiseValue, strength = 1) => -(noiseValue * strength);
-        const getEdgeTaper = (xNorm) => {
-          if (edgeFadeStrength <= 0 || edgeFadeThresholdStrength <= 0 || edgeFadeMode === 'none') return 1;
-          const t = clamp01(xNorm);
-          let hDist = 0;
-          let zone = 0;
-          if (edgeFadeMode === 'left') {
-            hDist = t;
-            zone = edgeFadeThresholdStrength;
-          } else if (edgeFadeMode === 'right') {
-            hDist = 1 - t;
-            zone = edgeFadeThresholdStrength;
-          } else {
-            hDist = Math.min(t, 1 - t);
-            zone = edgeFadeThresholdStrength / 2;
-          }
-          if (hDist <= zone) return Math.max(0, 1 - edgeFadeStrength);
-          if (edgeFadeFeatherStrength <= 0) return 1;
-          const featherZone = Math.max(0.0001, edgeFadeFeatherStrength / (edgeFadeMode === 'both' ? 2 : 1));
-          if (hDist > zone + featherZone) return 1;
-          const tFeather = (hDist - zone) / featherZone;
-          const eased = clamp01(tFeather);
-          return Math.max(0, (1 - edgeFadeStrength) + eased * edgeFadeStrength);
-        };
-        const getVerticalTaper = (yNorm) => {
-          if (verticalFadeStrength <= 0 || verticalFadeThresholdStrength <= 0 || verticalFadeMode === 'none') return 1;
-          const tRow = clamp01(yNorm);
-          let vDist = 0;
-          let zone = 0;
-          if (verticalFadeMode === 'top') {
-            vDist = tRow;
-            zone = verticalFadeThresholdStrength;
-          } else if (verticalFadeMode === 'bottom') {
-            vDist = 1 - tRow;
-            zone = verticalFadeThresholdStrength;
-          } else {
-            vDist = Math.min(tRow, 1 - tRow);
-            zone = verticalFadeThresholdStrength / 2;
-          }
-          if (vDist <= zone) return Math.max(0, 1 - verticalFadeStrength);
-          if (verticalFadeFeatherStrength <= 0) return 1;
-          const featherZone = Math.max(0.0001, verticalFadeFeatherStrength / (verticalFadeMode === 'both' ? 2 : 1));
-          if (vDist > zone + featherZone) return 1;
-          const t = (vDist - zone) / featherZone;
-          const eased = clamp01(t);
-          return Math.max(0, (1 - verticalFadeStrength) + eased * verticalFadeStrength);
-        };
+        const getEdgeTaper = (xNorm) => (edgeFn ? edgeFn(xNorm) : 1);
+        const getVerticalTaper = (yNorm) => (verticalFn ? verticalFn(yNorm) : 1);
         const displacePoint = (
           baseX,
           baseY,

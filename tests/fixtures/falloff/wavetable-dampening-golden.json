@@ -1,0 +1,522 @@
+{
+ "edge-none-f0-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-none-f0-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-none-f0-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-none-f0-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-none-f40-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-none-f40-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-none-f40-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-none-f40-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-none-f100-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-none-f100-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-none-f100-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-none-f100-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-left-f0-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-left-f0-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-left-f0-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-left-f0-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-left-f40-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-left-f40-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-left-f40-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "df90e0f73e8617b483a276e87a43cf696586999b6c64ff0a4e9685920812dca9"
+ },
+ "edge-left-f40-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "549729eb9d002499bb50ac8c87bab71ca3c09d0bb50b4ff58fa051553d979aca"
+ },
+ "edge-left-f100-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-left-f100-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-left-f100-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "bcc465c4f7fdac0ef800e774085cb90c6ddcb5bf48d9666164da23cb2533ba67"
+ },
+ "edge-left-f100-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "2df4fb299a316568a436ec0a360c8e426994da10f07a7760740233a245eb3da3"
+ },
+ "edge-right-f0-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-right-f0-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-right-f0-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-right-f0-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-right-f40-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-right-f40-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-right-f40-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "29187cfd66b11d753f4e5bcdf9d0195ccdcc55fd8ea1e4c68239ed26fad33438"
+ },
+ "edge-right-f40-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "8c197d891b2a715c69afab68aa16dab82db56cfe1b1f28acfad37512c0a6eea3"
+ },
+ "edge-right-f100-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-right-f100-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-right-f100-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "3e9124acfa23f4ba14bdb235ff381234214954ee6bf58a57d9a6c0144bafe9c8"
+ },
+ "edge-right-f100-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "43c6b3f8dd68a5a14791ba72be48e397e952bbf31ee6c9da61e875e1fd64fc5f"
+ },
+ "edge-both-f0-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-both-f0-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-both-f0-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-both-f0-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-both-f40-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-both-f40-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-both-f40-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "418a00816da3f231f8cfb1a8e99a76fda8d605799a83c4a41ae4a8b6e1f2eb33"
+ },
+ "edge-both-f40-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "c31bd1e16f60fdc7262d3b8c1b19c94c5b109761788297bc83112b311e85453d"
+ },
+ "edge-both-f100-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-both-f100-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "edge-both-f100-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "256bcfd27425b02f28aabebac11eda9bce7a97405dfc945b1c084ce5b974489f"
+ },
+ "edge-both-f100-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "8ecf3997f03931159c1a2e5ec5499e291b6de00d1ae5a0d27e355484e972e517"
+ },
+ "vert-none-f0-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-none-f0-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-none-f0-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-none-f0-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-none-f40-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-none-f40-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-none-f40-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-none-f40-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-none-f100-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-none-f100-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-none-f100-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-none-f100-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-top-f0-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-top-f0-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-top-f0-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-top-f0-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-top-f40-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-top-f40-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-top-f40-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "d17485badaeddec3c74fb3f7eaa9668c150e015c6474b60f14150a6ad781fae5"
+ },
+ "vert-top-f40-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "e6e57c024a41903af7ec2240b79f7941d740397ee43908660f4cd0dcf8fc6a34"
+ },
+ "vert-top-f100-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-top-f100-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-top-f100-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "ab594699ce1b534f202f16871c01afdde3b18b0f99a07d03347181f619e7648d"
+ },
+ "vert-top-f100-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "c883b27b38ad2e9ddb65150db18666958bba9f19736145e2cbadc4eedf910488"
+ },
+ "vert-bottom-f0-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-bottom-f0-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-bottom-f0-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-bottom-f0-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-bottom-f40-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-bottom-f40-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-bottom-f40-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "ff6eb450603d36b43927c9e3dadce978e51ed33773cfcc979e6d9061fe5490aa"
+ },
+ "vert-bottom-f40-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "14d334d0e391796194124d0d02512ee88f5a2f90ce725be5d05c1ca215b387c5"
+ },
+ "vert-bottom-f100-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-bottom-f100-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-bottom-f100-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "783cc4447f23ba190ed56df22dabd4b907c887f5e83478de0f71b73087c87955"
+ },
+ "vert-bottom-f100-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "320ca68ccf726c116322895d75f92b133fc4271d3f13ae9620b9d325a1ac95a6"
+ },
+ "vert-both-f0-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-both-f0-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-both-f0-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-both-f0-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-both-f40-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-both-f40-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-both-f40-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "1989ba55786e6f4fd66bba384caddb6f5616b8d4c0b46659aa05aed884981689"
+ },
+ "vert-both-f40-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "ac86cb83512a1657289c7c6ab937b21f2cd090535a9fcd7931eaf8ef0c103daf"
+ },
+ "vert-both-f100-t0-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-both-f100-t0-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "5923ce8fc1f9a9abe18ab7582b8d84ac3b2cd431a1ded57e6e569afa7399d42b"
+ },
+ "vert-both-f100-t30-s0": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "0a1bb94816b2ce816e677802cfb8d80c0b8d488369d6857ab8eb33284101724a"
+ },
+ "vert-both-f100-t30-s50": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "bbdf5f27e8db244e979445b8e4820f4b8fa74002bcd88940865d6b295239b7d7"
+ },
+ "combo-both-horizontal": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "7b69fdd2354bde2d653a1ac1948d6f0c3e1993ddb777079c3a2e61dcef891c50"
+ },
+ "combo-left-top": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "d5845e2a12c7d13ebd5e7ec9b36db3d9ca08d3d4bf0afb8eac3a250028d58379"
+ },
+ "combo-right-bottom-dampen": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "e4c4129f4d85193112681872b109fb79721a015f8c546880241262dc1c2fd014"
+ },
+ "combo-isometric": {
+  "paths": 63,
+  "points": 6441,
+  "hash": "3b0e41cf10d4c3481c2f82320f5f93e52f3c0699840965b4e901bed2d609c5c2"
+ },
+ "combo-overlap": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "0e7bed2d78d130f1d32c2df2afedbede475f9e43bad861facac89000ce9f5448"
+ },
+ "combo-lineoffset": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "dfa867a391faab459ea61ffcb8fb0d5e7e35ad6b322fcc2173ccf49443455a24"
+ },
+ "combo-invalid-modes": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "7b69fdd2354bde2d653a1ac1948d6f0c3e1993ddb777079c3a2e61dcef891c50"
+ },
+ "combo-over-range": {
+  "paths": 14,
+  "points": 2254,
+  "hash": "923405db1f2502027156df043f8fe8ed30a9f71d33c65ab5fd5fbc17ef487c1e"
+ }
+}
