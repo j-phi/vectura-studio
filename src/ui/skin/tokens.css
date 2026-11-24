@@ -246,3 +246,15 @@
   --touch-mod-badge-top: calc(var(--safe-top, 0px) + 8px);
   --touch-mod-badge-left: calc(var(--safe-left, 0px) + 8px);
 }
+
+/* Layer Effects category colors (default = the dark skins; every skin palette file overrides them).
+   Distort, Shape, Clip, Mirror, Noise + one spare. Each skin keeps >= 4.5:1 on its panel and control
+   surfaces (checked by tests/unit/fx-category-tokens.test.js). Never the only carrier: pair with a glyph. */
+:root {
+  --fx-cat-distort: #f38372;
+  --fx-cat-shape: #c9a800;
+  --fx-cat-clip: #eca2cc;
+  --fx-cat-mirror: #2da498;
+  --fx-cat-noise: #6ce4fe;
+  --fx-cat-extra: #a5e828;
+}

@@ -16,6 +16,11 @@
  *              strength, falloff, clipToArc, rotationOffset, copies
  *   wallpaper: group, tileWidth, tileHeight, tileAngle, rotation, centerX, centerY, domainScale
  *
+ * Built on the shared design-system components (src/ui/components/): StackRow (the stack), TypePicker
+ * (the two-step picker), PictureToggle (Outer/Inner, Clip to arc/Free, modes), PairedSlider (two-column
+ * sliders) and DialSlider (angle dials). Their markup keeps the mp-* classes as modifiers on top of the
+ * generic vx-* ones, so the panel looks exactly as it did before the extraction.
+ *
  * Entry point: window.Vectura.UI.MirrorPanel.build(uiCtx, layer, container).
  * algo-config-panel.js calls this when the active layer is a mirror modifier.
  *
@@ -750,132 +755,22 @@
     return '';
   }
 
-  // Shared-slider placeholder. bindBodyControls() mounts UI.Slider (the app-wide
-  // component: gradient fill, editable value chip, release halo, dblclick reset)
-  // into each [data-mp-slider] host, so the per-type template functions stay
-  // declarative HTML strings. Replaces the legacy hand-rolled .mp-slider +
-  // .mp-val-tag + fillPct() system.
-  function sliderHost(param, min, max, opts = {}) {
-    const step = opts.step != null ? ` data-step="${opts.step}"` : '';
-    const fmt = opts.fmt ? ` data-fmt="${opts.fmt}"` : '';
-    const locked = opts.locked ? ' data-locked="1"' : '';
-    const label = opts.label ? ` data-label="${opts.label}"` : '';
-    return `<div class="mp-sld-host" data-mp-slider="${param}" data-min="${min}" data-max="${max}"${step}${fmt}${locked}${label}></div>`;
-  }
+  // The shared design-system components (src/ui/components/*) build every control here. bindBodyControls()
+  // mounts UI.Slider into each slider host through UI.PairedSlider.hydrate, so the per-type template
+  // functions stay declarative HTML strings.
+  const sliderHost = (param, min, max, opts = {}) => UI.PairedSlider.hostHtml({
+    param, min, max, step: opts.step, fmt: opts.fmt, locked: opts.locked, label: opts.label,
+  });
+  const sd = (param, label, min, max, opts = {}) => ({ param, label, min, max, ...opts });
+  const pair = (left, right) => UI.PairedSlider.pairHtml({ left, right });
+  const field = (def) => UI.PairedSlider.fieldHtml(def);
+  const dialRow = (def) => UI.DialSlider.html(def);
+  const toggle = (def) => UI.PictureToggle.html(def);
 
-  // Unit-suffixed chip renderers for UI.Slider's format/parse hooks. parseFloat
-  // ignores the trailing unit glyph, so a single parser covers all three.
-  const CHIP_FMT = {
-    deg:   { format: (v) => `${Math.round(v)}°`, parse: (t) => parseFloat(t) },
-    pct:   { format: (v) => `${Math.round(v)}%`, parse: (t) => parseFloat(t) },
-    scale: { format: (v) => `${Number(v).toFixed(2)}×`, parse: (t) => parseFloat(t) },
-  };
-
-  function pointToAngleDeg(clientX, clientY, rect, shift) {
-    const dx = clientX - (rect.left + rect.width / 2);
-    const dy = clientY - (rect.top + rect.height / 2);
-    let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
-    deg = ((deg % 360) + 360) % 360;
-    if (shift) deg = Math.round(deg / 15) * 15;
-    else deg = Math.round(deg);
-    return deg % 360;
-  }
-
-  // TUX-027: touch fine drag for the mirror dials. A finger moves the value RELATIVE to where the
-  // drag started: exactly TOUCH_DIAL_DEG_PER_PX degrees per px of horizontal travel. A tap never
-  // changes the value. Compass dials round to whole degrees and wrap to 0..359; range-gauge dials
-  // round and clamp to [min, max]. Pure, so the unit test and every dial share one rule.
+  // Dial math lives in UI.DialSlider; re-exported below for the unit tests and wallpaper preview.
+  const pointToAngleDeg = (...a) => UI.DialSlider.pointToAngleDeg(...a);
+  const touchDialValue = (...a) => UI.DialSlider.touchDialValue(...a);
   const TOUCH_DIAL_DEG_PER_PX = 0.5;
-  function touchDialValue(start, dx, mode, min, max) {
-    const v = Math.round(start + dx * TOUCH_DIAL_DEG_PER_PX);
-    if (mode === 'range') return Math.max(min, Math.min(max, v));
-    return ((v % 360) + 360) % 360;
-  }
-
-  // ── Tile-angle dial uses a "range gauge" mapping instead of the full 0–360°
-  // compass: the TOP semicircle spans the slider's [min,max], so upright =
-  // the range center (90° = a square/upright cell) and a left/right tilt of the
-  // pin is a left/right skew of the lattice. This makes the whole top half of
-  // the dial live (the old shared compass mapping left ~¾ of the dial dead,
-  // clamping to the two extremes). The pattern-angle dial keeps the true
-  // compass mapping; mode is selected per-dial via data-dial-mode="range".
-  function dialRangeMeta(dial) {
-    const min = Number(dial?.getAttribute('aria-valuemin'));
-    const max = Number(dial?.getAttribute('aria-valuemax'));
-    return { min: Number.isFinite(min) ? min : 45, max: Number.isFinite(max) ? max : 135 };
-  }
-  // value → pin compass angle (deg, 0 = up, clockwise) for a range-gauge dial.
-  function rangePinAngle(value, min, max) {
-    const center = (min + max) / 2;
-    const half = (max - min) / 2 || 1;
-    const frac = Math.max(-1, Math.min(1, (value - center) / half));
-    return (frac * 90 + 360) % 360;
-  }
-  // pointer compass angle (deg, 0 = up, clockwise) → value for a range-gauge dial.
-  function rangeValueFromCompass(compassDeg, min, max) {
-    const center = (min + max) / 2;
-    const half = (max - min) / 2 || 1;
-    const signed = compassDeg <= 180 ? compassDeg : compassDeg - 360; // −180..180
-    const frac = Math.max(-1, Math.min(1, signed / 90));
-    return Math.round(center + frac * half);
-  }
-
-  function fireDialBlip(dial) {
-    const pin = dial.querySelector('.mp-dial-pin');
-    if (!pin) return;
-    const angle = parseFloat(pin.style.getPropertyValue('--angle')) || 0;
-    const colorRaw = getComputedStyle(dial).getPropertyValue('--mp-type-color').trim();
-    let rgb = '78, 158, 225';
-    try {
-      const n = parseInt(colorRaw.replace('#', ''), 16);
-      rgb = `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
-    } catch (_) {}
-
-    const DPR = Math.min(window.devicePixelRatio || 1, 2);
-    const SIZE = 50;
-    const cvs = document.createElement('canvas');
-    cvs.width = SIZE * DPR;
-    cvs.height = SIZE * DPR;
-    cvs.style.cssText = `position:absolute;top:0;left:0;width:${SIZE}px;height:${SIZE}px;pointer-events:none;border-radius:50%;z-index:1;`;
-    dial.appendChild(cvs);
-
-    const ctx = cvs.getContext('2d');
-    ctx.scale(DPR, DPR);
-
-    // Dial geometry in CSS px: 50×50 face, pin 20px from center
-    const CX = 25, CY = 25, DIAL_R = 25, PIN_LEN = 20;
-    const rad = angle * Math.PI / 180;
-    const tipX = CX + Math.sin(rad) * PIN_LEN;
-    const tipY = CY - Math.cos(rad) * PIN_LEN;
-    // Max ring radius needed to cover the full face from any tip position
-    const MAX_R = DIAL_R + PIN_LEN + 1;
-
-    const DURATION = 480;
-    const start = performance.now();
-
-    (function frame(now) {
-      const t = Math.min((now - start) / DURATION, 1);
-      const ringR = (1 - (1 - t) * (1 - t)) * MAX_R;
-      const alpha = (1 - t * t * t) * 0.65;
-
-      ctx.clearRect(0, 0, SIZE, SIZE);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(CX, CY, DIAL_R - 0.5, 0, Math.PI * 2);
-      ctx.clip();
-      if (ringR > 0.5) {
-        ctx.beginPath();
-        ctx.arc(tipX, tipY, ringR, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(${rgb}, ${alpha})`;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      if (t < 1) requestAnimationFrame(frame);
-      else cvs.remove();
-    }(performance.now()));
-  }
 
   function infoTrigger(topicId, label) {
     return `<button type="button" class="mp-info-trigger" data-info-open="${topicId}" title="${label}" aria-label="${label}">i</button>`;
@@ -911,43 +806,15 @@
       ${renderPopovers(['source-side'])}
       <div class="mp-ctrl-grp">
         <div class="mp-ctrl-lbl">Source side ${infoTrigger('source-side', 'About source side')}</div>
-        <div class="mp-side-row">
-          <button type="button" class="mp-side-tile ${m.replacedSide === 'positive' ? 'active' : ''}" aria-pressed="${m.replacedSide === 'positive'}" data-set="replacedSide" data-val="positive">
-            <svg><use href="#mp-side-neg"/></svg>
-            <div class="mp-st-name">Positive</div>
-          </button>
-          <button type="button" class="mp-side-tile ${m.replacedSide === 'negative' ? 'active' : ''}" aria-pressed="${m.replacedSide === 'negative'}" data-set="replacedSide" data-val="negative">
-            <svg><use href="#mp-side-pos"/></svg>
-            <div class="mp-st-name">Negative</div>
-          </button>
-        </div>
+        ${toggle({ param: 'replacedSide', value: m.replacedSide, variant: 'side', options: [
+          { value: 'positive', label: 'Positive', href: '#mp-side-neg' },
+          { value: 'negative', label: 'Negative', href: '#mp-side-pos' },
+        ] })}
       </div>
 
-      <div class="mp-dial-row">
-        <div class="mp-dial" role="slider" aria-valuemin="0" aria-valuemax="360" aria-valuenow="${m.angle}" aria-label="Angle" data-dial-param="angle">
-          <span class="mp-dial-tick"></span>
-          <span class="mp-dial-tick mp-tick-90"></span>
-          <span class="mp-dial-tick mp-tick-180"></span>
-          <span class="mp-dial-tick mp-tick-270"></span>
-          <div class="mp-dial-pin" style="--angle: ${m.angle}deg;"></div>
-          <div class="mp-dial-knob"></div>
-        </div>
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Angle</div>
-          ${sliderHost('angle', 0, 360, { fmt: 'deg', label: 'Angle' })}
-        </div>
-      </div>
+      ${dialRow({ param: 'angle', label: 'Angle', value: m.angle, fmt: 'deg' })}
 
-      <div class="mp-ctrl-row-2">
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Shift X</div>
-          ${sliderHost('xShift', -200, 200, { label: 'Shift X' })}
-        </div>
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Shift Y</div>
-          ${sliderHost('yShift', -200, 200, { label: 'Shift Y' })}
-        </div>
-      </div>
+      ${pair(sd('xShift', 'Shift X', -200, 200), sd('yShift', 'Shift Y', -200, 200))}
     `;
   }
 
@@ -956,49 +823,18 @@
       ${renderPopovers(['radial-mode'])}
       <div class="mp-ctrl-grp">
         <div class="mp-ctrl-lbl">Symmetry mode ${infoTrigger('radial-mode', 'About symmetry modes')}</div>
-        <div class="mp-mode-row">
-          <button type="button" class="mp-mode-tile ${m.mode === 'rotation' ? 'active' : ''}" aria-pressed="${m.mode === 'rotation'}" data-set="mode" data-val="rotation">
-            <svg><use href="#mp-mode-rotate"/></svg><div class="mp-mt-name">Rotation</div>
-          </button>
-          <button type="button" class="mp-mode-tile ${m.mode === 'dihedral' ? 'active' : ''}" aria-pressed="${m.mode === 'dihedral'}" data-set="mode" data-val="dihedral">
-            <svg><use href="#mp-mode-dihedral"/></svg><div class="mp-mt-name">Dihedral</div>
-          </button>
-          <button type="button" class="mp-mode-tile ${m.mode === 'edge' ? 'active' : ''}" aria-pressed="${m.mode === 'edge'}" data-set="mode" data-val="edge">
-            <svg><use href="#mp-mode-edge"/></svg><div class="mp-mt-name">Edge</div>
-          </button>
-        </div>
+        ${toggle({ param: 'mode', value: m.mode, variant: 'mode', options: [
+          { value: 'rotation', label: 'Rotation', href: '#mp-mode-rotate' },
+          { value: 'dihedral', label: 'Dihedral', href: '#mp-mode-dihedral' },
+          { value: 'edge', label: 'Edge', href: '#mp-mode-edge' },
+        ] })}
       </div>
 
-      <div class="mp-ctrl-grp">
-        <div class="mp-ctrl-lbl">Wedges</div>
-        ${sliderHost('count', 2, 24, { label: 'Wedges' })}
-      </div>
+      ${field(sd('count', 'Wedges', 2, 24))}
 
-      <div class="mp-dial-row">
-        <div class="mp-dial" role="slider" aria-valuemin="0" aria-valuemax="360" aria-valuenow="${m.angle}" aria-label="Rotation offset" data-dial-param="angle">
-          <span class="mp-dial-tick"></span>
-          <span class="mp-dial-tick mp-tick-90"></span>
-          <span class="mp-dial-tick mp-tick-180"></span>
-          <span class="mp-dial-tick mp-tick-270"></span>
-          <div class="mp-dial-pin" style="--angle: ${m.angle}deg;"></div>
-          <div class="mp-dial-knob"></div>
-        </div>
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Rotation offset</div>
-          ${sliderHost('angle', 0, 360, { fmt: 'deg', label: 'Rotation offset' })}
-        </div>
-      </div>
+      ${dialRow({ param: 'angle', label: 'Rotation offset', value: m.angle, fmt: 'deg' })}
 
-      <div class="mp-ctrl-row-2">
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Center X</div>
-          ${sliderHost('centerX', -200, 200, { label: 'Center X' })}
-        </div>
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Center Y</div>
-          ${sliderHost('centerY', -200, 200, { label: 'Center Y' })}
-        </div>
-      </div>
+      ${pair(sd('centerX', 'Center X', -200, 200), sd('centerY', 'Center Y', -200, 200))}
     `;
   }
 
@@ -1007,93 +843,30 @@
       ${renderPopovers(['arc-side'])}
       <div class="mp-ctrl-grp">
         <div class="mp-ctrl-lbl">Reflect side ${infoTrigger('arc-side', 'About reflect side')}</div>
-        <div class="mp-side-row">
-          <button type="button" class="mp-side-tile ${m.replacedSide === 'outer' ? 'active' : ''}" aria-pressed="${m.replacedSide === 'outer'}" data-set="replacedSide" data-val="outer">
-            <svg><use href="#mp-side-inner"/></svg><div class="mp-st-name">Outer</div>
-          </button>
-          <button type="button" class="mp-side-tile ${m.replacedSide === 'inner' ? 'active' : ''}" aria-pressed="${m.replacedSide === 'inner'}" data-set="replacedSide" data-val="inner">
-            <svg><use href="#mp-side-outer"/></svg><div class="mp-st-name">Inner</div>
-          </button>
-        </div>
+        ${toggle({ param: 'replacedSide', value: m.replacedSide, variant: 'side', options: [
+          { value: 'outer', label: 'Outer', href: '#mp-side-inner' },
+          { value: 'inner', label: 'Inner', href: '#mp-side-outer' },
+        ] })}
       </div>
 
-      <div class="mp-ctrl-row-2">
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Radius</div>
-          ${sliderHost('radius', 10, 400, { label: 'Radius' })}
-        </div>
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Copies</div>
-          ${sliderHost('copies', 1, 12, { label: 'Copies' })}
-        </div>
-      </div>
+      ${pair(sd('radius', 'Radius', 10, 400), sd('copies', 'Copies', 1, 12))}
 
-      <div class="mp-ctrl-row-2">
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Arc start</div>
-          ${sliderHost('arcStart', -180, 180, { fmt: 'deg', label: 'Arc start' })}
-        </div>
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Arc end</div>
-          ${sliderHost('arcEnd', -180, 180, { fmt: 'deg', label: 'Arc end' })}
-        </div>
-      </div>
+      ${pair(sd('arcStart', 'Arc start', -180, 180, { fmt: 'deg' }), sd('arcEnd', 'Arc end', -180, 180, { fmt: 'deg' }))}
 
-      <div class="mp-ctrl-row-2">
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Strength</div>
-          ${sliderHost('strength', 0, 100, { fmt: 'pct', label: 'Strength' })}
-        </div>
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Falloff</div>
-          ${sliderHost('falloff', 0, 100, { fmt: 'pct', label: 'Falloff' })}
-        </div>
-      </div>
+      ${pair(sd('strength', 'Strength', 0, 100, { fmt: 'pct' }), sd('falloff', 'Falloff', 0, 100, { fmt: 'pct' }))}
 
-      <div class="mp-ctrl-row-2">
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Min radius</div>
-          ${sliderHost('minRadius', 0, 400, { label: 'Min radius' })}
-        </div>
-        <div class="mp-ctrl-grp"></div>
-      </div>
+      ${pair(sd('minRadius', 'Min radius', 0, 400), null)}
 
-      <div class="mp-dial-row">
-        <div class="mp-dial" role="slider" aria-valuemin="0" aria-valuemax="360" aria-valuenow="${m.rotationOffset}" aria-label="Rotation offset" data-dial-param="rotationOffset">
-          <span class="mp-dial-tick"></span>
-          <span class="mp-dial-tick mp-tick-90"></span>
-          <span class="mp-dial-tick mp-tick-180"></span>
-          <span class="mp-dial-tick mp-tick-270"></span>
-          <div class="mp-dial-pin" style="--angle: ${m.rotationOffset}deg;"></div>
-          <div class="mp-dial-knob"></div>
-        </div>
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Rotation offset</div>
-          ${sliderHost('rotationOffset', 0, 360, { fmt: 'deg', label: 'Rotation offset' })}
-        </div>
-      </div>
+      ${dialRow({ param: 'rotationOffset', label: 'Rotation offset', value: m.rotationOffset, fmt: 'deg' })}
       <div class="mp-ctrl-grp">
         <div class="mp-ctrl-lbl">Clip output</div>
-        <div class="mp-side-row mp-side-row--text">
-          <button type="button" class="mp-side-tile mp-side-tile--text ${m.clipToArc ? 'active' : ''}" aria-pressed="${!!m.clipToArc}" data-set="clipToArc" data-val="true">
-            <div class="mp-st-name">Clip to arc</div>
-          </button>
-          <button type="button" class="mp-side-tile mp-side-tile--text ${!m.clipToArc ? 'active' : ''}" aria-pressed="${!m.clipToArc}" data-set="clipToArc" data-val="false">
-            <div class="mp-st-name">Free</div>
-          </button>
-        </div>
+        ${toggle({ param: 'clipToArc', value: String(!!m.clipToArc), variant: 'text', options: [
+          { value: 'true', label: 'Clip to arc' },
+          { value: 'false', label: 'Free' },
+        ] })}
       </div>
 
-      <div class="mp-ctrl-row-2">
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Center X</div>
-          ${sliderHost('centerX', -200, 200, { label: 'Center X' })}
-        </div>
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Center Y</div>
-          ${sliderHost('centerY', -200, 200, { label: 'Center Y' })}
-        </div>
-      </div>
+      ${pair(sd('centerX', 'Center X', -200, 200), sd('centerY', 'Center Y', -200, 200))}
     `;
   }
 
@@ -1287,44 +1060,11 @@
           ${lockNote(locked.tileHeight, 'the tile height to match the tile width')}
         </div>
       </div>
-      <div class="mp-dial-row${lockedCls(locked.tileAngle)}">
-        <div class="mp-dial" role="slider" aria-valuemin="45" aria-valuemax="135" aria-valuenow="${m.tileAngle}" aria-label="Tile angle" data-dial-param="tileAngle" data-dial-mode="range" ${locked.tileAngle ? 'aria-disabled="true"' : ''}>
-          <span class="mp-dial-tick"></span>
-          <span class="mp-dial-tick mp-tick-90"></span>
-          <span class="mp-dial-tick mp-tick-270"></span>
-          <div class="mp-dial-pin" style="--angle: ${rangePinAngle(m.tileAngle, 45, 135)}deg;"></div>
-          <div class="mp-dial-knob"></div>
-        </div>
-        <div class="mp-ctrl-grp${lockedCls(locked.tileAngle)}">
-          <div class="mp-ctrl-lbl">Tile angle${lockHint(locked.tileAngle)}</div>
-          ${sliderHost('tileAngle', 45, 135, { fmt: 'deg', label: 'Tile angle', locked: locked.tileAngle })}
-          ${lockNote(locked.tileAngle, 'the tile angle')}
-        </div>
-      </div>
-      <div class="mp-dial-row">
-        <div class="mp-dial" role="slider" aria-valuemin="0" aria-valuemax="360" aria-valuenow="${m.rotation}" aria-label="Pattern angle" data-dial-param="rotation" data-dial-mode="compass">
-          <span class="mp-dial-tick"></span>
-          <span class="mp-dial-tick mp-tick-90"></span>
-          <span class="mp-dial-tick mp-tick-180"></span>
-          <span class="mp-dial-tick mp-tick-270"></span>
-          <div class="mp-dial-pin" style="--angle: ${m.rotation}deg;"></div>
-          <div class="mp-dial-knob"></div>
-        </div>
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Pattern angle</div>
-          ${sliderHost('rotation', 0, 360, { fmt: 'deg', label: 'Pattern angle' })}
-        </div>
-      </div>
-      <div class="mp-ctrl-row-2">
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Center X</div>
-          ${sliderHost('centerX', -200, 200, { label: 'Center X' })}
-        </div>
-        <div class="mp-ctrl-grp">
-          <div class="mp-ctrl-lbl">Center Y</div>
-          ${sliderHost('centerY', -200, 200, { label: 'Center Y' })}
-        </div>
-      </div>
+      ${dialRow({ param: 'tileAngle', label: 'Tile angle', value: m.tileAngle, mode: 'range', min: 45, max: 135, fmt: 'deg', modeAttr: false,
+        rowClass: lockedCls(locked.tileAngle), groupClass: lockedCls(locked.tileAngle), disabled: !!locked.tileAngle, locked: locked.tileAngle,
+        labelHtml: `Tile angle${lockHint(locked.tileAngle)}`, noteHtml: lockNote(locked.tileAngle, 'the tile angle') })}
+      ${dialRow({ param: 'rotation', label: 'Pattern angle', value: m.rotation, mode: 'compass', modeAttr: true, fmt: 'deg' })}
+      ${pair(sd('centerX', 'Center X', -200, 200), sd('centerY', 'Center Y', -200, 200))}
       <div class="mp-ctrl-row-2">
         <div class="mp-ctrl-grp">
           <div class="mp-ctrl-lbl">Tile scale</div>
@@ -1336,14 +1076,10 @@
         return `
       <div class="mp-ctrl-grp">
         <div class="mp-ctrl-lbl">Tile layout</div>
-        <div class="mp-side-row mp-side-row--text">
-          <button type="button" class="mp-side-tile mp-side-tile--text ${!variantOn ? 'active' : ''}" aria-pressed="${!variantOn}" data-set="variantV1" data-val="false">
-            <div class="mp-st-name">${vl.off}</div>
-          </button>
-          <button type="button" class="mp-side-tile mp-side-tile--text ${variantOn ? 'active' : ''}" aria-pressed="${variantOn}" data-set="variantV1" data-val="true">
-            <div class="mp-st-name">${vl.on}</div>
-          </button>
-        </div>
+        ${toggle({ param: 'variantV1', value: String(variantOn), variant: 'text', options: [
+          { value: 'false', label: vl.off },
+          { value: 'true', label: vl.on },
+        ] })}
         <div class="mp-wall-desc">${vl.note}</div>
       </div>
       `;
@@ -1398,7 +1134,7 @@
     let pickerState = pState.pickerState || 'closed'; // 'closed' | 'new' | 'replace'
 
     const root = document.createElement('div');
-    root.className = 'mp-root';
+    root.className = 'mp-root vx-root';
     root.dataset.testid = 'mirror-panel';
 
     container.appendChild(root);
@@ -1426,6 +1162,7 @@
       const sel = selectedMirror();
       const t = sel ? TYPES[sel.type] : TYPES.line;
       root.style.setProperty('--mp-type-color', t.hueRaw);
+      root.style.setProperty('--vx-type-color', t.hueRaw);
     }
 
     function pathMultiplier() {
@@ -1443,261 +1180,158 @@
     }
 
     function renderStack() {
-      const sec = document.createElement('section');
-      sec.className = 'mp-stack';
-      // Compatibility hook: pre-existing e2e tests / external selectors key
-      // off #mirror-stack from the legacy panel. Keep it as a stable anchor.
-      sec.id = 'mirror-stack';
       const mult = pathMultiplier();
-      const multBadge = mult > 16
-        ? `<span class="mp-stack-warn" title="High path-count multiplier">~${mult}× paths</span>`
+      const badge = mult > 16
+        ? `<span class="mp-stack-warn vx-stack-warn" title="High path-count multiplier">~${mult}× paths</span>`
         : '';
-      sec.innerHTML = `
-        <div class="mp-stack-hdr">
-          <div class="mp-stack-lbl">Mirror stack
-            <span class="mp-stack-count">${mirrors.length}</span>
-            ${multBadge}
-          </div>
-        </div>
-        <div class="mp-stack-list"></div>
-      `;
-      const list = sec.querySelector('.mp-stack-list');
-
-      mirrors.forEach((m) => {
+      const rowsHtml = mirrors.map((m) => {
         const t = TYPES[m.type] || TYPES.line;
-        const row = document.createElement('div');
-        row.className = 'mp-row noise-card' +
-          (m.id === selectedId && pickerState === 'closed' ? ' is-selected' : '') +
-          (m.enabled === false ? ' is-disabled' : '');
-        row.style.setProperty('--mp-row-color', t.hueRaw);
-        row.dataset.mirrorId = m.id;
-        // TUX-044: native row DnD stays for a desktop mouse. Under coarse input it is off so a row
-        // long-press never lifts natively; the grip reorders by pointer events instead.
-        const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-        row.setAttribute('draggable', coarse ? 'false' : 'true');
-        row.innerHTML = `
-          <button class="mp-row-grip" type="button" aria-label="Reorder mirror">
-            <span class="dot"></span><span class="dot"></span>
-            <span class="dot"></span><span class="dot"></span>
-            <span class="dot"></span><span class="dot"></span>
-          </button>
-          <button class="mp-row-thumb" type="button" aria-label="Select mirror" tabindex="-1">
-            <svg><use href="#${t.preview}"/></svg>
-          </button>
-          <div class="mp-row-meta">
-            <div class="mp-row-name"><span class="mp-row-dot"></span><span class="mp-row-name-text">${nameFor(m)}</span></div>
-            <div class="mp-row-summary">${summaryFor(m)}</div>
-          </div>
-          <div class="mp-row-actions">
-            <button type="button" class="mp-icon-btn ${m.enabled !== false ? 'active' : ''}" data-act="toggle" title="${m.enabled !== false ? 'Hide' : 'Show'}" aria-label="${m.enabled !== false ? 'Disable mirror' : 'Enable mirror'}" aria-pressed="${m.enabled !== false}">
-              <svg><use href="#${m.enabled !== false ? 'mp-ic-eye' : 'mp-ic-eye-off'}"/></svg>
-            </button>
-            <button type="button" class="mp-icon-btn ${m.locked ? 'active' : ''}" data-act="lock" title="${m.locked ? 'Unlock' : 'Lock'}" aria-label="${m.locked ? 'Unlock mirror' : 'Lock mirror'}" aria-pressed="${!!m.locked}">
-              <svg><use href="#mp-ic-lock"/></svg>
-            </button>
-            <button type="button" class="mp-icon-btn mp-icon-danger" data-act="delete" title="Delete" aria-label="Delete mirror">
-              <svg><use href="#mp-ic-trash"/></svg>
-            </button>
-          </div>
-        `;
+        return UI.StackRow.html({
+          id: m.id,
+          idAttr: 'data-mirror-id',
+          name: nameFor(m),
+          summary: summaryFor(m),
+          color: t.hueRaw,
+          thumbHref: `#${t.preview}`,
+          enabled: m.enabled !== false,
+          locked: !!m.locked,
+          selected: m.id === selectedId && pickerState === 'closed',
+          noun: 'mirror',
+        });
+      }).join('');
+      const host = document.createElement('div');
+      // Compatibility hook: pre-existing e2e tests / external selectors key off #mirror-stack from the
+      // legacy panel. Keep it as a stable anchor.
+      host.innerHTML = UI.StackRow.stackHtml({
+        id: 'mirror-stack',
+        label: 'Mirror stack',
+        count: mirrors.length,
+        badgeHtml: badge,
+        rowsHtml,
+        addLabel: 'Add mirror',
+        addActive: pickerState === 'new',
+      });
+      const sec = host.firstElementChild;
+      const byId = (id) => mirrors.find((x) => x.id === id);
 
-        // Drag-to-reorder. Native HTML5 DnD so we don't ship custom mouse
-        // bookkeeping; a dashed drop indicator slides between rows.
-        row.addEventListener('pointerdown', (e) => {
-          if (e.pointerType !== 'mouse') row.setAttribute('draggable', 'false');
-        });
-        if (window.Vectura.UI.PointerReorder) {
-          window.Vectura.UI.PointerReorder.bind(row.querySelector('.mp-row-grip'), {
-            container: list,
-            itemSelector: '.mp-row',
-            dragEl: row,
-            indicatorClass: 'mp-drop-indicator',
-            onCommit: (newIndex) => {
-              commit(() => {
-                const order = mirrors.map((x) => x.id).filter((id) => id !== m.id);
-                order.splice(newIndex, 0, m.id);
-                const map = new Map(mirrors.map((x) => [x.id, x]));
-                modifier.mirrors = order.map((id) => map.get(id)).filter(Boolean);
-              });
-              renderAll();
-            },
-          });
-        }
-        row.addEventListener('dragstart', (e) => {
-          e.dataTransfer.effectAllowed = 'move';
-          e.dataTransfer.setData('text/plain', m.id);
-          row.classList.add('mp-row--dragging');
-        });
-        row.addEventListener('dragend', () => {
-          row.classList.remove('mp-row--dragging');
-          list.querySelectorAll('.mp-drop-indicator').forEach((el) => el.remove());
-        });
-        row.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          e.dataTransfer.dropEffect = 'move';
-          const rect = row.getBoundingClientRect();
-          const before = (e.clientY - rect.top) < rect.height / 2;
-          list.querySelectorAll('.mp-drop-indicator').forEach((el) => el.remove());
-          const ind = document.createElement('div');
-          ind.className = 'mp-drop-indicator';
-          list.insertBefore(ind, before ? row : row.nextSibling);
-        });
-        row.addEventListener('drop', (e) => {
-          e.preventDefault();
-          const sourceId = e.dataTransfer.getData('text/plain');
-          if (!sourceId || sourceId === m.id) return;
-          const rect = row.getBoundingClientRect();
-          const before = (e.clientY - rect.top) < rect.height / 2;
-          commit(() => {
-            const order = mirrors.map((x) => x.id).filter((id) => id !== sourceId);
-            const targetIdx = order.indexOf(m.id) + (before ? 0 : 1);
-            order.splice(targetIdx, 0, sourceId);
-            const map = new Map(mirrors.map((x) => [x.id, x]));
-            modifier.mirrors = order.map((id) => map.get(id)).filter(Boolean);
-          });
-          renderAll();
-        });
-
-        row.addEventListener('click', (e) => {
-          if (e.target.closest('.mp-row-grip')) return;
-          const act = e.target.closest('[data-act]');
-          if (act) {
-            e.stopPropagation();
-            const a = act.dataset.act;
-            if (a === 'toggle') {
-              commit(() => { m.enabled = m.enabled === false; }, { rebuild: false });
-              renderAll(); // local re-render swaps icon + class
-            } else if (a === 'lock') {
-              commit(() => { m.locked = !m.locked; }, { rebuild: false });
-              renderAll();
-            } else if (a === 'delete') {
-              const idx = mirrors.findIndex((x) => x.id === m.id);
-              commit(() => {
-                modifier.mirrors = mirrors.filter((x) => x.id !== m.id);
-                if (modifier.mirrors.length === 0) {
-                  modifier.mirrors.push(makeMirror('line', 0, uiCtx));
-                }
-              });
-              // Selection: nearest neighbor or first
-              const next = modifier.mirrors[Math.min(idx, modifier.mirrors.length - 1)];
-              if (next) selectedId = next.id;
-              pickerState = 'closed';
-              persistPanelState();
-              renderAll();
-            }
-            return;
-          }
-          selectedId = m.id;
+      UI.StackRow.bind(sec, {
+        onSelect: (id) => {
+          selectedId = id;
           pickerState = 'closed';
           persistPanelState();
           renderAll();
-        });
-
-        list.appendChild(row);
+        },
+        onToggle: (id) => {
+          const m = byId(id);
+          if (!m) return;
+          commit(() => { m.enabled = m.enabled === false; }, { rebuild: false });
+          renderAll(); // local re-render swaps icon + class
+        },
+        onLock: (id) => {
+          const m = byId(id);
+          if (!m) return;
+          commit(() => { m.locked = !m.locked; }, { rebuild: false });
+          renderAll();
+        },
+        onDelete: (id) => {
+          const idx = mirrors.findIndex((x) => x.id === id);
+          commit(() => {
+            modifier.mirrors = mirrors.filter((x) => x.id !== id);
+            if (modifier.mirrors.length === 0) {
+              modifier.mirrors.push(makeMirror('line', 0, uiCtx));
+            }
+          });
+          // Selection: nearest neighbor or first
+          const next = modifier.mirrors[Math.min(idx, modifier.mirrors.length - 1)];
+          if (next) selectedId = next.id;
+          pickerState = 'closed';
+          persistPanelState();
+          renderAll();
+        },
+        onReorder: (id, newIndex) => {
+          commit(() => {
+            const order = mirrors.map((x) => x.id).filter((x) => x !== id);
+            order.splice(newIndex, 0, id);
+            const map = new Map(mirrors.map((x) => [x.id, x]));
+            modifier.mirrors = order.map((x) => map.get(x)).filter(Boolean);
+          });
+          renderAll();
+        },
+        onAdd: () => {
+          pickerState = 'new';
+          persistPanelState();
+          renderAll();
+        },
       });
-
-      // Add-mirror button
-      const add = document.createElement('button');
-      add.type = 'button';
-      add.className = 'mp-stack-add' + (pickerState === 'new' ? ' is-active' : '');
-      add.innerHTML = `<svg><use href="#mp-ic-plus"/></svg> Add mirror`;
-      add.addEventListener('click', () => {
-        pickerState = 'new';
-        persistPanelState();
-        renderAll();
-      });
-      list.appendChild(add);
-
       return sec;
     }
 
     function renderEditor() {
       const sec = document.createElement('section');
-      sec.className = 'mp-editor';
+      sec.className = 'mp-editor vx-editor';
 
       const hdr = document.createElement('div');
-      hdr.className = 'mp-editor-hdr';
+      hdr.className = 'mp-editor-hdr vx-editor-hdr';
 
       const body = document.createElement('div');
-      body.className = 'mp-editor-body';
+      body.className = 'mp-editor-body vx-editor-body';
 
       if (pickerState !== 'closed') {
         const cur = pickerState === 'replace' ? selectedMirror()?.type : null;
-        hdr.classList.add('is-picker');
-        hdr.innerHTML = `
-          <div class="mp-editor-hdr-left">
-            <span class="mp-step-tag">Step 1 / 2 — pick a type</span>
-            <span class="mp-type-chip"><span class="mp-chip-dot"></span>${pickerState === 'replace' ? 'Change mirror type' : 'Choose a mirror type'}</span>
-          </div>
-          <button type="button" class="mp-change-cta is-cancel" data-act="picker-cancel">
-            <svg><use href="#mp-ic-cross"/></svg> Cancel
-          </button>
-        `;
-        hdr.querySelector('[data-act="picker-cancel"]').addEventListener('click', (e) => {
-          e.stopPropagation();
-          pickerState = 'closed';
+        const onPick = (type) => {
+          if (pickerState === 'replace') {
+            const target = selectedMirror();
+            if (target) {
+              // Set pickerState before commit so persistPanelState() inside
+              // commit saves 'closed', preventing the rebuild from re-showing
+              // the picker.
+              pickerState = 'closed';
+              commit(() => {
+                // Replace params entirely so stale fields from the previous
+                // type (e.g. line.angle when switching to arc) don't linger.
+                const fresh = makeMirror(type, mirrors.indexOf(target), uiCtx);
+                // Preserve the row's identity, color, and per-mirror flags.
+                fresh.id = target.id;
+                if (target.color) fresh.color = target.color;
+                fresh.enabled = target.enabled !== false;
+                fresh.locked = !!target.locked;
+                fresh.guideVisible = target.guideVisible !== false;
+                const idx = mirrors.indexOf(target);
+                modifier.mirrors[idx] = fresh;
+                selectedId = fresh.id;
+              });
+            }
+          } else {
+            const m = makeMirror(type, mirrors.length, uiCtx);
+            // Set selectedId and pickerState before commit so the rebuild
+            // triggered by refreshModifierLayer sees the correct state.
+            selectedId = m.id;
+            pickerState = 'closed';
+            commit(() => { modifier.mirrors.push(m); });
+          }
           persistPanelState();
           renderAll();
-        });
-
-        const prompt = pickerState === 'replace'
-          ? `Pick a new type. Parameters reset to that type's defaults.`
-          : `Each card previews the actual transformation. Click one to add it to the stack.`;
-        body.innerHTML = `
-          <div class="mp-picker-wrap">
-            <div class="mp-picker-prompt">${prompt}</div>
-            <div class="mp-picker-grid">
-              ${['line', 'radial', 'arc', 'wallpaper'].map((k) => {
-                const t = TYPES[k];
-                const isCurrent = cur === k;
-                return `
-                  <button type="button" class="mp-type-card ${isCurrent ? 'is-current' : ''}" data-pick="${k}" style="--mp-card-color: ${t.hueRaw};">
-                    <span class="mp-current-marker">CURRENT</span>
-                    <div class="mp-type-preview"><svg><use href="#${t.preview}"/></svg></div>
-                    <div class="mp-type-name"><span class="mp-type-dot"></span>${t.label}</div>
-                    <div class="mp-type-tag">${t.tag}</div>
-                  </button>`;
-              }).join('')}
-            </div>
-          </div>
-        `;
-        body.querySelectorAll('[data-pick]').forEach((el) => {
-          el.addEventListener('click', () => {
-            const type = el.dataset.pick;
-            if (pickerState === 'replace') {
-              const target = selectedMirror();
-              if (target) {
-                // Set pickerState before commit so persistPanelState() inside
-                // commit saves 'closed', preventing the rebuild from re-showing
-                // the picker.
-                pickerState = 'closed';
-                commit(() => {
-                  // Replace params entirely so stale fields from the previous
-                  // type (e.g. line.angle when switching to arc) don't linger.
-                  const fresh = makeMirror(type, mirrors.indexOf(target), uiCtx);
-                  // Preserve the row's identity, color, and per-mirror flags.
-                  fresh.id = target.id;
-                  if (target.color) fresh.color = target.color;
-                  fresh.enabled = target.enabled !== false;
-                  fresh.locked = !!target.locked;
-                  fresh.guideVisible = target.guideVisible !== false;
-                  const idx = mirrors.indexOf(target);
-                  modifier.mirrors[idx] = fresh;
-                  selectedId = fresh.id;
-                });
-              }
-            } else {
-              const m = makeMirror(type, mirrors.length, uiCtx);
-              // Set selectedId and pickerState before commit so the rebuild
-              // triggered by refreshModifierLayer sees the correct state.
-              selectedId = m.id;
-              pickerState = 'closed';
-              commit(() => { modifier.mirrors.push(m); });
-            }
+        };
+        UI.TypePicker.mount(sec, {
+          stepTag: 'Step 1 / 2 — pick a type',
+          title: pickerState === 'replace' ? 'Change mirror type' : 'Choose a mirror type',
+          resetNote: pickerState === 'replace'
+            ? `Pick a new type. Parameters reset to that type's defaults.`
+            : `Each card previews the actual transformation. Click one to add it to the stack.`,
+          groups: [{
+            items: ['line', 'radial', 'arc', 'wallpaper'].map((k) => ({
+              id: k, label: TYPES[k].label, desc: TYPES[k].tag, thumbHref: `#${TYPES[k].preview}`, color: TYPES[k].hueRaw,
+            })),
+          }],
+          current: cur,
+          onPick,
+          onCancel: () => {
+            pickerState = 'closed';
             persistPanelState();
             renderAll();
-          });
+          },
         });
+        return sec;
       } else {
         const sel = selectedMirror();
         const t = sel ? TYPES[sel.type] : TYPES.line;
@@ -1705,11 +1339,11 @@
         if (!isLocked) hdr.classList.add('is-clickable');
         if (isLocked) hdr.classList.add('is-locked');
         hdr.innerHTML = `
-          <div class="mp-editor-hdr-left">
-            <span class="mp-step-tag">Editing mirror</span>
-            <span class="mp-type-chip"><span class="mp-chip-dot"></span>${t.label} mirror</span>
+          <div class="mp-editor-hdr-left vx-editor-hdr-left">
+            <span class="mp-step-tag vx-step-tag">Editing mirror</span>
+            <span class="mp-type-chip vx-type-chip"><span class="mp-chip-dot vx-chip-dot"></span>${t.label} mirror</span>
           </div>
-          <button type="button" class="mp-change-cta" data-act="change-type"${isLocked ? ' disabled' : ''}>
+          <button type="button" class="mp-change-cta vx-change-cta" data-act="change-type"${isLocked ? ' disabled' : ''}>
             <svg><use href="#mp-ic-pick"/></svg> Change type
           </button>
         `;
@@ -1746,80 +1380,33 @@
       // exactly once per gesture. onCommit (release / chip commit / dblclick
       // reset) closes the gesture.
       const typeDefaults = defaultParamsFor(mirror.type);
-      body.querySelectorAll('[data-mp-slider]').forEach((host) => {
-        const param = host.dataset.mpSlider;
-        const min = parseFloat(host.dataset.min);
-        const max = parseFloat(host.dataset.max);
-        const step = host.dataset.step != null ? parseFloat(host.dataset.step) : 1;
-        const fmt = CHIP_FMT[host.dataset.fmt] || null;
-        const isLocked = host.dataset.locked === '1';
-        const cur = Number(mirror[param]);
-        let historyPushed = false;
-        const inst = UI.Slider(host, {
-          value: Number.isFinite(cur) ? cur : (typeDefaults[param] ?? min),
-          min, max, step,
-          ariaLabel: host.dataset.label || param,
-          // TUX-038: the row's label is the touch reset target (long-press).
-          labelEl: host.closest('.mp-ctrl-grp')?.querySelector('.mp-ctrl-lbl') || undefined,
-          defaultValue: param in typeDefaults ? typeDefaults[param] : undefined,
-          format: fmt ? fmt.format : undefined,
-          parse: fmt ? fmt.parse : undefined,
-          onChange: (v) => {
-            if (!historyPushed) {
-              if (uiCtx.app?.pushHistory) uiCtx.app.pushHistory();
-              historyPushed = true;
-            }
-            mirror[param] = v;
-            // sync dial pin if present (range-gauge dials map the value
-            // through the top-semicircle, compass dials show it directly)
-            const dial = body.querySelector(`.mp-dial[data-dial-param="${param}"]`);
-            if (dial) {
-              const pin = dial.querySelector('.mp-dial-pin');
-              if (pin) {
-                let pinDeg = v;
-                if ((dial.dataset.dialMode || 'compass') === 'range') {
-                  const meta = dialRangeMeta(dial);
-                  pinDeg = rangePinAngle(v, meta.min, meta.max);
-                }
-                pin.style.setProperty('--angle', `${pinDeg}deg`);
-              }
-              dial.setAttribute('aria-valuenow', String(v));
-            }
-            refreshRowText();
-            // Recompute mirrored geometry + redraw. Skip the panel rebuild so
-            // the slider DOM stays put and the drag remains smooth.
-            uiCtx.refreshModifierLayer(layer, { rebuildControls: false });
-          },
-          onCommit: () => { historyPushed = false; },
-        });
-        // Annotate the inner range input so the dial wiring below (and
-        // integration tests) can target it per-param, and honor symmetry
-        // locks by disabling both the range and its chip.
-        const rangeEl = inst.el.querySelector('input[type=range]');
-        if (rangeEl) {
-          rangeEl.dataset.param = param;
-          if (isLocked) rangeEl.disabled = true;
-        }
-        if (isLocked) {
-          const chip = inst.el.querySelector('.slider-val');
-          if (chip) chip.disabled = true;
-        }
+      UI.PairedSlider.hydrate(body, {
+        value: (param) => {
+          const cur = Number(mirror[param]);
+          return Number.isFinite(cur) ? cur : (typeDefaults[param] ?? undefined);
+        },
+        defaults: (param) => (param in typeDefaults ? typeDefaults[param] : undefined),
+        onChange: (param, v, { first }) => {
+          if (first && uiCtx.app?.pushHistory) uiCtx.app.pushHistory();
+          mirror[param] = v;
+          // sync dial pin if present (range-gauge dials map the value through the top-semicircle,
+          // compass dials show it directly)
+          UI.DialSlider.sync(body, param, v);
+          refreshRowText();
+          // Recompute mirrored geometry + redraw. Skip the panel rebuild so
+          // the slider DOM stays put and the drag remains smooth.
+          uiCtx.refreshModifierLayer(layer, { rebuildControls: false });
+        },
       });
 
       // Tile clicks: side / mode / clipToArc / variantV1
-      body.querySelectorAll('[data-set]').forEach((el) => {
-        el.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const param = el.dataset.set;
-          let v = el.dataset.val;
-          if (v === 'true') v = true;
-          else if (v === 'false') v = false;
-          else if (param === 'count' || param === 'copies') v = parseInt(v, 10);
-          commit(() => { mirror[param] = v; });
-          // Tile state (active class, active-family header) is encoded in the
-          // rendered HTML — re-render the panel so it reflects the new value.
-          renderAll();
-        });
+      UI.PictureToggle.bind(body, (param, parsed, raw) => {
+        let v = parsed;
+        if (param === 'count' || param === 'copies') v = parseInt(raw, 10);
+        commit(() => { mirror[param] = v; });
+        // Tile state (active class, active-family header) is encoded in the
+        // rendered HTML — re-render the panel so it reflects the new value.
+        renderAll();
       });
 
       // Wallpaper composable-symmetry chips: rebuild the (lattice, rotation,
@@ -1857,150 +1444,8 @@
         });
       });
 
-      // Angle dial drag
-      body.querySelectorAll('.mp-dial').forEach((dial) => {
-        const row = dial.closest('.mp-dial-row');
-        const dialParam = dial.dataset.dialParam;
-        const slider = row && dialParam && row.querySelector(`input[type=range][data-param="${dialParam}"]`);
-        if (!slider) return;
-        let activePointerId = null;
-        const apply = (ev) => {
-          if (slider.disabled) return;
-          const r = dial.getBoundingClientRect();
-          let v;
-          if ((dial.dataset.dialMode || 'compass') === 'range') {
-            // Top-semicircle gauge: map pointer onto [min,max]; snap to 5° with Shift.
-            const { min, max } = dialRangeMeta(dial);
-            const compass = pointToAngleDeg(ev.clientX, ev.clientY, r, false);
-            v = rangeValueFromCompass(compass, min, max);
-            if (window.Vectura.InputModifiers.readModifiers(ev).shift) v = Math.round(v / 5) * 5;
-          } else {
-            v = pointToAngleDeg(ev.clientX, ev.clientY, r, window.Vectura.InputModifiers.readModifiers(ev).shift);
-          }
-          if (+slider.value === v) return;
-          slider.value = v;
-          slider.dispatchEvent(new Event('input', { bubbles: true }));
-        };
-        // Touch fine drag state (per dial element; never keyed on the param name).
-        let touchDrag = null;
-        const dialMode = () => (dial.dataset.dialMode || 'compass');
-        const fineBounds = () => (dialMode() === 'range' ? dialRangeMeta(dial) : { min: 0, max: 360 });
-        dial.addEventListener('pointerdown', (e) => {
-          if (slider.disabled) return;
-          e.preventDefault();
-          activePointerId = e.pointerId;
-          try { dial.setPointerCapture(e.pointerId); } catch (_) {}
-          dial.classList.add('is-dragging');
-          if (e.pointerType === 'touch') {
-            // Relative drag: no apply() on pointerdown, so a pure tap changes nothing.
-            touchDrag = { x0: e.clientX, v0: +slider.value, moved: false };
-            return;
-          }
-          touchDrag = null;
-          apply(e);
-        });
-        dial.addEventListener('pointermove', (e) => {
-          if (e.pointerId !== activePointerId) return;
-          if (!touchDrag) { apply(e); return; }
-          if (slider.disabled) return;
-          const { min, max } = fineBounds();
-          const v = touchDialValue(touchDrag.v0, e.clientX - touchDrag.x0, dialMode(), min, max);
-          if (+slider.value === v) return;
-          touchDrag.moved = true;
-          slider.value = v;
-          slider.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-        const end = (e) => {
-          if (e.pointerId !== activePointerId) return;
-          activePointerId = null;
-          dial.classList.remove('is-dragging');
-          try { dial.releasePointerCapture(e.pointerId); } catch (_) {}
-          const wasTouch = !!touchDrag;
-          const moved = !wasTouch || touchDrag.moved;
-          touchDrag = null;
-          if (!moved) return; // a touch tap pushes no history
-          slider.dispatchEvent(new Event('change', { bubbles: true }));
-          fireDialBlip(dial);
-        };
-        dial.addEventListener('pointerup', end);
-        dial.addEventListener('pointercancel', end);
-        // touch-alt: TUX-038 the row's label long-press resets the same param (UI.Slider labelEl)
-        dial.addEventListener('dblclick', (e) => {
-          e.preventDefault();
-          if (!slider || slider.disabled) return;
-          const defaults = defaultParamsFor(mirror.type);
-          if (!(dialParam in defaults)) return;
-          slider.value = defaults[dialParam];
-          slider.dispatchEvent(new Event('input', { bubbles: true }));
-          slider.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-
-        // The row's own range slider uses the same fine rule for finger/pen drags (it is 120 px
-        // wide, so the generic RangeTouch gain would turn 40 px into ~150 deg). The generic
-        // controller is switched off for this input; mouse stays native (never intercepted here).
-        // Direction lock matches TUX-043: past 8 px, mostly vertical = scroll (value untouched).
-        // touch-alt: TUX-043 via touchDialValue - this row's own finger drag (sg/sEnd below) replaces RangeTouch
-        slider.setAttribute('data-range-touch', 'off');
-        let sg = null;
-        let sHeld = null; // { value, until } while a finger gesture (and its native tail) is guarded
-        const LOCK_PX = 8;
-        const GUARD_MS = 500;
-        slider.addEventListener('pointerdown', (e) => {
-          if (e.pointerType === 'mouse' || slider.disabled || (sg && sg.id !== e.pointerId)) return;
-          sg = { id: e.pointerId, x0: e.clientX, y0: e.clientY, v0: +slider.value, mode: 'undecided', moved: false };
-          sHeld = { value: slider.value, until: Infinity };
-        });
-        slider.addEventListener('pointermove', (e) => {
-          if (!sg || e.pointerId !== sg.id) return;
-          const dx = e.clientX - sg.x0;
-          if (sg.mode === 'undecided') {
-            const dy = e.clientY - sg.y0;
-            if (Math.hypot(dx, dy) <= LOCK_PX) return;
-            sg.mode = Math.abs(dx) < Math.abs(dy) ? 'scroll' : 'drag';
-            if (sg.mode === 'drag') { try { slider.setPointerCapture(e.pointerId); } catch (_) {} }
-          }
-          if (sg.mode !== 'drag') return;
-          const { min, max } = fineBounds();
-          const v = touchDialValue(sg.v0, dx, dialMode(), min, max);
-          if (+slider.value === v) return;
-          sg.moved = true;
-          slider.value = v;
-          sHeld.value = slider.value;
-          slider.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-        const sEnd = (e) => {
-          if (!sg || e.pointerId !== sg.id) return;
-          const g = sg;
-          sg = null;
-          try { slider.releasePointerCapture(e.pointerId); } catch (_) {}
-          if (e.type === 'pointercancel') {
-            if (g.moved) {
-              slider.value = g.v0;
-              slider.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-            sHeld = { value: String(g.v0), until: performance.now() + GUARD_MS };
-            return;
-          }
-          sHeld.until = performance.now() + GUARD_MS;
-          if (g.moved) slider.dispatchEvent(new Event('change', { bubbles: true }));
-        };
-        slider.addEventListener('pointerup', sEnd);
-        slider.addEventListener('pointercancel', sEnd);
-        // Native (trusted) input/change from the browser's own range handling would set an absolute
-        // value; swallow them while a gesture runs and for GUARD_MS after (the native tap lands late).
-        const sGuard = (e) => {
-          if (!slider.isConnected) {
-            window.removeEventListener('input', sGuard, true);
-            window.removeEventListener('change', sGuard, true);
-            return;
-          }
-          if (e.target !== slider || !e.isTrusted || !sHeld || performance.now() > sHeld.until) return;
-          if (slider.value !== sHeld.value) slider.value = sHeld.value;
-          e.stopImmediatePropagation();
-        };
-        window.addEventListener('input', sGuard, true);
-        window.addEventListener('change', sGuard, true);
-      });
+      // Angle dials: drag / touch fine drag / double-click reset, all driving the row's slider.
+      UI.DialSlider.bind(body, { defaultFor: (param) => defaultParamsFor(mirror.type)[param] });
 
       // Info popovers
       body.querySelectorAll('[data-info-open]').forEach((el) => {

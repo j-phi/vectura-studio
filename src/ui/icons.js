@@ -356,5 +356,18 @@
     ),
   };
 
-  root.Icons = { layer, tool, misc, cursor, align, pathfinder, paintBucket };
+  // Layer Effects category glyphs (spec 11.5: icons only where they tell categories apart).
+  // 12x12, currentColor, same stroke family as the layer icons. The category color is never the only
+  // carrier: distort = wave, shape = taper trapezoid, clip = dashed circle, mirror = axis with two
+  // halves, noise = scattered dots, extra = diamond.
+  const fxCategory = {
+    distort: () => layerSvg(`<path d="M1 4.5q1.25-3 2.5 0t2.5 0 2.5 0 2.5 0"/><path d="M1 8.5q1.25-3 2.5 0t2.5 0 2.5 0 2.5 0" opacity=".55"/>`),
+    shape:   () => layerSvg(`<path d="M3 2.5h6l2 7H1z"/>`),
+    clip:    () => layerSvg(`<circle cx="6" cy="6" r="4.5" stroke-dasharray="2.4 1.4"/><path d="M3.2 6h5.6" opacity=".7"/>`),
+    mirror:  () => layerSvg(`<path d="M6 1v10" stroke-dasharray="1.6 1.2"/><path d="M4.8 3.2 2 6l2.8 2.8z"/><path d="M7.2 3.2 10 6 7.2 8.8z"/>`),
+    noise:   () => layerSvg(`<g fill="currentColor" stroke="none"><circle cx="2.5" cy="3" r=".9"/><circle cx="6.5" cy="2.2" r=".9"/><circle cx="9.5" cy="4.5" r=".9"/><circle cx="4.5" cy="6.3" r=".9"/><circle cx="8" cy="8.6" r=".9"/><circle cx="2.8" cy="9.2" r=".9"/></g>`),
+    extra:   () => layerSvg(`<path d="M6 1.5 10.5 6 6 10.5 1.5 6z"/>`),
+  };
+
+  root.Icons = { layer, tool, misc, cursor, align, pathfinder, paintBucket, fxCategory };
 })();

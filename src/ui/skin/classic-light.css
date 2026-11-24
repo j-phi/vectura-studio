@@ -89,3 +89,14 @@
 
 /* Danger as text on the light panels (3.9:1 for the fill color). */
 [data-ui-skin="classic-light"] { --ui-danger-text: #b91c1c; }
+
+/* Layer Effects category colors (light): >= 4.5:1 on every panel/control surface of this skin,
+   colorblind-checked, and clear of Mirror's four type hues. Always paired with a category glyph. */
+[data-ui-skin="classic-light"] {
+  --fx-cat-distort: #832518;
+  --fx-cat-shape: #8a600b;
+  --fx-cat-clip: #bf0775;
+  --fx-cat-mirror: #005145;
+  --fx-cat-noise: #226b86;
+  --fx-cat-extra: #5f6d44;
+}
