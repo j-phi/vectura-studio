@@ -1,0 +1,38 @@
+const { test, expect } = require('@playwright/test');
+const touch = require('../helpers/touch');
+
+// Layer Effects (2B): a touch drag of the fx badge opens the Move here / Copy here / Cancel
+// chooser, and Copy here copies (iPad has no Option key).
+
+const paneOpen = (page) => page.evaluate(() => {
+  const r = document.getElementById('right-pane').getBoundingClientRect();
+  return r.width > 100 && r.right > 0 && r.left < innerWidth;
+});
+
+test('touch drag of the badge opens the chooser; Copy here copies', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.engine));
+  const { a, s } = await page.evaluate(() => {
+    const e = window.app.engine;
+    const a = e.addLayer('lissajous');
+    const s = e.addLayer('spirograph');
+    ['ripple', 'jitter'].forEach((t) => window.app.ui.effects.run('add', { type: t, ownerIds: [a], focus: false }));
+    window.app.ui.renderLayers();
+    return { a, s };
+  });
+  if (!(await paneOpen(page))) {
+    const btn = page.locator('#btn-pane-toggle-right');
+    if (await btn.isVisible().catch(() => false)) await touch.tap(page, btn);
+    await page.waitForTimeout(500);
+  }
+  const badge = page.locator(`#layer-list [data-lvl-id="${a}"] .l6-fx`);
+  const target = page.locator(`#layer-list [data-lvl-id="${s}"]`);
+  await touch.drag(page, badge, target, { steps: 12, stepDelayMs: 16 });
+  const chooser = page.locator('.fx-chooser');
+  await expect(chooser).toBeVisible();
+  await expect(chooser.locator('button')).toHaveText(['Move here', 'Copy here', 'Cancel']);
+  await touch.tap(page, chooser.locator('[data-choice="copy"]'));
+  const n = (id) => page.evaluate((i) => window.app.engine.getLayerById(i).effects.length, id);
+  expect(await n(s)).toBe(2);
+  expect(await n(a)).toBe(2);
+});

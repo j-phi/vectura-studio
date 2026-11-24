@@ -352,7 +352,7 @@
     }
   };
   const onBlur = () => { if (ST) clean(); };
-  const onLost = (e) => { const st = ST; if (st && st.drag && e.pointerId === st.id) clean(); };
+  const onLost = (e) => { const st = ST; if (st && st.drag && e.pointerId === st.id && e.target === st.src.el) clean(); };
 
   // ---- commit ----------------------------------------------------------------------------------
   const commit = (ui, src, tgt, copy) => {
