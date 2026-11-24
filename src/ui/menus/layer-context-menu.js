@@ -281,6 +281,45 @@
     return out;
   };
 
+  // ── Layer Effects (2C): selection, lock and copy helpers ──────────────────
+  const _menuCopy = () => {
+    const m = (Vectura.EFFECTS_UI && Vectura.EFFECTS_UI.menus) || {};
+    return { labels: m.labels || {}, reasons: m.reasons || {}, shortcuts: m.shortcuts || {} };
+  };
+  const _sc = (name, fallback) => {
+    const EM = UI.EffectMenus;
+    const pair = _menuCopy().shortcuts[name];
+    return pair && EM && EM.shortcutText ? EM.shortcutText(pair) : fallback;
+  };
+  // The ids a row command acts on: the whole selection when the row is part of a
+  // multi-selection, else the row alone (right-click selects an unselected row first).
+  const _targetIds = (ui, layer) => {
+    const sel = ui && ui.app && ui.app.renderer && ui.app.renderer.selectedLayerIds;
+    if (sel && typeof sel.has === 'function' && sel.has(layer.id) && sel.size > 1) return Array.from(sel);
+    return [layer.id];
+  };
+  const _isLocked = (ui, id) => {
+    const O = Vectura.EffectsOps;
+    const set = (ui && ui.layerLockedIds) || new Set();
+    if (O && typeof O.makeIsLocked === 'function' && ui.app && ui.app.engine) return !!O.makeIsLocked(ui.app.engine, set)(id);
+    return !!(set.has && set.has(id));
+  };
+  // Right-click on an unselected row selects it alone (Finder, Photoshop). A selected row keeps the selection.
+  const _selectAloneIfNeeded = (ui, id) => {
+    const app = ui && ui.app;
+    const renderer = app && app.renderer;
+    if (!renderer || typeof renderer.setSelection !== 'function' || !id) return;
+    const sel = renderer.selectedLayerIds;
+    if (sel && typeof sel.has === 'function' && sel.has(id)) return;
+    renderer.setSelection([id], id);
+    if (app.engine) app.engine.activeLayerId = id;
+    ui.lastLayerClickId = id;
+    ui.buildControls?.();
+    ui.updateFormula?.();
+    app.render?.();
+    ui.renderLayers?.();
+  };
+
   const _itemsFor = (ui, layer) => {
     const items = [];
     // Scene-tree Increment C — scene / object actions lead the menu when the
@@ -320,23 +359,77 @@
       items.push({ key: 'scene-create-boolean', label: 'Create boolean group' });
       items.push({ separator: true });
     }
-    items.push({ key: 'rename', label: 'Rename' });
-    items.push({ key: 'duplicate', label: 'Duplicate', shortcut: '⌘D' });
-    items.push({ key: 'delete', label: 'Delete', shortcut: 'Del' });
+    const hasApp = !!(ui.app && ui.app.engine);
+    const M = _menuCopy();
+    const L = M.labels;
+    const R = M.reasons;
+    const ids = hasApp ? _targetIds(ui, layer) : [layer.id];
+    const n = ids.length;
+    const plural = (c) => (Vectura.EFFECTS_UI && Vectura.EFFECTS_UI.plural ? Vectura.EFFECTS_UI.plural(c, 'layer') : `${c} layers`);
+    const fmt = (t, v) => (Vectura.EFFECTS_UI && Vectura.EFFECTS_UI.format ? Vectura.EFFECTS_UI.format(t, v) : t);
+    const lockedOf = (id) => _isLocked(ui, id);
+    const allLocked = hasApp && ids.every(lockedOf);
+    const isGrp = !!(layer && layer.isGroup);
+    const CB = UI.LayerClipboard;
+    const hasClip = hasApp && CB && typeof CB.copy === 'function';
+    const EM = UI.EffectMenus;
+
+    const rename = { key: 'rename', label: L.rename || 'Rename' };
+    if (hasApp && (n > 1 || lockedOf(layer.id))) { rename.disabled = true; rename.reason = n > 1 ? R.selectOne : R.locked; }
+    items.push(rename);
+    const dup = { key: 'duplicate', label: L.duplicate || 'Duplicate', shortcut: _sc('duplicate', '⌘D') };
+    if (allLocked) { dup.disabled = true; dup.reason = R.locked; }
+    items.push(dup);
+    items.push({
+      key: 'delete',
+      label: n > 1 ? fmt(L.deleteN || 'Delete {count}', { count: plural(n) }) : (L.delete || 'Delete'),
+      shortcut: _sc('delete', 'Del'),
+    });
+    if (hasClip) {
+      items.push({ separator: true });
+      const cut = { key: 'cut', label: L.cut || 'Cut', shortcut: _sc('cut', '⌘X') };
+      if (allLocked) { cut.disabled = true; cut.reason = R.locked; }
+      items.push(cut);
+      items.push({ key: 'copy', label: L.copy || 'Copy', shortcut: _sc('copy', '⌘C') });
+      const paste = { key: 'paste', label: L.paste || 'Paste', shortcut: _sc('paste', '⌘V') };
+      if (!CB.hasClipboard()) { paste.disabled = true; paste.reason = R.nothingToPaste; }
+      else if (lockedOf(layer.id)) { paste.disabled = true; paste.reason = R.locked; }
+      items.push(paste);
+    }
     items.push({ separator: true });
+    const hidden = layer && layer.visible === false;
     items.push({
       key: 'toggle-visibility',
-      label: layer && layer.visible === false ? 'Show layer' : 'Hide layer',
+      label: n > 1
+        ? fmt(hidden ? (L.showN || 'Show {count}') : (L.hideN || 'Hide {count}'), { count: plural(n) })
+        : (isGrp && hasApp ? (hidden ? L.showGroup : L.hideGroup) : (hidden ? 'Show layer' : 'Hide layer')) || (hidden ? 'Show layer' : 'Hide layer'),
     });
     const locked = ui.layerLockedIds && ui.layerLockedIds.has && ui.layerLockedIds.has(layer.id);
     items.push({
       key: 'toggle-lock',
       label: locked ? 'Unlock' : 'Lock',
     });
+    if (hasApp) {
+      items.push({ separator: true });
+      const grp = { key: 'group', label: L.group || 'Group', shortcut: _sc('group', '⌘G') };
+      if (n < 2) { grp.disabled = true; grp.reason = R.group; }
+      items.push(grp);
+      if (isGrp && layer.groupType === 'group') {
+        items.push({ key: 'ungroup', label: L.ungroup || 'Ungroup', shortcut: _sc('ungroup', '⌘⇧G') });
+        const iso = { key: 'isolate', label: L.isolateGroup || 'Isolate group' };
+        if (n > 1) { iso.disabled = true; iso.reason = R.isolate; }
+        items.push(iso);
+      }
+    }
+    // Mask toggles sit with Group/Ungroup (spec 1.2 #10); omitted on non-silhouette layers.
+    if (hasApp) {
+      rowActions(ui, layer).filter((a) => a.key === 'mask-toggle' || a.key === 'mask-outline')
+        .forEach((a) => items.push({ key: a.key, label: a.label }));
+    }
     if (layer && layer.type && layer.type !== 'shape' && !layer.isGroup
       && layer.type !== 'sceneLight3d' && layer.type !== 'sceneGround3d') {
-      items.push({ separator: true });
-      items.push({ key: 'expand-into-group', label: 'Expand into group' });
+      if (!hasApp) items.push({ separator: true });
+      items.push({ key: 'expand-into-group', label: L.expandIntoGroup || 'Expand into group', shortcut: hasApp ? _sc('expand', '⌘E') : undefined });
     }
     // Convert-to-Scene (I1) — a standalone polyhedron/topoform layer can bake
     // into a 3D scene tree so the shared compositor lights/occludes/shadows it.
@@ -365,13 +458,57 @@
       items.push({ separator: true });
       extra.forEach((a) => items.push({ key: a.key, label: a.label }));
     }
+    // Layer Effects block (spec 1.2 #12-18, 1.5d): one source with the Effect menubar.
+    if (hasApp && EM && ui.effects) {
+      const efx = EM.items({ ui, surface: isGrp ? 'group' : 'layer', ownerId: layer.id });
+      if (efx.length) { items.push({ separator: true }); items.push(...efx); }
+    }
     return items;
   };
 
-  const _runAction = (ui, layer, key) => {
-    if (!ui || !layer) return;
+  const _runAction = (ui, layer, key, target = null) => {
+    if (!ui) return;
     const engine = ui.app && ui.app.engine;
     if (!engine) return;
+    // Layer Effects commands and the layer clipboard / selection verbs (2C).
+    if (typeof key === 'string' && key.startsWith('fx-') && UI.EffectMenus && UI.EffectMenus.run) {
+      const t = target || {};
+      UI.EffectMenus.run(ui, key, {
+        surface: t.surface || (layer && layer.isGroup ? 'group' : 'layer'),
+        ownerId: t.ownerId || (layer && layer.id),
+        effectId: t.effectId,
+      });
+      return;
+    }
+    if (key === 'select-all') {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', ctrlKey: true, bubbles: true }));
+      return;
+    }
+    if (key === 'paste' && !layer) { if (UI.LayerClipboard) UI.LayerClipboard.paste(ui); return; }
+    if (typeof key === 'string' && key.startsWith('add-layer:')) {
+      const spec = key.slice('add-layer:'.length);
+      const node = spec.startsWith('algo:')
+        ? document.querySelector(`#lvl-algo-submenu .lvl-algo-sub-item[data-algo-type="${spec.slice(5)}"]`)
+        : document.querySelector(`#layer-add-menu [data-add="${spec}"]`);
+      if (node && typeof node.click === 'function') node.click();
+      return;
+    }
+    if (!layer) return;
+    if (key === 'cut' || key === 'copy' || key === 'paste') {
+      const CB = UI.LayerClipboard;
+      if (CB) CB[key](ui);
+      return;
+    }
+    if (key === 'group') { ui.groupSelection?.(); return; }
+    if (key === 'isolate') {
+      const CCM = UI.CanvasContextMenu;
+      if (CCM && CCM.runCommand) CCM.runCommand('isolate');
+      return;
+    }
+    if (key === 'ungroup' && layer.isGroup && layer.groupType === 'group' && typeof ui.ungroupSelection === 'function') {
+      ui.ungroupSelection();
+      return;
+    }
     const addPrim = _primitiveForKey(key);
     if (addPrim) {
       if (typeof engine.addObjectToScene !== 'function') return;
@@ -437,6 +574,11 @@
       return;
     }
     if (key === 'duplicate') {
+      const ids = _targetIds(ui, layer);
+      if (ids.length > 1 && typeof ui.duplicateLayers === 'function') {
+        ui.duplicateLayers(ids.map((id) => engine.getLayerById(id)).filter(Boolean));
+        return;
+      }
       if (ui.app.pushHistory) ui.app.pushHistory();
       engine.duplicateLayer(layer.id);
       ui.renderLayers && ui.renderLayers();
@@ -444,6 +586,21 @@
       return;
     }
     if (key === 'delete') {
+      const ids = _targetIds(ui, layer);
+      if (ids.length > 1) {
+        const app = ui.app;
+        if (app.pushHistory) app.pushHistory();
+        const token = app.history ? app.history[app.history.length - 1] : null;
+        ids.forEach((id) => { ui.unlockMirrorChildrenOnDelete?.(id); engine.removeLayer(id); });
+        if (app.renderer) {
+          const nextId = engine.activeLayerId;
+          app.renderer.setSelection(nextId ? [nextId] : [], nextId);
+        }
+        ui.renderLayers && ui.renderLayers();
+        app.render && app.render();
+        ui.notifyUndoable?.(`Deleted ${ids.length} layers`, token);
+        return;
+      }
       _deleteLayerWithUndo(ui, layer);
       return;
     }
@@ -455,7 +612,7 @@
         l.visible = newVis;
         allLayers.filter((c) => c.parentId === l.id).forEach(cascade);
       };
-      cascade(layer);
+      _targetIds(ui, layer).map((id) => engine.getLayerById(id)).filter(Boolean).forEach(cascade);
       engine.computeAllDisplayGeometry && engine.computeAllDisplayGeometry();
       ui.app.render && ui.app.render();
       ui.renderLayers && ui.renderLayers();
@@ -463,8 +620,8 @@
     }
     if (key === 'toggle-lock') {
       if (!ui.layerLockedIds) return;
-      if (ui.layerLockedIds.has(layer.id)) ui.layerLockedIds.delete(layer.id);
-      else ui.layerLockedIds.add(layer.id);
+      const lock = !ui.layerLockedIds.has(layer.id);
+      _targetIds(ui, layer).forEach((id) => { if (lock) ui.layerLockedIds.add(id); else ui.layerLockedIds.delete(id); });
       ui.renderLayers && ui.renderLayers();
       return;
     }
@@ -615,36 +772,133 @@
     _expandObserver.observe(menu.el, { attributes: true, attributeFilter: ['class', 'style'] });
   };
 
+  // ── Layer Effects (2C): target model ───────────────────────────────────────
+  // target = { kind: 'layer'|'group'|'fxBadge'|'fxSubrow'|'effect'|'effectCard'|'empty', ownerId, effectId }
+  const _algoItems = () => {
+    const shared = UI.utils && UI.utils.getDrawableAlgorithmOptions && UI.utils.getDrawableAlgorithmOptions();
+    let list = Array.isArray(shared) && shared.length ? shared : null;
+    if (!list) {
+      const defaults = Vectura.ALGO_DEFAULTS || {};
+      list = Object.keys(defaults)
+        .filter((type) => defaults[type] && !defaults[type].hidden)
+        .map((type) => ({ type, label: defaults[type] && defaults[type].label || type }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+    }
+    return list.map((a) => ({ key: `add-layer:algo:${a.type}`, label: a.label }));
+  };
+
+  const _emptyItems = (ui) => {
+    const M = _menuCopy();
+    const L = M.labels;
+    const items = [{
+      key: 'add-layer-sub',
+      label: L.addLayer || 'Add Layer',
+      submenu: [
+        { key: 'add-layer-algo-sub', label: L.algorithmLayer || 'Algorithm Layer', submenu: _algoItems() },
+        { key: 'add-layer:morph', label: L.morphGroup || 'Morph Modifier Group' },
+        { key: 'add-layer:layer', label: L.emptyLayer || 'Empty Layer' },
+        { key: 'add-layer:group', label: L.emptyGroup || 'Empty Group' },
+      ],
+    }];
+    const CB = UI.LayerClipboard;
+    if (CB && typeof CB.paste === 'function') {
+      const paste = { key: 'paste', label: L.paste || 'Paste', shortcut: _sc('paste', '⌘V') };
+      if (!CB.hasClipboard()) { paste.disabled = true; paste.reason = M.reasons.nothingToPaste; }
+      items.push(paste);
+    }
+    items.push({ key: 'select-all', label: L.selectAll || 'Select all', shortcut: _sc('selectAll', '⌘A') });
+    const EM = UI.EffectMenus;
+    if (EM && ui.effects) {
+      items.push({ separator: true });
+      items.push(...EM.items({ ui, surface: 'empty' }));
+    }
+    return items;
+  };
+
+  const _itemsForTarget = (ui, target) => {
+    const EM = UI.EffectMenus;
+    const layer = target.ownerId ? _findLayer(ui, target.ownerId) : null;
+    switch (target.kind) {
+      case 'empty': return _emptyItems(ui);
+      case 'fxBadge': case 'fxSubrow':
+        return EM ? EM.items({ ui, surface: 'fx', ownerId: target.ownerId }) : [];
+      case 'effect':
+        return EM ? EM.items({ ui, surface: 'effect', ownerId: target.ownerId, effectId: target.effectId }) : [];
+      case 'effectCard':
+        return EM ? EM.items({ ui, surface: 'card', ownerId: target.ownerId, effectId: target.effectId }) : [];
+      default:
+        return layer ? _itemsFor(ui, layer) : [];
+    }
+  };
+
+  const _surfaceOf = (kind) => ({ fxBadge: 'fx', fxSubrow: 'fx', effect: 'effect', effectCard: 'card' }[kind] || 'layer');
+
+  const _runTarget = (ui, target, key) => {
+    const layer = target.ownerId ? _findLayer(ui, target.ownerId) : null;
+    _runAction(ui, layer, key, { ...target, surface: target.kind === 'group' ? 'group' : _surfaceOf(target.kind) });
+  };
+
   // Position the singleton menu at an arbitrary {x, y} (ignoring anchor logic
   // that the primitive uses for buttons). We synthesize a 1×1 anchor.
   // source 'touch' places the menu clear of the finger and adds `.is-touch`.
-  const _openAt = (ui, layer, x, y, { source = 'mouse', expandedBtn = null } = {}) => {
+  // `anchorEl` (keyboard opens): the menu hangs off that element's bottom-left and Esc refocuses it.
+  const _openTargetAt = (ui, target, x, y, { source = 'mouse', expandedBtn = null, anchorEl = null } = {}) => {
+    if (target.ownerId && target.kind !== 'effectCard') _selectAloneIfNeeded(ui, target.ownerId);
     const menu = _ensureMenu();
-    const baseItems = _itemsFor(ui, layer);
+    const layer = target.ownerId ? _findLayer(ui, target.ownerId) : null;
+    const baseItems = _itemsForTarget(ui, target);
+    if (!baseItems.length) return;
     // TUX-012 (Jay, 2026-10-12): a row long-press reveals the full layer name, which the docked 200 px pane can truncate.
-    const items = (source === 'touch' && layer.name) ? [{ category: layer.name }, ...baseItems] : baseItems;
+    const items = (source === 'touch' && layer && layer.name && (target.kind === 'layer' || target.kind === 'group'))
+      ? [{ category: layer.name }, ...baseItems] : baseItems;
     menu.update({
       items,
-      onSelect: (key) => _runAction(ui, layer, key),
+      onSelect: (key) => _runTarget(ui, target, key),
     });
     menu.el.classList.add('is-context-menu');
     menu.el.classList.toggle('is-touch', source === 'touch');
     if (source !== 'touch') menu.el.style.maxHeight = '';
-    // Synthesize a tiny zero-size element at (x, y) so the primitive's
-    // viewport-aware positionAgainst() + clickOutside guard work cleanly.
-    let anchor = document.getElementById('vectura-layer-ctx-anchor');
+    let anchor = anchorEl;
     if (!anchor) {
-      anchor = document.createElement('div');
-      anchor.id = 'vectura-layer-ctx-anchor';
-      anchor.style.cssText = 'position:fixed;width:1px;height:1px;pointer-events:none;opacity:0;';
-      document.body.appendChild(anchor);
+      // Synthesize a tiny zero-size element at (x, y) so the primitive's
+      // viewport-aware clamping + clickOutside guard work cleanly.
+      anchor = document.getElementById('vectura-layer-ctx-anchor');
+      if (!anchor) {
+        anchor = document.createElement('div');
+        anchor.id = 'vectura-layer-ctx-anchor';
+        anchor.style.cssText = 'position:fixed;width:1px;height:1px;pointer-events:none;opacity:0;';
+        document.body.appendChild(anchor);
+      }
+      anchor.style.top = `${y}px`;
+      anchor.style.left = `${x}px`;
     }
-    anchor.style.top = `${y}px`;
-    anchor.style.left = `${x}px`;
     if (menu.isOpen && menu.isOpen()) menu.close();
     menu.open(anchor);
     if (source === 'touch') _placeForTouch(menu, x, y);
     _setExpanded(expandedBtn, menu);
+  };
+  const _openAt = (ui, layer, x, y, opts = {}) => _openTargetAt(
+    ui, { kind: layer.isGroup ? 'group' : 'layer', ownerId: layer.id }, x, y, opts,
+  );
+
+  // Open the menu for any target. `where` is an element (anchored at its bottom-left, or centered for
+  // touch) or a point { x, y }. opts.source 'mouse' | 'touch' | 'keyboard'.
+  const openForTarget = (ui, target, where, opts = {}) => {
+    if (!ui || !target) return;
+    const source = opts.source || 'mouse';
+    if (where && typeof where.getBoundingClientRect === 'function') {
+      const r = where.getBoundingClientRect();
+      if (source === 'touch') {
+        _openTargetAt(ui, target, r.left + r.width / 2, r.top + r.height / 2, { source: 'touch', expandedBtn: where });
+        return;
+      }
+      _openTargetAt(ui, target, r.left, r.bottom - 1, {
+        source, expandedBtn: where, anchorEl: source === 'keyboard' ? where : null,
+      });
+      return;
+    }
+    const pt = where || { x: 0, y: 0 };
+    _openTargetAt(ui, target, pt.x, pt.y, { source });
   };
 
   // Open the row menu. Arguments after `layer`:
@@ -668,18 +922,54 @@
     _openAt(ui, layer, r.left, r.bottom - 1, { source: 'mouse', expandedBtn: xOrEl });
   };
 
+  const _ownerOf = (el) => {
+    const drop = el.closest('[data-drop-layer]');
+    if (drop) return drop.getAttribute('data-drop-layer');
+    const card = el.closest('[data-layer-id]');
+    return card ? card.getAttribute('data-layer-id') : null;
+  };
+
+  // DOM node -> target (effect row, fx badge / sub-row, layer or group row, else null).
+  const _targetFromNode = (ui, node) => {
+    if (!node || !node.closest) return null;
+    const eff = node.closest('[data-effect-id]');
+    if (eff) {
+      const ownerId = _ownerOf(eff);
+      if (ownerId) return { kind: 'effect', ownerId, effectId: eff.getAttribute('data-effect-id') };
+    }
+    const badge = node.closest('[data-fx-badge]');
+    if (badge) { const ownerId = _ownerOf(badge); if (ownerId) return { kind: 'fxBadge', ownerId }; }
+    const sub = node.closest('[data-fx-subrow]');
+    if (sub) { const ownerId = _ownerOf(sub); if (ownerId) return { kind: 'fxSubrow', ownerId }; }
+    const card = node.closest('[data-layer-id]');
+    if (card) {
+      const layer = _findLayer(ui, card.getAttribute('data-layer-id'));
+      if (layer) return { kind: layer.isGroup ? 'group' : 'layer', ownerId: layer.id };
+    }
+    return null;
+  };
+
   const _onContextMenu = (ui) => (event) => {
-    const card = event.target && event.target.closest && event.target.closest('[data-layer-id]');
-    if (!card) return;
-    const id = card.getAttribute('data-layer-id');
-    if (!id) return;
-    const layer = _findLayer(ui, id);
-    if (!layer) return;
-    event.preventDefault();
     // A native long-press contextmenu right after a TouchHold fire would open a second menu.
     const TouchHold = UI.TouchHold;
+    const target = _targetFromNode(ui, event.target) || { kind: 'empty' };
+    if (target.kind !== 'empty' && !_findLayer(ui, target.ownerId)) return;
+    event.preventDefault();
     if (TouchHold && TouchHold.isSuppressingContextMenu && TouchHold.isSuppressingContextMenu()) return;
-    _openAt(ui, layer, event.clientX, event.clientY);
+    _openTargetAt(ui, target, event.clientX, event.clientY);
+  };
+
+  // Shift+F10 / the ContextMenu key on a focused row, badge or effect row.
+  const _onKeyDown = (ui) => (event) => {
+    const isKey = event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
+    if (!isKey) return;
+    const from = event.target && event.target.closest ? event.target : document.activeElement;
+    const target = _targetFromNode(ui, from);
+    if (!target) return;
+    const el = from.closest('[data-effect-id],[data-fx-badge],[data-fx-subrow],[data-layer-id]') || from;
+    event.preventDefault();
+    event.stopPropagation();
+    openForTarget(ui, target, el, { source: 'keyboard' });
   };
 
   const attach = (ui) => {
@@ -690,10 +980,14 @@
     if (_attached && _attachedListEl && _attachedListEl !== list && _attachedListEl._vecturaCtxHandler) {
       _attachedListEl.removeEventListener('contextmenu', _attachedListEl._vecturaCtxHandler);
       _attachedListEl._vecturaCtxHandler = null;
+      if (_attachedListEl._vecturaCtxKeyHandler) _attachedListEl.removeEventListener('keydown', _attachedListEl._vecturaCtxKeyHandler);
     }
     const handler = _onContextMenu(ui);
     list.addEventListener('contextmenu', handler);
     list._vecturaCtxHandler = handler;
+    const keyHandler = _onKeyDown(ui);
+    list.addEventListener('keydown', keyHandler);
+    list._vecturaCtxKeyHandler = keyHandler;
     _attached = true;
     _attachedListEl = list;
   };
@@ -702,10 +996,14 @@
     bind(deps) { DEPS = deps || {}; },
     attach,
     openForLayer,
+    openForTarget,
     placeForTouch: _placeForTouch, // TUX-038: shared by the reset-hold menu
     rowActions,
     // Test helpers (not for production code paths).
     _itemsFor,
+    _itemsForTarget,
+    _targetFromNode,
+    _runTarget,
     _runAction,
     _reset() {
       if (_menu && typeof _menu.destroy === 'function') _menu.destroy();
