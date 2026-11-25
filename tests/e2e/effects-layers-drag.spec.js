@@ -229,3 +229,18 @@ test('page not focused: iframe parent input focused, alt-drag still copies; plai
   await page.mouse.up();
   expect(await f.evaluate((i) => window.app.engine.getLayerById(i).effects.length, a)).toBe(0);
 });
+
+test('right-click on the badge, Effects row and an effect row opens the fx menus', async ({ page }) => {
+  const { a } = await boot(page);
+  const targets = [
+    page.locator(`#layer-list [data-lvl-id="${a}"] .l6-fx`),
+    page.locator(`#layer-list [data-fx-subrow][data-drop-layer="${a}"]`),
+    page.locator(`#layer-list [data-drop-layer="${a}"][data-type="ripple"]`),
+  ];
+  for (const t of targets) {
+    await t.click({ button: 'right' });
+    await expect(page.locator('[role="menu"] [data-cmd]').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[role="menu"] [data-cmd]').first()).toBeHidden();
+  }
+});
