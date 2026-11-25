@@ -7,7 +7,8 @@
     "mask-transform-undo",
     "curved-faceted-geometry",
     "ribbon-width-placement-pen-scale",
-    "import-sanitization"
+    "import-sanitization",
+    "layer-effects-pipeline"
   ],
   "tests": [
     {
@@ -54,6 +55,16 @@
       "path": "tests/integration/vectura-import-safety.test.js",
       "covers": ["import-sanitization"],
       "witness": "importing a layer with NaN/Infinity/string numerics clamps them to safe values"
+    },
+    {
+      "path": "tests/unit/effects-registry.test.js",
+      "covers": ["layer-effects-pipeline"],
+      "witness": "effect create/normalize/clone contract: unique ids, schema clamping, unknown types pass through"
+    },
+    {
+      "path": "tests/integration/effects-engine-pipeline.test.js",
+      "covers": ["layer-effects-pipeline"],
+      "witness": "a layer effect changes layer.paths in the local frame, Hide all returns the base geometry, group effects run innermost-first"
     }
   ]
 }

@@ -14,7 +14,7 @@ Written by `saveVecturaFile` (`src/ui/ui-file-io.js`), read by `openVecturaFile`
   "created": "2026-07-18T…",
   "state": {
     "engine": {
-      "formatVersion": 1,       // SCHEMA version — the field that is compared on load
+      "formatVersion": 3,       // SCHEMA version — the field that is compared on load
       "activeLayerId": "…",
       "layers": [ /* full layer dumps: params, paramStates, masks, fills, … */ ]
     },
@@ -182,10 +182,15 @@ bundler (`scripts/build-user-presets.js`).
 
 ## `formatVersion` semantics
 
-- **Current version: 1** — `Vectura.VECTURA_FORMAT_VERSION`, defined next to the
+- **Current version: 3** — `Vectura.VECTURA_FORMAT_VERSION`, defined next to the
   migration table in `src/core/engine.js`.
 - **Absent field = version 0** (legacy, pre-1.3.x). Version 0 is byte-identical to
   version 1 except for the field itself; the 0→1 migration is a no-op.
+- **Version 3 (Layer Effects).** Layers carry `effects[]`, `effectsEnabled` and `effectsCollapsed`
+  at the top level of the layer (not in `params`). The 2→3 step converts legacy Mirror
+  containers into plain groups with a Mirror effect (a container that cannot convert with
+  identical output stays a legacy mirror). Older app versions open v3 files best-effort and drop
+  effects and migrated mirrors.
 - **Older files** are upgraded on load by `migrateEngineState` in `src/core/engine.js`:
   `STATE_MIGRATIONS[n]` transforms a version-`n` payload to version `n+1`, and
   `importState` walks the chain. When `exportState`'s shape changes incompatibly, bump

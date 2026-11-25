@@ -51,6 +51,8 @@ describe('noise-rack range controls ride UI.Slider', () => {
       'src/ui/motion.js',
       'src/ui/components/slider.js',
       'src/ui/components/pointer-reorder.js',
+      'src/ui/components/paired-slider.js',
+      'src/ui/components/stack-row.js',
       'src/ui/panels/noise-rack-panel.js',
     ]);
     window = dom.window;
@@ -173,11 +175,13 @@ describe('noise-rack range controls ride UI.Slider', () => {
     expect(chip.classList.contains('opacity-60')).toBe(true);
   });
 
-  it('the per-noise Randomize button matches the app-wide dice affordance (⚄ + Surprise me title)', () => {
+  it('the per-noise Randomize button is the shared icon button with the Jitter dice and a Surprise me title', () => {
     const target = mount(mkUi(), mkNoise());
     const rand = target.querySelector('.noise-rand');
     expect(rand).toBeTruthy();
-    expect(rand.textContent).toContain('⚄');
+    expect(rand.classList.contains('vx-icon-btn')).toBe(true);
+    expect(rand.querySelector('svg circle')).toBeTruthy();
+    expect(rand.getAttribute('aria-label')).toMatch(/Randomize/);
     expect(rand.getAttribute('title')).toMatch(/^Surprise me — /);
   });
 });

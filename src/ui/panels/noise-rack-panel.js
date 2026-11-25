@@ -1699,7 +1699,7 @@
           getNoiseDefault,
           resetNoise,
           createNoise,
-          label: opts.label || 'Noise Rack',
+          label: 'Noise stack', // one name for every rack (the stack is called Noise stack everywhere)
           containerClass: 'noise-list fx-noise-list',
           compact,
         });
@@ -1758,31 +1758,36 @@
       const hasNoiseConditional = noiseDefs.some((d) => typeof d.showIf === 'function');
       const maybeRebuildNoiseControls = () => { if (hasNoiseConditional) this.buildControls(); };
 
-      const list = document.createElement('div');
-      list.className = containerClass || 'noise-list mb-4';
+      // The stack frame is the shared Mirror stack (spec 11.5): a "NOISE STACK" label with a count badge, the
+      // rows, and a dashed full-width "+ Add noise" that closes the stack. The classes the older tests and
+      // the touch audits key on (noise-list, noise-list-header, noise-add) stay on it.
+      const FX_SPRITE = () => { try { if (UI.MirrorPanel && UI.MirrorPanel.ensureSprite) UI.MirrorPanel.ensureSprite(); } catch (_) {} };
+      FX_SPRITE();
+      const list = document.createElement('section');
+      list.className = `${containerClass || 'noise-list mb-4'} mp-stack vx-stack vx-root noise-stack`;
       const header = document.createElement('div');
-      header.className = 'noise-list-header';
-      header.innerHTML = `
-        <span class="text-[10px] uppercase tracking-widest text-vectura-muted">${label}</span>
-        <button type="button" class="noise-add text-xs border border-vectura-border px-2 py-1 hover:bg-vectura-border text-vectura-accent transition-colors">
-          + Add Noise
-        </button>
-      `;
-      const addBtn = header.querySelector('.noise-add');
-      if (addBtn) {
-        addBtn.onclick = () => {
-          if (this.app.pushHistory) this.app.pushHistory();
-          const nextNoise = createNoise(noises.length);
-          noises.push(nextNoise);
-          if (compact && compact.open) compact.open(nextNoise.id);
-          assignNoiseStack(noises);
-          this.storeLayerParams(layer);
-          this.app.regen();
-          this.buildControls();
-          this.updateFormula();
-        };
-      }
+      header.className = 'noise-list-header mp-stack-hdr vx-stack-hdr';
+      header.innerHTML = `<div class="mp-stack-lbl vx-stack-lbl"><span class="noise-stack-label">${label}</span> <span class="mp-stack-count vx-stack-count">${noises.length}</span></div>`;
       list.appendChild(header);
+      const rows = document.createElement('div');
+      rows.className = 'mp-stack-list vx-stack-list';
+      list.appendChild(rows);
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'noise-add mp-stack-add vx-stack-add';
+      addBtn.innerHTML = '<svg aria-hidden="true"><use href="#mp-ic-plus"/></svg> Add noise';
+      addBtn.onclick = () => {
+        if (this.app.pushHistory) this.app.pushHistory();
+        const nextNoise = createNoise(noises.length);
+        noises.push(nextNoise);
+        if (compact && compact.open) compact.open(nextNoise.id);
+        assignNoiseStack(noises);
+        this.storeLayerParams(layer);
+        this.app.regen();
+        this.buildControls();
+        this.updateFormula();
+      };
+      rows.appendChild(addBtn);
 
       const noiseGripMarkup = `
         <button class="noise-grip" type="button" aria-label="Reorder noise">
@@ -1792,66 +1797,120 @@
         </button>
       `;
 
-      // Range rows ride the shared UI.Slider component (gradient fill, release
-      // halo, inline-editable value chip, dblclick reset-to-default). The chip
-      // replaces the legacy .value-chip button + hidden .value-input editor;
-      // it renders/parses the DISPLAY value (unit conversion via to/from
-      // DisplayValue) exactly like the old formatDisplayValue text.
-      const buildRangeControl = (noise, def, idx) => {
+      // One vocabulary for every rack (Source racks and the Noise displace rack), sentence case like the
+      // Mirror panel: "Amplitude", "Zoom", "X shift". The def labels stay as they are (other panels and the
+      // contract tests read them); this is presentation only.
+      const RACK_LABELS = {
+        'Noise Amplitude': 'Amplitude', 'Noise Zoom': 'Zoom', 'Noise Angle': 'Angle', 'Noise Seed': 'Seed',
+        'Noise X-Shift': 'X shift', 'Noise Y-Shift': 'Y shift', 'Noise Offset X': 'X shift', 'Noise Offset Y': 'Y shift',
+      };
+      const rackLabel = (def) => {
+        const raw = getDisplayLabel(def);
+        if (RACK_LABELS[raw]) return RACK_LABELS[raw];
+        return String(raw || '').replace(/(\s)([A-Z])([a-z]+)\b/g, (m, sp, c, rest) => `${sp}${c.toLowerCase()}${rest}`);
+      };
+      const infoOf = (d) => (d.infoKey ? ` <button type="button" class="info-btn" data-info="${d.infoKey}">i</button>` : '');
+
+      // Range rows are the Mirror pairing (UI.PairedSlider markup: label + slider + value box, two to a row)
+      // with a UI.Slider in each host (gradient fill, release halo, editable value box, dblclick reset). Related
+      // values share a row (Amplitude/Zoom, Frequency/Octaves, Lacunarity/Gain, X/Y shift); a lone slider takes
+      // the left half. A drag repaints live where the host supports it (the effect rack); in Source racks the
+      // write + regen happen on release.
+      const buildPairedRangeControl = (noise, defA, defB, idx) => {
         const control = document.createElement('div');
-        control.className = 'noise-control';
-        const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
-        const value = noise[def.key] ?? getNoiseDefault(idx, def.key);
+        control.className = `noise-control noise-control--pair vx-root${defB ? '' : ' noise-control--single'}`;
+        const defs = [defA, defB].filter(Boolean);
+        const field = (d) => ({
+          param: d.key, label: rackLabel(d), labelHtml: `<span class="control-label mb-0">${rackLabel(d)}</span>${infoOf(d)}`,
+          min: getDisplayConfig(d).min, max: getDisplayConfig(d).max, step: getDisplayConfig(d).step,
+        });
+        control.innerHTML = UI.PairedSlider.pairHtml({ left: field(defA), right: defB ? field(defB) : null });
+        const instances = {};
+        defs.forEach((d) => {
+          const host = control.querySelector(`[data-vx-slider="${d.key}"]`);
+          const { min, max, step } = getDisplayConfig(d);
+          const dv = getNoiseDefault(idx, d.key);
+          const lbl = host.closest('.vx-field').querySelector('.vx-field-lbl');
+          const live = typeof this.liveNoiseEdit === 'function';
+          const inst = UI.Slider(host, {
+            value: toDisplayValue(d, noise[d.key] ?? dv),
+            min, max, step,
+            ariaLabel: rackLabel(d),
+            labelEl: lbl || undefined,
+            format: (x) => formatDisplayValue(d, fromDisplayValue(d, x)),
+            parse: (t) => parseFloat(t),
+            defaultValue: dv !== undefined ? toDisplayValue(d, dv) : undefined,
+            onCommit: (nextDisplay) => {
+              if (this.app.pushHistory) this.app.pushHistory();
+              noise[d.key] = fromDisplayValue(d, nextDisplay);
+              this.storeLayerParams(layer);
+              this.app.regen();
+              this.updateFormula();
+            },
+            onChange: live ? (x) => this.liveNoiseEdit(noise, d.key, fromDisplayValue(d, x)) : undefined,
+          });
+          instances[d.key] = inst;
+          const input = inst.el.querySelector('input[type=range]');
+          const chip = inst.el.querySelector('.slider-val');
+          if (input) {
+            input.dataset.param = d.key;
+            input.dataset.noiseKey = d.key;
+            input.disabled = !noise.enabled;
+            // Held arrow keys keep applying live (no history), then the native change event commits once.
+            attachKeyboardRangeNudge(input, (nextDisplay) => {
+              noise[d.key] = fromDisplayValue(d, nextDisplay);
+              this.storeLayerParams(layer);
+              this.app.regen();
+              this.updateFormula();
+            });
+          }
+          if (chip) {
+            chip.disabled = !noise.enabled;
+            chip.classList.toggle('opacity-60', !noise.enabled);
+          }
+        });
+        control._pair = { instances };
+        return control;
+      };
+      const buildRangeControl = (noise, def, idx) => buildPairedRangeControl(noise, def, null, idx);
+
+      // Seed: the Jitter seed row (slider, value box, dice) so the noise Seed reads like the effect Seed.
+      const buildSeedControl = (noise, def, idx) => {
+        const control = document.createElement('div');
+        control.className = 'noise-control noise-control--seed vx-root';
         const { min, max, step } = getDisplayConfig(def);
-        control.innerHTML = `
-          <div class="flex items-center gap-2 mb-1">
-            <label class="control-label mb-0">${getDisplayLabel(def)}</label>
-            ${infoBtn}
-          </div>
-        `;
-        const defaultVal = getNoiseDefault(idx, def.key);
-        const commitDisplay = (nextDisplay) => {
+        const dv = getNoiseDefault(idx, def.key);
+        control.innerHTML = `<div class="fx-seed-row" data-fx-seed><div class="mp-ctrl-grp vx-field"><div class="mp-ctrl-lbl vx-field-lbl"><span class="control-label mb-0">${rackLabel(def)}</span>${infoOf(def)}</div><div class="mp-sld-host vx-sld-host" data-seed-host></div></div>`
+          + `<button type="button" class="mp-icon-btn vx-icon-btn fx-seed-dice" data-act="seed-random" title="Randomize seed" aria-label="Randomize seed">${DICE_SVG}</button></div>`;
+        const host = control.querySelector('[data-seed-host]');
+        const write = (v) => {
           if (this.app.pushHistory) this.app.pushHistory();
-          noise[def.key] = fromDisplayValue(def, nextDisplay);
+          noise[def.key] = v;
           this.storeLayerParams(layer);
           this.app.regen();
           this.updateFormula();
         };
-        const inst = UI.Slider(control, {
-          value: toDisplayValue(def, value),
-          min, max, step,
-          ariaLabel: getDisplayLabel(def),
-          format: (dv) => formatDisplayValue(def, fromDisplayValue(def, dv)),
+        const inst = UI.Slider(host, {
+          value: noise[def.key] ?? dv ?? 0, min, max, step,
+          ariaLabel: rackLabel(def),
+          labelEl: control.querySelector('.vx-field-lbl'),
+          format: (x) => formatDisplayValue(def, x),
           parse: (t) => parseFloat(t),
-          defaultValue: defaultVal !== undefined ? toDisplayValue(def, defaultVal) : undefined,
-          // Live drags only repaint the chip (the component does that);
-          // param writes + regen happen on release, matching the legacy
-          // input/onchange split.
-          onCommit: commitDisplay,
-          // Hosts that repaint the canvas while a slider drags (the Noise displace
-          // effect) provide liveNoiseEdit; algorithm racks keep release-only writes.
-          onChange: typeof this.liveNoiseEdit === 'function'
-            ? (dv) => this.liveNoiseEdit(noise, def.key, fromDisplayValue(def, dv))
-            : undefined,
+          defaultValue: dv !== undefined ? dv : undefined,
+          onCommit: (v) => write(fromDisplayValue(def, v)),
+          onChange: typeof this.liveNoiseEdit === 'function' ? (x) => this.liveNoiseEdit(noise, def.key, fromDisplayValue(def, x)) : undefined,
         });
         const input = inst.el.querySelector('input[type=range]');
         const chip = inst.el.querySelector('.slider-val');
-        if (input) {
-          input.dataset.noiseKey = def.key;
-          input.disabled = !noise.enabled;
-          // Held arrow keys keep applying live (no history), then the native
-          // change event commits once — same behavior as the legacy slider.
-          attachKeyboardRangeNudge(input, (nextDisplay) => {
-            noise[def.key] = fromDisplayValue(def, nextDisplay);
-            this.storeLayerParams(layer);
-            this.app.regen();
-            this.updateFormula();
-          });
-        }
-        if (chip) {
-          chip.disabled = !noise.enabled;
-          chip.classList.toggle('opacity-60', !noise.enabled);
-        }
+        const dice = control.querySelector('.fx-seed-dice');
+        if (input) { input.dataset.param = def.key; input.dataset.noiseKey = def.key; input.disabled = !noise.enabled; }
+        if (chip) { chip.disabled = !noise.enabled; chip.classList.toggle('opacity-60', !noise.enabled); }
+        dice.disabled = !noise.enabled;
+        dice.addEventListener('click', () => {
+          const v = Math.floor(Math.random() * (max + 1));
+          write(v);
+          if (inst.setValue) inst.setValue(v, { silent: true });
+        });
         return control;
       };
 
@@ -1882,11 +1941,11 @@
           control.innerHTML = `
             <div class="flex justify-between mb-1">
               <div class="flex items-center gap-2">
-                <label class="control-label mb-0">${getDisplayLabel(def)}</label>
+                <label class="control-label mb-0">${rackLabel(def)}</label>
                 ${infoBtn}
               </div>
             </div>
-            <button type="button" class="fx-type-trigger" data-noise-type-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="${getDisplayLabel(def)}: ${currentLabel}. Change">
+            <button type="button" class="fx-type-trigger" data-noise-type-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="${rackLabel(def)}: ${currentLabel}. Change">
               <span class="fx-type-thumb">${UI.NoiseTypeThumbs.thumbSvg(value)}</span>
               <span class="fx-type-meta"><span class="fx-type-name">${currentLabel}</span><span class="fx-type-desc">${descs[value] || ''}</span></span>
               <span class="fx-type-change" aria-hidden="true">Change</span>
@@ -1896,23 +1955,21 @@
             </select>
           `;
         } else {
+          // The select carries its own value; no second readout beside the label (Mirror shows none).
           control.innerHTML = `
-          <div class="flex justify-between mb-1">
-            <div class="flex items-center gap-2">
-              <label class="control-label mb-0">${getDisplayLabel(def)}</label>
-              ${infoBtn}
-            </div>
-            <span class="text-xs text-vectura-accent font-mono">${currentLabel}</span>
+          <div class="flex items-center gap-2 mb-1">
+            <label class="control-label mb-0">${rackLabel(def)}</label>
+            ${infoBtn}
           </div>
-          <select class="w-full bg-vectura-bg border border-vectura-border p-2 text-xs focus:outline-none focus:border-vectura-accent">
+          <select class="fx-noise-select w-full bg-vectura-bg border border-vectura-border p-2 text-xs focus:outline-none focus:border-vectura-accent" aria-label="${rackLabel(def)}">
             ${optionsHtml}
           </select>
         `;
         }
         const input = control.querySelector('select');
-        const span = isTypePicker ? control.querySelector('.fx-type-name') : control.querySelector('span');
+        const span = isTypePicker ? control.querySelector('.fx-type-name') : null;
         const trigger = isTypePicker ? control.querySelector('[data-noise-type-trigger]') : null;
-        if (input && span) {
+        if (input) {
           input.disabled = !noise.enabled;
           if (trigger) trigger.disabled = !noise.enabled;
           input.onchange = (e) => {
@@ -1944,7 +2001,7 @@
               noise.polygonTileShiftY = 0;
             }
             this.storeLayerParams(layer);
-            span.innerText = def.options.find((opt) => opt.value === next)?.label || next;
+            if (span) span.innerText = def.options.find((opt) => opt.value === next)?.label || next;
             this.app.regen();
             this.updateFormula();
             if (def.key === 'type') this.buildControls();
@@ -1972,7 +2029,7 @@
             }
             this.storeLayerParams(layer);
             input.value = next;
-            span.innerText = def.options.find((opt) => opt.value === next)?.label || next;
+            if (span) span.innerText = def.options.find((opt) => opt.value === next)?.label || next;
             this.app.regen();
             this.updateFormula();
             if (def.key === 'type') this.buildControls();
@@ -2043,27 +2100,24 @@
         const value = noise[def.key] ?? getNoiseDefault(idx, def.key);
         const { min, max, step } = getDisplayConfig(def);
         const displayVal = clamp(toDisplayValue(def, value), min, max);
-        control.innerHTML = `
-          <div class="angle-label">
-            <div class="flex items-center gap-2">
-              <label class="control-label mb-0">${getDisplayLabel(def)}</label>
-              ${infoBtn}
-            </div>
-          </div>
-        `;
-        // UI.DialSlider (4A, spec 11.5): Mirror's drag-to-rotate dial beside a slider with a value box. Same
-        // 0-up, clockwise-positive convention as the AngleDial it replaces, so the display value maps
-        // straight through. Commit contract preserved: a drag only moves the pin (and, in the effect rack,
-        // repaints the canvas live under one undo step); release / arrows / typed value / double-click reset
-        // commit once: history push + param write + regen.
+        // UI.DialSlider (spec 11.5): Mirror's drag-to-rotate dial beside a slider with a value box, the label
+        // to the dial's right like "Rotation offset". Same 0-up, clockwise-positive convention as the dial it
+        // replaces. The effect rack repaints the canvas live under one undo step (liveNoiseEdit). Source
+        // racks do the same through a fast preview regen (P3-8): history is pushed once at the first move of a
+        // gesture, the value is written live, and release / arrows / typed value / double-click commit with a
+        // full regen.
         const defaultVal = getNoiseDefault(idx, def.key);
         const slot = document.createElement('div');
         slot.className = 'fx-noise-dial vx-root';
         control.appendChild(slot);
+        const toStored = (dv) => fromDisplayValue(def, clamp(roundToStep(dv, step), min, max));
+        let livePushed = false;
+        let liveRaf = 0;
+        const hostLive = typeof this.liveNoiseEdit === 'function';
         const dial = UI.DialSlider.mount(slot, {
           param: def.key,
-          label: getDisplayLabel(def) || 'Angle',
-          ariaLabel: getDisplayLabel(def) || 'Angle',
+          label: rackLabel(def) || 'Angle',
+          ariaLabel: rackLabel(def) || 'Angle',
           value: displayVal,
           min,
           max,
@@ -2071,21 +2125,36 @@
           defaultValue: (defaultVal === null || defaultVal === undefined)
             ? undefined
             : toDisplayValue(def, defaultVal),
-          onChange: typeof this.liveNoiseEdit === 'function'
-            ? (dv) => this.liveNoiseEdit(noise, def.key, fromDisplayValue(def, clamp(roundToStep(dv, step), min, max)))
-            : undefined,
+          onChange: (dv) => {
+            if (hostLive) { this.liveNoiseEdit(noise, def.key, toStored(dv)); return; }
+            if (!livePushed) {
+              if (this.app.pushHistory) this.app.pushHistory();
+              livePushed = true;
+            }
+            noise[def.key] = toStored(dv);
+            if (liveRaf) return;
+            liveRaf = requestAnimationFrame(() => {
+              liveRaf = 0;
+              this.storeLayerParams(layer);
+              this.app.regen({ preview: true });
+            });
+          },
           onCommit: (deg) => {
-            const clamped = clamp(roundToStep(deg, step), min, max);
-            if (this.app.pushHistory) this.app.pushHistory();
-            noise[def.key] = fromDisplayValue(def, clamped);
+            if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = 0; }
+            if (!livePushed && this.app.pushHistory) this.app.pushHistory();
+            livePushed = false;
+            noise[def.key] = toStored(deg);
             this.storeLayerParams(layer);
             this.app.regen();
             this.updateFormula();
           },
         });
-        // The dial's own row label is the card's label already shown above; hide the duplicate.
-        const dupLabel = slot.querySelector('.vx-field-lbl');
-        if (dupLabel) dupLabel.classList.add('fx-noise-dial-lbl');
+        // The dial row's own label carries the control label (with its info trigger), as in Mirror.
+        const dialLbl = slot.querySelector('.vx-field-lbl');
+        if (dialLbl) {
+          dialLbl.classList.add('angle-label');
+          dialLbl.innerHTML = `<span class="control-label mb-0">${rackLabel(def) || 'Angle'}</span>${infoBtn ? ` ${infoBtn}` : ''}`;
+        }
         // Disabled state (noise card switched off): gate the dial, slider and value box, and take the
         // dial out of the pointer / tab order.
         if (!noise.enabled) {
@@ -2097,7 +2166,7 @@
           const face = slot.querySelector('.mp-dial');
           if (face) face.tabIndex = 0;
         }
-        // touch-alt: TUX-038 the label long-press resets the angle to its default, like the dial's dblclick.
+        // touch-alt: TUX-038 via UI.attachResetHold - the label long-press resets the angle to its default, like the dial's dblclick.
         if (UI.attachResetHold && noise.enabled && defaultVal !== null && defaultVal !== undefined) {
           UI.attachResetHold(control.querySelector('.control-label'), {
             label: getDisplayLabel(def),
@@ -2116,53 +2185,6 @@
         return control;
       };
 
-      // Related values share one row (spec 11.5, UI.PairedSlider): the X-Shift / Y-Shift pair. Same contract
-      // as buildRangeControl: a drag repaints live where the host supports it (the effect rack), release and
-      // typed values commit once (history push + param write + regen), double-click resets to the default.
-      const buildPairedRangeControl = (noise, defA, defB, idx) => {
-        const control = document.createElement('div');
-        control.className = 'noise-control noise-control--pair vx-root';
-        const defs = [defA, defB];
-        const infoOf = (d) => (d.infoKey ? ` <button type="button" class="info-btn" data-info="${d.infoKey}">i</button>` : '');
-        const mk = (d) => {
-          const { min, max, step } = getDisplayConfig(d);
-          const dv = getNoiseDefault(idx, d.key);
-          return {
-            param: d.key,
-            label: getDisplayLabel(d),
-            labelHtml: `<span class="control-label mb-0">${getDisplayLabel(d)}</span>${infoOf(d)}`,
-            min, max, step,
-            value: toDisplayValue(d, noise[d.key] ?? dv),
-            defaultValue: dv !== undefined ? toDisplayValue(d, dv) : undefined,
-          };
-        };
-        const byKey = Object.fromEntries(defs.map((d) => [d.key, d]));
-        const pair = UI.PairedSlider.mount(control, {
-          left: mk(defA),
-          right: mk(defB),
-          onChange: (param, v) => {
-            if (typeof this.liveNoiseEdit === 'function') this.liveNoiseEdit(noise, param, fromDisplayValue(byKey[param], v));
-          },
-          onCommit: (param, v) => {
-            if (this.app.pushHistory) this.app.pushHistory();
-            noise[param] = fromDisplayValue(byKey[param], v);
-            this.storeLayerParams(layer);
-            this.app.regen();
-            this.updateFormula();
-          },
-        });
-        control.querySelectorAll('input[type="range"][data-param]').forEach((input) => {
-          input.dataset.noiseKey = input.dataset.param;
-          input.disabled = !noise.enabled;
-        });
-        control.querySelectorAll('.slider-val').forEach((chip) => {
-          chip.disabled = !noise.enabled;
-          chip.classList.toggle('opacity-60', !noise.enabled);
-        });
-        control._pair = pair;
-        return control;
-      };
-
       const buildCheckboxControl = (noise, def, idx) => {
         const control = document.createElement('div');
         control.className = 'noise-control';
@@ -2173,20 +2195,16 @@
             ? Boolean(getNoiseDefault(idx, def.key))
             : rawValue === true || rawValue === 'true' || rawValue === 1;
         noise[def.key] = checked;
+        control.classList.add('noise-control--toggle');
         control.innerHTML = `
-          <div class="flex justify-between mb-1">
-            <div class="flex items-center gap-2">
-              <label class="control-label mb-0">${getDisplayLabel(def)}</label>
-              ${infoBtn}
-            </div>
-            <span class="text-xs text-vectura-accent font-mono">${checked ? 'ON' : 'OFF'}</span>
+          <div class="flex items-center gap-2 mb-1">
+            <label class="control-label mb-0">${rackLabel(def)}</label>
+            ${infoBtn}
           </div>
         `;
-        const span = control.querySelector('.font-mono');
         const applyValue = (next) => {
           if (this.app.pushHistory) this.app.pushHistory();
           noise[def.key] = next;
-          if (span) span.textContent = next ? 'ON' : 'OFF';
           this.storeLayerParams(layer);
           this.app.regen();
           this.updateFormula();
@@ -2198,7 +2216,7 @@
         const toggle = UI.SwToggle(control, {
           checked,
           disabled: !noise.enabled,
-          ariaLabel: getDisplayLabel(def) || def.key,
+          ariaLabel: rackLabel(def) || def.key,
           onChange: applyValue,
         });
         // dblclick on the pill resets to the noise default — legacy parity.
@@ -2343,7 +2361,7 @@
 
       const buildImageEffectsList = (noise) => {
         const wrap = document.createElement('div');
-        wrap.className = 'image-effects';
+        wrap.className = 'image-effects vx-root';
         // Effects apply to the `image` displacement type AND the raster-plane
         // `imageSource` base layer (which reads through the same image pipeline).
         if (noise.type !== 'image' && noise.type !== 'imageSource') {
@@ -2356,15 +2374,13 @@
 
         const effects = Array.isArray(noise.imageEffects) ? noise.imageEffects : [];
         const header = document.createElement('div');
-        header.className = 'image-effects-header';
-        header.innerHTML = `
-          <span class="text-[10px] uppercase tracking-widest text-vectura-muted">Image Effects</span>
-          <button type="button" class="image-effect-add text-xs border border-vectura-border px-2 py-1 hover:bg-vectura-border text-vectura-accent transition-colors">
-            + Add Effect
-          </button>
-        `;
-        const addBtn = header.querySelector('.image-effect-add');
-        if (addBtn) {
+        header.className = 'image-effects-header mp-stack-hdr vx-stack-hdr';
+        header.innerHTML = `<div class="mp-stack-lbl vx-stack-lbl">Image effects <span class="mp-stack-count vx-stack-count">${effects.length}</span></div>`;
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'image-effect-add mp-stack-add vx-stack-add';
+        addBtn.innerHTML = '<svg aria-hidden="true"><use href="#mp-ic-plus"/></svg> Add effect';
+        {
           addBtn.onclick = () => {
             if (this.app.pushHistory) this.app.pushHistory();
             const next = {
@@ -2402,7 +2418,7 @@
           const { min, max, step } = getDisplayConfig(def);
           control.innerHTML = `
             <div class="flex items-center gap-2 mb-1">
-              <label class="control-label mb-0">${getDisplayLabel(def)}</label>
+              <label class="control-label mb-0">${rackLabel(def)}</label>
               ${infoBtn}
             </div>
           `;
@@ -2459,27 +2475,22 @@
             .join('');
           const currentLabel = def.options.find((opt) => opt.value === value)?.label || value;
           control.innerHTML = `
-            <div class="flex justify-between mb-1">
-              <div class="flex items-center gap-2">
-                <label class="control-label mb-0">${getDisplayLabel(def)}</label>
-                ${infoBtn}
-              </div>
-              <span class="text-xs text-vectura-accent font-mono">${currentLabel}</span>
+            <div class="flex items-center gap-2 mb-1">
+              <label class="control-label mb-0">${rackLabel(def)}</label>
+              ${infoBtn}
             </div>
-            <select class="w-full bg-vectura-bg border border-vectura-border p-2 text-xs focus:outline-none focus:border-vectura-accent">
+            <select class="fx-noise-select w-full bg-vectura-bg border border-vectura-border p-2 text-xs focus:outline-none focus:border-vectura-accent">
               ${optionsHtml}
             </select>
           `;
           const input = control.querySelector('select');
-          const span = control.querySelector('span');
-          if (input && span) {
+          if (input) {
             input.disabled = !noise.enabled || !effect.enabled;
             input.onchange = (e) => {
               if (this.app.pushHistory) this.app.pushHistory();
               const next = e.target.value;
               effect[def.key] = next;
               this.storeLayerParams(layer);
-              span.innerText = def.options.find((opt) => opt.value === next)?.label || next;
               this.app.regen();
               this.buildControls();
               this.updateFormula();
@@ -2522,22 +2533,18 @@
               <span class="image-effect-title">Effect ${String(idx + 1).padStart(2, '0')}</span>
             </div>
             <div class="noise-actions">
-              <label class="sw-toggle" role="switch" aria-checked="${effect.enabled ? 'true' : 'false'}">
-                <input type="checkbox" ${effect.enabled ? 'checked' : ''} />
-                <span class="sw-track"></span>
-                <span class="sw-thumb"></span>
-              </label>
-              <button type="button" class="noise-delete" aria-label="Delete effect">🗑</button>
+              <button type="button" class="mp-icon-btn vx-icon-btn ${effect.enabled ? 'active' : ''}" data-act="toggle" title="${effect.enabled ? 'Hide' : 'Show'}" aria-label="${effect.enabled ? 'Disable effect' : 'Enable effect'}" aria-pressed="${effect.enabled ? 'true' : 'false'}"><svg><use href="#${effect.enabled ? 'mp-ic-eye' : 'mp-ic-eye-off'}"/></svg></button>
+              <button type="button" class="noise-delete mp-icon-btn mp-icon-danger vx-icon-btn vx-icon-danger" aria-label="Delete effect" title="Delete"><svg><use href="#mp-ic-trash"/></svg></button>
             </div>
           `;
-          const toggle = headerRow.querySelector('input[type="checkbox"]');
+          const toggle = headerRow.querySelector('[data-act="toggle"]');
           const deleteBtn = headerRow.querySelector('.noise-delete');
           const grip = headerRow.querySelector('.noise-grip');
           bindEffectReorderGrip(grip, card, effect);
           if (toggle) {
-            toggle.onchange = (e) => {
+            toggle.onclick = () => {
               if (this.app.pushHistory) this.app.pushHistory();
-              effect.enabled = Boolean(e.target.checked);
+              effect.enabled = !effect.enabled;
               this.storeLayerParams(layer);
               this.app.regen();
               this.buildControls();
@@ -2575,6 +2582,7 @@
           card.appendChild(controls);
           wrap.appendChild(card);
         });
+        wrap.appendChild(addBtn);
 
         return wrap;
       };
@@ -2582,7 +2590,7 @@
       const bindNoiseReorderGrip = (grip, card, noise) => {
         if (!grip) return;
         window.Vectura.UI.PointerReorder.bind(grip, {
-          container: list,
+          container: rows,
           itemSelector: '.noise-card',
           dragEl: card,
           indicatorClass: 'noise-drop-indicator',
@@ -2600,121 +2608,120 @@
         });
       };
 
+      const RESET_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5"/><path d="M3 2.6v2.6h2.6"/></svg>';
+      const DICE_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.5"/><g fill="currentColor" stroke="none"><circle cx="5.5" cy="5.5" r="1"/><circle cx="10.5" cy="10.5" r="1"/><circle cx="8" cy="8" r="1"/></g></svg>';
+      const NOISE_COLOR = 'var(--fx-cat-noise, var(--ui-accent))';
+
+      // One stack row per noise layer: the shared StackRow markup (grip, thumbnail, name, one-line summary,
+      // eye, trash), same as the Mirror axes and the effect rows. Noise layers have no lock (there is no saved
+      // key for it), so that button is dropped. Legacy hooks (noise-header, noise-grip, noise-actions,
+      // noise-delete, noise-card-summary, noise-title, noise-card-head) stay as extra classes.
+      const buildNoiseRow = (noise, idx, compactOpen, bodyId) => {
+        const typeDef = noiseDefs.find((d) => d.key === 'type');
+        const blendDef = noiseDefs.find((d) => d.key === 'blend');
+        const optLabel = (d, v) => ((d && d.options && d.options.find((o) => o.value === v)) || {}).label || v || '';
+        const fmtNum = (v) => (Number.isFinite(v) ? String(Math.round(v * 1000) / 1000) : '');
+        const blendTxt = noise.blend && noise.blend !== 'add' ? optLabel(blendDef, noise.blend) : '';
+        const summary = [optLabel(typeDef, noise.type), blendTxt, fmtNum(noise.amplitude)].filter(Boolean).join(' · ');
+        const name = noise.type === 'imageSource' ? 'Image' : ('Noise ' + String(idx + 1).padStart(2, '0'));
+        const tpl = document.createElement('div');
+        tpl.innerHTML = UI.StackRow.html({
+          id: noise.id,
+          name,
+          summary,
+          color: NOISE_COLOR,
+          thumbSvg: UI.NoiseTypeThumbs.thumbSvg(noise.type),
+          enabled: noise.enabled,
+          selected: !!(compact && compactOpen),
+          draggable: false,
+          noun: 'noise',
+          labels: { enable: `Enable noise ${idx + 1}`, disable: `Disable noise ${idx + 1}`, delete: 'Delete noise', reorder: 'Reorder noise', select: `Open noise ${idx + 1}` },
+        });
+        const row = tpl.firstElementChild;
+        row.classList.remove('noise-card');
+        row.classList.add('noise-header');
+        row.querySelector('.vx-row-grip').classList.add('noise-grip');
+        row.querySelector('.vx-row-actions').classList.add('noise-actions');
+        row.querySelector('[data-act="delete"]').classList.add('noise-delete');
+        const lock = row.querySelector('[data-act="lock"]');
+        if (lock) lock.remove();
+        row.querySelector('.vx-row-name-text').classList.add('noise-title');
+        row.querySelector('.vx-row-summary').classList.add('noise-card-summary');
+        const head = row.querySelector('.vx-row-thumb');
+        if (compact) {
+          head.classList.add('noise-card-head');
+          head.removeAttribute('tabindex');
+          head.setAttribute('aria-expanded', compactOpen ? 'true' : 'false');
+          head.setAttribute('aria-controls', bodyId);
+        }
+        return row;
+      };
+
       noises.forEach((noise, idx) => {
         if (!noise.id) noise.id = `noise-${idx + 1}`;
         const card = document.createElement('div');
         const compactOpen = !compact || compact.isOpen(noise.id, noises);
         card.className = `noise-card${noise.enabled ? '' : ' noise-disabled'}${compact ? ' is-compact' : ''}${compact && !compactOpen ? ' is-collapsed' : ''}`;
         card.dataset.noiseId = noise.id;
-        const headerRow = document.createElement('div');
-        headerRow.className = 'noise-header';
-        if (compact) {
-          // Mirror stack-row style: grip, thumbnail, name + one-line summary, switch, trash; the head
-          // button expands the layer (one open at a time) and carries the thumbnail and summary.
-          const data = UI.ControlDefsData || {};
-          const typeDef = noiseDefs.find((d) => d.key === 'type');
-          const blendDef = noiseDefs.find((d) => d.key === 'blend');
-          const optLabel = (d, v) => ((d && d.options && d.options.find((o) => o.value === v)) || {}).label || v || '';
-          const fmtNum = (v) => (Number.isFinite(v) ? String(Math.round(v * 1000) / 1000) : '');
-          const isImgSrc = noise.type === 'imageSource';
-          const blendTxt = noise.blend && noise.blend !== 'add' ? optLabel(blendDef, noise.blend) : '';
-          const summary = [optLabel(typeDef, noise.type), blendTxt, fmtNum(noise.amplitude)].filter(Boolean).join(' · ');
-          const bodyId = `noise-body-${String(noise.id).replace(/[^a-z0-9_-]/gi, '_')}`;
-          card.dataset.noiseBody = bodyId;
-          headerRow.innerHTML = `
-            <div class="noise-head-left">
-              ${noiseGripMarkup}
-              <button type="button" class="noise-card-head" aria-expanded="${compactOpen ? 'true' : 'false'}" aria-controls="${bodyId}">
-                <span class="noise-card-thumb">${UI.NoiseTypeThumbs.thumbSvg(noise.type)}</span>
-                <span class="noise-card-meta">
-                  <span class="noise-title">${isImgSrc ? 'Image' : ('Noise ' + String(idx + 1).padStart(2, '0'))}</span>
-                  <span class="noise-card-summary">${summary}</span>
-                </span>
-                <span class="noise-card-chev" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              </button>
-            </div>
-            <div class="noise-actions">
-              <label class="sw-toggle" role="switch" aria-checked="${noise.enabled ? 'true' : 'false'}">
-                <input type="checkbox" ${noise.enabled ? 'checked' : ''} aria-label="Enable noise ${idx + 1}" />
-                <span class="sw-track"></span>
-                <span class="sw-thumb"></span>
-              </label>
-              <button type="button" class="noise-delete" aria-label="Delete noise">🗑</button>
-            </div>
-          `;
-          const head = headerRow.querySelector('.noise-card-head');
-          head.addEventListener('click', () => {
-            const willOpen = card.classList.contains('is-collapsed');
-            if (compact.set) compact.set(willOpen ? noise.id : null);
-            list.querySelectorAll('.noise-card.is-compact').forEach((c) => {
-              const open = willOpen && c === card;
-              c.classList.toggle('is-collapsed', !open);
-              const h = c.querySelector('.noise-card-head');
-              if (h) h.setAttribute('aria-expanded', open ? 'true' : 'false');
-            });
-            if (willOpen && card.scrollIntoView) { try { card.scrollIntoView({ block: 'nearest', behavior: 'auto' }); } catch (_) {} }
-          });
-        } else {
-          headerRow.innerHTML = `
-          <div class="flex items-center gap-2">
-            ${noiseGripMarkup}
-            <span class="noise-title">${noise.type === 'imageSource' ? 'Image' : ('Noise ' + String(idx + 1).padStart(2, '0'))}</span>
-          </div>
-          <div class="noise-actions">
-            <label class="sw-toggle" role="switch" aria-checked="${noise.enabled ? 'true' : 'false'}">
-              <input type="checkbox" ${noise.enabled ? 'checked' : ''} />
-              <span class="sw-track"></span>
-              <span class="sw-thumb"></span>
-            </label>
-            <button type="button" class="noise-delete" aria-label="Delete noise">🗑</button>
-          </div>
-        `;
-        }
-        const toggle = headerRow.querySelector('input[type="checkbox"]');
+        const bodyId = `noise-body-${String(noise.id).replace(/[^a-z0-9_-]/gi, '_')}`;
+        card.dataset.noiseBody = bodyId;
+        const headerRow = buildNoiseRow(noise, idx, compactOpen, bodyId);
+        const toggle = headerRow.querySelector('[data-act="toggle"]');
         const deleteBtn = headerRow.querySelector('.noise-delete');
         const grip = headerRow.querySelector('.noise-grip');
         bindNoiseReorderGrip(grip, card, noise);
-        if (toggle) {
-          toggle.onchange = (e) => {
-            if (this.app.pushHistory) this.app.pushHistory();
-            noise.enabled = Boolean(e.target.checked);
-            this.storeLayerParams(layer);
-            this.app.regen();
-            this.buildControls();
-            this.updateFormula();
-          };
-        }
-        if (deleteBtn) {
-          deleteBtn.onclick = () => {
-            if (noises.length <= 1) {
-              this.openModal({
-                title: 'Keep one noise',
-                body: `<p class="modal-text">At least one noise layer is required for this noise stack.</p>`,
-              });
-              return;
+        headerRow.addEventListener('click', (e) => {
+          if (e.target.closest('.noise-grip')) return;
+          const act = e.target.closest('[data-act]');
+          if (act && headerRow.contains(act)) {
+            e.stopPropagation();
+            if (act.dataset.act === 'toggle') {
+              if (this.app.pushHistory) this.app.pushHistory();
+              noise.enabled = !noise.enabled;
+              this.storeLayerParams(layer);
+              this.app.regen();
+              this.buildControls();
+              this.updateFormula();
+            } else if (act.dataset.act === 'delete') {
+              if (noises.length <= 1) {
+                this.openModal({
+                  title: 'Keep one noise',
+                  body: `<p class="modal-text">At least one noise layer is required for this noise stack.</p>`,
+                });
+                return;
+              }
+              if (this.app.pushHistory) this.app.pushHistory();
+              const index = noises.findIndex((item) => item.id === noise.id);
+              if (index >= 0) noises.splice(index, 1);
+              assignNoiseStack(noises);
+              this.storeLayerParams(layer);
+              this.app.regen();
+              this.buildControls();
+              this.updateFormula();
             }
-            if (this.app.pushHistory) this.app.pushHistory();
-            const index = noises.findIndex((item) => item.id === noise.id);
-            if (index >= 0) noises.splice(index, 1);
-            assignNoiseStack(noises);
-            this.storeLayerParams(layer);
-            this.app.regen();
-            this.buildControls();
-            this.updateFormula();
-          };
-        }
+            return;
+          }
+          if (!compact) return;
+          // Compact racks (the Noise displace effect): the row opens its layer, one open at a time.
+          const willOpen = card.classList.contains('is-collapsed');
+          if (compact.set) compact.set(willOpen ? noise.id : null);
+          rows.querySelectorAll('.noise-card.is-compact').forEach((c) => {
+            const open = willOpen && c === card;
+            c.classList.toggle('is-collapsed', !open);
+            const r = c.querySelector('.vx-row');
+            if (r) r.classList.toggle('is-selected', open);
+            const h = c.querySelector('.noise-card-head');
+            if (h) h.setAttribute('aria-expanded', open ? 'true' : 'false');
+          });
+          if (willOpen && card.scrollIntoView) { try { card.scrollIntoView({ block: 'nearest', behavior: 'auto' }); } catch (_) {} }
+        });
         card.appendChild(headerRow);
 
         const tools = document.createElement('div');
-        tools.className = 'flex gap-2 mb-3';
+        tools.className = 'noise-tools';
         tools.innerHTML = `
-          <button type="button" class="noise-reset text-[10px] border border-vectura-border px-2 py-1 hover:bg-vectura-border text-vectura-muted transition-colors">
-            Reset
-          </button>
-          <button type="button" class="noise-rand text-[10px] border border-vectura-border px-2 py-1 hover:bg-vectura-border text-vectura-muted transition-colors"
-            title="Surprise me — roll random values for this noise layer.">
-            <span aria-hidden="true">⚄</span> Randomize
-          </button>
+          <button type="button" class="noise-reset mp-icon-btn vx-icon-btn" title="Reset this noise layer to its defaults" aria-label="Reset noise layer">${RESET_SVG}</button>
+          <button type="button" class="noise-rand mp-icon-btn vx-icon-btn" title="Surprise me — roll random values for this noise layer." aria-label="Randomize noise layer">${DICE_SVG}</button>
         `;
         const resetBtn = tools.querySelector('.noise-reset');
         const randBtn = tools.querySelector('.noise-rand');
@@ -2772,8 +2779,41 @@
         const controls = document.createElement('div');
         controls.className = 'pendulum-controls';
         if (compact && card.dataset.noiseBody) controls.id = card.dataset.noiseBody;
-        let toolsInserted = false;
-        let pairedShift = false;
+        // Lay the visible defs out in the Mirror grouping: related values share a two-column row
+        // (Amplitude/Zoom, Frequency/Octaves, then Lacunarity/Gain right under, X/Y shift, image width/height,
+        // cell scale/jitter), everything else keeps its def order. `after` hooks add the image blocks.
+        const PAIR_GROUPS = [
+          ['amplitude', 'zoom'], ['freq', 'octaves'], ['lacunarity', 'gain'], ['shiftX', 'shiftY'],
+          ['imageWidth', 'imageHeight'], ['cellularScale', 'cellularJitter'],
+        ];
+        const layoutDefs = (defs, after = {}) => {
+          const byKey = new Map(defs.map((d) => [d.key, d]));
+          const placed = new Set();
+          const isRange = (d) => !!d && d.type === 'range' && d.key !== 'seed';
+          const emitPair = (ka, kb) => {
+            const a = byKey.get(ka);
+            const b = byKey.get(kb);
+            if (!isRange(a) || !isRange(b) || placed.has(ka) || placed.has(kb)) return false;
+            placed.add(ka); placed.add(kb);
+            controls.appendChild(buildPairedRangeControl(noise, a, b, idx));
+            return true;
+          };
+          defs.forEach((d) => {
+            if (placed.has(d.key)) return;
+            const group = isRange(d) ? PAIR_GROUPS.find((g) => g.includes(d.key)) : null;
+            if (group && emitPair(group[0], group[1])) {
+              if (group[0] === 'freq') emitPair('lacunarity', 'gain');
+              return;
+            }
+            placed.add(d.key);
+            if (d.type === 'angle') controls.appendChild(buildAngleControl(noise, d, idx));
+            else if (d.type === 'select') controls.appendChild(buildSelectControl(noise, d, idx));
+            else if (d.type === 'checkbox') controls.appendChild(buildCheckboxControl(noise, d, idx));
+            else if (d.key === 'seed') controls.appendChild(buildSeedControl(noise, d, idx));
+            else controls.appendChild(buildRangeControl(noise, d, idx));
+            if (after[d.key]) after[d.key]();
+          });
+        };
         if (noise.type === 'imageSource') {
           // The "Image" base layer: a type dropdown (so the user can convert it
           // to a procedural noise), the rich source picker (WHAT image), then the
@@ -2784,55 +2824,21 @@
           if (typeof this.mountImageSourceInNoiseStack === 'function') {
             this.mountImageSourceInNoiseStack(layer, controls);
           }
-          [
+          layoutDefs([
             'amplitude', 'zoom', 'freq', 'angle', 'shiftX', 'shiftY',
             'imageWidth', 'imageHeight', 'noiseStyle', 'imageInvertColor',
             'imageInvertOpacity', 'microFreq', 'noiseThreshold',
-          ].forEach((key) => {
-            const def = noiseDefs.find((d) => d.key === key);
-            if (!def) return;
-            if (def.type === 'angle') controls.appendChild(buildAngleControl(noise, def, idx));
-            else if (def.type === 'select') controls.appendChild(buildSelectControl(noise, def, idx));
-            else if (def.type === 'checkbox') controls.appendChild(buildCheckboxControl(noise, def, idx));
-            else controls.appendChild(buildRangeControl(noise, def, idx));
-          });
+          ].map((key) => noiseDefs.find((d) => d.key === key)).filter(Boolean));
           controls.appendChild(buildImageEffectsList(noise));
         } else {
-          noiseDefs.forEach((nDef) => {
-            if (nDef.showIf && !nDef.showIf(noise)) return;
-            if (nDef.key === 'shiftY' && pairedShift) return; // drawn with X-Shift
-            if (nDef.key === 'shiftX' && UI.PairedSlider) {
-              const yDef = noiseDefs.find((d) => d.key === 'shiftY' && d.type === 'range' && (!d.showIf || d.showIf(noise)));
-              if (yDef && nDef.type === 'range') {
-                pairedShift = true;
-                controls.appendChild(buildPairedRangeControl(noise, nDef, yDef, idx));
-                return;
-              }
-            }
-            if (nDef.type === 'angle') {
-              controls.appendChild(buildAngleControl(noise, nDef, idx));
-            } else if (nDef.type === 'select') {
-              controls.appendChild(buildSelectControl(noise, nDef, idx));
-            } else if (nDef.type === 'checkbox') {
-              controls.appendChild(buildCheckboxControl(noise, nDef, idx));
-            } else {
-              controls.appendChild(buildRangeControl(noise, nDef, idx));
-            }
-            if (nDef.key === 'type') {
-              controls.appendChild(buildNoiseImageBlock(noise, idx));
-            }
-            if (nDef.key === 'imageInvertOpacity') {
-              controls.appendChild(buildImageEffectsList(noise));
-            }
-            if (nDef.key === 'blend' && !toolsInserted) {
-              controls.appendChild(tools);
-              toolsInserted = true;
-            }
+          controls.appendChild(tools);
+          layoutDefs(noiseDefs.filter((d) => !d.showIf || d.showIf(noise)), {
+            type: () => controls.appendChild(buildNoiseImageBlock(noise, idx)),
+            imageInvertOpacity: () => controls.appendChild(buildImageEffectsList(noise)),
           });
-          if (!toolsInserted) controls.appendChild(tools);
         }
         card.appendChild(controls);
-        list.appendChild(card);
+        rows.insertBefore(card, addBtn);
       });
 
       target.appendChild(list);
