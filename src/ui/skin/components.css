@@ -19370,7 +19370,95 @@ body.touch-ui .fx-tab .vx-row-actions { flex-wrap: nowrap; }
 /* ---- end of FX-SCALE region marker ---- */
 
 /* ==== FX-REGION FX-NOISE-PICKER BEGIN ==== */
-/* (owner: FX-NOISE-PICKER region, empty) */
+/* Noise type picker, type trigger, compact layer cards and the Noise Angle dial (layer-effects 4A). The picker
+   itself is the shared TypePicker (.vx-* rules in FX-COMPONENTS); this region only themes it for noise (one
+   category color, the thumbnails are the differentiator) and styles the noise-rack pieces around it. */
+.fx-noise-picker { scroll-margin-top: 64px; --vx-type-color: var(--fx-cat-noise, var(--ui-accent)); margin-top: 2px; }
+.fx-noise-picker .vx-type-preview { color: var(--vx-card-color, var(--fx-cat-noise, var(--ui-accent))); }
+.fx-noise-picker .vx-type-preview svg { width: 88%; height: 88%; }
+.fx-noise-picker .vx-picker-grid { gap: 6px; }
+.fx-noise-picker .vx-type-card { padding: 8px 7px 7px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+[data-ui-skin] .noise-control.noise-type-control::after, [data-ui-skin] .noise-control.noise-type-control:hover::after { display: none; }
+.fx-noise-picker .vx-type-name { font-size: 12px; }
+.fx-noise-picker .vx-type-tag { font-size: 10.5px; }
+.fx-noise-picker .vx-picker-group-label { padding-top: 2px; border-bottom: 1px solid var(--ui-border); padding-bottom: 3px; }
+.fx-noise-picker .vx-type-card:focus-visible { outline: 2px solid var(--vx-card-color, var(--ui-accent)); outline-offset: 1px; }
+.fx-noise-picker .vx-editor-hdr { flex-wrap: wrap; }
+.noise-card.is-picking > .noise-header,
+.noise-card.is-picking > .pendulum-controls { display: none; }
+.noise-card.is-picking { padding: 4px; }
+
+/* The type trigger: thumbnail, name, one-line description, Change. */
+.noise-type-control .fx-type-trigger {
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  width: 100%; box-sizing: border-box; min-height: 44px; padding: 5px 10px 5px 5px; text-align: left;
+  background: var(--ui-bg); color: var(--ui-text);
+  border: 1px solid var(--ui-border); border-radius: var(--radius-md); cursor: pointer;
+  transition: border-color 0.12s, background-color 0.12s;
+}
+.noise-type-control .fx-type-trigger:hover:not(:disabled) { border-color: var(--fx-cat-noise, var(--ui-accent)); }
+.noise-type-control .fx-type-trigger:focus-visible { outline: 2px solid var(--fx-cat-noise, var(--ui-accent)); outline-offset: 1px; }
+.noise-type-control .fx-type-trigger:disabled { opacity: 0.5; cursor: not-allowed; }
+.noise-type-control .fx-type-thumb {
+  width: 52px; aspect-ratio: 1.6; display: flex; align-items: center; justify-content: center;
+  background: var(--ui-panel-alt, var(--ui-ctrl)); border: 1px solid var(--ui-border); border-radius: var(--radius-sm);
+  color: var(--fx-cat-noise, var(--ui-accent));
+}
+.noise-type-control .fx-type-thumb svg { width: 88%; height: 88%; }
+.noise-type-control .fx-type-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.noise-type-control .fx-type-name { font-size: 12.5px; font-weight: 700; color: var(--ui-text); }
+.noise-type-control .fx-type-desc {
+  font-size: 10.5px; color: var(--ui-muted); line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.noise-type-control .fx-type-change {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--fx-cat-noise, var(--ui-accent));
+  border: 1px solid color-mix(in srgb, var(--fx-cat-noise, var(--ui-accent)) 50%, var(--ui-border)); border-radius: 9999px; padding: 3px 9px;
+}
+/* The native select stays for the write path and assistive tech fallbacks, visually hidden. */
+.noise-type-control .fx-type-select, .fx-type-select {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; opacity: 0; pointer-events: none;
+}
+
+/* Noise Angle: DialSlider under the control's own label (the dial row's label is not repeated). */
+.noise-control .fx-noise-dial .vx-field-lbl { display: none; }
+.noise-control .fx-noise-dial .vx-dial-row { padding: 0; }
+
+/* Compact layer cards (the rack inside the Noise displace effect): Mirror stack-row look, one open at a time. */
+.noise-card.is-compact {
+  padding: 6px 8px; background: var(--ui-panel-alt, var(--ui-ctrl));
+  border-left: 3px solid var(--fx-cat-noise, var(--ui-accent));
+}
+.noise-card.is-compact:not(.is-collapsed) { box-shadow: 0 0 0 1px var(--fx-cat-noise, var(--ui-accent)); }
+.noise-card.is-compact > .noise-header { margin-bottom: 0; gap: 6px; }
+.noise-card.is-compact:not(.is-collapsed) > .noise-header { margin-bottom: var(--spacing-sm); padding-bottom: 6px; border-bottom: 1px solid var(--ui-border); }
+.noise-card.is-compact.is-collapsed > .pendulum-controls { display: none; }
+.noise-card.is-compact .noise-head-left { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.noise-card.is-compact .noise-card-head {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr) 12px; align-items: center; gap: 6px;
+  flex: 1 1 auto; min-width: 0; min-height: 34px; padding: 0; background: none; border: 0; color: inherit; text-align: left; cursor: pointer;
+}
+.noise-card.is-compact .noise-card-head:focus-visible { outline: 2px solid var(--fx-cat-noise, var(--ui-accent)); outline-offset: 2px; border-radius: 4px; }
+.noise-card.is-compact .noise-card-thumb {
+  width: 32px; aspect-ratio: 1.4; display: flex; align-items: center; justify-content: center;
+  background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 3px; color: var(--fx-cat-noise, var(--ui-accent));
+}
+.noise-card.is-compact .noise-card-thumb svg { width: 84%; height: 84%; }
+.noise-card.is-compact .noise-card-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.noise-card.is-compact .noise-title { color: var(--ui-text); font-weight: 600; }
+.noise-card.is-compact .noise-card-summary {
+  font-size: 10.5px; color: var(--ui-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.noise-card.is-compact .noise-card-chev { width: 14px; height: 14px; color: var(--ui-muted); transition: transform 0.14s; }
+.noise-card.is-compact .noise-card-chev svg { width: 14px; height: 14px; display: block; }
+.noise-card.is-compact.is-collapsed .noise-card-chev { transform: rotate(-90deg); }
+.noise-card.is-compact .noise-actions { flex: none; }
+
+body.touch-ui .noise-type-control .fx-type-trigger { min-height: var(--touch-target-min); }
+body.touch-ui .noise-card.is-compact .noise-card-head { min-height: var(--touch-target-min); }
+body.touch-ui .fx-noise-picker .vx-type-card { min-height: var(--touch-target-min); }
 /* ==== FX-REGION FX-NOISE-PICKER END ==== */
 /* ---- end of FX-NOISE-PICKER region marker ---- */
 
