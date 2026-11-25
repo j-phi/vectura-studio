@@ -122,7 +122,7 @@ describe('Algo-config panel — shared component controls', () => {
 
   // layer-effects 4C: generic angle defs are the shared DialSlider (dial + slider + chip); the dial keeps
   // role=slider, the row's slider is keyboard-operable, and signed domains round-trip.
-  const dialRow = (ctrl) => ctrl.querySelector('.mp-dial');
+  const dialRow = (ctrl) => (ctrl.closest('.algo-dial') || ctrl).querySelector('.mp-dial');
   const driveDial = (ctrl, value) => {
     const slider = ctrl.querySelector('input[type="range"]');
     slider.value = String(value);

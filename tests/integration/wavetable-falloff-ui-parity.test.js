@@ -83,10 +83,12 @@ describe('wavetable falloff UI parity (P3b)', () => {
   });
 
   test('one undo per gesture restores the previous value', () => {
-    drive('edges', { side: 'left', amount: 40, threshold: 30, feather: 0 });
-    const afterAll = layer().params.edgeFadeThreshold;
+    drive('edges', { side: 'left', amount: 40, threshold: 10, feather: 0 });
+    const before = layer().params.edgeFadeThreshold;
+    setSlider(blockFor('edges'), 'threshold', 30);
+    expect(layer().params.edgeFadeThreshold).toBe(30);
     app.undo();
-    expect(app.engine.getActiveLayer().params.edgeFadeThreshold).not.toBe(afterAll);
+    expect(app.engine.getActiveLayer().params.edgeFadeThreshold).toBe(before);
   });
 
   test('UI-driven params reproduce the 1B golden hashes', () => {

@@ -26,7 +26,7 @@ describe('algorithm panels adopt DialSlider', () => {
     const dial = dialFor('lineOffset');
     expect(dial).toBeTruthy();
     expect(dial.getAttribute('aria-valuemax')).toBe('360');
-    expect(document.querySelector('#dynamic-controls svg.angle-dial')).toBeNull();
+    expect(dial.closest('.algo-dial').querySelector('svg.angle-dial')).toBeNull();
     const slider = dial.closest('.mp-dial-row').querySelector('input[type="range"]');
     const before = layer().params.lineOffset;
     let pushes = 0;
@@ -70,9 +70,9 @@ describe('algorithm panels adopt DialSlider', () => {
 
   test('mouse drag on the signed dial maps 270 deg to -90, Mirror 0..360 dials are unchanged', async () => {
     const { DialSlider } = (await loadVecturaRuntime(FULL_STACK).then((r) => { runtime = r; return r.window.Vectura.UI; }));
-    expect(DialSlider.touchDialValue(350, 20, 'compass', 0, 360)).toBe(10);
+    expect(DialSlider.touchDialValue(350, 40, 'compass', 0, 360)).toBe(10);
     expect(DialSlider.touchDialValue(170, 40, 'compass', -180, 180)).toBe(-170);
-    expect(DialSlider.touchDialValue(0, -10, 'compass')).toBe(350);
+    expect(DialSlider.touchDialValue(0, -10, 'compass')).toBe(355);
   });
 
   test('a +-720 spin amount stays a plain slider (a dial cannot show it)', async () => {

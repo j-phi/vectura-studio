@@ -19,7 +19,7 @@ describe('Horizon center-band presentation', () => {
   test.each(Object.keys(PINNED))('centerNoiseDampening %s generates the pinned output', async (v) => {
     runtime = await loadVecturaRuntime();
     const { AlgorithmRegistry, SeededRNG, SimpleNoise } = runtime.window.Vectura;
-    const paths = AlgorithmRegistry.horizon.generate({ centerNoiseDampening: Number(v) }, new SeededRNG(7), new SimpleNoise(7), BOUNDS) || [];
+    const paths = AlgorithmRegistry.horizon.generate({ centerNoiseDampening: Number(v), terrainNoiseEnabled: true, mountainAmplitude: 60, centerWidth: 40, centerSoftness: 30 }, new SeededRNG(7), new SimpleNoise(7), BOUNDS) || [];
     const hash = crypto.createHash('sha256').update(JSON.stringify(paths.map((q) => q.map((pt) => [pt.x, pt.y])))).digest('hex');
     expect({ paths: paths.length, hash }).toEqual(PINNED[v]);
   });
