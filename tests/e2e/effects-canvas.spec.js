@@ -19,28 +19,33 @@ const boot = async (page, type = 'clip') => {
   }, type);
 };
 
-// Screen position of an effect-space point of the layer, through the layer's real frame and the view.
-const screenOf = (page, id, local) => page.evaluate(({ id, local }) => {
+// Screen position of a polar point (in mm, or as a fraction of R) around the effect anchor, mapped through the
+// layer's real frame and the current view. Serializable spec: { mm } or { R }, plus deg.
+const screenAt = (page, id, spec) => page.evaluate(({ id, spec }) => {
   const a = window.app;
   const f = a.engine.getEffectFrame(id);
-  const d = f.toDoc(typeof local === 'function' ? local(f.ctx) : local);
+  const c = f.ctx;
+  const r = spec.mm != null ? spec.mm : c.R * spec.R;
+  const rad = (spec.deg * Math.PI) / 180;
+  const d = f.toDoc({ x: c.anchor.x + r * Math.cos(rad), y: c.anchor.y + r * Math.sin(rad) });
   const s = a.renderer.worldToScreen(d.x, d.y);
-  const r = a.renderer.canvas.getBoundingClientRect();
-  return { x: r.left + s.x, y: r.top + s.y };
-}, { id, local });
+  const box = a.renderer.canvas.getBoundingClientRect();
+  return { x: box.left + s.x, y: box.top + s.y };
+}, { id, spec });
 
 test('dragging the clip radius handle changes the radius, one undo step', async ({ page }) => {
   const { id, effectId } = await boot(page, 'clip');
   const read = () => page.evaluate(({ id, effectId }) => window.app.engine.getLayerById(id).effects.find((e) => e.id === effectId).params.radius, { id, effectId });
   const r0 = await read();
   const h0 = await page.evaluate(() => window.app.history.length);
-  const startPt = await page.evaluate(({ id, r0 }) => {
+  const startPt = await page.evaluate(({ id }) => {
     const a = window.app; const f = a.engine.getEffectFrame(id); const c = f.ctx;
+    const r0 = a.engine.getLayerById(id).effects[0].params.radius;
     const d = f.toDoc({ x: c.anchor.x + (c.R * r0) / 100, y: c.anchor.y });
     const s = a.renderer.worldToScreen(d.x, d.y); const r = a.renderer.canvas.getBoundingClientRect();
     return { x: r.left + s.x, y: r.top + s.y };
-  }, { id, r0 });
-  const endPt = await screenOf(page, id, (c) => ({ x: c.anchor.x + c.R * 0.35, y: c.anchor.y }));
+  }, { id });
+  const endPt = await screenAt(page, id, { R: 0.35, deg: 0 });
   await page.mouse.move(startPt.x, startPt.y);
   await page.mouse.down();
   await page.mouse.move((startPt.x + endPt.x) / 2, (startPt.y + endPt.y) / 2, { steps: 4 });
@@ -65,15 +70,13 @@ test('the ripple wavelength ring handle drags on a rotated, scaled, zoomed layer
   }, id);
   const wl = () => page.evaluate(({ id, effectId }) => window.app.engine.getLayerById(id).effects.find((e) => e.id === effectId).params.wavelength, { id, effectId });
   const w0 = await wl();
-  const p = (deg, r) => (c) => ({ x: c.anchor.x + r * Math.cos((deg * Math.PI) / 180), y: c.anchor.y + r * Math.sin((deg * Math.PI) / 180) });
   const from = await page.evaluate(({ id, w0 }) => {
     const a = window.app; const f = a.engine.getEffectFrame(id); const c = f.ctx;
     const d = f.toDoc({ x: c.anchor.x + w0 * Math.cos(-Math.PI / 4), y: c.anchor.y + w0 * Math.sin(-Math.PI / 4) });
     const s = a.renderer.worldToScreen(d.x, d.y); const r = a.renderer.canvas.getBoundingClientRect();
     return { x: r.left + s.x, y: r.top + s.y };
   }, { id, w0 });
-  const to = await screenOf(page, id, (c) => ({ x: c.anchor.x + 15 * Math.cos(-Math.PI / 4), y: c.anchor.y + 15 * Math.sin(-Math.PI / 4) }));
-  void p;
+  const to = await screenAt(page, id, { mm: 15, deg: -45 });
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 6 });
