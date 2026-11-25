@@ -1680,10 +1680,27 @@
     };
     UI._mirrorPanelCycleHook = cycleHook;
 
+    // Effect mode: canvas handles edit the axis through the effects commands, so refresh the stack row
+    // summary and any dial pins on vectura:effects-changed (the panel is not rebuilt by overlay drags).
+    let onFxChanged = null;
+    if (opts && typeof window !== 'undefined') {
+      onFxChanged = (ev) => {
+        if (!root.isConnected) { window.removeEventListener('vectura:effects-changed', onFxChanged); return; }
+        if (ev && ev.detail && ev.detail.reason && ev.detail.reason !== 'params') return;
+        refreshRowText();
+        const sel = selectedMirror();
+        if (sel) Object.keys(defaultParamsFor(sel.type)).forEach((k) => {
+          if (typeof sel[k] === 'number') { try { UI.DialSlider.sync(root, k, sel[k]); } catch (_e) { /* ignore */ } }
+        });
+      };
+      window.addEventListener('vectura:effects-changed', onFxChanged);
+    }
+
     renderAll();
     if (!opts) return undefined;
     return {
       destroy() {
+        if (onFxChanged) window.removeEventListener('vectura:effects-changed', onFxChanged);
         if (UI._mirrorPanelCycleHook === cycleHook) UI._mirrorPanelCycleHook = null;
         if (UI._mirrorPanelEscapeHook === escapeHook) UI._mirrorPanelEscapeHook = null;
       },

@@ -156,6 +156,27 @@ describe('EffectsCommands integration', () => {
     expect(hist()).toBe(h);
   });
 
+  test('a closure mutator (Mirror editor style) never mutates live state in the dry run and records one undo step', () => {
+    cmds.run('add', { type: 'ripple' });
+    const e = eff(ids.a)[0];
+    const live = e.params;
+    const before = snap();
+    const h = hist();
+    // Mirrors mirror-editor: probe branch when params !== eff.params, real edit through the closure otherwise.
+    const mutator = (params, effect) => {
+      if (params !== effect.params) { params.__probe = 1; return undefined; }
+      live.amplitude = 7;
+      return undefined;
+    };
+    const r = cmds.editParams(ids.a, e.id, mutator);
+    expect(r.changed).not.toBe(false);
+    expect(hist()).toBe(h + 1);
+    expect(e.params.amplitude).toBe(7);
+    expect(e.params.__probe).toBeUndefined();
+    app.undo();
+    same(snap(), before);
+  });
+
   test('events fire with the right detail', () => {
     cmds.run('add', { type: 'ripple' });
     const changed = events.filter((e) => e.type === 'effects-changed');

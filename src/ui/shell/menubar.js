@@ -410,8 +410,16 @@
       const hide = () => { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
       btn.addEventListener('click', (e) => { e.preventDefault(); if (btn.hasAttribute('disabled')) return; panel.hidden ? show(false) : hide(); });
       let hoverTimer = 0;
-      wrap.addEventListener('mouseenter', () => { clearTimeout(hoverTimer); if (!btn.hasAttribute('disabled')) hoverTimer = setTimeout(() => show(false), 150); });
-      wrap.addEventListener('mouseleave', () => { clearTimeout(hoverTimer); hoverTimer = setTimeout(hide, 200); });
+      // Touch has no hover: the emulated mouseenter/mouseleave around a tap must not open or close the
+      // submenu (the mouseleave used to hide it right after the tap opened it). Touch uses tap-to-toggle
+      // and a tap outside the submenu row closes it.
+      let touchMode = false;
+      document.addEventListener('pointerdown', (e) => {
+        touchMode = e.pointerType === 'touch';
+        if (touchMode && !panel.hidden && !wrap.contains(e.target)) hide();
+      }, true);
+      wrap.addEventListener('mouseenter', () => { clearTimeout(hoverTimer); if (touchMode) return; if (!btn.hasAttribute('disabled')) hoverTimer = setTimeout(() => show(false), 150); });
+      wrap.addEventListener('mouseleave', () => { clearTimeout(hoverTimer); if (touchMode) return; hoverTimer = setTimeout(hide, 200); });
       btn.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
           if (btn.hasAttribute('disabled')) return;

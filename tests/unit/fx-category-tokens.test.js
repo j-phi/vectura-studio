@@ -55,6 +55,15 @@ describe('fx category tokens', () => {
       }
     });
 
+    if (/light$/.test(skin)) {
+      test('Mirror and Noise are clearly apart on light skins (dE2000 >= 30, CVD >= 12)', () => {
+        expect(M.deltaE2000(M.lab(colors.mirror), M.lab(colors.noise))).toBeGreaterThanOrEqual(30);
+        M.CVD_KINDS.forEach((k) => {
+          expect(M.deltaE2000(M.labUnder(colors.mirror, k), M.labUnder(colors.noise, k))).toBeGreaterThanOrEqual(12);
+        });
+      });
+    }
+
     test('clear of the four Mirror type hues (dE2000 >= 15)', () => {
       CATS.forEach((c) => Object.values(MIRROR_HUES).forEach((h) => {
         expect(M.deltaE2000(M.lab(colors[c]), M.lab(h))).toBeGreaterThanOrEqual(15);
