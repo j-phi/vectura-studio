@@ -19375,7 +19375,24 @@ body.touch-ui .fx-tab .vx-row-actions { flex-wrap: nowrap; }
 /* ---- end of FX-NOISE-PICKER region marker ---- */
 
 /* ==== FX-REGION FX-ALGO BEGIN ==== */
-/* (owner: FX-ALGO region, empty) */
+/* Algorithm panels (layer-effects 4C): shared Falloff block, DialSlider rows, Center-band drawing. */
+.control-inline-row.is-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.control-inline-row.is-pair .slider-row { gap: 6px; }
+.control-inline-row.is-pair .slider-val, .control-inline-row.is-pair .slider-val-inp { min-width: 0; }
+.algo-falloff { margin-bottom: 14px; }
+.algo-falloff .vx-falloff { gap: 8px; }
+.algo-dial { margin-bottom: 14px; }
+.algo-dial .vx-dial-row { align-items: center; }
+.algo-dial .vx-field-lbl { display: flex; align-items: center; gap: 6px; }
+.algo-dial .vx-field-lbl .control-label { margin: 0; }
+.algo-band-pic {
+  margin-top: 8px; height: 34px; border: 1px solid var(--vx-border, var(--color-border, rgba(128,128,128,.35)));
+  border-radius: 6px; overflow: hidden; background: var(--vx-surface-2, transparent);
+}
+.algo-band-pic svg { display: block; width: 100%; height: 100%; }
+.algo-band-zone { fill: var(--fx-cat-noise, #6ce4fe); opacity: .16; }
+.algo-band-ghost { fill: none; stroke: var(--fx-cat-noise, #6ce4fe); stroke-width: 1; opacity: .4; vector-effect: non-scaling-stroke; stroke-dasharray: 3 3; }
+.algo-band-line { fill: none; stroke: var(--fx-cat-noise, #6ce4fe); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 /* ==== FX-REGION FX-ALGO END ==== */
 /* ---- end of FX-ALGO region marker ---- */
 

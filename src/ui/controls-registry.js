@@ -311,8 +311,8 @@
           { value: 'hexagonal', label: 'Hexagonal' }
         ]
       },
-      { id: 'tileSpacingX', label: 'Tile Spacing X', type: 'range', min: -100, max: 500, step: 1 },
-      { id: 'tileSpacingY', label: 'Tile Spacing Y', type: 'range', min: -100, max: 500, step: 1 },
+      { id: 'tileSpacingX', inlineGroup: 'pair-tileSpacingX-1', label: 'Tile Spacing X', type: 'range', min: -100, max: 500, step: 1 },
+      { id: 'tileSpacingY', inlineGroup: 'pair-tileSpacingX-1', label: 'Tile Spacing Y', type: 'range', min: -100, max: 500, step: 1 },
       { id: 'removeSeams', label: 'Remove seams at join', type: 'checkbox' },
       { id: 'curves', label: 'Curves', type: 'checkbox' },
       { id: 'tileEdgeCurves', label: 'Curves at tile edges', type: 'checkbox', showIf: (p) => !!p.curves },
@@ -371,14 +371,14 @@
       { id: 'minLength', label: 'Minimum Length', type: 'range', min: 0, max: 200, step: 2, infoKey: 'flowfield.minLength' },
     ],
     lissajous: [
-      { id: 'freqX', label: 'Freq X', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqX' },
-      { id: 'freqY', label: 'Freq Y', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqY' },
+      { id: 'freqX', inlineGroup: 'pair-freqX-2', label: 'Freq X', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqX' },
+      { id: 'freqY', inlineGroup: 'pair-freqX-2', label: 'Freq Y', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqY' },
       { id: 'damping', label: 'Damping', type: 'range', min: 0, max: 0.01, step: 0.0001, infoKey: 'lissajous.damping' },
       { id: 'phase', label: 'Phase', type: 'range', min: 0, max: 6.28, step: 0.1, infoKey: 'lissajous.phase' },
       { id: 'resolution', label: 'Resolution', type: 'range', min: 50, max: 800, step: 10, infoKey: 'lissajous.resolution' },
       { id: 'scale', label: 'Scale', type: 'range', min: 0.2, max: 1.2, step: 0.05, infoKey: 'lissajous.scale' },
-      { id: 'truncateStart', label: 'Truncate Start', type: 'range', min: 0, max: 100, step: 1, infoKey: 'lissajous.truncateStart' },
-      { id: 'truncateEnd', label: 'Truncate End', type: 'range', min: 0, max: 100, step: 1, infoKey: 'lissajous.truncateEnd' },
+      { id: 'truncateStart', inlineGroup: 'pair-truncateStart-3', label: 'Truncate Start', type: 'range', min: 0, max: 100, step: 1, infoKey: 'lissajous.truncateStart' },
+      { id: 'truncateEnd', inlineGroup: 'pair-truncateStart-3', label: 'Truncate End', type: 'range', min: 0, max: 100, step: 1, infoKey: 'lissajous.truncateEnd' },
       { id: 'closeLines', label: 'Close Lines', type: 'checkbox', infoKey: 'lissajous.closeLines' },
     ],
     harmonograph: [
@@ -756,8 +756,8 @@
       },
       { id: 'spiralTightness', label: 'Spiral Tightness', type: 'range', min: 0.5, max: 50, step: 0.1, showIf: (p) => (p.layoutMode || 'whorl') === 'spiral', infoKey: 'petalis.spiralTightness' },
       { id: 'radialGrowth', label: 'Radial Growth', type: 'range', min: 0.05, max: 20, step: 0.05, showIf: (p) => (p.layoutMode || 'whorl') === 'spiral', infoKey: 'petalis.radialGrowth' },
-      { id: 'spiralStart', label: 'Spiral Start', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (p.layoutMode || 'whorl') === 'spiral', infoKey: 'petalis.spiralStart' },
-      { id: 'spiralEnd', label: 'Spiral End', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (p.layoutMode || 'whorl') === 'spiral', infoKey: 'petalis.spiralEnd' },
+      { id: 'spiralStart', inlineGroup: 'pair-spiralStart-4', label: 'Spiral Start', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (p.layoutMode || 'whorl') === 'spiral', infoKey: 'petalis.spiralStart' },
+      { id: 'spiralEnd', inlineGroup: 'pair-spiralStart-4', label: 'Spiral End', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (p.layoutMode || 'whorl') === 'spiral', infoKey: 'petalis.spiralEnd' },
       { type: 'section', label: 'Center Morphing' },
       { id: 'centerSizeMorph', label: 'Size Morph', type: 'range', min: -100, max: 100, step: 1, infoKey: 'petalis.centerSizeMorph' },
       { id: 'centerSizeCurve', label: 'Size Morph Curve', type: 'range', min: 0.5, max: 2.5, step: 0.05, infoKey: 'petalis.centerSizeCurve' },
@@ -872,9 +872,15 @@
         infoKey: 'wavetable.continuity',
       },
       { type: 'noiseList' },
+      // layer-effects 4C: shared Falloff component, saved keys unchanged (edgeFade*, verticalFade*).
       { type: 'section', label: 'Edge Noise Dampening' },
+      { type: 'falloffBlock', kind: 'edges', randomize: false, label: 'Edge falloff', infoKey: 'wavetable.edgeFade' },
+      { type: 'section', label: 'Vertical Noise Dampening' },
+      { type: 'falloffBlock', kind: 'vertical', randomize: false, label: 'Vertical falloff', infoKey: 'wavetable.verticalFade' },
+      // Legacy defs stay (hidden) so Randomize keeps drawing the same keys in the same order.
       {
         id: 'edgeFadeMode',
+        uiHidden: true,
         label: 'Edge Noise Dampening Mode',
         type: 'select',
         options: [
@@ -887,6 +893,7 @@
       },
       {
         id: 'edgeFade',
+        uiHidden: true,
         label: 'Edge Noise Dampening Amount',
         type: 'range',
         min: 0,
@@ -896,6 +903,7 @@
       },
       {
         id: 'edgeFadeThreshold',
+        uiHidden: true,
         label: 'Edge Noise Dampening Threshold',
         type: 'range',
         min: 0,
@@ -905,6 +913,7 @@
       },
       {
         id: 'edgeFadeFeather',
+        uiHidden: true,
         label: 'Edge Noise Dampening Feather',
         type: 'range',
         min: 0,
@@ -912,9 +921,9 @@
         step: 1,
         infoKey: 'wavetable.edgeFadeFeather',
       },
-      { type: 'section', label: 'Vertical Noise Dampening' },
       {
         id: 'verticalFadeMode',
+        uiHidden: true,
         label: 'Vertical Noise Dampening Mode',
         type: 'select',
         options: [
@@ -927,6 +936,7 @@
       },
       {
         id: 'verticalFade',
+        uiHidden: true,
         label: 'Vertical Noise Dampening Amount',
         type: 'range',
         min: 0,
@@ -936,6 +946,7 @@
       },
       {
         id: 'verticalFadeThreshold',
+        uiHidden: true,
         label: 'Vertical Noise Dampening Threshold',
         type: 'range',
         min: 0,
@@ -945,6 +956,7 @@
       },
       {
         id: 'verticalFadeFeather',
+        uiHidden: true,
         label: 'Vertical Noise Dampening Feather',
         type: 'range',
         min: 0,
@@ -976,8 +988,8 @@
       { id: 'gapCurveEnd', label: 'Outer Gap', type: 'range', min: 0.3, max: 3.0, step: 0.05, infoKey: 'rings.gapCurveEnd' },
       { id: 'spacingVariance', label: 'Spacing Variance', type: 'range', min: 0, max: 1, step: 0.05, infoKey: 'rings.spacingVariance' },
       { type: 'section', label: 'Growth Character' },
-      { id: 'offsetX', label: 'Center Offset X', type: 'range', min: -200, max: 200, step: 1, infoKey: 'rings.offsetX' },
-      { id: 'offsetY', label: 'Center Offset Y', type: 'range', min: -200, max: 200, step: 1, infoKey: 'rings.offsetY' },
+      { id: 'offsetX', inlineGroup: 'pair-offsetX-5', label: 'Center Offset X', type: 'range', min: -200, max: 200, step: 1, infoKey: 'rings.offsetX' },
+      { id: 'offsetY', inlineGroup: 'pair-offsetX-5', label: 'Center Offset Y', type: 'range', min: -200, max: 200, step: 1, infoKey: 'rings.offsetY' },
       { id: 'centerDrift', label: 'Center Drift', type: 'range', min: 0, max: 5, step: 0.1, infoKey: 'rings.centerDrift' },
       { id: 'biasStrength', label: 'Bias Strength', type: 'range', min: 0, max: 1, step: 0.05, infoKey: 'rings.biasStrength' },
       { id: 'biasAngle', label: 'Bias Direction', type: 'angle', min: 0, max: 360, step: 1, displayUnit: '°', infoKey: 'rings.biasAngle', showIf: (p) => (p.biasStrength ?? 0) > 0 },
@@ -1568,8 +1580,8 @@
       { id: 'fontSize', label: 'Size', type: 'range', min: 4, max: 160, step: 1, showIf: (p) => p.fitToFrame === false },
       { id: 'tracking', label: 'Letter Spacing', type: 'range', min: -4, max: 24, step: 0.5 },
       { id: 'lineHeight', label: 'Line Height', type: 'range', min: 0.8, max: 3, step: 0.05 },
-      { id: 'offsetX', label: 'Offset X', type: 'range', min: -200, max: 200, step: 1 },
-      { id: 'offsetY', label: 'Offset Y', type: 'range', min: -200, max: 200, step: 1 },
+      { id: 'offsetX', inlineGroup: 'pair-offsetX-6', label: 'Offset X', type: 'range', min: -200, max: 200, step: 1 },
+      { id: 'offsetY', inlineGroup: 'pair-offsetX-6', label: 'Offset Y', type: 'range', min: -200, max: 200, step: 1 },
       { id: 'jitter', label: 'Hand Jitter', type: 'range', min: 0, max: 3, step: 0.05 },
       // ── Outline ──────────────────────────────────────────────────────────
       { type: 'section', label: 'Outline' },
@@ -1793,8 +1805,8 @@
         infoKey: 'shapePack.perspectiveType',
       },
       { id: 'perspective', label: 'Perspective Amt', type: 'range', min: -1, max: 1, step: 0.05, infoKey: 'shapePack.perspective' },
-      { id: 'perspectiveX', label: 'Perspective X', type: 'range', min: -200, max: 200, step: 5, infoKey: 'shapePack.perspectiveX' },
-      { id: 'perspectiveY', label: 'Perspective Y', type: 'range', min: -200, max: 200, step: 5, infoKey: 'shapePack.perspectiveY' },
+      { id: 'perspectiveX', inlineGroup: 'pair-perspectiveX-7', label: 'Perspective X', type: 'range', min: -200, max: 200, step: 5, infoKey: 'shapePack.perspectiveX' },
+      { id: 'perspectiveY', inlineGroup: 'pair-perspectiveX-7', label: 'Perspective Y', type: 'range', min: -200, max: 200, step: 5, infoKey: 'shapePack.perspectiveY' },
     ],
     horizon: [
       { type: 'section', label: 'Perspective' },
@@ -1840,7 +1852,7 @@
       { id: 'centerDepth', label: 'Depth', type: 'range', min: 0, max: 100, step: 1 },
       { id: 'shoulderLift', label: 'Shoulder Lift', type: 'range', min: 0, max: 100, step: 1 },
       { id: 'ridgeSharpness', label: 'Ridge Sharpness', type: 'range', min: 0, max: 100, step: 1 },
-      { id: 'centerNoiseDampening', label: 'Noise Dampening', type: 'range', min: 0, max: 100, step: 1 },
+      { id: 'centerNoiseDampening', label: 'Noise Dampening', type: 'range', min: 0, max: 100, step: 1, presentation: 'centerBand' },
       { type: 'section', label: 'Terrain Noise' },
       { id: 'terrainNoiseEnabled', label: 'Enable Mountain Surface', type: 'checkbox' },
       { id: 'mountainAmplitude', label: 'Mountain Amplitude', type: 'range', min: 0, max: 100, step: 1 },
