@@ -79,124 +79,204 @@
   };
   const fmtFor = (c) => (c.type === 'angle' || c.unit === 'deg' ? 'deg' : (c.unit === '%' ? 'pct' : undefined));
 
-  /* ---------- the default, schema-driven editor ---------- */
+  /* ---------- info triggers ---------- */
+  // Presentation hints live in EFFECTS_CONFIG.info as "type.key" -> one sentence.
+  const infoText = (type, key) => {
+    const cfg = Vectura.EFFECTS_CONFIG || {};
+    return (cfg.info && cfg.info[`${type}.${key}`]) || '';
+  };
+  const infoBtn = (id, text, label) => (text
+    ? `<button type="button" class="mp-info-trigger fx-info" data-fx-info="${esc(id)}" aria-expanded="false" title="${esc(text)}" aria-label="${esc(`About ${label}`)}">i</button>`
+    : '');
+
+  /* ---------- seed row (Jitter bespoke editor and the envelope share it) ---------- */
+  const diceSvg = () => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.5"/><g fill="currentColor" stroke="none"><circle cx="5.5" cy="5.5" r="1"/><circle cx="10.5" cy="10.5" r="1"/><circle cx="8" cy="8" r="1"/></g></svg>';
+  const seedRowHtml = () => `<div class="fx-seed-row" data-fx-seed>${UI.PairedSlider.fieldHtml({ param: 'env:seed', label: COPY.seed, min: 0, max: 9999, step: 1 })}`
+    + `<button type="button" class="mp-icon-btn vx-icon-btn fx-seed-dice" data-act="seed-random" title="${esc(COPY.randomize)}" aria-label="${esc(COPY.randomize)}">${diceSvg()}</button></div>`;
+
+  /* ---------- the schema-driven editor, and the layout engine bespoke editors use ---------- */
+  const groupsFromSchema = (schema) => {
+    const groups = [];
+    for (let i = 0; i < schema.length; i += 1) {
+      const c = schema[i];
+      if (c.type === 'range') {
+        const next = schema[i + 1];
+        if (next && next.type === 'range' && !c.solo && !next.solo) {
+          groups.push({ kind: 'pair', ctl: [c, next] });
+          i += 1;
+        } else groups.push({ kind: 'range', ctl: [c] });
+      } else if (c.type === 'pair') groups.push({ kind: 'pair', ctl: [c.left, c.right].filter(Boolean) });
+      else if (c.type === 'custom') continue;
+      else groups.push({ kind: c.type, ctl: [c] });
+    }
+    return groups;
+  };
+
+  // layout: [{ type:'picture'|'range'|'angle'|'switch', key, variant?, info? } | { type:'pair', keys:[a,b] }
+  //          | { type:'seed' } | { type:'note', text }]
+  const groupsFromLayout = (schema, layout) => {
+    const by = (k) => schema.find((c) => c.key === k);
+    const out = [];
+    layout.forEach((it) => {
+      if (it.type === 'seed') out.push({ kind: 'seed', ctl: [] });
+      else if (it.type === 'note') out.push({ kind: 'note', ctl: [], text: it.text });
+      else if (it.type === 'pair') out.push({ kind: 'pair', ctl: it.keys.map(by).filter(Boolean), info: it.info });
+      else {
+        const c = by(it.key);
+        if (!c) return;
+        const kind = it.type === 'switch' ? 'checkbox' : (it.type === 'picture' ? 'picture' : it.type);
+        out.push({ kind, ctl: [c], variant: it.variant, info: it.info, label: it.label });
+      }
+    });
+    return out;
+  };
+
+  function mountGroups(host, ctx, groups, schema) {
+    let params = ctx.params;
+    const type = ctx.effect.type;
+    const sliderDef = (c, info, gi) => ({
+      param: c.key, label: c.label, labelHtml: unitLabel(c) + (info || ''), min: c.min, max: c.max, step: c.step, fmt: fmtFor(c),
+    });
+    const visible = (c) => (typeof c.showIf === 'function' ? !!c.showIf(params) : true);
+
+    const html = groups.map((g, gi) => {
+      const c = g.ctl[0];
+      const keys = g.ctl.map((x) => x.key).join(' ');
+      const hidden = g.ctl.length && g.ctl.every((x) => !visible(x)) ? ' hidden' : '';
+      const infoTxt = g.info || (c ? infoText(type, c.key) : '');
+      const info = c ? infoBtn(`${gi}`, infoTxt, c.label) : '';
+      let inner = '';
+      if (g.kind === 'note') inner = `<p class="fx-hint" data-fx-hint>${esc(g.text)}</p>`;
+      else if (g.kind === 'seed') inner = seedRowHtml();
+      else if (g.kind === 'range') inner = UI.PairedSlider.fieldHtml(sliderDef(c, info));
+      else if (g.kind === 'pair') {
+        inner = UI.PairedSlider.pairHtml({ left: sliderDef(g.ctl[0], info), right: g.ctl[1] ? sliderDef(g.ctl[1]) : null });
+      } else if (g.kind === 'angle') {
+        inner = UI.DialSlider.html({
+          param: c.key, label: c.label, labelHtml: esc(c.label) + info, value: params[c.key], min: c.min != null ? c.min : 0, max: c.max != null ? c.max : 360, step: c.step,
+          mode: c.min != null && c.min < 0 ? 'range' : 'compass', ariaLabel: c.label,
+        });
+      } else if (g.kind === 'seg' || g.kind === 'picture') {
+        const opts = (c.options || []).map((o) => ({ value: o.value, label: o.label, svg: o.svg || drawingFor(type, c.key, o.value) }));
+        const variant = g.variant || (opts.some((o) => o.svg) ? (opts.length > 2 ? 'mode' : 'side') : 'text');
+        inner = `<div class="mp-ctrl-grp vx-field"><div class="mp-ctrl-lbl vx-field-lbl">${esc(g.label || c.label)}${info}</div>${UI.PictureToggle.html({ param: c.key, value: params[c.key], options: opts, variant })}</div>`;
+      } else if (g.kind === 'checkbox') {
+        inner = `<div class="fx-switch-row"><span class="fx-switch-lbl">${esc(c.label)}${info}</span><span class="fx-switch-host" data-fx-switch="${esc(c.key)}"></span></div>`;
+      }
+      const tail = infoTxt && c ? `<p class="fx-info-note" data-fx-info-note="${gi}" hidden>${esc(infoTxt)}</p>` : '';
+      return `<div class="fx-ctl" data-fx-keys="${esc(keys || g.kind)}" data-fx-kind="${g.kind}"${hidden}>${inner}${tail}</div>`;
+    }).join('');
+
+    host.innerHTML = html || `<div class="fx-empty-note">${esc(COPY.noControls)}</div>`;
+
+    host.querySelectorAll('[data-fx-info]').forEach((b) => {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const note = host.querySelector(`[data-fx-info-note="${b.dataset.fxInfo}"]`);
+        if (!note) return;
+        note.hidden = !note.hidden;
+        b.setAttribute('aria-expanded', String(!note.hidden));
+      });
+    });
+
+    const refreshVisibility = () => {
+      host.querySelectorAll('.fx-ctl').forEach((el) => {
+        const keys = (el.dataset.fxKeys || '').split(' ');
+        const ctls = schema.filter((c) => keys.includes(c.key));
+        el.hidden = ctls.length > 0 && ctls.every((c) => !visible(c));
+      });
+    };
+
+    const sliderKey = `${ctx.ownerId}:${ctx.effectId}`;
+    const setter = (p, v) => (pr) => { pr[p] = v; };
+    const live = () => ctx.liveParams();
+    const instances = UI.PairedSlider.hydrate(host, {
+      value: (p) => (p === 'env:seed' ? (ctx.liveEffect().seed || 0) : params[p]),
+      defaults: (p) => (p === 'env:seed' ? 0 : ctx.defaults[p]),
+      onChange: (p, v) => {
+        if (p === 'env:seed') { ctx.setEnv(p, v, { preview: true, gestureKey: sliderKey }); return; }
+        UI.DialSlider.sync(host, p, v);
+        ctx.preview(setter(p, v));
+        params = live();
+        refreshVisibility();
+      },
+      onCommit: (p, v) => {
+        if (p === 'env:seed') { ctx.setEnv(p, v, { preview: false, gestureKey: sliderKey }); return; }
+        ctx.commit(setter(p, v), { gestureKey: sliderKey });
+        params = live();
+        refreshVisibility();
+      },
+    });
+    UI.DialSlider.bind(host, { defaultFor: (p) => ctx.defaults[p] });
+
+    const dice = host.querySelector('[data-act="seed-random"]');
+    if (dice) {
+      dice.addEventListener('click', () => {
+        const v = Math.floor(Math.random() * 10000);
+        ctx.setEnv('env:seed', v, { preview: false });
+        if (instances['env:seed'] && instances['env:seed'].setValue) instances['env:seed'].setValue(v);
+      });
+    }
+
+    UI.PictureToggle.bind(host, (p, v, raw, btn) => {
+      ctx.commit(setter(p, v));
+      params = live();
+      const row = btn.closest('.vx-pic-row');
+      if (row) {
+        row.querySelectorAll('[data-set]').forEach((b) => {
+          const on = b.dataset.val === raw;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+      }
+      refreshVisibility();
+    });
+
+    const switches = [];
+    host.querySelectorAll('[data-fx-switch]').forEach((slot) => {
+      const key = slot.dataset.fxSwitch;
+      const c = schema.find((x) => x.key === key);
+      if (typeof UI.SwToggle !== 'function') return;
+      const sw = UI.SwToggle(slot, {
+        checked: !!params[key],
+        ariaLabel: c ? c.label : key,
+        onChange: (on) => { ctx.commit(setter(key, on)); params = live(); refreshVisibility(); },
+      });
+      switches.push(sw);
+    });
+
+    return {
+      unmount() {
+        Object.values(instances).forEach((i) => i && i.destroy && i.destroy());
+        switches.forEach((s) => s && s.destroy && s.destroy());
+        host.innerHTML = '';
+      },
+      refresh(next) {
+        params = next;
+        Object.keys(instances).forEach((k) => { if (params[k] != null && instances[k].setValue) instances[k].setValue(params[k]); });
+        refreshVisibility();
+      },
+    };
+  }
+
   const SchemaEditor = {
     mount(host, ctx) {
-      const { def } = ctx;
-      const schema = (def && def.schema) || [];
-      const groups = [];
-      for (let i = 0; i < schema.length; i += 1) {
-        const c = schema[i];
-        if (c.type === 'range') {
-          const next = schema[i + 1];
-          if (next && next.type === 'range' && !c.solo && !next.solo) {
-            groups.push({ kind: 'pair', ctl: [c, next] });
-            i += 1;
-          } else groups.push({ kind: 'range', ctl: [c] });
-        } else if (c.type === 'pair') groups.push({ kind: 'pair', ctl: [c.left, c.right].filter(Boolean) });
-        else if (c.type === 'custom') continue;
-        else groups.push({ kind: c.type, ctl: [c] });
-      }
-
-      let params = ctx.params;
-      const sliderDef = (c) => ({
-        param: c.key, label: c.label, labelHtml: unitLabel(c), min: c.min, max: c.max, step: c.step, fmt: fmtFor(c),
-      });
-      const visible = (c) => (typeof c.showIf === 'function' ? !!c.showIf(params) : true);
-
-      const html = groups.map((g) => {
-        const c = g.ctl[0];
-        const keys = g.ctl.map((x) => x.key).join(' ');
-        const hidden = g.ctl.every((x) => !visible(x)) ? ' hidden' : '';
-        let inner = '';
-        if (g.kind === 'range') inner = UI.PairedSlider.fieldHtml(sliderDef(c));
-        else if (g.kind === 'pair') inner = UI.PairedSlider.pairHtml({ left: sliderDef(g.ctl[0]), right: g.ctl[1] ? sliderDef(g.ctl[1]) : null });
-        else if (g.kind === 'angle') {
-          inner = UI.DialSlider.html({
-            param: c.key, label: c.label, value: params[c.key], min: c.min != null ? c.min : 0, max: c.max != null ? c.max : 360, step: c.step,
-            mode: c.min != null && c.min < 0 ? 'range' : 'compass', ariaLabel: c.label,
-          });
-        } else if (g.kind === 'seg' || g.kind === 'picture') {
-          const opts = (c.options || []).map((o) => ({ value: o.value, label: o.label, svg: o.svg || drawingFor(ctx.effect.type, c.key, o.value) }));
-          const variant = opts.some((o) => o.svg) ? (opts.length > 2 ? 'mode' : 'side') : 'text';
-          inner = `<div class="mp-ctrl-grp vx-field"><div class="mp-ctrl-lbl vx-field-lbl">${esc(c.label)}</div>${UI.PictureToggle.html({ param: c.key, value: params[c.key], options: opts, variant })}</div>`;
-        } else if (g.kind === 'checkbox') {
-          inner = `<div class="fx-switch-row"><span class="fx-switch-lbl">${esc(c.label)}</span><span class="fx-switch-host" data-fx-switch="${esc(c.key)}"></span></div>`;
-        }
-        return `<div class="fx-ctl" data-fx-keys="${esc(keys)}"${hidden}>${inner}</div>`;
-      }).join('');
-
-      host.innerHTML = html || `<div class="fx-empty-note">${esc(COPY.noControls)}</div>`;
-
-      const refreshVisibility = () => {
-        host.querySelectorAll('.fx-ctl').forEach((el) => {
-          const keys = (el.dataset.fxKeys || '').split(' ');
-          const ctls = schema.filter((c) => keys.includes(c.key) || (c.type === 'pair' && keys.includes(c.left && c.left.key)));
-          el.hidden = ctls.length > 0 && ctls.every((c) => !visible(c));
-        });
-      };
-
-      const sliderKey = `${ctx.ownerId}:${ctx.effectId}`;
-      const setter = (p, v) => (pr) => { pr[p] = v; };
-      const live = () => ctx.liveParams();
-      const instances = UI.PairedSlider.hydrate(host, {
-        value: (p) => params[p],
-        defaults: (p) => ctx.defaults[p],
-        onChange: (p, v) => {
-          UI.DialSlider.sync(host, p, v);
-          ctx.preview(setter(p, v));
-          params = live();
-          refreshVisibility();
-        },
-        onCommit: (p, v) => {
-          ctx.commit(setter(p, v), { gestureKey: sliderKey });
-          params = live();
-          refreshVisibility();
-        },
-      });
-      UI.DialSlider.bind(host, { defaultFor: (p) => ctx.defaults[p] });
-
-      UI.PictureToggle.bind(host, (p, v, raw, btn) => {
-        ctx.commit(setter(p, v));
-        params = live();
-        const row = btn.closest('.vx-pic-row');
-        if (row) {
-          row.querySelectorAll('[data-set]').forEach((b) => {
-            const on = b.dataset.val === raw;
-            b.classList.toggle('active', on);
-            b.setAttribute('aria-pressed', String(on));
-          });
-        }
-        refreshVisibility();
-      });
-
-      const switches = [];
-      host.querySelectorAll('[data-fx-switch]').forEach((slot) => {
-        const key = slot.dataset.fxSwitch;
-        const c = schema.find((x) => x.key === key);
-        if (typeof UI.SwToggle !== 'function') return;
-        const sw = UI.SwToggle(slot, {
-          checked: !!params[key],
-          ariaLabel: c ? c.label : key,
-          onChange: (on) => { ctx.commit(setter(key, on)); params = live(); refreshVisibility(); },
-        });
-        switches.push(sw);
-      });
-
-      return {
-        unmount() {
-          Object.values(instances).forEach((i) => i && i.destroy && i.destroy());
-          switches.forEach((s) => s && s.destroy && s.destroy());
-          host.innerHTML = '';
-        },
-        refresh(next) {
-          params = next;
-          Object.keys(instances).forEach((k) => { if (params[k] != null && instances[k].setValue) instances[k].setValue(params[k]); });
-          refreshVisibility();
-        },
-      };
+      const schema = (ctx.def && ctx.def.schema) || [];
+      return mountGroups(host, ctx, groupsFromSchema(schema), schema);
     },
   };
+
+  // A bespoke editor: the effect's own control order, drawings, hints and info triggers.
+  //   UI.EffectEditor.layoutEditor(layout, { ownsSeed }) -> editor impl for EffectEditors.register
+  const layoutEditor = (layout, opts = {}) => ({
+    ownsSeed: !!opts.ownsSeed,
+    layout,
+    mount(host, ctx) {
+      const schema = (ctx.def && ctx.def.schema) || [];
+      const items = typeof layout === 'function' ? layout(ctx) : layout;
+      return mountGroups(host, ctx, groupsFromLayout(schema, items), schema);
+    },
+  });
 
   /* ---------- the panel ---------- */
   function mount(host, o = {}) {
@@ -215,15 +295,9 @@
     };
     const key = `${ownerId}:${effectId}`;
 
-    // Envelope and seed live beside params: the mutator reaches them through the effect argument.
-    // editParams dry-runs a mutator on a copy first (to skip no-op edits); a probe flag on that
-    // copy makes the dry run register as a change, and the real run (params === effect.params)
-    // applies the envelope edit itself.
-    const envMutator = (fn) => (params, eff) => {
-      if (params !== eff.params) { params.__fxProbe = 1; return undefined; }
-      fn(eff);
-      return undefined;
-    };
+    // Envelope and seed edits go through editEnvelope (it dry-runs on a full effect copy, so they
+    // count as changes: one undo entry per gesture).
+    const runEnv = (fn, opts) => (cmds ? cmds.editEnvelope(ownerId, effectId, (_env, eff) => { fn(eff); }, opts) : null);
     const run = (mutator, { preview = false, gestureKey } = {}) => {
       if (!cmds) return null;
       return cmds.editParams(ownerId, effectId, mutator, { preview, gestureKey });
@@ -286,20 +360,23 @@
         params: effect.params,
         defaults: defaultsFor(effect.type, effect.subtype),
         liveParams: () => { const e2 = lookup(); return e2 ? e2.params : effect.params; },
+        liveEffect: () => lookup() || effect,
+        setEnv: (p, v, o) => runEnv((e) => { setEnv(e, p, v); }, o),
+        editEnvelope: (fn, o) => runEnv(fn, o),
         preview: (m) => run(m, { preview: true }),
         commit: (m, opts) => run(m, { preview: false, gestureKey: opts && opts.gestureKey }),
       };
       const impl = EffectEditors.get(effect.type);
       try { inner = impl.mount(typeHost, ctx) || null; } catch (err) { console.error(err); }
 
-      renderEnvelope(body, effect, def);
+      renderEnvelope(body, effect, def, !!(impl && impl.ownsSeed));
     }
 
-    function renderEnvelope(body, effect, def) {
+    function renderEnvelope(body, effect, def, ownsSeed) {
       const env = def.envelope || {};
       const hasStrength = !!env.strength;
       const hasFalloff = !!env.falloff;
-      const hasSeed = !!env.seed;
+      const hasSeed = !!env.seed && !ownsSeed;
       if (!hasStrength && !hasFalloff && !hasSeed) return;
       const sec = document.createElement('div');
       sec.className = 'fx-envelope';
@@ -308,8 +385,7 @@
       if (hasStrength) h += UI.PairedSlider.fieldHtml({ param: 'env:strength', label: COPY.strength, min: 0, max: 100, step: 1, fmt: 'pct' });
       if (hasFalloff) h += `<div class="fx-falloff-slot"><div class="mp-ctrl-lbl vx-field-lbl">${esc(COPY.falloff)}</div><div data-fx-falloff></div></div>`;
       if (hasSeed) {
-        h += `<div class="fx-seed-row">${UI.PairedSlider.fieldHtml({ param: 'env:seed', label: COPY.seed, min: 0, max: 9999, step: 1 })}`
-          + `<button type="button" class="mp-icon-btn vx-icon-btn fx-seed-dice" data-act="seed-random" title="${esc(COPY.randomize)}" aria-label="${esc(COPY.randomize)}">${diceSvg()}</button></div>`;
+        h += seedRowHtml();
       }
       sec.innerHTML = h;
       body.appendChild(sec);
@@ -318,17 +394,17 @@
         value: (p) => (p === 'env:strength' ? (effect.envelope ? effect.envelope.strength : 100) : (effect.seed || 0)),
         defaults: (p) => (p === 'env:strength' ? 100 : 0),
         onChange: (p, v) => {
-          run(envMutator((e) => { setEnv(e, p, v); }), { preview: true });
+          runEnv((e) => { setEnv(e, p, v); }, { preview: true, gestureKey: key });
         },
         onCommit: (p, v) => {
-          run(envMutator((e) => { setEnv(e, p, v); }), { preview: false, gestureKey: key });
+          runEnv((e) => { setEnv(e, p, v); }, { preview: false, gestureKey: key });
         },
       });
       const dice = sec.querySelector('[data-act="seed-random"]');
       if (dice) {
         dice.addEventListener('click', () => {
           const v = Math.floor(Math.random() * 10000);
-          run(envMutator((e) => { e.seed = v; }), { preview: false });
+          runEnv((e) => { e.seed = v; }, { preview: false });
           if (envSliders && envSliders['env:seed'] && envSliders['env:seed'].setValue) envSliders['env:seed'].setValue(v);
         });
       }
@@ -339,8 +415,8 @@
           falloffs: clone((effect.envelope && effect.envelope.falloffs) || []),
           modes,
           multi: true,
-          onChange: (list) => { run(envMutator((e) => { e.envelope.falloffs = clone(list); }), { preview: true }); },
-          onCommit: (list) => { run(envMutator((e) => { e.envelope.falloffs = clone(list); }), { preview: false, gestureKey: key }); },
+          onChange: (list) => { runEnv((e) => { e.envelope.falloffs = clone(list); }, { preview: true, gestureKey: key }); },
+          onCommit: (list) => { runEnv((e) => { e.envelope.falloffs = clone(list); }, { preview: false, gestureKey: key }); },
         });
       }
     }
@@ -349,10 +425,6 @@
       if (!e.envelope) e.envelope = { strength: 100, falloffs: [] };
       if (p === 'env:strength') e.envelope.strength = Math.max(0, Math.min(100, Number(v)));
       else if (p === 'env:seed') e.seed = Math.max(0, Math.floor(Number(v) || 0));
-    }
-
-    function diceSvg() {
-      return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.5"/><g fill="currentColor" stroke="none"><circle cx="5.5" cy="5.5" r="1"/><circle cx="10.5" cy="10.5" r="1"/><circle cx="8" cy="8" r="1"/></g></svg>';
     }
 
     function renderPicker(effect, def) {
@@ -411,6 +483,16 @@
           render();
         },
       });
+      // The cards sit below the stack and the header; on a tablet they opened below the fold, so a tap
+      // missed. Bring the picker into view as soon as it opens (top-aligned on touch, nearest otherwise).
+      const reveal = () => {
+        try {
+          const touchUi = !!(document.body && document.body.classList.contains('touch-ui'));
+          host.scrollIntoView({ block: touchUi ? 'start' : 'nearest', inline: 'nearest' });
+        } catch (_e) { /* scrolling is a nicety */ }
+      };
+      reveal();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(reveal);
     }
 
     render();
@@ -422,5 +504,5 @@
   }
 
   UI.EffectEditors = EffectEditors;
-  UI.EffectEditor = { mount, COPY, SchemaEditor, DRAWINGS };
+  UI.EffectEditor = { mount, COPY, SchemaEditor, DRAWINGS, layoutEditor, mountGroups, groupsFromLayout, groupsFromSchema, infoText };
 })();

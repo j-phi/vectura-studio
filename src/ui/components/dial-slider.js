@@ -41,13 +41,20 @@
   function touchDialValue(start, dx, mode, min, max) {
     const v = Math.round(start + dx * TOUCH_DIAL_DEG_PER_PX);
     if (mode === 'range') return Math.max(min, Math.min(max, v));
-    return ((v % 360) + 360) % 360;
+    // A signed full-circle domain (-180..180) folds into [min, min + 360); 0..360 folds exactly as before.
+    const lo = Number.isFinite(min) && min < 0 ? min : 0;
+    return ((((v - lo) % 360) + 360) % 360) + lo;
   }
 
   function dialRangeMeta(dial) {
     const min = Number(dial?.getAttribute('aria-valuemin'));
     const max = Number(dial?.getAttribute('aria-valuemax'));
     return { min: Number.isFinite(min) ? min : 45, max: Number.isFinite(max) ? max : 135 };
+  }
+  function compassMeta(dial) {
+    const min = Number(dial?.getAttribute('aria-valuemin'));
+    const max = Number(dial?.getAttribute('aria-valuemax'));
+    return { min: Number.isFinite(min) ? min : 0, max: Number.isFinite(max) ? max : 360 };
   }
   // value -> pin compass angle (deg, 0 = up, clockwise) for a range-gauge dial.
   function rangePinAngle(value, min, max) {
@@ -184,6 +191,8 @@
           if (readMods(ev).shift) v = Math.round(v / 5) * 5;
         } else {
           v = pointToAngleDeg(ev.clientX, ev.clientY, r, readMods(ev).shift);
+          const cm = compassMeta(dial);
+          if (cm.min < 0 && v > cm.max) v -= 360; // signed domain: 270 deg reads as -90
         }
         if (+slider.value === v) return;
         slider.value = v;
@@ -192,7 +201,7 @@
       // Touch fine drag state (per dial element; never keyed on the param name).
       let touchDrag = null;
       const dialMode = () => (dial.dataset.dialMode || 'compass');
-      const fineBounds = () => (dialMode() === 'range' ? dialRangeMeta(dial) : { min: 0, max: 360 });
+      const fineBounds = () => (dialMode() === 'range' ? dialRangeMeta(dial) : compassMeta(dial));
       dial.addEventListener('pointerdown', (e) => {
         if (slider.disabled) return;
         e.preventDefault();

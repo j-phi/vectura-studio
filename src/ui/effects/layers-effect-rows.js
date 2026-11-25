@@ -233,7 +233,8 @@
       'aria-label': `Effects on ${layer.name}`,
     });
     const on = layer.effectsEnabled !== false;
-    const eye = eyeButton(on, on ? `Hide effects on ${layer.name}` : `Show effects on ${layer.name}`, { 'data-master': '1', title: 'Show or hide all effects on this layer' });
+    const L = T().labels || {};
+    const eye = eyeButton(on, fmt(on ? L.hideEffectsOn : L.showEffectsOn, { count: layer.name }), { 'data-master': '1', title: 'Show or hide all effects on this layer' });
     eye.addEventListener('click', (ev) => {
       ev.stopPropagation();
       ui.effects.run('toggle-master', { ownerId: layer.id });
@@ -348,8 +349,8 @@
     const s = el('span');
     const D = T().drag || {};
     s.textContent = isTouchUi()
-      ? (D.hintTouch || 'Drag fx here to move or copy effects')
-      : (D.hint || '⌥-drag fx onto this layer to copy effects');
+      ? D.hintTouch
+      : D.hint;
     h.appendChild(s);
     return h;
   };

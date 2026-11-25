@@ -1727,11 +1727,11 @@
     globalSection.appendChild(globalBody);
 
     const inlineGroups = new Map();
-    const getInlineGroup = (key) => {
+    const getInlineGroup = (key, parent = container) => {
       if (!inlineGroups.has(key)) {
         const row = document.createElement('div');
-        row.className = 'control-inline-row';
-        container.appendChild(row);
+        row.className = String(key).startsWith('pair-') ? 'control-inline-row is-pair' : 'control-inline-row';
+        parent.appendChild(row);
         inlineGroups.set(key, row);
       }
       return inlineGroups.get(key);
@@ -1976,9 +1976,22 @@
       label.addEventListener('click', (e) => { if (!e.target.closest('.control-modified')) e.preventDefault(); });
     };
 
+    // Which DialSlider mode (if any) a def gets: angle defs and degree ranges. Ranges wider than a half
+    // turn but not a full one (e.g. +-720 spin amounts) stay plain sliders.
+    const dialModeFor = (def) => {
+      if (!def || def.noDial || !UI.DialSlider) return null;
+      const isDeg = def.type === 'range' && (def.displayUnit === '°' || /\(°\)\s*$/.test(def.label || ''));
+      if (def.type !== 'angle' && !isDeg) return null;
+      const { min, max } = getDisplayConfig(def);
+      const span = max - min;
+      if (span >= 360) return span === 360 ? 'compass' : null;
+      return span <= 180 ? 'range' : null;
+    };
+
     const renderDefBase = (def, targetEl) => {
       const target = targetEl || container;
       if (def.showIf && !def.showIf(layer.params)) return;
+      if (def.uiHidden) return; // kept for Randomize / key enumeration; presented by a falloffBlock
       if (def.type === 'section') {
         // Collapsible variant (UX1 / WU10): `{ type:'section', collapsed:true }`
         // renders a closed disclosure whose body collects the controls that
@@ -3967,6 +3980,78 @@
         return `Lines ${rawLines}→${simpLines} · Points ${rawPoints}→${simpPoints}`;
       };
 
+      // layer-effects 4C: wavetable's Edge / Vertical Noise Dampening as a locked-mode shared FalloffBlock.
+      // It reads and writes the UNCHANGED edgeFade* / verticalFade* keys through FalloffBlock.legacy, so
+      // saved files, presets and generation are untouched. History: one entry per gesture (before first write).
+      if (def.type === 'falloffBlock') {
+        const kind = def.kind === 'vertical' ? 'vertical' : 'edges';
+        div.className = 'mb-4 algo-falloff';
+        div.innerHTML = '<div class="algo-falloff-host" role="group"></div>';
+        div.firstElementChild.setAttribute('aria-label', getDisplayLabel(def));
+        const host = div.querySelector('.algo-falloff-host');
+        let gestureOpen = false;
+        UI.FalloffBlock.legacy.mount(host, {
+          kind,
+          getParams: () => layer.params,
+          onWrite: (partial, { commit }) => {
+            if (!gestureOpen && this.app.pushHistory) this.app.pushHistory();
+            gestureOpen = !commit;
+            Object.assign(layer.params, partial);
+            this.storeLayerParams(layer);
+            this.app.regen(commit ? undefined : { preview: true });
+            this.updateFormula();
+          },
+        });
+        container.appendChild(div);
+        return;
+      }
+
+      // layer-effects 4C: one dial component for every angle. `angle` defs and `range` defs in degrees
+      // render as the shared DialSlider (dial + slider + chip). Full-circle spans use the compass dial;
+      // spans of 180 or less use the Mirror-style range gauge. Values, keys and commit contract are the
+      // same as the plain slider path (display config handles units).
+      const dialKind = dialModeFor(def);
+      if (dialKind) {
+        const { min, max, step } = getDisplayConfig(def);
+        const displayVal = clamp(toDisplayValue(def, val), min, max);
+        const defaultVal = getDefaultValue(def);
+        const defDisp = (defaultVal === null || defaultVal === undefined) ? undefined : toDisplayValue(def, defaultVal);
+        div.classList.add('algo-dial');
+        div.innerHTML = `<div class="vx-root">${UI.DialSlider.html({
+          param: def.id, label: getDisplayLabel(def), value: displayVal, min, max, step,
+          fmt: step >= 1 ? 'deg' : undefined, mode: dialKind,
+          labelHtml: `<span class="control-label">${getDisplayLabel(def)}</span>${infoBtn}`,
+        })}</div>`;
+        const root = div.firstElementChild;
+        let pushed = false;
+        UI.PairedSlider.hydrate(root, {
+          value: () => displayVal,
+          defaults: () => defDisp,
+          onChange: (p, v) => {
+            UI.DialSlider.sync(root, p, v);
+            if (!def.livePreview) return;
+            if (!pushed && this.app.pushHistory) { this.app.pushHistory(); pushed = true; }
+            layer.params[def.id] = fromDisplayValue(def, v);
+            this.storeLayerParams(layer);
+            this.app.regen({ preview: true });
+            this.updateFormula();
+          },
+          onCommit: (p, v) => {
+            const next = fromDisplayValue(def, clamp(roundToStep(v, step), min, max));
+            if (!pushed && this.app.pushHistory) this.app.pushHistory();
+            pushed = false;
+            layer.params[def.id] = next;
+            this.storeLayerParams(layer);
+            this.app.regen();
+            this.updateFormula();
+            maybeRebuildControls();
+          },
+        });
+        UI.DialSlider.bind(root, { defaultFor: () => defDisp });
+        container.appendChild(div); // a dial row needs the full width; inlineGroup is ignored here
+        return;
+      }
+
       // Free-text parameter (single-line `text`, multi-line `textarea`). The only
       // control that writes a raw string to layer.params; used by the Text
       // algorithm. History is pushed once per edit session (on first keystroke).
@@ -4738,7 +4823,24 @@
           },
         });
       }
-      const inlineTarget = def.inlineGroup ? getInlineGroup(def.inlineGroup) : target;
+      // layer-effects 4C: Center-band presentation for Horizon's Noise Dampening. Same key, same math; the
+      // drawing shows noise calmed inside the centre band as the value rises.
+      if (def.presentation === 'centerBand' && def.type === 'range') {
+        const pic = document.createElement('div');
+        pic.className = 'algo-band-pic';
+        pic.setAttribute('aria-hidden', 'true');
+        const draw = (v) => {
+          const calm = Math.max(0, Math.min(1, v / 100));
+          const amp = 7 * (1 - calm * 0.9);
+          const wave = (a) => { let d = ''; for (let x = 0; x <= 120; x += 4) d += `${x ? 'L' : 'M'}${x} ${(10 + Math.sin(x / 5) * a).toFixed(1)}`; return d; };
+          pic.innerHTML = `<svg viewBox="0 0 120 20" preserveAspectRatio="none"><rect class="algo-band-zone" x="36" y="0" width="48" height="20"/><path d="${wave(7)}" class="algo-band-ghost"/><path d="${wave(amp)}" class="algo-band-line"/></svg>`;
+        };
+        draw(Number(val) || 0);
+        div.appendChild(pic);
+        const input = div.querySelector('input[type="range"]');
+        if (input) input.addEventListener('input', () => draw(Number(input.value) || 0));
+      }
+      const inlineTarget = def.inlineGroup ? getInlineGroup(def.inlineGroup, target) : target;
       if (def.inlineGroup) div.classList.add('control-inline-item');
       inlineTarget.appendChild(div);
     };

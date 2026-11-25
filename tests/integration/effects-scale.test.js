@@ -19,15 +19,17 @@ describe('Scale effects (spec 8 behavior 26, D13)', () => {
   test('200% -> Ripple amplitude 6 (capped), wavelength 18, toast reports the cap, undo restores', () => {
     const id = engine.addLayer('lissajous');
     Ops.addEffect(engine, [id], 'ripple', {});
+    // The default amplitude (config) is below the cap at 200%; pin one that hits it.
+    fx(id).params.amplitude = 3.2;
     const amp = fx(id).params.amplitude; const wl = fx(id).params.wavelength;
-    expect([amp, wl]).toEqual([3.2, 9]);
+    expect([amp, wl]).toEqual([3.2, win.Vectura.EFFECTS_CONFIG.defaults.ripple.wavelength]);
     const r = cmds.run('scale', { ownerIds: [id], percent: 200 });
     expect(r.ok).toBe(true);
     expect(fx(id).params.amplitude).toBe(6);
     expect(fx(id).params.wavelength).toBe(18);
     expect(cmds.lastToast.message).toBe('Scaled effects to 200% · 1 value capped at its maximum');
     app.undo();
-    expect([fx(id).params.amplitude, fx(id).params.wavelength]).toEqual([3.2, 9]);
+    expect([fx(id).params.amplitude, fx(id).params.wavelength]).toEqual([3.2, win.Vectura.EFFECTS_CONFIG.defaults.ripple.wavelength]);
   });
 
   test('noise zoom is divided and amplitude multiplied', () => {
@@ -69,11 +71,12 @@ describe('Scale effects (spec 8 behavior 26, D13)', () => {
     const prof = { width: 100, height: 100 };
     win.Vectura.SETTINGS.scaleEffectsOnTransform = true;
     renderer._applyCommittedTransformToLeaf(layer, 'resize', { scaleX: 2, scaleY: 2, prof });
-    expect(fx(id).params.amplitude).toBe(3.2);
+    const D = win.Vectura.EFFECTS_CONFIG.defaults.ripple;
+    expect(fx(id).params.amplitude).toBe(D.amplitude);
     win.Vectura.SETTINGS.scaleEffectsOnTransform = false;
     renderer._applyCommittedTransformToLeaf(layer, 'resize', { scaleX: 2, scaleY: 2, prof });
-    expect(fx(id).params.amplitude).toBeCloseTo(1.6, 3);
-    expect(fx(id).params.wavelength).toBeCloseTo(4.5, 3);
+    expect(fx(id).params.amplitude).toBeCloseTo(D.amplitude / 2, 3);
+    expect(fx(id).params.wavelength).toBeCloseTo(D.wavelength / 2, 3);
   });
 
   test('editEnvelope is one undo entry per gesture; legacy probe-marker mutators still work', () => {
