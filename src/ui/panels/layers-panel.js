@@ -1706,6 +1706,8 @@
 
       // ── Render ──────────────────────────────────────────────────
       _lvlBuildChildren(null, list);
+      // Layer Effects: fx badge, Effects sub-row, effect rows and hint (one call; see layers-effect-rows.js).
+      try { G.Vectura?.UI?.LayersEffectRows?.decorateList?.(this, list); } catch (err) { console.error(err); }
       list.classList.toggle('lvl-list-multi', (renderer.selectedLayerIds?.size ?? 0) > 1);
       _lvlBuildStatusBar();
 
@@ -1856,6 +1858,10 @@
     });
     if (!groupsToDissolve.size && !childrenToExtract.length) return;
     if (this.app.pushHistory) this.app.pushHistory();
+    // Group effects live on the group, so dissolving it removes them (spec 1.5d).
+    let removedGroupEffects = 0;
+    groupsToDissolve.forEach((gid) => { removedGroupEffects += (this.getLayerById(gid)?.effects || []).length; });
+    const ungroupToken = this.app.history ? this.app.history[this.app.history.length - 1] : null;
     groupsToDissolve.forEach((groupId) => {
       const group = this.getLayerById(groupId);
       const dest = group?.parentId ?? null;
@@ -1882,6 +1888,12 @@
     this.normalizeGroupOrder();
     this.renderLayers();
     this.app.render();
+    if (removedGroupEffects > 0 && this.effects && typeof this.effects._toast === 'function') {
+      const TT = Vectura.EFFECTS_UI || {};
+      const what = TT.plural ? TT.plural(removedGroupEffects, 'groupEffect') : `${removedGroupEffects} group effects`;
+      const msg = TT.format ? TT.format(TT.toasts.ungrouped, { effects: what }) : `Ungrouped. ${what} removed`;
+      this.effects._toast(msg, { token: ungroupToken });
+    }
   }
 
   // Bake paint-bucket fills on `layer` into a sibling group via
