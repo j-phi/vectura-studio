@@ -13,11 +13,8 @@
  * back with frame.toLocal, so rotated / scaled layers, pan, zoom and DPR all work:
  * hit testing runs in screen pixels (docPt * renderer.scale), never in mm.
  *
- * Edits. A drag calls ui.effects.editParams (one undo entry per gesture, preview
- * regen while moving, a full regen on release). Falloff handles edit the effect
- * envelope; editParams only watches params, so their mutator marks the dry-run
- * probe (see ENVELOPE_PROBE) to get the single history push the command layer
- * makes for any real edit.
+ * Edits. A drag calls ui.effects.editParams (params, mirror axes) or ui.effects.editEnvelope
+ * (falloffs): one undo entry per gesture, preview regen while moving, a full regen on release.
  *
  * The same module owns the document-wide "Effects hidden · Show" canvas chip.
  */
@@ -27,7 +24,6 @@
   const DEG = Math.PI / 180;
   const TAU = Math.PI * 2;
   const RING_SEGMENTS = 96;
-  const ENVELOPE_PROBE = '__fxEnvelopeProbe';
 
   const state = { hoverId: null, drag: null };
 
@@ -105,110 +101,6 @@
   };
   const anchorOf = (ctx) => ctx.anchor || { x: bboxOf(ctx).cx, y: bboxOf(ctx).cy };
   const radiusOf = (ctx) => (num(ctx.R) > 1e-6 ? num(ctx.R) : 1);
-
-  const BUILDERS = {
-    ripple(p, ctx) {
-      const a = anchorOf(ctx);
-      const b = bboxOf(ctx);
-      const wl = Math.max(0.5, num(p.wavelength, 9));
-      const label = `λ ${fmt(wl)} mm`;
-      if (p.direction === 'x') {
-        const x = a.x + wl;
-        return [{
-          kind: 'line', a: { x, y: b.minY - b.h * 0.04 }, b: { x, y: b.maxY + b.h * 0.04 }, label,
-          handles: [{ id: 'wavelength', at: { x, y: b.cy }, cursor: 'ew-resize', apply: (pt) => ({ params: { wavelength: pt.x - a.x } }) }],
-        }, { kind: 'point', p: a }];
-      }
-      if (p.direction === 'y') {
-        const y = a.y + wl;
-        return [{
-          kind: 'line', a: { x: b.minX - b.w * 0.04, y }, b: { x: b.maxX + b.w * 0.04, y }, label,
-          handles: [{ id: 'wavelength', at: { x: b.cx, y }, cursor: 'ns-resize', apply: (pt) => ({ params: { wavelength: pt.y - a.y } }) }],
-        }, { kind: 'point', p: a }];
-      }
-      return [{
-        kind: 'ring', c: a, r: wl, label, labelAngle: -45,
-        handles: [{ id: 'wavelength', at: polar(a, wl, -45), cursor: 'nesw-resize', apply: (pt) => ({ params: { wavelength: dist(pt, a) } }) }],
-      }, { kind: 'point', p: a }];
-    },
-
-    twist(p, ctx) {
-      const a = anchorOf(ctx);
-      const R = radiusOf(ctx);
-      const angle = num(p.angle, 0);
-      const top = -90;
-      const at = polar(a, R, top + angle);
-      return [
-        { kind: 'ring', c: a, r: R },
-        { kind: 'line', a, b: polar(a, R, top), faint: true },
-        { kind: 'line', a, b: at, label: `${fmt(angle)}°`, labelAt: 0.62 },
-        { kind: 'point', p: a },
-        {
-          kind: 'none',
-          handles: [{
-            id: 'angle', at, cursor: 'grab',
-            apply: (pt) => {
-              let d = (Math.atan2(pt.y - a.y, pt.x - a.x) / DEG) - top;
-              d = ((d + 540) % 360) - 180;
-              return { params: { angle: d } };
-            },
-          }],
-        },
-      ];
-    },
-
-    taper(p, ctx) {
-      const b = bboxOf(ctx);
-      const amt = clamp(num(p.amount, 40) / 100, 0, 1);
-      const horizontal = p.axis === 'horizontal';
-      const label = `${fmt(amt * 100)}%`;
-      if (horizontal) {
-        const hy = (b.h / 2) * (1 - amt);
-        const pts = [
-          { x: b.minX, y: b.cy - b.h / 2 }, { x: b.maxX, y: b.cy - hy },
-          { x: b.maxX, y: b.cy + hy }, { x: b.minX, y: b.cy + b.h / 2 },
-        ];
-        return [
-          { kind: 'poly', pts: [{ x: b.minX, y: b.minY }, { x: b.maxX, y: b.minY }, { x: b.maxX, y: b.maxY }, { x: b.minX, y: b.maxY }], closed: true, faint: true },
-          { kind: 'poly', pts, closed: true, label },
-          {
-            kind: 'none',
-            handles: [{
-              id: 'amount', at: { x: b.maxX, y: b.cy + hy }, cursor: 'ns-resize',
-              apply: (pt) => ({ params: { amount: (1 - (pt.y - b.cy) / (b.h / 2)) * 100 } }),
-            }],
-          },
-        ];
-      }
-      const hx = (b.w / 2) * (1 - amt);
-      const pts = [
-        { x: b.minX, y: b.minY }, { x: b.maxX, y: b.minY },
-        { x: b.cx + hx, y: b.maxY }, { x: b.cx - hx, y: b.maxY },
-      ];
-      return [
-        { kind: 'poly', pts: [{ x: b.minX, y: b.minY }, { x: b.maxX, y: b.minY }, { x: b.maxX, y: b.maxY }, { x: b.minX, y: b.maxY }], closed: true, faint: true },
-        { kind: 'poly', pts, closed: true, label },
-        {
-          kind: 'none',
-          handles: [{
-            id: 'amount', at: { x: b.cx + hx, y: b.maxY }, cursor: 'ew-resize',
-            apply: (pt) => ({ params: { amount: (1 - (pt.x - b.cx) / (b.w / 2)) * 100 } }),
-          }],
-        },
-      ];
-    },
-
-    clip(p, ctx) {
-      const c = p.center === 'page' ? (ctx.pageAnchor || anchorOf(ctx)) : anchorOf(ctx);
-      const R = radiusOf(ctx);
-      const pct = num(p.radius, 73);
-      const r = (R * pct) / 100;
-      return [{
-        kind: 'ring', c, r, label: `${fmt(pct)}%`, labelAngle: -45, solid: true,
-        handles: [{ id: 'radius', at: polar(c, r, 0), cursor: 'ew-resize', apply: (pt) => ({ params: { radius: (dist(pt, c) / R) * 100 } }) }],
-      }, { kind: 'point', p: c }];
-    },
-  };
 
   // ---- Mirror (layer-effects 3A) ------------------------------------------------
   // Axes are centered on the effect anchor (center 'layer') or the page anchor (center 'page');
@@ -400,7 +292,12 @@
       if (wantStart) {
         const pos = lo + len * th * share / 100;
         const fpos = lo + len * Math.min(100, th + feather) * share / 100;
-        if (feather > 0) out.push(axisLine(vertical, fpos, { faint: true }));
+        if (feather > 0) {
+          out.push(axisLine(vertical, fpos, {
+            faint: true,
+            handles: [mk('fstart', pt2(fpos), cursor, (pt) => ({ feather: clamp((((key(pt) - lo) / len) * 100) / share - th, 0, 100 - th) }))],
+          }));
+        }
         out.push(axisLine(vertical, pos, {
           label,
           shade: f.invert ? null : [lo, pos],
@@ -411,7 +308,12 @@
       if (wantEnd) {
         const pos = hi - len * th * share / 100;
         const fpos = hi - len * Math.min(100, th + feather) * share / 100;
-        if (feather > 0) out.push(axisLine(vertical, fpos, { faint: true }));
+        if (feather > 0) {
+          out.push(axisLine(vertical, fpos, {
+            faint: true,
+            handles: [mk('fend', pt2(fpos), cursor, (pt) => ({ feather: clamp((((hi - key(pt)) / len) * 100) / share - th, 0, 100 - th) }))],
+          }));
+        }
         out.push(axisLine(vertical, pos, {
           label: wantStart ? '' : label,
           shade: f.invert ? null : [pos, hi],
@@ -432,7 +334,13 @@
       const pt2 = (pos) => (vertical ? { x: pos, y: other } : { x: other, y: pos });
       [-1, 1].forEach((s) => {
         const pos = c + s * half * th / 100;
-        if (feather > 0) out.push(axisLine(vertical, c + s * half * Math.min(100, th + feather) / 100, { faint: true }));
+        if (feather > 0) {
+          const fp = c + s * half * Math.min(100, th + feather) / 100;
+          out.push(axisLine(vertical, fp, {
+            faint: true,
+            handles: [mk(s < 0 ? 'flo' : 'fhi', pt2(fp), cursor, (pt) => ({ feather: clamp((Math.abs(key(pt) - c) / half) * 100 - th, 0, 100 - th) }))],
+          }));
+        }
         out.push(axisLine(vertical, pos, {
           label: s > 0 ? `${fmt(th)}%` : '',
           vertical,
@@ -445,6 +353,21 @@
         out[out.length - 1].shade = [lo, hi];
         out[out.length - 1].vertical = vertical;
       }
+      return out;
+    }
+
+    if (f.mode === 'noise') {
+      // The noise field has no position to drag; its one spatial quantity is the cell size
+      // (1 / scale mm). Show one cell at the layer's top-left corner, resized by its corner handle.
+      const scale = Math.max(0.0001, num(f.scale, 0.02));
+      const size = 1 / scale;
+      const x0 = b.minX;
+      const y0 = b.minY;
+      const sq = [{ x: x0, y: y0 }, { x: x0 + size, y: y0 }, { x: x0 + size, y: y0 + size }, { x: x0, y: y0 + size }];
+      out.push({
+        kind: 'poly', pts: sq, closed: true, falloff: true, label: `cell ${fmt(size)} mm`,
+        handles: [mk('scale', { x: x0 + size, y: y0 + size }, 'nwse-resize', (pt) => ({ scale: 1 / Math.max(0.5, ((pt.x - x0) + (pt.y - y0)) / 2) }))],
+      });
       return out;
     }
     return out;
@@ -460,7 +383,6 @@
       try { own = def.guides(params, ctx) || []; } catch (_e) { own = []; }
     }
     if (!own.length && effect.type === 'mirror') own = mirrorGuides(params, ctx);
-    if (!own.length && BUILDERS[effect.type]) own = BUILDERS[effect.type](params, ctx);
     const env = (effect.envelope && Array.isArray(effect.envelope.falloffs)) ? effect.envelope.falloffs : [];
     const fall = (def && def.envelope && def.envelope.falloff === false) ? [] : env;
     const out = own.slice();
@@ -542,6 +464,12 @@
         c.beginPath(); c.moveTo(p.x - r, p.y); c.lineTo(p.x + r, p.y); c.moveTo(p.x, p.y - r); c.lineTo(p.x, p.y + r); c.stroke();
         c.lineWidth = 1.3 * px; c.strokeStyle = color; c.globalAlpha = 1;
         c.beginPath(); c.moveTo(p.x - r, p.y); c.lineTo(p.x + r, p.y); c.moveTo(p.x, p.y - r); c.lineTo(p.x, p.y + r); c.stroke();
+        if (g.label) {
+          c.font = `${10.5 * px}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
+          c.textBaseline = 'top'; c.textAlign = 'left'; c.globalAlpha = 0.9;
+          c.lineWidth = 3 * px; c.strokeStyle = col.halo; c.strokeText(g.label, p.x + 6 * px, p.y + 4 * px);
+          c.fillStyle = color; c.fillText(g.label, p.x + 6 * px, p.y + 4 * px);
+        }
         return;
       }
       const pts = toDocPts(frame, g);
@@ -555,7 +483,7 @@
           ? [{ x: lo, y: b.minY - b.h * 0.04 }, { x: hi, y: b.minY - b.h * 0.04 }, { x: hi, y: b.maxY + b.h * 0.04 }, { x: lo, y: b.maxY + b.h * 0.04 }]
           : [{ x: b.minX - b.w * 0.04, y: lo }, { x: b.maxX + b.w * 0.04, y: lo }, { x: b.maxX + b.w * 0.04, y: hi }, { x: b.minX - b.w * 0.04, y: hi }];
         const q = quad.map((p) => frame.toDoc(p));
-        c.globalAlpha = 0.13; c.fillStyle = color;
+        c.globalAlpha = 0.055; c.fillStyle = color;
         c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))); c.closePath(); c.fill();
       }
       const dash = g.solid ? [] : (g.faint ? [1 * px, 3 * px] : [4 * px, 3 * px]);
@@ -649,23 +577,22 @@
     if (change.falloff) {
       const fo = (effect.envelope && effect.envelope.falloffs || []).find((f) => f.id === change.falloff.id);
       if (fo) {
-        Object.keys(change.falloff.set).forEach((k) => { fo[k] = Math.round(change.falloff.set[k]); });
+        Object.keys(change.falloff.set).forEach((k) => { fo[k] = k === 'scale' ? Math.round(change.falloff.set[k] * 10000) / 10000 : Math.round(change.falloff.set[k]); });
         if (fo.mode === 'radial' && fo.to < fo.from) fo.to = fo.from;
       }
     }
   };
 
-  const makeMutator = (change) => (params, eff) => {
+  // Run one drag change through the command layer: envelope edits (falloffs) via editEnvelope,
+  // everything else via editParams. One history entry per gesture key.
+  const runChange = (cmds, ownerId, effectId, change, opts) => {
     if (change.falloff) {
-      // editParams dry-runs on a params copy to decide whether the edit is a no-op
-      // (no history entry). An envelope-only edit looks like a no-op there, so mark
-      // the probe once; the real call (params === eff.params) edits the envelope.
-      if (params !== eff.params) { params[ENVELOPE_PROBE] = 1; return undefined; }
-      applyChange(eff.type, eff, change);
-      return undefined;
+      return cmds.editEnvelope(ownerId, effectId, (_env, eff) => { applyChange(eff.type, eff, change); }, opts);
     }
-    applyChange(eff.type, { params, envelope: eff.envelope }, change);
-    return undefined;
+    return cmds.editParams(ownerId, effectId, (params, eff) => {
+      applyChange(eff.type, { params, envelope: eff.envelope }, change);
+      return undefined;
+    }, opts);
   };
 
   const computeChange = (drag, docPt) => {
@@ -681,7 +608,7 @@
 
   const drag = (renderer, handle, docPt, phase) => {
     const cmds = cmdsOf(renderer);
-    if (!cmds || typeof cmds.editParams !== 'function') return false;
+    if (!cmds || typeof cmds.editParams !== 'function' || typeof cmds.editEnvelope !== 'function') return false;
     if (phase === 'start') {
       if (!handle || handle.locked) return false;
       const t = resolveTarget(renderer);
@@ -707,15 +634,15 @@
       if (!change) return false;
       d.moved = true;
       d.last = change;
-      cmds.editParams(d.ownerId, d.effectId, makeMutator(change), { preview: true, gestureKey: d.key });
+      runChange(cmds, d.ownerId, d.effectId, change, { preview: true, gestureKey: d.key });
       return true;
     }
     if (phase === 'end') {
       state.drag = null;
       if (d.moved && d.last) {
-        cmds.editParams(d.ownerId, d.effectId, makeMutator(d.last), { preview: false, gestureKey: d.key });
+        runChange(cmds, d.ownerId, d.effectId, d.last, { preview: false, gestureKey: d.key });
       } else if (!d.moved && d.click) {
-        cmds.editParams(d.ownerId, d.effectId, makeMutator(d.click()), { preview: false });
+        runChange(cmds, d.ownerId, d.effectId, d.click(), { preview: false });
         return true;
       }
       return d.moved;
@@ -790,7 +717,7 @@
 
   Vectura.EffectOverlays = Object.assign(Vectura.EffectOverlays || {}, {
     collect, draw, hitTest, drag, cancel, isDragging, setHover, syncChip,
-    resolveTarget, guidesOf, falloffGuides, makeMutator,
+    resolveTarget, guidesOf, falloffGuides, runChange,
     get hoverId() { return state.hoverId; },
   });
 })();

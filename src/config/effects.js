@@ -86,6 +86,21 @@
         zoom: { min: 0.001, max: 0.5, step: 0.001, unit: null, scale: 'inv-mm' },
       },
     },
+    // Presentation hints for the editors ("type.key" -> info trigger text).
+    info: {
+      'ripple.direction': 'Radial waves spread out from the center; Horizontal and Vertical bend lines along one axis.',
+      'ripple.amplitude': 'How far a wave pushes a point sideways, in millimeters.',
+      'ripple.wavelength': 'Distance from one wave crest to the next, in millimeters.',
+      'ripple.phase': 'Slides the waves along their direction without changing their size.',
+      'ripple.limitExtremes': 'Rounds off the strongest pushes so lines never fold back on themselves.',
+      'jitter.amount': 'The farthest a point can move from where it was, in millimeters.',
+      'jitter.limitExtremes': 'Softly caps the strongest wobbles so no point strays far.',
+      'twist.angle': 'How far the outer edge turns. The center stays put and the turn grows toward the edge.',
+      'taper.axis': 'Vertical narrows the shape toward its bottom; Horizontal narrows it toward its right.',
+      'taper.amount': 'How much the far end shrinks, as a percent of the shape’s size.',
+      'clip.radius': 'Size of the circle that is kept, as a percent of the layer’s reach.',
+      'clip.center': 'Layer centers the circle on the layer’s geometry; Page centers it on the page.',
+    },
     labels: {
       ripple: 'Ripple',
       jitter: 'Jitter',

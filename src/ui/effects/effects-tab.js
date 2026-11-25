@@ -34,9 +34,6 @@
     add: 'Add effect',
     stack: 'Effects',
     empty: 'No effects yet. Add one to reshape what this layer draws.',
-    masterOff: 'Effects on this layer are hidden',
-    allHidden: 'All effects are hidden',
-    show: 'Show',
     multi: '{n} selected. Showing {name}. Effect menu commands apply to all {n}.',
     rowLabel: '{name}, effect {i} of {n}',
     live: 'Effect announcements',
@@ -48,6 +45,8 @@
 
   const fmt = (tpl, vars) => String(tpl).replace(/\{(\w+)\}/g, (_m, k) => (vars[k] != null ? vars[k] : ''));
   const T = () => Vectura.EFFECTS_UI || {};
+  // Dimming notices come from EFFECTS_UI.notices (same text the Layers rows and menus use).
+  const NOTICE = () => T().notices || {};
   const cssEsc = (v) => ((window.CSS && window.CSS.escape) ? window.CSS.escape(v) : String(v).replace(/["\\]/g, '\\$&'));
   const getEl = (id) => document.getElementById(id);
 
@@ -337,9 +336,9 @@
       let banners = '';
       const allHidden = !!(this.cmds && this.cmds.state && this.cmds.state.hidden);
       if (n && allHidden) {
-        banners += `<div class="fx-banner fx-banner-off" role="status" data-fx-banner="all"><span>${esc(COPY.allHidden)} · </span><button type="button" class="fx-banner-btn" data-act="show-all">${esc(COPY.show)}</button></div>`;
+        banners += `<div class="fx-banner fx-banner-off" role="status" data-fx-banner="all"><span>${esc(NOTICE().allHidden)} · </span><button type="button" class="fx-banner-btn" data-act="show-all">${esc(NOTICE().show)}</button></div>`;
       } else if (n && layer.effectsEnabled === false) {
-        banners += `<div class="fx-banner fx-banner-off" role="status" data-fx-banner="off"><span>${esc(COPY.masterOff)} · </span><button type="button" class="fx-banner-btn" data-act="show-master">${esc(COPY.show)}</button></div>`;
+        banners += `<div class="fx-banner fx-banner-off" role="status" data-fx-banner="off"><span>${esc(NOTICE().masterOff)} · </span><button type="button" class="fx-banner-btn" data-act="show-master">${esc(NOTICE().show)}</button></div>`;
       }
       const sel = this.app && this.app.renderer && this.app.renderer.selectedLayerIds;
       if (sel && sel.size > 1) {
