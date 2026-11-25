@@ -119,11 +119,7 @@ for (const vp of VIEWPORTS) {
       expect(await sig(page, a)).not.toBe(radial);
     });
 
-    // PRODUCT BUG (reported to the orchestrator): once a parameter has been edited in the Mirror panel
-    // (Count, or Center = Page), "Add mirror" > pick a type closes the picker but adds no axis: a silent
-    // no-op with no console output. Owner: src/ui/panels/mirror-panel.js (3A/w3u). Marked test.fail so the
-    // suite lands; it starts failing the moment the bug is fixed, which is the cue to drop the marker.
-    test.fail('18b. Add mirror after editing a parameter (Center = Page) still adds the axis', async ({ page }) => {
+    test('18b. Add mirror after editing a parameter (Center = Page) still adds the axis', async ({ page }) => {
       const { a } = await mirrorOnly(page);
       await page.locator('[data-fx-mirror-center] [data-val="page"]').click();
       await page.locator('.vx-stack-add').filter({ hasText: 'Add mirror' }).click();
