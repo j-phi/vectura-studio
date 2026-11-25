@@ -1,6 +1,6 @@
 # Vectura Studio
 
-**Physics-inspired vector generation for plotter-ready line art.** No build step, no framework — open `index.html` and go. Vectura combines a rich algorithm library (flowfields, boids, attractors, Petalis, and more) with a full layer system, mirror & morph modifiers, SVG export with plotter optimization, and a Noise Rack for layered generative noise — all in vanilla JavaScript.
+**Physics-inspired vector generation for plotter-ready line art.** No build step, no framework — open `index.html` and go. Vectura combines a rich algorithm library (flowfields, boids, attractors, Petalis, and more) with a full layer system, non-destructive layer effects (Ripple, Noise displace, Jitter, Twist, Taper, Clip, Mirror) and Morph modifiers, SVG export with plotter optimization, and a Noise Rack for layered generative noise — all in vanilla JavaScript.
 
 ---
 
@@ -46,18 +46,29 @@ run on `main` and nightly. Details: [testing guide](docs/testing.md).
 
 ### Layers & Modifiers
 
-Vectura uses a pro-editor-style layer system with full undo history for every structural edit — reorder, group, reparent, mask toggles, and modifier changes are all first-class history steps. Layers support per-layer stroke/line-cap settings, visibility, and drag-to-reorder. **Mirror Modifiers** let you wrap layers in a reflective container with a full mirror-axis stack, and **Morph Modifiers** blend 2+ child layers into graduated in-between rings (a pro-editor-style Blend, but plotter-native).
+Vectura uses a pro-editor-style layer system with full undo history for every structural edit — reorder, group, reparent, mask toggles, and modifier changes are all first-class history steps. Layers support per-layer stroke/line-cap settings, visibility, and drag-to-reorder. **Layer Effects** stack non-destructive Ripple, Noise displace, Jitter, Twist, Taper, Clip and Mirror effects on any layer or group (Mirror is now an effect, with the full mirror-axis stack), and **Morph Modifiers** blend 2+ child layers into graduated in-between rings (a pro-editor-style Blend, but plotter-native).
 
 <details>
 <summary>Full layer & modifier feature list</summary>
 
 - Layered generation with visibility toggles, ordering, and per-layer stroke/line-cap settings
 - Parent masks from the Layers panel: a visible parent silhouette clips all indented descendants, with optional `Hide Mask Layer` for invisible mask artwork and a live dimmed-descendant preview while the mask parent is being transformed
-- `Insert > Mirror Modifier` adds a group-like container with drag-to-assign or drag-out child layers, `+ Add` child-layer creation from a selected modifier, fully editable selected child layers, and mirrored closed-mask silhouettes for masked subtrees
+- **Layer Effects.** Every layer and group has an `Algorithm | Effects` tab pair (shape and text layers keep a first Path/Text tab, groups have a disabled Algorithm tab). The Effects tab is an ordered stack, top to bottom, of cards for Ripple, Noise displace, Jitter, Twist, Taper, Clip · Circle and Mirror. Each card has an eye (show/hide), a lock, a menu, the type's own controls, a per-effect seed where it applies, and a Mirror-style editor with canvas guides and handles. Effects run on the drawn curve, before the layer's transform, so they scale and rotate with the layer. Effects above a Mirror in the list are mirrored; effects below it are not. Effects never touch the algorithm's parameters: switching algorithm, applying a preset or randomizing keeps the stack.
+- **Strength and falloff.** The point-wise effects (Ripple, Noise displace, Jitter, Twist, Taper) take an envelope Strength and a Falloff block (Edges, Vertical, Radial, Band or Noise) with on-canvas feather handles. Mirror keeps its own per-axis Strength and Falloff on arc axes; Mirror and Clip show only eye, lock and seed.
+- **Noise displace** embeds the real Noise Rack (32 noise types in a thumbnail type picker, blends, tile modes, Limit extremes) and matches the SVG Distort result. **Ripple** defaults to a non-folding 1.1 mm amplitude; **Limit extremes** caps the push so lines never cross themselves.
+- **Layers panel.** A layer or group with effects shows an `fx` badge and an Effects row with one sub-row per effect (category glyph and color, eye, lock). Click a sub-row to focus its card; `Alt/Option`-drag (or the touch chooser) moves or copies effects between layers and groups; a toast offers Copy/Move instead. Locked layers and groups refuse effect edits.
+- **Group effects.** An effect on a group applies to everything inside it, using the union of the children's pre-effect bounds for its center and reach. Group effects export to SVG and run on the drawn curves of every descendant. Fills are not re-poured through group effects (they keep their base positions), and 3D Scenes do not take effects yet.
+- **Effect menu and context menus.** The menu bar has an `Effect` menu (Apply last effect, Distort, Shape, Clip and Mirror submenus, Copy / Paste / Clear effects, Expand effects, Scale effects…, Hide all effects). Right-click or `Shift+F10` opens a menu on a layer, group, fx badge, effect row, effect card or empty space; long-press does the same on touch. `Edit > Cut / Copy / Paste` and `Cmd/Ctrl+C / X / V` copy and paste layers, with their effects.
+- **Mirror group.** With several layers selected, `Effect > Mirror` wraps them in a new group named "Mirror group N" with a Mirror effect. Mirror is no longer in Add Layer, Insert, the context bar or the toolbar.
+- **Hide all effects** is a view switch (not saved, not an undo step): the canvas shows base geometry and an "Effects hidden · Show" chip restores it. SVG export warns when effects are hidden.
+- **Expand effects** bakes the active effects of a layer or group into plain, editable shape layers (layers without effects stay editable algorithm layers). **Scale effects** is a Transform checkbox (default on): off keeps an effect's millimeter sizes fixed when you resize a layer, and `Effect > Scale effects…` scales them by a percentage (1–1000 %).
+- **Large layers stay responsive.** Displacement effects resample adaptively (about one sixth of the wavelength or noise cell, 0.25–2 mm), simplify and re-fit curves afterward, cache the stages before the one you are editing, and draw a coarser preview while you drag. A dense flowfield with three effects regenerates in about 0.4–1.3 s; the 150 ms interactive target is not met yet.
+- **Mirror Modifier containers (legacy).** Files saved before format v3 are migrated on open: each Mirror container becomes a plain group with a Mirror effect whose output is checked against the old geometry. Containers that cannot convert exactly (a branching non-commuting chain, a Morph inside a Mirror) stay as a "legacy mirror" row with a Convert to group effect button. `Vectura.Falloff` is the shared falloff core (also behind the wavetable Edge and Vertical Noise Dampening).
+- **Format v3.** Effects are stored on the layer (`effects`, `effectsEnabled`, `effectsCollapsed`), not in `params`. Older Vectura versions open v3 files without the effects and without migrated mirrors.
 - `Insert > Morph Modifier` adds a blend container: drop 2+ layers in and it generates N graduated in-between rings morphing one shape into the next (sequential A→B→C chaining or a cyclic loop), with controls for steps, easing, vertex resampling, start-vertex correspondence, multi-path handling, source emission, closure, and output smoothing; children auto-lock and Expand bakes each ring into its own shape layer
 - Mirror guides are dashed editor overlays with a centered reflection triangle; reflected geometry exports while guide lines stay editor-only
-- The modifier row owns a Mirror Stack with per-axis show/hide, lock, delete, reorder, angle, and XY shift controls plus stack-level add/show-hide/lock/clear actions; deleting the modifier dissolves the wrapper and preserves children
-- Layer grouping/ungrouping via `Cmd/Ctrl+G` and `Cmd/Ctrl+Shift+G`
+- The Mirror effect owns a Mirror Stack with per-axis show/hide, lock, delete, reorder, angle, and XY shift controls plus stack-level add/show-hide/lock/clear actions; Center is Layer/Group or Page; removing the effect keeps the layers
+- Layer grouping/ungrouping via `Cmd/Ctrl+G` and `Cmd/Ctrl+Shift+G`; `Cmd/Ctrl+C / X / V` copy, cut and paste layers
 - **Pathfinder panel** for multi-selection: four Shape Modes (Unite, Minus Front, Intersect, Exclude) build non-destructive compound shapes (Expand to bake), and six Pathfinders (Divide, Trim, Merge, Crop, Outline, Minus Back) produce destructive baked output grouped under a `pathfinder` container. Silhouette mode chord-closes open paths; Shape-Only mode restricts to closed shapes. Outline preserves source `strokeWidth` for plotter-ready line art.
 - Undo/Redo treats document-mutating layer-structure edits as first-class history steps, including reorder, grouping, reparenting, parent-mask toggles, and modifier/container edits
 - Multi-selection: shift-click ranges, `Cmd/Ctrl`-click to toggle, or drag a marquee on the canvas; then move/rotate the group together
@@ -124,7 +135,7 @@ Select an object and a **Contextual Task Bar** floats just below it with the act
 
 - **Floating contextual bar** (`.ctxbar`) anchors below the selection, flips above near the viewport bottom, clamps to the viewport, yields to the tool rail, and hides during canvas drag / drawing / text-caret edits
 - **Per-selection actions:** idle (Add Layer dropdown, Draw with pen icon, Document Setup); single path (Edit Path, pen chip, stroke, shape properties, lock); multi (Group, Align flyout, pen, stroke); group (Ungroup, Isolate group, pen, stroke); direct (Simplify, Smooth, six anchor verbs); text (family/style/size bound to the Text panel, Outline, pen)
-- **Add Layer dropdown:** idle-state pill left of Draw, matching the sidebar's Add Layer menu — Algorithm Layer (drill-down to the same grouped/iconed algorithm list as the module dropdown), Mirror/Morph Modifier Group, Empty Layer, Empty Group. Opens toward whichever side (up/down) has more room, caret included, and keeps re-flipping live as the bar is dragged or auto-repositions
+- **Add Layer dropdown:** idle-state pill left of Draw, matching the sidebar's Add Layer menu — Algorithm Layer (drill-down to the same grouped/iconed algorithm list as the module dropdown), Morph Modifier Group, Empty Layer, Empty Group. Opens toward whichever side (up/down) has more room, caret included, and keeps re-flipping live as the bar is dragged or auto-repositions
 - **Stroke-weight sub-mode:** slider + steppers + document-unit field morph into the bar, with "Open Stroke Options" for the full popover; one undo step per gesture
 - **Simplify sub-mode:** an anchor-reduction slider that runs complex → simple (left → right), starting at the untouched original; each step removes endpoints by fitting the fewest beziers that hold the shape (corners preserved), and the slider's travel is bounded by the deepest achievable reduction — a triangle or rectangle has nothing to simplify so the slider is disabled. Live `PathEditOps` preview with an Auto-Smooth pass and a "{pts} pts" badge; Done commits, Esc / click-away cancels
 - **Shape-properties popover:** corner type & radius for live rectangles, side count (3–20) for polygons — round-trips with the on-canvas corner widget as one undo step
@@ -352,13 +363,13 @@ Use `Mask` on a silhouette-capable parent row to clip all indented descendants w
 </details>
 
 <details>
-<summary>Mirror Modifier workflow</summary>
+<summary>Layer Effects and Mirror workflow</summary>
 
-Use `Insert > Mirror Modifier` to add a modifier container, then drag layers onto it in the Layers panel. Drag a child back out to root to unparent it. When a modifier is selected, `+ Add` creates a normal drawable child under that modifier using the last active algorithm.
+Select a layer or group and open the **Effects** tab, or use the **Effect** menu: pick Ripple, Noise displace, Jitter, Twist, Taper, Clip or Mirror, then tune the card. Drag a card by its head to reorder (`Alt/Option+Up/Down` with the keyboard), toggle the eye to compare, and use the lock to protect an effect. Select several layers and choose `Effect > Mirror` to wrap them in a Mirror group. `Alt/Option`-drag an Effects row (or one effect) onto another layer or group to copy it; a plain drag moves it.
 
-Select a child nested under a Mirror Modifier to edit it normally — the left panel switches back to `Algorithm` mode so parameter edits apply to the selected child while the mirror effect stays inherited from the parent.
+Select a child inside a group with effects to edit it normally; the group's effects stay inherited from the parent. The Mirror effect owns a Mirror Stack with per-axis show/hide, lock, delete, reorder, angle, and XY shift controls plus stack-level actions. Removing the effect preserves the layers; ungrouping removes the group's effects and shows an Undo toast.
 
-The modifier row owns a Mirror Stack with per-axis show/hide, lock, delete, reorder, angle, and XY shift controls plus stack-level actions. Deleting the modifier dissolves only the wrapper and preserves its children.
+Mirror containers from older files open as migrated groups. A container that could not convert exactly shows as a **legacy mirror** row; it keeps working and `Convert to group effect` upgrades it.
 
 Wallpaper mirrors open in a gallery-first **Styles** mode: a grid of cards, each a canonical thumbnail icon of that symmetry. Cards cover all 17 groups (in plain language) plus curated named recipes (Op-Art Weave, Courtyard, Switchback, Brick Path, Kasbah Tile, Snowflake Lace, Trefoil, …) — click one to apply it. A **Surprise me** dice rolls a random valid group with tasteful tile parameters (Shift-click locks the lattice family). On the canvas, drag the **center puck** to move the symmetry center and the **rotate ring** to spin the whole lattice (Shift snaps).
 
@@ -448,6 +459,8 @@ Click `Export SVG` to download.
 | Drag marquee | Marquee select |
 | Duplicate selection | `Cmd/Ctrl+D` |
 | Duplicate by dragging | `Alt-drag` |
+| Copy / cut / paste layers | `Cmd/Ctrl+C`, `Cmd/Ctrl+X`, `Cmd/Ctrl+V` |
+| Delete selection | `Delete` / `Backspace` |
 | Nudge | `Arrow keys` |
 | Nudge large | `Shift + Arrow keys` |
 | Expand layer | `Cmd/Ctrl+E` |
@@ -455,7 +468,14 @@ Click `Export SVG` to download.
 | Ungroup | `Cmd/Ctrl+Shift+G` |
 | Rename layer | Double-click layer name (touch: double-tap) |
 | Make clipping mask | `Shift + Drag` layer onto another in the layers panel |
+| **Effects** | |
+| Apply last effect | `Shift+Alt/Option+E` |
+| Move focused effect up / down | `Alt/Option+Up` / `Alt/Option+Down` |
+| Delete focused effect | `Delete` / `Backspace` |
+| Copy effects to another layer | `Alt/Option-drag` the effects row or one effect onto a layer or group |
+| Open the menu for the focused row or card | `Shift+F10` (or the Menu key) |
 | **Editing** | |
+| Help guide / shortcuts | `F1` / `?` |
 | Undo | `Cmd/Ctrl+Z` |
 | Redo | `Cmd/Ctrl+Shift+Z` |
 | Rotate (snap) | `Shift + rotate handle` |
@@ -630,13 +650,18 @@ flowchart LR
   Engine --> RNG[src/core/rng.js]
   Engine --> Noise[src/core/noise.js]
   Engine --> Modifiers["src/core/modifiers.js"]
-  Engine --> Display["Display Geometry / Masking"]
+  Engine --> Effects["Layer Effects: registry, kernels, Falloff"]
+  Algorithms --> Effects
+  Effects --> Display["Display Geometry / Masking"]
   Modifiers --> Display
   Display --> Renderer
   Display --> Export
   Display --> Masking["src/core/masking.js"]
   Masking --> Boolean["src/core/path-boolean.js"]
 
+  Effects --> Modifiers
+  UI --> EffectsUI["src/ui/effects: Effects tab, menus, editors"]
+  EffectsUI --> Engine
   Config[src/config/*.js] --> UI
   Config --> Engine
   Skin[src/ui/skin/*.css] --> HTML
@@ -713,7 +738,11 @@ flowchart LR
 | `src/core/rng.js` | Seeded random number generator |
 | `src/core/noise.js` | Core noise primitives |
 | `src/core/noise-rack.js` | Universal multi-algorithm noise stacking system |
-| `src/core/modifiers.js` | Mirror-axis geometry, clipping, and reflection routines |
+| `src/core/modifiers.js` | Mirror-axis geometry, clipping, and reflection routines (shared by the Mirror effect and legacy containers) |
+| `src/core/effects/` | Layer Effects registry, kernels (`basic.js`, `noise-displace.js`, `mirror.js`) and the pipeline (`Effects.applyList`) |
+| `src/core/effects-ops.js`, `src/core/effects-expand.js` | Effect list edits (add, move, copy, lock, wrap) and Expand effects |
+| `src/core/falloff.js` | `Vectura.Falloff`: shared falloff weights for effects and wavetable dampening |
+| `src/ui/effects/` | Effects tab, effect editors, Layers effect rows, effect menus, drag, Scale effects dialog |
 | `src/core/morph-modifier.js` | Morph blend math: arc-length/uniform resampling, correspondence alignment, path interpolation, and the multi-child dispatch path |
 | `src/core/masking.js` | Silhouette capability detection, mask unions, live display-geometry masking |
 | `src/core/path-boolean.js` | Polygon normalization and path segmentation used by masking |
@@ -722,6 +751,7 @@ flowchart LR
 | `src/render/renderer.js` | Canvas rendering, pan/zoom, multi-layer selection and transform handles |
 | `src/ui/ui.js` | Panel management, parameter controls, Petal Designer, SVG export, file I/O |
 | `src/ui/randomization-utils.js` | Shared parameter randomization engine with algorithm-specific bias profiles |
+| `src/config/effects.js`, `src/config/effects-ui.js` | Effect types, defaults, ranges, and all Layer Effects UI copy |
 | `src/config/` | Machine profiles, algorithm defaults, modifier defaults/descriptions, palette library, preset registry |
 | `src/config/petal-profiles/` | Petalis profile library: `index.json` + `.json` files + `library.js` bundle |
 | `tests/` | Unit, integration, e2e smoke, visual baseline, and performance suites |
@@ -756,6 +786,11 @@ CI lives in `.github/workflows/test.yml`:
 ---
 
 ## Release Notes
+
+### Unreleased - Layer Effects
+- **Effects on any layer or group.** Ripple, Noise displace, Jitter, Twist, Taper, Clip and Mirror stack non-destructively in a new Effects tab, with strength, falloff, canvas guides, an `fx` badge in Layers, an Effect menu, context menus and `Alt/Option`-drag copy.
+- **Mirror is an effect.** Old Mirror containers are migrated on open (a few stay as "legacy mirror" rows you can convert). Files are now format v3; older Vectura versions open them without effects or mirrors.
+- **New controls.** A noise type picker, dials for angles, paired sliders and a falloff block across algorithm panels. See the CHANGELOG for details and known limits.
 
 ### 1.5.30 - Touch fix for the Shading row
 - On phones and tablets the Scene3D **Shading** slider gets its own full-width line, and the Threshold 1 control is a full finger-sized target again.

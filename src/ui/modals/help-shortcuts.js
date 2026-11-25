@@ -110,7 +110,7 @@
         <li class="help-step"><span class="help-step-body"><strong>Pick an algorithm</strong> — use the toolbar dropdown or press a shortcut key to switch types.</span></li>
         <li class="help-step"><span class="help-step-body"><strong>Double-click the canvas</strong> to generate a new layer at that point. Each click adds a layer.</span></li>
         <li class="help-step"><span class="help-step-body"><strong>Tune parameters</strong> in the right panel. Scrub sliders or double-click a value to type it in directly.</span></li>
-        <li class="help-step"><span class="help-step-body"><strong>Add effects</strong> — choose Effect ▸ Mirror to reflect a layer symmetrically (on a group it mirrors everything inside), or enable Mask on a parent to clip children.</span></li>
+        <li class="help-step"><span class="help-step-body"><strong>Add effects</strong> — open the Effects tab or the Effect menu to add Ripple, Jitter, Twist, Taper, Clip, Noise displace or Mirror to a layer or group, or enable Mask on a parent to clip children.</span></li>
         <li class="help-step"><span class="help-step-body"><strong>Export</strong> with ${CMD}${SHF}${k('E')} — choose optimize, crop, and sort options for clean, plotter-ready SVG output.</span></li>
       </ol>
       ${callout('Press and hold (mouse or touch) any toolbar button marked <b>▸</b> to reveal extra algorithm and tool options. Double-click a parameter value to edit it inline; double-click a control to reset it to its default (on touch: tap the value chip, or hold the label).')}`;
@@ -378,6 +378,31 @@
           ${row(CMD + k('→'), 'Cycle wallpaper group within current lattice (forward)')}
         </tbody>
       </table>`;
+    const effectsBody = `
+      <div class="help-prose" id="help-effects" data-help-section="effects">
+        <p><strong>Layer Effects</strong> change how a layer or group is drawn without touching its algorithm. Select a layer
+        or group and open the <strong>Effects</strong> tab next to <strong>Algorithm</strong> (or use the <strong>Effect</strong>
+        menu): add <em>Ripple</em>, <em>Noise displace</em>, <em>Jitter</em>, <em>Twist</em>, <em>Taper</em>, <em>Clip</em> or
+        <em>Mirror</em>. Effects run from the top of the list to the bottom, so order matters; for example, effects above a
+        Mirror are mirrored and effects below it are not.</p>
+        <p>Each card has an <strong>eye</strong> to compare with and without it, a <strong>lock</strong>, a menu, and its own
+        controls. Ripple, Noise displace, Jitter, Twist and Taper also have <strong>Strength</strong> and a <strong>Falloff</strong>
+        (Edges, Vertical, Radial, Band or Noise) that you can shape with handles on the canvas. The effect on a
+        <strong>group</strong> applies to everything inside it. Effects are saved with the file, stay when you switch
+        algorithm or apply a preset, and export to SVG.</p>
+        <p>The Layers panel shows an <strong>fx</strong> badge and an Effects row for any layer with effects.
+        <strong>Option/Alt-drag</strong> an Effects row, or one effect, onto another layer or group to copy it; a plain drag
+        moves it. On touch, drag and choose Move or Copy. <strong>Effect &#9656; Hide all effects</strong> shows the base
+        geometry until you turn it back on (the &ldquo;Effects hidden&rdquo; chip on the canvas does the same), and export
+        warns while they are hidden.</p>
+        <p><strong>Expand effects</strong> bakes the active effects into plain, editable shapes. <strong>Scale effects&hellip;</strong>
+        and the Transform &ldquo;Scale effects&rdquo; checkbox decide whether an effect&rsquo;s millimeter sizes grow with a
+        resized layer. <strong>Mirror group</strong> wraps the selected layers in a group with a Mirror effect. Older files that
+        used a Mirror modifier open as a group with a Mirror effect; a few that cannot convert exactly show as a
+        <em>legacy mirror</em> row with <strong>Convert to group effect</strong>.</p>
+        <p>Effects do not move fills (they keep their base positions), and 3D Scenes do not take effects yet. On very dense
+        layers an effect can take a second to recompute; dragging a slider shows a coarser preview until you let go.</p>
+      </div>`;
     const effectsRows = `
       <table class="help-kbd-table">
         <tbody>
@@ -395,11 +420,12 @@
       ${callout('Right-clicking an unselected row selects it first. <strong>Known issues:</strong> on Windows, Shift+Alt can switch the keyboard layout, which affects Shift+Alt+E; after an Alt-drag drop the Alt key-up is ignored so Firefox does not open its menu bar. Layer copy, cut and paste never fire while you type in a field or edit canvas text.')}`;
     const layers = `
       ${accordion('Selecting Layers', layerSelectRows, true)}
-      ${accordion('Effects', effectsRows, true)}
+      ${accordion('Layer Effects', effectsBody, true)}
+      ${accordion('Effect shortcuts', effectsRows, true)}
       ${accordion('Organizing Layers', layerOrgRows, true)}
       ${accordion('Stack Order', layerStackRows)}
       ${accordion('Wallpaper Modifier', wallpaperRows)}
-      ${callout('Add <strong>Mirror</strong> from the Effect menu to reflect a layer or group symmetrically: effects above Mirror in the list are mirrored, effects below it are not. Enable <strong>Mask</strong> on a parent layer to clip all nested children inside its silhouette. <strong>Single-click</strong> a group or Morph to select it as one object; <strong>double-click</strong> to step inside and edit one unlocked child (the Morph re-blends live); switch to the <strong>direct-select</strong> tool to reshape that end’s points or bevel; <strong>Esc</strong> steps back out.')}`;
+      ${callout('Enable <strong>Mask</strong> on a parent layer to clip all nested children inside its silhouette. <strong>Single-click</strong> a group or Morph to select it as one object; <strong>double-click</strong> to step inside and edit one unlocked child (the Morph re-blends live); switch to the <strong>direct-select</strong> tool to reshape that end’s points or bevel; <strong>Esc</strong> steps back out.')}`;
 
     /* -- Pen -- */
     const penDrawRows = `

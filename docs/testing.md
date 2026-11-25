@@ -217,6 +217,14 @@ The same workflow runs on every push to `main` and nightly at 08:00 UTC.
   real file path and compares a geometry summary with
   `tests/baselines/golden-values/legacy-vectura-corpus.json`. `KNOWN_EMPTY` works like
   `KNOWN_DEFECTS`.
+- **Mirror migration corpus.** `tests/fixtures/mirror-migration/` holds 15 generated format-2 files
+  (line, radial, arc and wallpaper leaves, chains, branching, masked and Morph nestings, disabled
+  and hidden cases). `tests/integration/mirror-migration.test.js` opens each through the real file
+  path and checks per-leaf ink-set parity at 0.01 mm, or that the expected legacy mirror is kept.
+  The three `legacy-vectura/*-mixed.vectura` files feed the same migration.
+- **Falloff golden.** `tests/fixtures/falloff/wavetable-dampening-golden.json` pins the wavetable
+  Edge and Vertical Noise Dampening output (104 cases) through `Vectura.Falloff`
+  (`tests/unit/falloff.test.js`).
 - **Scene3D golden corpus.** `tests/audit/scene3d-golden-corpus.test.js` renders 35 small canonical
   scenes and pins one hash per output path in
   `tests/baselines/golden-values/scene3d-golden-corpus.json`. It is a broad drift canary. It does
