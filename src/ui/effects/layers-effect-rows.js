@@ -365,6 +365,34 @@
     return block;
   };
 
+  // Mirror containers only exist in pre-v3 documents (the migration keeps the ones it cannot
+  // convert exactly). They get a tag here and "Convert to group effect" in their menu.
+  const isLegacyMirror = (layer) => !!(layer && layer.isGroup && layer.containerRole === 'modifier'
+    && layer.modifier && layer.modifier.type === 'mirror');
+  const LEGACY_COPY = {
+    tag: 'Legacy mirror',
+    title: 'An older Mirror group. Convert it to a group effect to edit it in the Effects tab.',
+    convert: 'Convert',
+    convertTitle: 'Convert to group effect',
+  };
+  // A row under the group header (a header has no room for a tag): the tag plus a Convert button.
+  const buildLegacyRow = (ui, layer) => {
+    const copy = { ...LEGACY_COPY, ...(T().legacyMirror || {}) };
+    const row = el('div', 'l6-row l6-sub l6-legacyrow', { 'data-drop-layer': layer.id, role: 'group', 'aria-label': `${copy.tag}: ${layer.name}` });
+    const tag = el('span', 'l6-legacy', { 'data-legacy-mirror': layer.id, title: copy.title });
+    tag.textContent = copy.tag;
+    const gap = el('span', 'nm');
+    const btn = el('button', 'l6-legacy-cv', { type: 'button', 'data-legacy-convert': layer.id, title: copy.convertTitle, 'aria-label': `${copy.convertTitle}: ${layer.name}` });
+    btn.textContent = copy.convert;
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const LC = UI.Menus && UI.Menus.LayerContext;
+      if (LC && LC.convertLegacyMirror) LC.convertLegacyMirror(ui, layer);
+    });
+    row.append(tag, gap, btn);
+    return row;
+  };
+
   // Place the badge in the card's first row, before the hover actions or the touch ⋯ button.
   const placeBadge = (cardEl, badge) => {
     // Touch: row 1 only has room for the name, so the badge sits in row 2 with the eye and lock.
@@ -394,6 +422,7 @@
     owners.forEach((o) => { if (o && (o.effects || []).length) anyEffects = true; });
     cards.forEach((card, idx) => {
       const layer = owners[idx];
+      if (layer && isLegacyMirror(layer)) card.after(buildLegacyRow(ui, layer));
       if (!layer || unsupportedOwner(ui, layer.id)) return;
       card.setAttribute('data-drop-layer', layer.id);
       const n = (layer.effects || []).length;
@@ -408,6 +437,6 @@
   };
 
   UI.LayersEffectRows = Object.assign(UI.LayersEffectRows || {}, {
-    decorateList, selectOwner, markHintDone, hintDone, install,
+    decorateList, selectOwner, markHintDone, hintDone, install, isLegacyMirror,
   });
 })();

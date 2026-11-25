@@ -76,10 +76,13 @@ const assertFixture = async (page) => {
       baked: L.some((l) => l.type === 'shape' && l.sourceFillRecord && l.paths && l.paths.length),
       longName: L.some((l) => (l.name || '').length === 40),
       locked: window.app.ui.layerLockedIds.size >= 1,
+      // The fixture's v2 Mirror container opens as a plain group with a Mirror group effect (layer-effects 3B).
+      mirrorGroup: L.some((l) => l.isGroup && l.groupType === 'group' && (l.effects || []).some((e) => e.type === 'mirror')),
     };
   });
   ['spiral', 'flowfield', 'text', 'petalisDesigner', 'object3d'].forEach((t) => expect(facts.types).toContain(t));
-  ['modifier', 'scene', 'boolean', 'layer'].forEach((g) => expect(facts.groupTypes).toContain(g));
+  ['group', 'scene', 'boolean', 'layer'].forEach((g) => expect(facts.groupTypes).toContain(g));
+  expect(facts.mirrorGroup).toBe(true);
   expect(facts.maskSrc).toBe(true);
   expect(facts.maskedChild).toBe(true);
   expect(facts.maxDepth).toBeGreaterThanOrEqual(2);
