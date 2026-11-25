@@ -143,7 +143,12 @@
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
           target.isContentEditable);
-      if (isInput) return;
+      // A range / checkbox / radio / button keeps focus after a drag or click but takes no text, so Undo
+      // and Redo must still reach the app there (text fields keep their native undo).
+      const nonTextControl = !!(target && target.tagName === 'INPUT'
+        && /^(range|checkbox|radio|button|color)$/i.test(target.type || ''));
+      const isUndoRedoKey = (e.metaKey || e.ctrlKey) && !e.altKey && /^(z|y)$/i.test(e.key || '');
+      if (isInput && !(nonTextControl && isUndoRedoKey)) return;
       // Effect rows and Effects-tab card heads own their keys (Alt+Up/Down reorder, Delete removes the
       // effect, arrows move focus): they must never nudge the canvas or delete layers. Undo, copy and
       // the other modifier shortcuts still pass.

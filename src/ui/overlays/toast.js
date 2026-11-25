@@ -36,7 +36,32 @@
     danger: 'alert',
   };
 
-  const ensureContainer = (ownerDoc) => {
+  // placement 'canvas-bottom' (Layer Effects toasts, spec 6.3): a second host, bottom-centre over the canvas,
+  // above the context bar. Styled in components.css (FX-MENUS). Touch keeps the shared bottom-dock host.
+  const FX_HOST_ID = 'vectura-toast-host-fx';
+  const positionCanvasHost = (host) => {
+    const ownerDoc = host.ownerDocument;
+    const view = ownerDoc.defaultView;
+    const cv = ownerDoc.getElementById('viewport-container');
+    if (!cv || !view) return;
+    const r = cv.getBoundingClientRect();
+    if (r.width <= 0) return;
+    host.style.left = `${Math.round(r.left + r.width / 2)}px`;
+    host.style.bottom = `${Math.max(8, Math.round(view.innerHeight - r.bottom + 64))}px`;
+  };
+  const ensureContainer = (ownerDoc, placement) => {
+    if (placement === 'canvas-bottom') {
+      let fx = ownerDoc.getElementById(FX_HOST_ID);
+      if (!fx) {
+        fx = ownerDoc.createElement('div');
+        fx.id = FX_HOST_ID;
+        fx.setAttribute('role', 'region');
+        fx.setAttribute('aria-label', 'Notifications');
+        fx.className = 'vectura-toast-host vectura-toast-host-fx';
+        ownerDoc.body.appendChild(fx);
+      }
+      return fx;
+    }
     let host = ownerDoc.getElementById('vectura-toast-host');
     if (host) return host;
     host = ownerDoc.createElement('div');
@@ -92,9 +117,11 @@
     const variant = props && props.variant ? props.variant : 'info';
     const action = props && props.action && typeof props.action.onAction === 'function' ? props.action : null;
     const duration = props && Number.isFinite(props.duration) ? props.duration : (action ? 6000 : 4000);
-    const host = ensureContainer(ownerDoc);
-    positionHost(host);
-    bindViewport(host);
+    const canvasBottom = !!(props && props.placement === 'canvas-bottom')
+      && !ownerDoc.body.classList.contains('touch-ui');
+    const host = ensureContainer(ownerDoc, canvasBottom ? 'canvas-bottom' : undefined);
+    if (canvasBottom) positionCanvasHost(host);
+    else { positionHost(host); bindViewport(host); }
 
     const el = ownerDoc.createElement('div');
     el.className = `vectura-toast vectura-toast-${variant}`;

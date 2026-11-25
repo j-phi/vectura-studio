@@ -27,14 +27,12 @@ test.describe('Layer Effects menus', () => {
     expect(names.map((n) => n.trim())).toEqual(['File', 'Edit', 'Object', 'Effect', 'View', 'Insert', 'Help']);
   });
 
-  test('right-click a layer row: menu shows; Add effect > Distort > Ripple adds a Ripple (behavior 19)', async ({ page }) => {
+  test('right-click a layer row: menu shows; Add effect > Ripple (one submenu with category headers) adds a Ripple (behavior 19)', async ({ page }) => {
     await setup(page);
     await page.locator('#layer-list [data-layer-id] .lvl-name').first().click({ button: 'right' });
     await expect(menu(page)).toBeVisible();
     await cmd(menu(page), 'fx-add-sub').hover();
-    const distort = page.locator('.menu-submenu [data-cmd="fx-cat:distort"]');
-    await expect(distort).toBeVisible();
-    await distort.hover();
+    await expect(page.locator('.menu-submenu .menu-cat').first()).toBeVisible();
     await page.locator('.menu-submenu .menu-entry[data-cmd="fx-add:ripple"]').click();
     expect(await effects(page)).toEqual(['ripple']);
     await expect(page.locator('.menu-dropdown.open')).toHaveCount(0);

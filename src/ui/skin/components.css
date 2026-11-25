@@ -19098,6 +19098,13 @@ body.touch-ui .fx-tab .vx-row-grip { min-width: 28px; }
 /* ==== FX-REGION FX-LAYERS BEGIN ==== */
 /* Layers panel: fx badge, Effects sub-row, effect rows, hint row, drag feedback (src/ui/effects/{layers-effect-rows,fx-drag}.js). */
 #layer-list:focus { outline: none; }
+.lvl-card[tabindex]:focus-visible, .lvl-grp-hdr[tabindex]:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.l6-fxcat { flex: none; display: flex; width: 12px; height: 12px; margin: 0 5px 0 -2px; color: var(--fx-row-color, var(--ui-accent)); }
+.l6-fxcat svg { width: 12px; height: 12px; }
+.l6-sub.l6-fxr { padding-left: 40px; }
+body.touch-ui .l6-sub.l6-fxr { padding-left: 26px; }
+body.touch-ui .lvl-r2 > .l6-fx { margin-left: 4px; }
+body.touch-ui .lvl-card.has-fx .lvl-algo-label { display: none; }
 .lvl-card[data-drop-layer], .lvl-grp-hdr[data-drop-layer] { position: relative; }
 .l6-fxblock { display: flex; flex-direction: column; margin: 0 0 2px; min-width: 0; }
 .l6-row {
@@ -19195,7 +19202,24 @@ html.fx-dragging { user-select: none; -webkit-user-select: none; }
 .menu-entry .menu-entry-label { flex: 1 1 auto; min-width: 0; }
 .menu-entry.dim.has-reason { pointer-events: auto; cursor: not-allowed; }
 .menu-entry.dim.has-reason:hover { background: transparent; color: var(--ui-text); }
-.menu-entry[role="menuitemcheckbox"] { gap: 6px; padding-left: 8px; }
+.menu-entry[role="menuitemcheckbox"] { gap: 6px; }
+.menu-entry[role="menuitemcheckbox"] .menu-check { margin: 0 0 0 auto; }
+.menu-entry[role="menuitemcheckbox"] .msc + .menu-check { margin-left: 0; }
+/* Layer Effects toasts: bottom-centre over the canvas (spec 6.3). Same look as #vectura-toast-host. */
+#vectura-toast-host-fx {
+  position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: var(--z-toast);
+  display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; pointer-events: none;
+  width: max-content; max-width: calc(100vw - 32px);
+}
+#vectura-toast-host-fx .vectura-toast {
+  pointer-events: auto; padding: 8px 14px; min-width: 200px; max-width: 360px;
+  background: var(--ui-panel, #252525); color: var(--ui-text, #e0e0e0);
+  border: 1px solid var(--ui-border, #333); border-left: 3px solid var(--ui-accent, #4e9ee1);
+  border-radius: var(--radius-sm, 4px); font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: var(--font-size-sm, 11px); line-height: 1.4; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); cursor: pointer;
+}
+#vectura-toast-host-fx .vectura-toast.has-action { display: flex; align-items: center; gap: 12px; cursor: default; }
+#vectura-toast-host-fx .vectura-toast-msg { flex: 1 1 auto; }
 .menu-caption {
   padding: 4px 14px 6px; max-width: 260px; white-space: normal;
   font: 400 var(--font-size-xs) / 1.3 var(--font-ui); color: var(--ui-muted); font-style: italic;
@@ -19208,6 +19232,16 @@ html.fx-dragging { user-select: none; -webkit-user-select: none; }
 .top-menu-item[disabled][title] { pointer-events: auto; cursor: not-allowed; }
 /* ==== FX-REGION FX-MENUS END ==== */
 /* ---- end of FX-MENUS region marker ---- */
+
+/* ==== FX-REGION FX-STATE BEGIN ==== */
+/* Hide all / master eye: effect rows dim in Layers and in the Effects tab (spec 1.6). */
+body.fx-all-hidden .l6-fxr, body.fx-all-hidden .l6-sub.efx { opacity: .45; }
+body.fx-all-hidden .l6-fx { opacity: .55; }
+.fx-tab.is-fx-hidden .vx-stack-list .vx-row { opacity: .5; }
+/* iPad: keep the Effects-tab row actions on one line (lock folds into the more-menu). */
+body.touch-ui .fx-tab .vx-row-actions { flex-wrap: nowrap; }
+/* ==== FX-REGION FX-STATE END ==== */
+/* ---- end of FX-STATE region marker ---- */
 
 /* ==== FX-REGION FX-CANVAS BEGIN ==== */
 /* "Effects hidden · Show" chip, top right of the canvas (document-wide Hide all effects). */

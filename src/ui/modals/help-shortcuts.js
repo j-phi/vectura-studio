@@ -389,7 +389,7 @@
           ${row(SHF + k('F10'),                           'Open the menu for the focused row or card', 'Or the Menu key')}
           ${row(mouse('right-click'),                     'Layer, effect, fx badge, group and empty-space menus')}
           ${row(CMD + k('C') + ' / ' + CMD + k('X') + ' / ' + CMD + k('V'), 'Copy, cut, paste layers')}
-          ${row(CMD + k('D') + ' ' + CMD + k('G') + ' ' + CMD + SHF + k('G') + ' ' + CMD + k('E') + ' ' + CMD + k('Z') + ' ' + CMD + SHF + k('Z'), 'Duplicate, Group, Ungroup, Expand, Undo, Redo')}
+          ${row(CMD + k('D') + ' ' + CMD + k('G') + ' ' + CMD + SHF + k('G') + ' ' + CMD + k('E') + ' ' + CMD + k('Z') + ' ' + CMD + SHF + k('Z'), 'Duplicate, group, ungroup, expand, undo, redo')}
         </tbody>
       </table>
       ${callout('Right-clicking an unselected row selects it first. <strong>Known issues:</strong> on Windows, Shift+Alt can switch the keyboard layout, which affects Shift+Alt+E; after an Alt-drag drop the Alt key-up is ignored so Firefox does not open its menu bar. Layer copy, cut and paste never fire while you type in a field or edit canvas text.')}`;

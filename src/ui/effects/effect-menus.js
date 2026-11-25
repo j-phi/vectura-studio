@@ -29,7 +29,8 @@
   // { mac:'Cmd+Shift+G', win:'Ctrl+Shift+G' } -> '⇧⌘G' on a Mac, 'Ctrl+Shift+G' elsewhere.
   const shortcutText = (pair) => {
     if (!pair) return '';
-    if (!isMac()) return pair.win || pair.mac || '';
+    // The app writes the Delete key as "Del" everywhere (spec 6.4).
+    if (!isMac()) return String(pair.win || pair.mac || '').replace(/\bDelete\b/, 'Del');
     const parts = String(pair.mac || '').split('+');
     const glyph = { Cmd: '⌘', Shift: '⇧', Opt: '⌥', Ctrl: '⌃', Up: '↑', Down: '↓', Backspace: '⌫', Del: 'Del' };
     const mods = [];
@@ -99,6 +100,18 @@
 
   const ownerArg = (ctx) => (ctx.ownerId ? { ownerId: ctx.ownerId } : {});
 
+  // Hide / Show effects: "Hide effects on 2 layers" when several layers are selected.
+  const masterItem = (cmds) => {
+    const c = cmds.can('toggle-master', {});
+    const item = fromCan('fx-toggle-master', c);
+    const n = selectionSize(cmds);
+    if (n > 1) {
+      const hide = /^Hide/i.test(c.label || '');
+      item.label = `${hide ? 'Hide' : 'Show'} effects on ${n} layers`;
+    }
+    return item;
+  };
+
   // The effects block appended to the layer / group menus (spec 1.2 #12-18, 1.5d).
   const layerEffectsBlock = (ctx) => {
     const cmds = cmdsOf(ctx.ui);
@@ -109,13 +122,14 @@
     const sub = cmds.can('add', {});
     const addLabel = isGroup ? L.addGroupEffect : L.addEffect;
     const out = [];
-    const addRow = { key: 'fx-add-sub', label: addLabel, submenu: addItems(ctx.ui, { can: sub }), disabled: !sub.enabled };
+    // ONE submenu with category headers, like the footer and + Add effect lists (spec 1.2 #12).
+    const addRow = { key: 'fx-add-sub', label: addLabel, submenu: addItems(ctx.ui, { flat: true, can: sub }), disabled: !sub.enabled };
     if (!sub.enabled && sub.reason) addRow.reason = sub.reason;
     out.push(addRow);
     out.push(fromCan('fx-copy-list', cmds.can('copy-list', args)));
     out.push(fromCan('fx-paste', cmds.can('paste', {})));
     out.push(fromCan('fx-clear', cmds.can('clear', {})));
-    out.push(fromCan('fx-toggle-master', cmds.can('toggle-master', {})));
+    out.push(masterItem(cmds));
     out.push(fromCan('fx-expand', cmds.can('expand', {})));
     if (ctx.ownerId && owner && owner.parentId && (owner.effects || []).length) {
       out.push(fromCan('fx-move-all-to-parent', cmds.can('move-to-parent', args)));
@@ -128,6 +142,8 @@
     const R = T().reasons;
     const args = ownerArg(ctx);
     const one = selectionSize(cmds) <= 1;
+    const o = ctx.ownerId ? cmds._owner(ctx.ownerId) : null;
+    const hasParent = !!(o && o.parentId);
     const opts = { key: 'fx-options', label: T().labels.effectOptions, disabled: !one };
     if (!one) opts.reason = R.selectOne;
     return [
@@ -137,7 +153,7 @@
       fromCan('fx-paste', cmds.can('paste', {})),
       fromCan('fx-clear', cmds.can('clear', {})),
       { separator: true },
-      fromCan('fx-move-all-to-parent', cmds.can('move-to-parent', args)),
+      ...(hasParent ? [fromCan('fx-move-all-to-parent', cmds.can('move-to-parent', args))] : []),
       fromCan('fx-expand', cmds.can('expand', {})),
       { separator: true },
       hideAllItem(cmds),
@@ -153,6 +169,11 @@
     const rows = [];
     if (ctx.surface !== 'card') rows.push({ key: 'fx-options', label: T().labels.effectOptions });
     rows.push(fromCan('fx-toggle', cmds.can('toggle', a)));
+    // Touch rows fold the lock button into this menu.
+    if (ctx.surface === 'card' && typeof document !== 'undefined' && document.body.classList.contains('touch-ui')) {
+      const e = cmds._effect(ownerId, effectId);
+      rows.push({ key: 'fx-toggle-lock', label: e && e.locked ? 'Unlock effect' : 'Lock effect' });
+    }
     rows.push({ separator: true });
     rows.push(fromCan('fx-duplicate', cmds.can('duplicate', a)));
     rows.push(fromCan('fx-copy-one', cmds.can('copy-one', a)));
@@ -270,6 +291,7 @@
       case 'fx-apply-last': return cmds.run('apply-last', {});
       case 'fx-options': return focusOptions(ui, ctx);
       case 'fx-toggle': return cmds.run('toggle', { ownerId, effectId });
+      case 'fx-toggle-lock': return cmds.run('toggle-lock', { ownerId, effectId });
       case 'fx-duplicate': return cmds.run('duplicate', { ownerId, effectId });
       case 'fx-copy-one': return cmds.run('copy-one', { ownerId, effectId });
       case 'fx-copy-list': return cmds.run('copy-list', ownerId ? { ownerId } : {});

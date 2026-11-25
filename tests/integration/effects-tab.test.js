@@ -135,7 +135,7 @@ describe('Effects tab (left pane)', () => {
     await wait();
     doc.getElementById('fx-tab-effects').click();
     const banner = doc.querySelector('[data-fx-banner="off"]');
-    expect(banner.textContent.replace(/\s+/g, ' ').trim()).toBe('Effects hidden in Layers · Show');
+    expect(banner.textContent.replace(/\s+/g, ' ').trim()).toBe('Effects on this layer are hidden · Show');
     banner.querySelector('button').click();
     expect(engine.getActiveLayer().effectsEnabled).toBe(true);
   });

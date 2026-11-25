@@ -43,13 +43,9 @@ describe('Layer Effects menus', () => {
       expect(byCmd(items, k), k).toBeTruthy();
     });
     // Add effect submenu: Distort, Shape, Clip, Mirror with the spec item names
-    const sub = byCmd(items, 'fx-add-sub').submenu.map((c) => [c.label, c.submenu.map((i) => i.label).filter(Boolean)]);
-    expect(sub).toEqual([
-      ['Distort', ['Ripple', 'Noise displace', 'Jitter', 'Twist']],
-      ['Shape', ['Taper']],
-      ['Clip', ['Circle']],
-      ['Mirror', ['Line', 'Radial', 'Arc', 'Wallpaper']],
-    ]);
+    const sub = byCmd(items, 'fx-add-sub').submenu.map((c) => c.category || c.label);
+    expect(sub).toEqual(['Distort', 'Ripple', 'Noise displace', 'Jitter', 'Twist', 'Shape', 'Taper', 'Clip', 'Circle',
+      'Mirror', 'Line', 'Radial', 'Arc', 'Wallpaper']);
     expect(byCmd(items, 'group').disabled).toBe(true);
     expect(byCmd(items, 'group').reason).toBe('Select 2 or more layers to group');
     expect(byCmd(items, 'paste').reason).toBe('Nothing to paste');
@@ -63,6 +59,8 @@ describe('Layer Effects menus', () => {
     select([a, b]);
     const items = LC._itemsFor(app.ui, app.engine.getLayerById(b));
     expect(byCmd(items, 'delete').label).toBe('Delete 2 layers');
+    expect(byCmd(items, 'duplicate').label).toBe('Duplicate 2 layers');
+    expect(byCmd(items, 'toggle-lock').label).toBe('Lock 2 layers');
     expect(byCmd(items, 'toggle-visibility').label).toBe('Hide 2 layers');
     expect(byCmd(items, 'rename').disabled).toBe(true);
     expect(byCmd(items, 'rename').reason).toBe('Select one layer');
@@ -95,8 +93,7 @@ describe('Layer Effects menus', () => {
     E.run('add', { type: 'jitter' });
     const [first, second] = app.engine.getLayerById(a).effects;
     const fx = LC._itemsForTarget(app.ui, { kind: 'fxBadge', ownerId: a });
-    expect(keys(fx)).toEqual(['fx-options', 'fx-copy-list', 'fx-paste', 'fx-clear', 'fx-move-all-to-parent', 'fx-expand', 'fx-hide-all', 'fx-scale']);
-    expect(byCmd(fx, 'fx-move-all-to-parent').reason).toBe('This layer is not in a group');
+    expect(keys(fx)).toEqual(['fx-options', 'fx-copy-list', 'fx-paste', 'fx-clear', 'fx-expand', 'fx-hide-all', 'fx-scale']);
     expect(byCmd(fx, 'fx-hide-all').checked).toBe(false);
     const row = LC._itemsForTarget(app.ui, { kind: 'effect', ownerId: a, effectId: first.id });
     expect(keys(row)).toEqual(['fx-options', 'fx-toggle', 'fx-duplicate', 'fx-copy-one', 'fx-paste', 'fx-move-up', 'fx-move-down', 'fx-reset', 'fx-delete']);
@@ -135,6 +132,23 @@ describe('Layer Effects menus', () => {
     E.run('add', { type: 'ripple' });
     const child = LC._itemsFor(app.ui, app.engine.getLayerById(a));
     expect(byCmd(child, 'fx-move-all-to-parent').label).toContain('Move effects to');
+    // group row menu has no Group item of its own (spec 1.5d)
+    expect(byCmd(g, 'group')).toBeNull();
+  });
+
+  test('no menu label holds a raw template; the badge menu omits Move without a parent', async () => {
+    await boot();
+    const a = addLayer('A');
+    select([a]);
+    E.run('add', { type: 'ripple' });
+    const walk = (list, out = []) => { list.forEach((i) => { if (i.label) out.push(i.label); if (i.submenu) walk(i.submenu, out); }); return out; };
+    ['fxBadge', 'fxSubrow', 'effect', 'effectCard'].forEach((kind) => {
+      const first = app.engine.getLayerById(a).effects[0];
+      const items = LC._itemsForTarget(app.ui, { kind, ownerId: a, effectId: first.id });
+      walk(items).forEach((l) => expect(l).not.toContain('{'));
+    });
+    expect(byCmd(LC._itemsForTarget(app.ui, { kind: 'fxBadge', ownerId: a }), 'fx-move-all-to-parent')).toBeNull();
+    expect(E.can('move-to-parent', { ownerId: a }).label).not.toContain('{');
   });
 
   test('empty space menu: Add Layer submenu without Mirror, Paste, Select all, rows and Hide all', async () => {
