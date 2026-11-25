@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "source": {
-    "description": "Hosted V8 coverage per-file durations from Vitest blob reports (file result.duration incl. hooks + collect/setup/env/prepare): mean of runs 41352473755, 41351025293 (the 28 files new since then: one local agent-container coverage run on Node 24,  2 workers,  2026-11-07); 26 files added from local blob durations x calibration k=1.212 vs 14 reference files, ratio range 0.77-2.44 (artifacts unreachable); 36 more files added from local blob durations x calibration k=1.380 vs 14 reference files, ratio range 0.87-1.68 (artifacts unreachable); 37 more files (layer-effects) added from local non-coverage blob durations x calibration k=0.802 vs 14 reference files, ratio range 0.39-1.27 (artifacts unreachable; no coverage blobs available in the sandbox)",
-    "fileCount": 1023,
-    "fileDurationSumSeconds": 11831,
+    "description": "Hosted V8 coverage per-file durations from Vitest blob reports (file result.duration incl. hooks + collect/setup/env/prepare): mean of runs 41352473755, 41351025293 (the 28 files new since then: one local agent-container coverage run on Node 24,  2 workers,  2026-11-07); 26 files added from local blob durations x calibration k=1.212 vs 14 reference files, ratio range 0.77-2.44 (artifacts unreachable); 36 more files added from local blob durations x calibration k=1.380 vs 14 reference files, ratio range 0.87-1.68 (artifacts unreachable); 37 more files (layer-effects) added from local non-coverage blob durations x calibration k=0.802 vs 14 reference files, ratio range 0.39-1.27 (artifacts unreachable; no coverage blobs available in the sandbox); effects-commands.test.js (281 s) split into three files (layer-effects W6), their weights from local non-coverage durations x k=0.802",
+    "fileCount": 1025,
+    "fileDurationSumSeconds": 11712,
     "unweightedFilePolicy": "median of measured files in the same tests/<dir>/, else the global median"
   },
   "weightsSeconds": {
@@ -997,7 +997,9 @@
     "tests/integration/effect-editors-basic.test.js": 42.557,
     "tests/integration/effect-menus.test.js": 28.404,
     "tests/integration/effect-overlays.test.js": 17.242,
-    "tests/integration/effects-commands.test.js": 281.286,
+    "tests/integration/effects-commands-basics.test.js": 51.488,
+    "tests/integration/effects-commands-roundtrip.test.js": 77.393,
+    "tests/integration/effects-commands-targets.test.js": 33.203,
     "tests/integration/effects-engine-pipeline.test.js": 1.893,
     "tests/integration/effects-expand.test.js": 14.73,
     "tests/integration/effects-export-parity.test.js": 22.193,
