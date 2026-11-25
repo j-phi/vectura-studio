@@ -572,10 +572,76 @@
   ]);
   const countPts = (paths) => paths.reduce((n, p) => n + p.length, 0);
 
+  // Drag-preview input thinning. A resample only ever adds vertices, so a dense source (a 140k-point
+  // flowfield) would stay 140k points through every stage of a drag frame. The preview takes a
+  // stride of the source instead (same path count, ends kept, meta and corner flags ride along), once
+  // per input array: the WeakMap keeps it identical across the frames of a gesture, so the stage
+  // cache keeps hitting. Release passes never call this.
+  const thinInputs = new WeakMap();
+  const thinInput = (paths, budget) => {
+    const hit = thinInputs.get(paths);
+    if (hit && hit.budget === budget) return hit.out;
+    const total = countPts(paths);
+    let out = paths;
+    if (total > budget * 1.25) {
+      const k = Math.ceil(total / budget);
+      out = paths.map((p) => {
+        if (!Array.isArray(p) || p.length < 8) return p;
+        const thin = [];
+        for (let i = 0; i < p.length; i += k) thin.push(p[i]);
+        if (thin[thin.length - 1] !== p[p.length - 1]) thin.push(p[p.length - 1]);
+        if (p.meta) thin.meta = p.meta;
+        return thin;
+      });
+    }
+    thinInputs.set(paths, { budget, out });
+    return out;
+  };
+
+  // Chunked map over a path list for the time-sliced release pass: `fn` sees whole paths only, in
+  // order, and the pieces are concatenated, so the result equals fn(list) for any per-path fn. Without
+  // `slice` the list goes through in one call (the synchronous path).
+  function* mapChunks(list, fn, slice) {
+    const size = slice && slice.points;
+    if (!size) return fn(list);
+    const out = [];
+    let from = 0;
+    let n = 0;
+    for (let i = 0; i < list.length; i += 1) {
+      n += Array.isArray(list[i]) ? list[i].length : 1;
+      if (n >= size) {
+        const part = fn(list.slice(from, i + 1));
+        for (let k = 0; k < part.length; k += 1) out.push(part[k]);
+        from = i + 1;
+        n = 0;
+        yield;
+      }
+    }
+    if (from < list.length) {
+      const part = fn(list.slice(from));
+      for (let k = 0; k < part.length; k += 1) out.push(part[k]);
+    }
+    return out;
+  }
+
+  const resampleSize = (paths, stepMm, axis) => {
+    const cfg = CFG();
+    const step = Math.max(0.05, stepMm || cfg.resampleMm || 0.5);
+    const seglen = (a, b) => (axis === 'x' ? Math.abs(b.x - a.x) : axis === 'y' ? Math.abs(b.y - a.y) : Math.hypot(b.x - a.x, b.y - a.y));
+    let total = 0;
+    paths.forEach((p) => { for (let i = 1; i < p.length; i += 1) total += seglen(p[i - 1], p[i]); });
+    return { step, global: total / step > Math.min(cfg.maxTotalPoints || 1500000, Infinity) };
+  };
+
   // `ctx.cache` (optional, owned by the caller) keeps each stage's output keyed by
   // the chain of effect definitions that produced it, so editing effect k re-runs
   // only effects k..n. It resets whenever the input paths or the context change.
-  const applyList = (paths, effects, ctx = {}) => {
+  //
+  // applyListGen is the one implementation. applyList drains it in a single call; the time-sliced
+  // release pass (`ctx.slice = { points }`) drains it a step at a time from the engine, which yields
+  // control between steps. Chunking never changes a result (per-path kernels only), so both drains
+  // are bit-identical (tests/unit/effects-sliced-apply.test.js).
+  function* applyListGen(paths, effects, ctx = {}) {
     const stages = [];
     let current = paths || [];
     const list = Array.isArray(effects) ? effects : [];
@@ -583,19 +649,25 @@
     const cfg = CFG();
     const adapt = ADAPT();
     const cache = ctx.cache && typeof ctx.cache === 'object' ? ctx.cache : null;
+    const slice = ctx.slice && ctx.slice.points ? ctx.slice : null;
     let slot = 0;
     let chain = '';
     let displaced = false;
     let marked = false;
+    let flat = false; // `current` is already plain polylines from a pointwise stage (a flatten would be a copy)
     if (cache) {
       const sig = sigOf(ctx);
-      if (cache.input !== paths || cache.sig !== sig) { cache.input = paths; cache.sig = sig; cache.stages = []; }
+      if (cache.input !== paths || cache.sig !== sig) { cache.input = paths; cache.sig = sig; cache.stages = []; cache.final = null; }
       if (!Array.isArray(cache.stages)) cache.stages = [];
     }
-    list.forEach((effect) => {
-      if (!effect || effect.enabled === false) return;
+    if (ctx.preview && list.some((e) => { const d = e && e.enabled !== false && get(e.type); return d && d.needsResample && !d.rough; })) {
+      current = thinInput(current, adapt.previewMaxPoints || 40000);
+    }
+    let finalKey = '';
+    for (const effect of list) {
+      if (!effect || effect.enabled === false) continue;
       const def = get(effect.type);
-      if (!def || typeof def.apply !== 'function') return;
+      if (!def || typeof def.apply !== 'function') continue;
       if (def.needsResample && !def.rough) displaced = true;
       if (cache) {
         chain += `${JSON.stringify([effect.type, effect.seed ?? 0, effect.params, effect.envelope])}|`;
@@ -603,40 +675,71 @@
         if (hit && hit.key === chain && hit.paths) {
           current = hit.paths;
           if (ctx.captureStages && hit.thumb) stages.push({ effectId: effect.id, paths: hit.thumb });
+          flat = Boolean(def.pointwise) && !def.keepMeta;
           slot += 1;
-          return;
+          continue;
         }
         cache.stages.length = slot;
       }
       const ctx2 = { ...ctx, seed: effect.seed ?? 0, effect };
       delete ctx2.cache;
+      delete ctx2.slice;
       const weight = def.pointwise ? envelopeWeight(effect, ctx2) : null;
       let out;
       if (def.pointwise && weight && weight({ x: 0, y: 0 }) === 0 && !(effect.envelope && effect.envelope.falloffs && effect.envelope.falloffs.length)) {
         out = current; // strength 0: the effect is a no-op, skip the work entirely
+        flat = false;
       } else {
         let input = current;
-        if (!def.keepMeta) input = flattenPaths(input, ctx.resampleMm || cfg.resampleMm || 0.5);
-        if (def.needsResample && !marked) { markCorners(input); marked = true; }
+        if (!def.keepMeta && (!flat || (def.needsResample && !marked))) input = yield* mapChunks(input, (part) => flattenPaths(part, ctx.resampleMm || cfg.resampleMm || 0.5), slice);
+        if (def.needsResample && !marked) {
+          input = yield* mapChunks(input, (part) => markCorners(part), slice);
+          marked = true;
+        }
         if (def.needsResample) {
           const step = adaptiveStep(def, effect, ctx2);
           if (step) {
-            input = resamplePaths(input, step, {
-              axis: def.resampleAxis ? def.resampleAxis(effect.params || {}) : null,
-              budget: ctx.preview ? ADAPT().previewMaxPoints || 40000 : null,
-              weight: weight && effect.envelope && effect.envelope.falloffs && effect.envelope.falloffs.length ? weight : null,
-            });
+            const axis = def.resampleAxis ? def.resampleAxis(effect.params || {}) : null;
+            const w = weight && effect.envelope && effect.envelope.falloffs && effect.envelope.falloffs.length ? weight : null;
+            const sz = slice && !ctx.preview ? resampleSize(input, step, axis) : null;
+            const budget = ctx.preview ? ADAPT().previewMaxPoints || 40000 : null;
+            // A global step cap (the total budget) is decided over the whole list: never chunk then.
+            if (sz && !sz.global) input = yield* mapChunks(input, (part) => resamplePaths(part, step, { axis, budget: null, weight: w }), slice);
+            else input = resamplePaths(input, step, { axis, budget, weight: w });
           }
         }
-        out = def.apply(input, effect.params || {}, ctx2) || [];
-        if (def.pointwise) out = applyEnvelope(input, out, effect, ctx2);
+        if (def.pointwise && slice) {
+          out = yield* mapChunks(input, (part) => def.apply(part, effect.params || {}, ctx2) || [], slice);
+          if (sameShape(input, out)) {
+            const parts = [];
+            let from = 0;
+            let n = 0;
+            for (let i = 0; i < input.length; i += 1) {
+              n += input[i].length;
+              if (n >= slice.points) { parts.push([from, i + 1]); from = i + 1; n = 0; }
+            }
+            if (from < input.length) parts.push([from, input.length]);
+            const res = [];
+            for (const [a, b] of parts) {
+              const seg = applyEnvelope(input.slice(a, b), out.slice(a, b), effect, ctx2);
+              for (let k = 0; k < seg.length; k += 1) res.push(seg[k]);
+              yield;
+            }
+            out = res;
+          }
+        } else {
+          out = def.apply(input, effect.params || {}, ctx2) || [];
+          if (def.pointwise) out = applyEnvelope(input, out, effect, ctx2);
+        }
+        flat = Boolean(def.pointwise) && !def.keepMeta;
       }
       current = out;
       const thumb = ctx.captureStages ? decimate(out, cfg.thumbPoints || 400) : null;
       if (thumb) stages.push({ effectId: effect.id, paths: thumb });
       if (cache) cache.stages[slot] = { key: chain, paths: out, thumb, total: countPts(out) };
       slot += 1;
-    });
+      yield;
+    }
     if (cache) {
       let sum = 0;
       for (let i = 0; i < cache.stages.length; i += 1) {
@@ -644,24 +747,39 @@
         if (sum > (adapt.cacheMaxPoints || 900000)) { cache.stages.length = i; break; }
       }
     }
-    // Post-effect simplification: the displaced polyline carries more vertices than
-    // its shape needs. Skipped during drag previews (the release pass runs it).
-    if (displaced && !ctx.preview && adapt.simplifyTolMm > 0) {
-      const tol = adapt.simplifyTolMm + clampNum(num(ctx.simplify, 0), 0, 1) * (adapt.simplifySpanMm || 0);
-      current = simplifyPaths(current, tol);
-    }
-    if (displaced && !ctx.preview && CFG().smoothDisplaced !== false) {
-      const ftol = (adapt.fitTolMm ?? 0.04) + clampNum(num(ctx.simplify, 0), 0, 1) * (adapt.simplifySpanMm || 0);
-      current = anchorPaths(current, ftol);
+    // Post-effect simplification and bezier anchors: skipped during drag previews (the release pass runs
+    // them). The finished full-quality result is cached on the owner's cache (keyed by the chain), which
+    // is what lets a time-sliced pass hand its work to the synchronous commit pass.
+    const post = displaced && !ctx.preview && (adapt.simplifyTolMm > 0 || CFG().smoothDisplaced !== false);
+    if (post) {
+      finalKey = `${chain}#${clampNum(num(ctx.simplify, 0), 0, 1)}#${CFG().smoothDisplaced !== false}#${adapt.simplifyTolMm}#${adapt.fitTolMm}`;
+      if (cache && cache.final && cache.final.key === finalKey && cache.final.src === current) return { paths: cache.final.paths, stages };
+      const src = current;
+      if (adapt.simplifyTolMm > 0) {
+        const tol = adapt.simplifyTolMm + clampNum(num(ctx.simplify, 0), 0, 1) * (adapt.simplifySpanMm || 0);
+        current = yield* mapChunks(current, (part) => simplifyPaths(part, tol), slice);
+      }
+      if (CFG().smoothDisplaced !== false) {
+        const ftol = (adapt.fitTolMm ?? 0.04) + clampNum(num(ctx.simplify, 0), 0, 1) * (adapt.simplifySpanMm || 0);
+        current = yield* mapChunks(current, (part) => anchorPaths(part, ftol), slice);
+      }
+      if (cache) cache.final = { key: finalKey, src, paths: current };
     }
     // A drag preview never hands the renderer more than ~previewOutputPoints vertices: thin the
     // displaced output coarsely (the release pass redraws it at full quality).
     if (displaced && ctx.preview) current = thinForPreview(current, adapt);
     return { paths: current, stages };
+  }
+
+  const drain = (gen) => {
+    let r = gen.next();
+    while (!r.done) r = gen.next();
+    return r.value;
   };
+  const applyList = (paths, effects, ctx = {}) => drain(applyListGen(paths, effects, ctx));
 
   Vectura.Effects = Object.assign(Vectura.Effects || {}, {
     register, get, types, newId, create, normalize, normalizeList, clone, isDefault, summary,
-    scaleEffect, applyList, flattenPaths, resamplePaths, simplifyPaths, anchorPaths, markCorners, adaptiveStep, fmt,
+    scaleEffect, applyList, applyListGen, flattenPaths, resamplePaths, simplifyPaths, anchorPaths, markCorners, adaptiveStep, fmt,
   });
 })();
