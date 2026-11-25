@@ -1118,7 +1118,9 @@
     const modifier = opts ? opts.modifier : uiCtx.getModifierState(layer);
     if (!modifier) return;
     if (!Array.isArray(modifier.mirrors)) modifier.mirrors = [];
-    const mirrors = modifier.mirrors;
+    // let: in effect mode the command layer may swap effect.params for a normalized copy after an edit, so the
+    // vectura:effects-changed handler re-reads the live axes list (opts.getParams) before it syncs the inputs.
+    let mirrors = modifier.mirrors;
 
     // Make sure ids are stable so the row + canvas-mapping logic that the
     // legacy renderer / drag-preview keys off of keeps working. Colors are
@@ -1706,6 +1708,8 @@
       onFxChanged = (ev) => {
         if (!root.isConnected) { window.removeEventListener('vectura:effects-changed', onFxChanged); return; }
         if (ev && ev.detail && ev.detail.reason && ev.detail.reason !== 'params') return;
+        const live = typeof opts.getParams === 'function' ? opts.getParams() : null;
+        if (live && Array.isArray(live.mirrors)) mirrors = live.mirrors;
         refreshRowText();
         const sel = selectedMirror();
         // Move every numeric input and dial pin to the model in place (no rebuild, so a drag stays smooth).

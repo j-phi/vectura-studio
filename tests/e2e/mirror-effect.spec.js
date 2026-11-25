@@ -174,6 +174,23 @@ test.describe('Mirror as an effect', () => {
     expect(afterPage).not.toBe(afterRadial);
   });
 
+  test('Add mirror after editing a parameter (Center = Page, then a Count edit) still adds the axis (18b)', async ({ page }) => {
+    const [id] = await boot(page);
+    await applyFromMenubar(page, 'Line');
+    await page.locator('[data-fx-mirror-center] [data-val="page"]').click();
+    expect((await mirrorParams(page, id)).center).toBe('page');
+    await page.locator('.vx-stack-add').filter({ hasText: 'Add mirror' }).click();
+    await page.locator('[data-pick="radial"]').click();
+    expect((await mirrorParams(page, id)).mirrors.map((m) => m.type)).toEqual(['line', 'radial']);
+    const tile = page.locator('.mp-editor-body .vx-pic-tile[data-set="count"]');
+    if (await tile.count()) await tile.filter({ hasText: '4' }).first().click();
+    else await page.locator('[data-mp-slider="count"] input.ctrl-slider').fill('4');
+    expect((await mirrorParams(page, id)).mirrors[1].count).toBe(4);
+    await page.locator('.vx-stack-add').filter({ hasText: 'Add mirror' }).click();
+    await page.locator('[data-pick="arc"]').click();
+    expect((await mirrorParams(page, id)).mirrors.map((m) => m.type)).toEqual(['line', 'radial', 'arc']);
+  });
+
   test('order demo: Twist below Mirror breaks the symmetry; Alt+Up above Mirror restores it (behavior 17)', async ({ page }) => {
     const [id] = await boot(page);
     await applyFromMenubar(page, 'Line');

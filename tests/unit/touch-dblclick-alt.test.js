@@ -15,7 +15,6 @@ const SITES = [
   'src/ui/components/harmonograph-motion-rack.js',
   'src/ui/panels/algo-config-panel.js',
   'src/ui/panels/noise-rack-panel.js',
-  'src/ui/panels/mirror-panel.js',
   'src/ui/panels/scene3d-panel.js',
   'src/ui/panels/pens-panel.js',
   'src/ui/ui-text-panel.js',

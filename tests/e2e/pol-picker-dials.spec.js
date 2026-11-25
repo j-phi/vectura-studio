@@ -75,7 +75,7 @@ test('the Noise type picker header stays pinned', async ({ page }) => {
 });
 
 const param = (page, id, fn) => page.evaluate(({ id, fn }) => new Function('l', `return ${fn}`)(window.app.engine.getLayerById(id)), { id, fn });
-const turnDial = async (page, dial) => {
+const turnDial = async (page, dial, [dx, dy] = [14, 0]) => {
   await dial.scrollIntoViewIfNeeded();
   const b = await dial.boundingBox();
   expect(b.width).toBeGreaterThanOrEqual(44);
@@ -83,7 +83,7 @@ const turnDial = async (page, dial) => {
   const cx = b.x + b.width / 2; const cy = b.y + b.height / 2;
   await page.mouse.move(cx, cy - 14);
   await page.mouse.down();
-  await page.mouse.move(cx + 14, cy, { steps: 5 });
+  await page.mouse.move(cx + dx, cy + dy, { steps: 5 });
   await page.mouse.up();
 };
 
@@ -94,10 +94,11 @@ test('a pendulum Phase dial turns by mouse and commits one undoable value', asyn
   const dial = page.locator('#dynamic-controls .pendulum-card .mp-dial[data-dial-param="phaseX"]').first();
   const before = await param(page, id, 'l.params.pendulums[0].phaseX');
   const hist = await page.evaluate(() => window.app.history.length);
-  await turnDial(page, dial);
+  // Phase X starts at 90 (east); drag the pin from 12 o'clock to the 45 degree point, so the value must move off 90.
+  await turnDial(page, dial, [10, -10]);
   await expect.poll(() => param(page, id, 'l.params.pendulums[0].phaseX')).not.toBe(before);
   const after = await param(page, id, 'l.params.pendulums[0].phaseX');
-  expect(after).toBeGreaterThan(60); expect(after).toBeLessThan(120);
+  expect(after).toBeGreaterThan(20); expect(after).toBeLessThan(70);
   expect(await page.evaluate(() => window.app.history.length)).toBe(hist + 1);
   await page.evaluate(() => window.app.undo());
   await expect.poll(() => param(page, id, 'l.params.pendulums[0].phaseX')).toBe(before);
@@ -106,7 +107,9 @@ test('a pendulum Phase dial turns by mouse and commits one undoable value', asyn
 test('a Petal Designer shading Hatch Angle dial turns by mouse (range gauge) and the value lands in the layer', async ({ page }) => {
   await boot(page);
   const id = await addLayer(page, 'petalisDesigner');
-  await page.evaluate((id) => window.app.ui.openPetalDesigner({ layer: window.app.engine.getLayerById(id) }), id);
+  await page.evaluate((id) => window.app.ui.openPetalDesigner({ layer: window.app.engine.getLayerById(id), fromInline: true }), id);
+  await page.waitForSelector('#petal-designer-window');
+  await page.waitForTimeout(400);
   await page.locator('#petal-designer-window [data-petal-shading-add]').click();
   const dial = page.locator('#petal-designer-window .mp-dial[data-dial-param="angle"]').first();
   await expect(dial).toBeVisible();

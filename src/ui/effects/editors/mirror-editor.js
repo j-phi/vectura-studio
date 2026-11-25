@@ -133,6 +133,7 @@
         if (!MP || typeof MP.build !== 'function') return;
         panel = MP.build(ui, ow, panelHost, {
           modifier: effect.params,
+          getParams: () => { const e2 = lookup(); return e2 ? e2.params : null; },
           stateKey: stateKeyFor(effectId),
           commit,
           edit,

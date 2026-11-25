@@ -138,8 +138,10 @@ describe('Scene3D panel style controls: angle dial / density domain / leaf borde
     test('the leaf Style tab Angle row is a 0-360 compass DialSlider, not the legacy AngleDial', () => {
       const { container } = mountLeaf('hatch');
       clickTab(container, 'style');
-      // RGR pin: the OLD leaf control was this exact slider, then the legacy AngleDial.
-      expect(container.querySelector('input.ctrl-slider[aria-label="Fill angle"]')).toBeFalsy();
+      // RGR pin: the OLD leaf control was a bare slider, then the legacy AngleDial. The DialSlider's own slider
+      // carries the same aria-label, so a bare slider is told apart by living outside the dial row.
+      expect(container.querySelector('.mp-dial-row input.ctrl-slider[aria-label="Fill angle"]')).toBeTruthy();
+      expect(container.querySelector('.mp-dial-row ~ input.ctrl-slider[aria-label="Fill angle"]')).toBeFalsy();
       expect(container.querySelector('.angle-ctrl svg.angle-dial')).toBeFalsy();
       const dial = leafDial(container);
       expect(dial).toBeTruthy();

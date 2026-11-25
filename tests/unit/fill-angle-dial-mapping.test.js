@@ -141,8 +141,9 @@ describe('FillControlSurface angle controls: shared DialSlider with pinned conve
     const dom = buildHarness();
     const { document, params } = mountHatch(dom, { fillAngle: 0 });
     const chip = document.getElementById('pb-fillAngle-chip');
+    // The shared value box commits on blur / Enter (not a `change` event).
     chip.value = '180';
-    chip.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    chip.dispatchEvent(new dom.window.Event('blur'));
     expect(params.fillAngle).toBe(180);
     expect(pinOf(dialFor(document))).toBe('270deg');
   });
