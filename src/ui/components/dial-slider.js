@@ -15,6 +15,8 @@
  *   UI.DialSlider.mount(host, { label, value, min, max, step, defaultValue, onChange, onCommit })
  *
  * def: { param, label, value, min=0, max=360, step?, fmt='deg', mode='compass'|'range', modeAttr?,
+ *        offset? (compass only: the pin sits at value + offset degrees, so a param stored 0 = east can use the
+ *        0-up dial; the slider and value box stay in the param's own units),
  *        ariaLabel?, rowClass?, groupClass?, labelHtml?, noteHtml?, disabled?, locked? }
  */
 (() => {
@@ -133,12 +135,14 @@
     const min = def.min != null ? def.min : (range ? 45 : 0);
     const max = def.max != null ? def.max : (range ? 135 : 360);
     const value = def.value != null ? def.value : min;
-    const pin = range ? rangePinAngle(value, min, max) : value;
+    const offset = !range && Number.isFinite(def.offset) ? def.offset : 0;
+    const pin = range ? rangePinAngle(value, min, max) : value + offset;
     const attrs = [
       'class="mp-dial vx-dial"', 'role="slider"', `aria-valuemin="${min}"`, `aria-valuemax="${max}"`,
       `aria-valuenow="${value}"`, `aria-label="${esc(def.ariaLabel || def.label)}"`, `data-dial-param="${esc(def.param)}"`,
     ];
     if (def.modeAttr || range) attrs.push(`data-dial-mode="${range ? 'range' : 'compass'}"`);
+    if (offset) attrs.push(`data-dial-offset="${offset}"`);
     if (def.disabled) attrs.push('aria-disabled="true"');
     return `<div ${attrs.join(' ')}>`
       + `<span class="mp-dial-tick"></span><span class="mp-dial-tick mp-tick-90"></span>${range ? '' : '<span class="mp-dial-tick mp-tick-180"></span>'}<span class="mp-dial-tick mp-tick-270"></span>`
@@ -159,7 +163,7 @@
     if (!dial) return;
     const pin = dial.querySelector('.mp-dial-pin');
     if (pin) {
-      let pinDeg = v;
+      let pinDeg = v + (Number(dial.dataset.dialOffset) || 0);
       if ((dial.dataset.dialMode || 'compass') === 'range') {
         const meta = dialRangeMeta(dial);
         pinDeg = rangePinAngle(v, meta.min, meta.max);
@@ -190,7 +194,9 @@
           v = rangeValueFromCompass(compass, min, max);
           if (readMods(ev).shift) v = Math.round(v / 5) * 5;
         } else {
+          const off = Number(dial.dataset.dialOffset) || 0;
           v = pointToAngleDeg(ev.clientX, ev.clientY, r, readMods(ev).shift);
+          if (off) v = ((v - off) % 360 + 360) % 360;
           const cm = compassMeta(dial);
           if (cm.min < 0 && v > cm.max) v -= 360; // signed domain: 270 deg reads as -90
         }
@@ -324,7 +330,7 @@
     const param = opts.param || 'value';
     const def = {
       param, label: opts.label || 'Angle', value: opts.value, min: opts.min, max: opts.max,
-      step: opts.step, fmt: opts.fmt, mode: opts.mode, ariaLabel: opts.ariaLabel,
+      step: opts.step, fmt: opts.fmt, mode: opts.mode, ariaLabel: opts.ariaLabel, offset: opts.offset,
     };
     host.innerHTML = html(def);
     const instances = UI.PairedSlider.hydrate(host, {

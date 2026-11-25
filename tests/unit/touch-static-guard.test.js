@@ -49,7 +49,6 @@ const LEGACY_TOUCH_ALT = {
   'src/ui/ui-text-panel.js': 6,
   'src/ui/panels/algo-config-panel.js': 2,
   'src/ui/panels/noise-rack-panel.js': 1,
-  'src/ui/panels/mirror-panel.js': 1,
   'src/ui/panels/scene3d-panel.js': 1,
   'src/ui/panels/pens-panel.js': 1,
   'src/ui/components/slider.js': 2,

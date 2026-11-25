@@ -849,13 +849,13 @@
         min: 0.1, max: 3, step: 0.05, defaultValue: 0.7, ariaLabel: 'Dot size',
         onCommit: (v) => writeLawKey('dotSize', Math.round(v * 100) / 100),
       });
-      if (UI.AngleDial) {
-        comps.push(UI.AngleDial(o.row('Dot angle'), {
-          value: Number.isFinite(styleParamBag.dotAngle) ? styleParamBag.dotAngle : 0,
-          ariaLabel: 'Dot angle', defaultValue: 0,
-          onCommit: (v) => writeLawKey('dotAngle', ((Math.round(v) % 360) + 360) % 360),
-        }));
-      }
+      const dotDial = mountDialRow(o.row('Dot angle'), {
+        param: 'dotAngle',
+        value: Number.isFinite(styleParamBag.dotAngle) ? styleParamBag.dotAngle : 0,
+        min: 0, max: 360, step: 1, ariaLabel: 'Dot angle', defaultValue: 0,
+        onCommit: (v) => writeLawKey('dotAngle', ((Math.round(v) % 360) + 360) % 360),
+      });
+      if (dotDial) comps.push(dotDial);
     }
 
     // The measured caveat of a demoted law stays OUTSIDE the hover popover,
@@ -1032,6 +1032,32 @@
     row.appendChild(ctl);
     host.appendChild(row);
     return ctl;
+  };
+
+  // layer-effects W5 (POL): one dial for every angle. Mounts the shared DialSlider (dial + slider + value box)
+  // into a labeledRow control host; the row's own label is the only label (the dial row's is hidden by CSS,
+  // .fx-dial-slot). A full-circle span is a compass dial, a half turn or less is the range gauge, anything
+  // wider cannot be shown on a dial and falls back to a plain slider (same rule as the algorithm panels).
+  // Returns the component instance, or null when DialSlider is not loaded.
+  const mountDialRow = (ctl, o) => {
+    const UI = Vectura.UI;
+    const min = o.min != null ? o.min : 0;
+    const max = o.max != null ? o.max : 360;
+    const span = max - min;
+    const label = o.ariaLabel || o.label || 'Angle';
+    if (span > 180 && span !== 360) {
+      return UI.Slider(ctl, { value: o.value, min, max, step: o.step || 1, defaultValue: o.defaultValue, ariaLabel: label, onChange: o.onChange, onCommit: o.onCommit });
+    }
+    if (!UI.DialSlider || !UI.DialSlider.mount) return null;
+    const slot = document.createElement('div');
+    slot.className = 'fx-dial-slot vx-root';
+    ctl.appendChild(slot);
+    return UI.DialSlider.mount(slot, {
+      param: o.param || 'angle', label, ariaLabel: label,
+      value: o.value, min, max, step: o.step || 1, fmt: 'deg',
+      mode: span <= 180 ? 'range' : 'compass',
+      defaultValue: o.defaultValue, onChange: o.onChange, onCommit: o.onCommit,
+    });
   };
 
   // Per-object / ground RECEIVE-shadow rows (objects plan C4). Help is one sentence, on the row's hover title.
@@ -1831,11 +1857,10 @@
       const host = o.row(d.label);
       const dv = Number.isFinite(raw) ? raw : d.default;
       const clampV = (v) => Math.min(d.max, Math.max(d.min, v));
-      if (UI.AngleDial) {
-        o.comps.push(UI.AngleDial(host, { value: dv, ariaLabel: aria, defaultValue: d.default, onCommit: (v) => write(clampV(v)) }));
-      } else {
-        o.comps.push(UI.Slider(host, { value: dv, min: d.min, max: d.max, step: d.step, defaultValue: d.default, ariaLabel: aria, onCommit: (v) => write(v) }));
-      }
+      o.comps.push(mountDialRow(host, {
+        param: d.key, value: dv, min: d.min, max: d.max, step: d.step, ariaLabel: aria, defaultValue: d.default,
+        onCommit: (v) => write(clampV(v)),
+      }) || UI.Slider(host, { value: dv, min: d.min, max: d.max, step: d.step, defaultValue: d.default, ariaLabel: aria, onCommit: (v) => write(v) }));
     } else if (d.kind === 'select') {
       const selOptions = (d.key === 'dotShape' && raw === DOT_SHAPE_LEGACY.value) ? d.options.concat([DOT_SHAPE_LEGACY]) : d.options;
       o.comps.push(UI.Select(o.row(d.label), { options: selOptions, value: typeof raw === 'string' ? raw : d.default, ariaLabel: aria, onChange: (v) => write(v) }));
@@ -2578,7 +2603,7 @@
         // `fillAngle` control the scene/object/face style editor already
         // offers). fillAngle is stored screen-atan2 style (0deg = east,
         // growing clockwise — see hatchPolygon in geometry3d.js: dirX=cos,
-        // dirY=sin), while UI.AngleDial is dial-space (0deg = up, clockwise).
+        // dirY=sin), while the dial is dial-space (0deg = up, clockwise).
         // dial = param + 90 — same offset documented at
         // fill-control-surface.js:467-500's bindAngle. Domain 0-360 (not the
         // old leaf's 0-180): one stored param, one convention, every surface
@@ -2590,13 +2615,16 @@
         const storedAngle = Number.isFinite(style.params.fillAngle) ? style.params.fillAngle : 45;
         const leafAngleVerdict = gateVerdict('fillAngle', styleGateCtx(params.primitive, style.mapper, style.params));
         const angleKit = liveSlider((v) => { if (typeof leafAngleVerdict === 'string') return; style.params.fillAngle = Math.round(v); });
-        comps.push(UI.AngleDial(angleHost, {
+        const fillDial = mountDialRow(angleHost, {
+          param: 'fillAngle',
           value: paramToDial(storedAngle),
+          min: 0, max: 360, step: 1,
           ariaLabel: 'Fill angle',
           defaultValue: paramToDial(45),
           onChange: (d) => angleKit.onChange(dialToParam(d)),
           onCommit: (d) => angleKit.onCommit(dialToParam(d)),
-        }));
+        });
+        if (fillDial) comps.push(fillDial);
         if (typeof leafAngleVerdict === 'string') markRowDisabled(angleHost.parentNode, leafAngleVerdict);
         // W-38 — "minimum facet rulings" (docs/3d-audit/lane-reports/W-38-plan.md).
         // hatch/crosshatch only, matching D_FACETFLOOR's MAPPER_CONTROLS entry.

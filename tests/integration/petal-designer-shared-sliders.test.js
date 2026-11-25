@@ -188,36 +188,30 @@ describe('Petal Designer — shared UI.Slider rows', () => {
     app.ui.closePetalDesigner();
   });
 
-  // Regression coverage for converting the shading stack's 'Hatch Angle'
-  // rangeDef (key: 'angle') from a linear slider to the shared UI.AngleDial —
-  // matching the same param's conversion on the non-inline Petalis Shading
-  // stack (algo-config-panel.js buildShadingAngleControl). This is the
-  // Petal Designer's own bespoke render loop (renderPetalDesignerShadingStack
-  // → makeAngle), a separate construction site from that panel, so it needed
-  // its own dispatch branch and its own coverage.
-  test("shading stack's Hatch Angle mounts UI.AngleDial (not a linear slider) and round-trips a negative value", () => {
+  // The shading stack's 'Hatch Angle' rangeDef (key: 'angle', -90..90) is the shared UI.DialSlider (the
+  // Mirror-style range gauge + slider + value box), the same control as the same param on the Petalis
+  // Shading stack (algo-config-panel.js buildShadingAngleControl). This is the Petal Designer's own bespoke
+  // render loop (renderPetalDesignerShadingStack -> makeAngle), a separate construction site from that panel.
+  test("shading stack's Hatch Angle mounts the shared DialSlider (not the legacy dial) and round-trips a negative value", () => {
     const { win, pd } = openDesigner();
     pd.state.shadings = [{ id: 's-angle', enabled: true, type: 'radial', angle: 30 }];
     app.ui.renderPetalDesignerShadingStack(app.ui.petalDesigner);
 
-    // No bare range input for 'angle' anymore.
-    expect(win.querySelector('input[data-shade-key="angle"]')).toBeNull();
-
-    const dial = win.querySelector('svg.angle-dial');
+    expect(win.querySelector('svg.angle-dial')).toBeNull();
+    expect(win.querySelector('.angle-inp')).toBeNull();
+    const dial = win.querySelector('.mp-dial[data-dial-param="angle"]');
     expect(dial).toBeTruthy();
+    expect(dial.dataset.dialMode).toBe('range');
     expect(dial.getAttribute('aria-valuemin')).toBe('-90');
     expect(dial.getAttribute('aria-valuemax')).toBe('90');
     expect(dial.getAttribute('aria-valuenow')).toBe('30');
 
-    const input = win.querySelector('.angle-inp');
-    expect(input).toBeTruthy();
-    input.value = '-45';
-    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-    // Before the angle-dial min/max fix + this dispatch branch, a negative
-    // value on a [-90,90] domain either had no dial to enter it into, or
-    // (once wired to a plain AngleDial with the pre-fix wrap360) would have
-    // been force-wrapped into [0,360) and clamped to 90.
+    const slider = dial.closest('.mp-dial-row').querySelector('input[type="range"]');
+    slider.value = '-45';
+    slider.dispatchEvent(new window.Event('input', { bubbles: true }));
+    slider.dispatchEvent(new window.Event('change', { bubbles: true }));
     expect(pd.state.shadings[0].angle).toBe(-45);
+    expect(dial.getAttribute('aria-valuenow')).toBe('-45');
 
     pd.state.shadings = [];
     app.ui.closePetalDesigner();
@@ -228,10 +222,11 @@ describe('Petal Designer — shared UI.Slider rows', () => {
     pd.state.shadings = [{ id: 's-angle-dis', enabled: false, type: 'radial', angle: 10 }];
     app.ui.renderPetalDesignerShadingStack(app.ui.petalDesigner);
 
-    const dial = win.querySelector('svg.angle-dial');
+    const dial = win.querySelector('.mp-dial[data-dial-param="angle"]');
     expect(dial).toBeTruthy();
     expect(dial.tabIndex).toBe(-1);
-    expect(win.querySelector('.angle-inp').disabled).toBe(true);
+    expect(dial.getAttribute('aria-disabled')).toBe('true');
+    expect(dial.closest('.mp-dial-row').querySelector('input[type="range"]').disabled).toBe(true);
 
     pd.state.shadings = [];
     app.ui.closePetalDesigner();
