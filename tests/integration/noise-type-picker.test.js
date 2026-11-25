@@ -134,7 +134,7 @@ describe('Noise type picker (4A)', () => {
   });
 
   it('X-Shift and Y-Shift share one paired row; a commit writes the key with one history push', () => {
-    const pair = rack().querySelector('.noise-control--pair');
+    const pair = Array.from(rack().querySelectorAll('.noise-control--pair')).find((p) => p.querySelector('input[data-noise-key="shiftX"]'));
     expect(pair).toBeTruthy();
     const y = pair.querySelector('input[data-noise-key="shiftY"]');
     expect(pair.querySelector('input[data-noise-key="shiftX"]')).toBeTruthy();

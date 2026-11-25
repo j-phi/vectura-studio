@@ -52,7 +52,7 @@ describe('Noise rack — shared component controls (A4/A6)', () => {
   });
 
   test('A4 (4A): the noise angle control is a UI.DialSlider — dial face + slider, no legacy chip or AngleDial', () => {
-    const ctrl = findNoiseControl(/^Noise Angle$/);
+    const ctrl = findNoiseControl(/^Angle$/);
     expect(ctrl).toBeTruthy();
     const { dial, range } = angleParts(ctrl);
     expect(dial).toBeTruthy();
@@ -65,7 +65,7 @@ describe('Noise rack — shared component controls (A4/A6)', () => {
   });
 
   test('A4 (4A): a slider change commits the value with exactly one history push', () => {
-    const ctrl = findNoiseControl(/^Noise Angle$/);
+    const ctrl = findNoiseControl(/^Angle$/);
     const { range } = angleParts(ctrl);
     let pushes = 0;
     const origPush = app.pushHistory.bind(app);
@@ -79,7 +79,7 @@ describe('Noise rack — shared component controls (A4/A6)', () => {
   });
 
   test('A4 (4A): dblclick on the dial resets to the noise default and commits', () => {
-    const ctrl = findNoiseControl(/^Noise Angle$/);
+    const ctrl = findNoiseControl(/^Angle$/);
     const { dial, range } = angleParts(ctrl);
     const defaultAngle = Number(range.value);
     range.value = '90';
@@ -93,7 +93,7 @@ describe('Noise rack — shared component controls (A4/A6)', () => {
   test('A4 (4A): a disabled noise card gates its dial out of pointer/tab order', () => {
     noise().enabled = false;
     app.ui.buildControls();
-    const ctrl = findNoiseControl(/^Noise Angle$/);
+    const ctrl = findNoiseControl(/^Angle$/);
     const { dial, range } = angleParts(ctrl);
     expect(dial.style.pointerEvents).toBe('none');
     expect(dial.tabIndex).toBe(-1);
@@ -105,7 +105,7 @@ describe('Noise rack — shared component controls (A4/A6)', () => {
     // The checkbox defs (Invert Color / Invert Opacity) render for image noise.
     noise().type = 'image';
     app.ui.buildControls();
-    const ctrl = findNoiseControl(/^Invert Color$/);
+    const ctrl = findNoiseControl(/^Invert color$/);
     expect(ctrl).toBeTruthy();
     const toggle = ctrl.querySelector('.sw-toggle');
     expect(toggle).toBeTruthy();
@@ -122,7 +122,7 @@ describe('Noise rack — shared component controls (A4/A6)', () => {
     expect(Boolean(noise().imageInvertColor)).toBe(!before);
     expect(toggle.getAttribute('aria-checked')).toBe(String(!before));
     expect(pushes).toBe(1);
-    const readout = ctrl.querySelector('.font-mono');
-    expect(readout.textContent).toBe(!before ? 'ON' : 'OFF');
+    // No second ON/OFF readout beside the switch (F2): the switch is the value.
+    expect(ctrl.querySelector('.font-mono')).toBeFalsy();
   });
 });
