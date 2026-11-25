@@ -248,6 +248,9 @@
       const cat = (UI.FxCategories && UI.FxCategories[def.category]) || null;
       host.style.setProperty('--vx-type-color', cat ? cat.color : 'var(--ui-accent)');
       host.style.setProperty('--mp-type-color', cat ? cat.color : 'var(--ui-accent)');
+      // Text on the category-colored "Change type" button: the skin's on-color ink for that category.
+      host.style.setProperty('--vx-type-ink', cat ? `var(--fx-cat-${cat.id}-ink)` : 'var(--ui-on-accent, #141417)');
+      host.style.setProperty('--vx-cta-hover-mix', 'var(--fx-cta-hover-mix, white)');
       const locked = !!effect.locked;
       const name = (Vectura.EFFECTS_UI && Vectura.EFFECTS_UI.typeName) ? Vectura.EFFECTS_UI.typeName(effect) : def.label;
 
@@ -331,7 +334,7 @@
       }
       const slot = sec.querySelector('[data-fx-falloff]');
       if (slot && UI.FalloffBlock) {
-        const modes = ['edges', 'vertical', 'radial', 'band'];
+        const modes = ['edges', 'vertical', 'radial', 'band', 'noise'];
         falloffBlock = UI.FalloffBlock.mount(slot, {
           falloffs: clone((effect.envelope && effect.envelope.falloffs) || []),
           modes,
@@ -366,17 +369,22 @@
           if (!d) return;
           const label = (UIc.itemNames && UIc.itemNames[id]) || d.label;
           const sub = subtype && d.subtypes ? d.subtypes.find((s) => s.id === subtype) : null;
+          // The dot and ink follow the effect's own category (Noise displace is Noise, listed under Distort).
+          const own = (UI.FxCategories && UI.FxCategories[d.category]) || cat;
           items.push({
             id,
             label: sub ? `${d.label} · ${sub.label}` : label,
-            desc: cat ? cat.label : c.label,
+            desc: (UIc.itemDescs && UIc.itemDescs[id]) || '',
             thumbSvg: (UI.EffectThumb && UI.EffectThumb.sample) ? UI.EffectThumb.sample(type, subtype) : '',
-            color: cat ? cat.color : undefined,
+            color: own ? own.color : undefined,
+            ink: own ? `var(--fx-cat-${own.id}-ink)` : undefined,
           });
         });
         if (items.length) groups.push({ label: c.label, items });
       });
-      const curId = effect.type === 'mirror' && effect.subtype ? `mirror:${effect.subtype}` : effect.type;
+      const m0 = effect.type === 'mirror' && effect.params && Array.isArray(effect.params.mirrors) ? effect.params.mirrors[0] : null;
+      const curSub = effect.subtype || (m0 && m0.type) || null;
+      const curId = effect.type === 'mirror' && curSub ? `mirror:${curSub}` : effect.type;
       UI.TypePicker.mount(host, {
         stepTag: COPY.step,
         title: COPY.pickerTitle,

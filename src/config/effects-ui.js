@@ -37,6 +37,20 @@
     'mirror:wallpaper': 'Wallpaper',
   };
 
+  // One-line description under each picker card (type picker, like Mirror's "Reflect across a straight axis").
+  const itemDescs = {
+    ripple: 'Waves outward from a center',
+    noise: 'Pushes lines with layered noise',
+    jitter: 'Rough, hand-drawn wobble',
+    twist: 'Rotates more toward the edge',
+    taper: 'Narrows toward one side',
+    clip: 'Keeps what is inside a circle',
+    'mirror:line': 'Reflect across a straight axis',
+    'mirror:radial': 'N-fold kaleidoscope around a point',
+    'mirror:arc': 'Reflect through a circular surface',
+    'mirror:wallpaper': 'Tile with one of 17 symmetries',
+  };
+
   // Add-effect menu content (Effect menu, Add effect submenu, footer fx menu).
   const categories = [
     { id: 'distort', label: 'Distort', items: ['ripple', 'noise', 'jitter', 'twist'] },
@@ -48,6 +62,7 @@
   const EFFECTS_UI = {
     typeNames,
     itemNames,
+    itemDescs,
     categories,
 
     // Shortcut pairs for data-shortcut-mac / data-shortcut-win. `code` is the

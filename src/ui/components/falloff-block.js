@@ -28,7 +28,11 @@
     edges: [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }, { value: 'both', label: 'Both' }],
     vertical: [{ value: 'top', label: 'Top' }, { value: 'bottom', label: 'Bottom' }, { value: 'both', label: 'Both' }],
   };
-  const RANGE_LABELS = { radial: ['From', 'To'], band: ['Center', 'Width'] };
+  const RANGE_LABELS = { radial: ['From', 'To'] };
+  // Band runs across the width (x) or the height (y) of the layer.
+  const AXES = [{ value: 'x', label: 'Left to right' }, { value: 'y', label: 'Top to bottom' }];
+  // Noise scale is stored as a per-mm frequency (0.02); the slider shows it x 1000.
+  const NOISE_SCALE_UI = 1000;
   const DEFAULT_MODES = ['edges', 'vertical', 'radial', 'band', 'noise'];
 
   let seq = 0;
@@ -39,11 +43,12 @@
     if (core && typeof core.create === 'function') {
       try { const f = core.create(mode); if (f) return f.id ? f : { ...f, id: newId() }; } catch (_) {}
     }
-    const f = { id: newId(), mode, amount: 100, threshold: 0, feather: 0, invert: false, noise: null };
+    const f = { id: newId(), mode, amount: 100, threshold: mode === 'noise' ? 50 : 0, feather: 0, invert: false, noise: null };
     if (mode === 'edges') { f.side = 'both'; }
     else if (mode === 'vertical') { f.side = 'both'; }
     else if (mode === 'radial') { f.from = 0; f.to = 100; }
-    else if (mode === 'band') { f.from = 50; f.to = 20; }
+    else if (mode === 'band') { f.axis = 'x'; }
+    else if (mode === 'noise') { f.scale = 0.02; f.seed = 0; }
     return f;
   }
 
@@ -58,15 +63,20 @@
     const P = UI.PairedSlider;
     const sides = SIDES[f.mode]
       ? UI.PictureToggle.html({ param: 'side', value: f.side || 'both', options: SIDES[f.mode], variant: 'text' })
-      : '';
+      : (f.mode === 'band'
+        ? UI.PictureToggle.html({ param: 'axis', value: f.axis === 'y' ? 'y' : 'x', options: AXES, variant: 'text' })
+        : '');
     const rl = RANGE_LABELS[f.mode];
     const range = rl
       ? P.pairHtml({ left: { param: 'from', label: rl[0], min: 0, max: 100, fmt: 'pct' }, right: { param: 'to', label: rl[1], min: 0, max: 100, fmt: 'pct' } })
       : '';
     const amount = P.pairHtml({ left: { param: 'amount', label: 'Amount', min: 0, max: 100, fmt: 'pct' }, right: { param: 'threshold', label: 'Threshold', min: 0, max: 100, fmt: 'pct' } });
     const feather = P.pairHtml({ left: { param: 'feather', label: 'Feather', min: 0, max: 100, fmt: 'pct' }, right: null });
+    const noiseCtl = f.mode === 'noise'
+      ? P.pairHtml({ left: { param: 'scale', label: 'Scale', min: 1, max: 200, step: 1 }, right: { param: 'seed', label: 'Seed', min: 0, max: 9999, step: 1 } })
+      : '';
     const invert = `<label class="vx-fo-invert"><input type="checkbox" data-fo-invert${f.invert ? ' checked' : ''}> Invert</label>`;
-    return `<div class="vx-fo-card" data-fo-id="${esc(f.id)}"><div class="vx-fo-head">${modeSeg}${o.multi || index > 0 ? remove : ''}</div>${sides}${range}${amount}${feather}${invert}</div>`;
+    return `<div class="vx-fo-card" data-fo-id="${esc(f.id)}"><div class="vx-fo-head">${modeSeg}${o.multi || index > 0 ? remove : ''}</div>${sides}${range}${noiseCtl}${amount}${feather}${invert}</div>`;
   }
 
   function mount(host, opts = {}) {
@@ -94,9 +104,12 @@
         const f = list.find((x) => x.id === card.dataset.foId);
         if (!f) return;
         UI.PairedSlider.hydrate(card, {
-          value: (p) => (f[p] != null ? f[p] : (p === 'to' ? 100 : 0)),
-          defaults: (p) => ({ amount: 100, threshold: 0, feather: 0, from: f.mode === 'band' ? 50 : 0, to: f.mode === 'band' ? 20 : 100 }[p]),
-          onChange: (p, v) => { f[p] = v; emit(false); },
+          value: (p) => {
+            if (p === 'scale') return Math.round((f.scale != null ? f.scale : 0.02) * NOISE_SCALE_UI);
+            return f[p] != null ? f[p] : (p === 'to' ? 100 : 0);
+          },
+          defaults: (p) => ({ amount: 100, threshold: f.mode === 'noise' ? 50 : 0, feather: 0, from: 0, to: 100, scale: 20, seed: 0 }[p]),
+          onChange: (p, v) => { f[p] = p === 'scale' ? Math.max(0.0001, v / NOISE_SCALE_UI) : v; emit(false); },
           onCommit: () => emit(true),
         });
         UI.PictureToggle.bind(card, (param, value) => { f[param] = value; emit(true); render(); });
@@ -104,7 +117,9 @@
           const mode = b.dataset.foMode;
           if (mode === f.mode) return;
           const fresh = createFalloff(mode);
-          Object.assign(fresh, { id: f.id, amount: f.amount, threshold: f.threshold, feather: f.feather, invert: f.invert });
+          // Amount, feather and invert carry across modes; a noise threshold is its own thing (a carried 0 would switch it off).
+          Object.assign(fresh, { id: f.id, amount: f.amount, feather: f.feather, invert: f.invert });
+          if (mode !== 'noise' && f.mode !== 'noise') fresh.threshold = f.threshold;
           list[list.indexOf(f)] = fresh;
           emit(true);
           render();
