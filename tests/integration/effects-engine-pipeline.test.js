@@ -142,7 +142,13 @@ describe('Layer Effects engine pipeline', () => {
     const layer = shape([ring(100, 100, 30)], 'fx');
     layer.effects.push(fx('ripple', { amplitude: 3 }));
     regen(layer);
-    expect(layer.paths.reduce((n, p) => n + p.length, 0)).toBeGreaterThan(plain.paths.reduce((n, p) => n + p.length, 0));
+    // Adaptive resampling + simplify keep the count close to the input, so assert
+    // on the geometry itself: the effected ring is bezier-anchored and displaced.
+    // (a centred ring under a radial ripple is a uniformly grown circle, so few anchors suffice)
+    expect(layer.paths[0].meta.anchors.length).toBeGreaterThanOrEqual(4);
+    const dev = Math.max(...layer.paths[0].map((pt) => Math.abs(Math.hypot(pt.x - 100, pt.y - 100) - 30)));
+    expect(dev).toBeGreaterThan(1.5);
+    expect(plain.paths[0].meta && plain.paths[0].meta.anchors).toBeFalsy();
   });
 
   // ---------------------------------------------------------------- groups

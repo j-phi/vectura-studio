@@ -17,7 +17,7 @@
 
   const mapPaths = (paths, fn) =>
     paths.map((path) => {
-      const out = path.map((pt) => fn(pt));
+      const out = path.map((pt) => { const q = fn(pt); if (pt.c) q.c = 1; return q; });
       if (path.meta) out.meta = path.meta;
       return out;
     });
@@ -50,6 +50,15 @@
     envelope: { strength: true, falloff: true, seed: false },
     pointwise: true,
     needsResample: true,
+    // Sample the sine at wavelength / N; an axis-aligned ripple only bends along its axis.
+    stepHint: (p, ctx) => {
+      if ((Number(p.amplitude) || 0) < 1e-6) return Infinity;
+      const a = CFG.adaptive || {};
+      // Displaced paths leave as bezier anchors, which follow a sine from fewer samples than a polyline needs.
+      const spw = CFG.smoothDisplaced === false ? a.rippleSamplesPerWavelength || 8 : a.rippleFitSamplesPerWavelength || 6;
+      return Math.max(0.01, Number(p.wavelength) || 1) / spw;
+    },
+    resampleAxis: (p) => (p.direction === 'x' ? 'x' : p.direction === 'y' ? 'y' : null),
     apply(paths, p, ctx) {
       const a = ctx.anchor || { x: 0, y: 0 };
       const A = Number(p.amplitude) || 0;
@@ -94,6 +103,8 @@
     envelope: { strength: true, falloff: true, seed: true },
     pointwise: true,
     needsResample: true,
+    rough: true, // random by design: no simplify, no bezier smoothing
+    stepHint: (p) => ((Number(p.amount) || 0) < 1e-6 ? Infinity : CFG.resampleMm || 0.5),
     apply(paths, p, ctx) {
       const amt = Number(p.amount) || 0;
       const seed = ctx.seed || 0;
@@ -117,6 +128,13 @@
     envelope: { strength: true, falloff: true, seed: false },
     pointwise: true,
     needsResample: true,
+    // A straight chord under a twist sags by ~ angle^2 * L^2 / (8 R); split before it shows.
+    stepHint: (p, ctx) => {
+      const ang = Math.abs(Number(p.angle) || 0) * DEG;
+      if (ang < 1e-6) return Infinity;
+      const Rmax = ctx && ctx.R > 1e-6 ? ctx.R : 1;
+      return Math.sqrt(8 * Rmax * ((CFG.adaptive || {}).twistSagMm || 0.05)) / ang;
+    },
     apply(paths, p, ctx) {
       const a = ctx.anchor || { x: 0, y: 0 };
       const Rmax = ctx.R > 1e-6 ? ctx.R : 1;
