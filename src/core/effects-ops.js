@@ -37,7 +37,7 @@
 
   // ---- fallback registry data (used only when Vectura.Effects is absent) ----
   const FALLBACK = {
-    ripple: { category: 'distort', defaults: () => ({ amplitude: 3.2, wavelength: 9, phase: 0, direction: 'radial', limitExtremes: false }),
+    ripple: { category: 'distort', defaults: () => ({ amplitude: 1.1, wavelength: 9, phase: 0, direction: 'radial', limitExtremes: false }),
       scale: [{ key: 'amplitude', mode: 'mul', min: 0, max: 6 }, { key: 'wavelength', mode: 'mul', min: 2, max: 30 }] },
     jitter: { category: 'distort', defaults: () => ({ amount: 0.6, limitExtremes: false }), seed: true,
       scale: [{ key: 'amount', mode: 'mul', min: 0, max: 3 }] },

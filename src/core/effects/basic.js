@@ -64,15 +64,19 @@
       const A = Number(p.amplitude) || 0;
       const wl = Math.max(0.01, Number(p.wavelength) || 1);
       const ph = (Number(p.phase) || 0) * DEG;
-      const limit = p.limitExtremes ? A : 0;
+      // Limit extremes: cap the amplitude below the fold limit (2*pi*A/wl < 1) so the sine can never
+      // reverse the line's order along the displaced axis, then round off the peaks.
+      const foldMax = (CFG.rippleFoldSafe || 0.9) * wl / TAU;
+      const Ae = p.limitExtremes ? Math.min(A, foldMax) : A;
+      const limit = p.limitExtremes ? Ae : 0;
       return mapPaths(paths, (pt) => {
         const dx = pt.x - a.x;
         const dy = pt.y - a.y;
-        if (p.direction === 'x') return { x: pt.x + soft(A * Math.sin((TAU * dx) / wl + ph), limit), y: pt.y };
-        if (p.direction === 'y') return { x: pt.x, y: pt.y + soft(A * Math.sin((TAU * dy) / wl + ph), limit) };
+        if (p.direction === 'x') return { x: pt.x + soft(Ae * Math.sin((TAU * dx) / wl + ph), limit), y: pt.y };
+        if (p.direction === 'y') return { x: pt.x, y: pt.y + soft(Ae * Math.sin((TAU * dy) / wl + ph), limit) };
         const r = Math.hypot(dx, dy);
         if (r < 1e-6) return { x: pt.x, y: pt.y };
-        const k = soft(A * Math.sin((TAU * r) / wl + ph), limit);
+        const k = soft(Ae * Math.sin((TAU * r) / wl + ph), limit);
         return { x: pt.x + (k * dx) / r, y: pt.y + (k * dy) / r };
       });
     },
