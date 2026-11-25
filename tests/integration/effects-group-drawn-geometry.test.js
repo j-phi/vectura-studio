@@ -135,9 +135,10 @@ describe('effect frame is sized from the drawn curve', () => {
     const id = engine.addLayer('lissajous');
     const layer = engine.layers.find((l) => l.id === id);
     layer.params.curves = true;
-    layer.effects = [V.Effects.create('taper')];
     engine.generate(id);
     const drawn = bboxOf(layer.paths.map((p) => V.PathDraw.toPolyline(p, { useCurves: true }, 0.05)));
+    layer.effects = [V.Effects.create('taper')];
+    engine.generate(id);
     const ctx = engine.getEffectContext(id);
     expect(Math.abs(ctx.bbox.w - drawn.w)).toBeLessThan(drawn.w * 0.02 + 0.5);
     expect(Math.abs(ctx.bbox.h - drawn.h)).toBeLessThan(drawn.h * 0.02 + 0.5);
@@ -148,13 +149,13 @@ describe('effect frame is sized from the drawn curve', () => {
     const id = engine.addLayer('lissajous');
     const layer = engine.layers.find((l) => l.id === id);
     layer.params.curves = true;
-    layer.effects = [V.Effects.create('taper')];
+    engine.generate(id);
+    const drawn = bboxOf(layer.paths.map((p) => V.PathDraw.toPolyline(p, { useCurves: true }, 0.05)));
     const gid = engine.addGroupLayer();
     layer.parentId = gid;
     engine.generate(id);
     engine.layers.find((l) => l.id === gid).effects = [V.Effects.create('taper')];
     engine.computeAllDisplayGeometry();
-    const drawn = bboxOf(layer.paths.map((p) => V.PathDraw.toPolyline(p, { useCurves: true }, 0.05)));
     const ctx = engine.getEffectContext(gid);
     expect(Math.abs(ctx.bbox.w - drawn.w)).toBeLessThan(drawn.w * 0.02 + 0.5);
   }, 60000);

@@ -2310,33 +2310,8 @@
       this.layers.forEach((layer) => {
         if (!layer) return;
         const paths = this.getRenderablePaths(layer) || [];
-        const PD = window.Vectura && window.Vectura.PathDraw;
-        const useCurves = Boolean(layer.params && layer.params.curves === true);
         snap.set(layer.id, paths.map((path) => {
           if (!Array.isArray(path)) return { n: 0, xy: new Float64Array(0), c: null };
-          // A curved path is compared as the curve it DRAWS (64 arc-length samples): a group effect
-          // mirrors the dense drawn curve where the legacy container mirrored the raw sample
-          // polyline, and both draw the same line. `s` is the slack that sampling needs (mm).
-          if (PD && !(path.meta && path.meta.kind === 'circle') && path.length > 2 && PD.isCurved(path, { useCurves })) {
-            const dense = PD.toPolyline(path, { useCurves }, 0.02);
-            if (dense.length > 1) {
-              const cum = [0];
-              for (let i = 1; i < dense.length; i += 1) cum.push(cum[i - 1] + Math.hypot(dense[i].x - dense[i - 1].x, dense[i].y - dense[i - 1].y));
-              const total = cum[cum.length - 1] || 1;
-              const N = 64;
-              const out = new Float64Array(N * 2);
-              let seg = 1;
-              for (let k = 0; k < N; k += 1) {
-                const target = (k / (N - 1)) * total;
-                while (seg < dense.length - 1 && cum[seg] < target) seg += 1;
-                const len = cum[seg] - cum[seg - 1] || 1;
-                const f = Math.min(1, Math.max(0, (target - cum[seg - 1]) / len));
-                out[2 * k] = dense[seg - 1].x + (dense[seg].x - dense[seg - 1].x) * f;
-                out[2 * k + 1] = dense[seg - 1].y + (dense[seg].y - dense[seg - 1].y) * f;
-              }
-              return { n: N, xy: out, c: null, s: 0.08 };
-            }
-          }
           const xy = new Float64Array(path.length * 2);
           for (let i = 0; i < path.length; i += 1) { xy[2 * i] = path[i].x; xy[2 * i + 1] = path[i].y; }
           const m = path.meta;
@@ -2364,7 +2339,7 @@
           if (!(d <= worst)) worst = d;
         }
         if (pa.c) for (let k = 0; k < 4; k += 1) worst = Math.max(worst, Math.abs(pa.c[k] - pb.c[k]));
-        return Math.max(0, worst - Math.max(pa.s || 0, pb.s || 0));
+        return worst;
       };
       let ordered = true;
       for (let i = 0; i < a.length && ordered; i += 1) ordered = dist(a[i], b[i], false) <= tol;
