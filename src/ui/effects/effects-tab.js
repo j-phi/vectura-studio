@@ -444,15 +444,19 @@
         add.addEventListener('click', (e) => { e.stopPropagation(); this.openAddMenu(add, ownerId); });
       }
 
+      // The grip and thumbnail are labelled buttons, so the touch tooltip would claim the single shared hold
+      // recogniser first. Opt them out so a hold anywhere on the card opens the card menu.
+      stack.querySelectorAll('.vx-row-grip, .vx-row-thumb').forEach((b) => b.setAttribute('data-no-hold-tip', ''));
       if (UI.TouchHold && typeof UI.TouchHold.bind === 'function') {
         UI.TouchHold.bind(stack, {
           selector: '.vx-row',
           pointerTypes: ['touch', 'pen'],
           resolve: (t, e) => {
-            if (e && e.target && e.target.closest && e.target.closest('.vx-row-grip, [data-act], input, select, textarea')) return null;
+            if (e && e.target && e.target.closest && e.target.closest('[data-act], input, select, textarea')) return null;
             return { key: t.dataset.vxId, anchorEl: t };
           },
-          shouldYield: () => !!this.drag,
+          // A hold may start anywhere on the card (grip and thumbnail too); an active grip drag wins.
+          shouldYield: () => !!(this.drag && this.drag.lifted),
           onFire: ({ x, y, key }) => this.openEffectMenu(ownerId, key, { x, y }, 'touch'),
         });
       }

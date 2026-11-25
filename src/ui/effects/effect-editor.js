@@ -483,6 +483,16 @@
           render();
         },
       });
+      // The cards sit below the stack and the header; on a tablet they opened below the fold, so a tap
+      // missed. Bring the picker into view as soon as it opens (top-aligned on touch, nearest otherwise).
+      const reveal = () => {
+        try {
+          const touchUi = !!(document.body && document.body.classList.contains('touch-ui'));
+          host.scrollIntoView({ block: touchUi ? 'start' : 'nearest', inline: 'nearest' });
+        } catch (_e) { /* scrolling is a nicety */ }
+      };
+      reveal();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(reveal);
     }
 
     render();
