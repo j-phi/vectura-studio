@@ -50,6 +50,9 @@ const loadAlgorithm = (name, sampleValue = 1) => {
     Math,
   };
   vm.createContext(context);
+  // wavetable's Edge/Vertical Noise Dampening runs on the shared Falloff core (layer-effects 1B).
+  const falloffPath = path.resolve(__dirname, '../../src/core/falloff.js');
+  vm.runInContext(fs.readFileSync(falloffPath, 'utf8'), context, { filename: falloffPath });
   vm.runInContext(code, context, { filename: filePath });
   return context.window.Vectura.AlgorithmRegistry[name];
 };
