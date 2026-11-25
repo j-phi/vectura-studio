@@ -902,7 +902,7 @@ Radial
 N-fold kaleidoscope around a point
 </div>
 </button>
-<button type="button" class="mp-type-card is-current" data-pick="arc" style="--mp-card-color: #f0a85f;">
+<button type="button" class="mp-type-card is-current" aria-current="true" data-pick="arc" style="--mp-card-color: #f0a85f;">
 <span class="mp-current-marker">
 CURRENT
 </span>

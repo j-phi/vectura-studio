@@ -86,7 +86,7 @@ test.describe('Mirror as an effect', () => {
     expect(await symmetry(page, id)).toBeGreaterThanOrEqual(0.95);
     await expect(page.locator('[data-testid="mirror-panel"]')).toBeVisible();
     await expect(page.locator('.mp-step-tag', { hasText: 'Editing mirror' })).toBeVisible();
-    await expect(page.locator('[data-fx-mirror-caption]')).toContainText('Effects above Mirror are mirrored. Effects below it are not.');
+    await expect(page.locator('[data-fx-mirror-caption]')).toContainText('Effects above Mirror are mirrored. Effects below it may not be.');
     expect(await page.evaluate(() => window.app.history.length)).toBe(hist + 1);
     await page.keyboard.press('Control+KeyZ');
     expect(await effects(page, id)).toEqual([]);

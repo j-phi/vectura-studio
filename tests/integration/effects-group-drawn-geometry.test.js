@@ -4,6 +4,9 @@
  */
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
+const SEED_LISSAJOUS = 4242;
+const SEED_SPIRAL = 777;
+
 describe('group effects run on the drawn geometry', () => {
   let runtime; let V; let E;
   beforeAll(async () => {
@@ -39,13 +42,16 @@ describe('group effects run on the drawn geometry', () => {
   };
   const hausdorff = (A, B) => Math.max(oneSided(A, B), oneSided(B, A));
 
+  // Fixed seeds: addLayer() draws a random seed per layer, and the Expand tolerance below depends on the
+  // curve's corner radius, so an unseeded run could land on a sharper Lissajous and flake (measured 0.4-0.77 mm across seeds; the bug this guards is tens of mm, so 0.6 stays).
+  const SEEDS = { lissajous: SEED_LISSAJOUS, spiral: SEED_SPIRAL };
   const build = (effect) => {
     const engine = new V.VectorEngine();
     const a = engine.addLayer('lissajous');
     const b = engine.addLayer('spiral');
     const gid = engine.addGroupLayer();
     const group = engine.layers.find((l) => l.id === gid);
-    [a, b].forEach((id) => { const l = engine.layers.find((x) => x.id === id); l.params.curves = true; engine.generate(id); l.parentId = gid; });
+    [a, b].forEach((id) => { const l = engine.layers.find((x) => x.id === id); l.params.curves = true; l.params.seed = SEEDS[l.type]; engine.generate(id); l.parentId = gid; });
     group.effects = [effect];
     engine.computeAllDisplayGeometry();
     return { engine, a, b, gid, group };
@@ -57,7 +63,7 @@ describe('group effects run on the drawn geometry', () => {
     const plainEngine = new V.VectorEngine();
     const pid = plainEngine.addLayer('lissajous');
     const pl = plainEngine.layers.find((l) => l.id === pid);
-    pl.params.curves = true; plainEngine.generate(pid);
+    pl.params.curves = true; pl.params.seed = SEEDS.lissajous; plainEngine.generate(pid);
     const plain = drawn(pl, pl.paths);
 
     const { engine, a } = build(ripple());
@@ -76,7 +82,7 @@ describe('group effects run on the drawn geometry', () => {
     const e2 = new V.VectorEngine();
     const id = e2.addLayer('lissajous');
     const l2 = e2.layers.find((l) => l.id === id);
-    l2.params.curves = true; l2.params.seed = leaf.params.seed;
+    l2.params.curves = true; l2.params.seed = SEEDS.lissajous;
     l2.effects = [mirror()];
     e2.generate(id); e2.computeAllDisplayGeometry();
     const own = drawn(l2, e2.getRenderablePaths(l2));

@@ -43,7 +43,7 @@
   };
   window.Vectura.MODIFIER_DESCRIPTIONS = {
     mirror:
-      'Mirror effect: reflects a layer or group across one or more axes (Line, Radial kaleidoscope, Arc, Wallpaper), applied top-to-bottom. Effects above Mirror in the list are mirrored, effects below it are not. (Legacy Mirror groups from older files still render and edit as before.)',
+      'Mirror effect: reflects a layer or group across one or more axes (Line, Radial kaleidoscope, Arc, Wallpaper), applied top-to-bottom. Effects above Mirror in the list are mirrored, effects below it may not be. (Legacy Mirror groups from older files still render and edit as before.)',
     morph:
       'Blends 2+ child layers into graduated in-between rings — a circle morphing into a wavetable, etc. Same-algorithm children interpolate their parameters and regenerate each step (true in-between rotations/sizes/settings); different children blend geometry, pairing paths spatially. Children chain in layer order (A→B→C); each consecutive pair gets N interpolated steps. Output is plotter-ready polylines.',
     mirrorLine:

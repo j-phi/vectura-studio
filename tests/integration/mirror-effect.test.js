@@ -99,7 +99,7 @@ describe('Mirror effect (3A)', () => {
     expect(seg.textContent).toMatch(/Layer/);
     seg.querySelector('[data-val="page"]').click();
     expect(effect(a, fid).params.center).toBe('page');
-    expect(host.querySelector('[data-fx-mirror-caption]').textContent).toBe('Effects above Mirror are mirrored. Effects below it are not.');
+    expect(host.querySelector('[data-fx-mirror-caption]').textContent).toBe('Effects above Mirror are mirrored. Effects below it may not be.');
   });
 
   test('a group owner labels the center option Group', () => {

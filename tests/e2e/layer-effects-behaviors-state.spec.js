@@ -63,11 +63,7 @@ for (const vp of VIEWPORTS) {
       expect(await sig(page, a)).toBe(d0);
     });
 
-    // PRODUCT BUG (reported): spec 25 and doc-deltas 2A say an expanded (shape/text) layer's first left tab is
-    // titled "Path"/"Text", but nothing sets it: algo-config-panel.js always writes 'Algorithm' into
-    // #left-section-primary-title, which effects-tab.js copies into the tab. Owner: src/ui/panels/algo-config-panel.js
-    // with src/ui/effects/effects-tab.js (2A). test.fail so the suite lands; drop the marker once fixed.
-    test.fail('25b. after Expand effects the left tab is titled "Path"', async ({ page }) => {
+    test('25b. after Expand effects the left tab is titled "Path"', async ({ page }) => {
       const { a } = await boot(page);
       await rowOf(page, a).locator('.lvl-name').click();
       await rightClick(page, badge(page, a));

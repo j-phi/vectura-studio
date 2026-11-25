@@ -9,7 +9,7 @@
  * ui.effects.editParams (one undo entry per command or gesture, preview then full regeneration).
  *
  * Added here: the Center control (Layer | Page, or Group | Page on a group) and the order caption
- * "Effects above Mirror are mirrored. Effects below it are not."
+ * "Effects above Mirror are mirrored. Effects below it may not be."
  *
  * The generic effect panel header ("Editing Mirror" + Change type) would repeat the panel's own
  * header, so the editor marks its host (.fx-editor-mirror) and CSS hides the generic one; the Mirror
@@ -26,7 +26,7 @@
     layer: 'Layer',
     group: 'Group',
     page: 'Page',
-    caption: 'Effects above Mirror are mirrored. Effects below it are not.',
+    caption: 'Effects above Mirror are mirrored. Effects below it may not be.',
     centerHintLayer: 'Axes are centered on the layer’s own geometry.',
     centerHintGroup: 'Axes are centered on everything inside the group.',
     centerHintPage: 'Axes are centered on the page, as legacy Mirror groups were.',
