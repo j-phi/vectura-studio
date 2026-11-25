@@ -11,6 +11,12 @@
  *   - selection-aware targets and the layer/group lock rules;
  *   - events: window CustomEvents (below) plus cmds.on(type, fn) callbacks.
  *
+ * Parameter edits: editParams(ownerId, effectId, (params, effect) => …, {preview, gestureKey})
+ * and editEnvelope(ownerId, effectId, (envelope, effect) => …, {preview, gestureKey}). Both
+ * dry-run the mutator on a full copy of the effect (params, envelope, seed), so envelope and
+ * seed edits count as changes (one undo entry per gesture); the old probe-marker workaround
+ * is no longer needed but still works.
+ *
  * Events (detail):
  *   vectura:effects-changed  { ownerIds, effectIds, reason, preview? }
  *   vectura:effect-focus     { ownerId, effectId, flash }
@@ -596,6 +602,8 @@
         mutate: () => some.map((id) => X.expandOwner(this.engine, id)),
         toast: { message: T().toasts.expanded },
       });
+      // Layers changed type (algorithm -> shape): rebuild the left panel and the Effects tab.
+      try { if (this.ui && typeof this.ui.buildControls === 'function') this.ui.buildControls(); } catch (_e) { /* ignore */ }
       return { ok: true, results: res };
     }
 
@@ -620,10 +628,17 @@
       let g = key ? this._gestures.get(key) : null;
       if (!g) {
         // Dry run on a copy so a no-op edit never creates an undo entry.
-        const probe = JSON.parse(JSON.stringify(eff.params));
-        const ret = mutator(probe, eff);
-        const after = ret && typeof ret === 'object' ? ret : probe;
-        if (JSON.stringify(after) === JSON.stringify(eff.params)) return { ok: true, changed: false };
+        // The dry run sees a full copy of the effect (params, envelope, seed), so a mutator
+        // may edit the envelope or seed through its second argument and still register as a
+        // change. Legacy probe-marker mutators (params !== eff.params) keep working: on the
+        // copy, params === probe.params, so they take their real-edit branch.
+        const probe = JSON.parse(JSON.stringify({ params: eff.params, envelope: eff.envelope, seed: eff.seed }));
+        const before = JSON.stringify(probe);
+        const probeEff = Object.assign({}, eff, { params: probe.params, envelope: probe.envelope, seed: probe.seed });
+        const ret = mutator(probe.params, probeEff);
+        if (ret && typeof ret === 'object') probeEff.params = ret;
+        const after = JSON.stringify({ params: probeEff.params, envelope: probeEff.envelope, seed: probeEff.seed });
+        if (after === before) return { ok: true, changed: false };
         const app = this.app;
         this._busy += 1;
         try { if (app && typeof app.pushHistory === 'function') app.pushHistory(); } finally { this._busy -= 1; }
@@ -645,6 +660,18 @@
       this._ownerSigs = this._snapshotSigs();
       this._changed([ownerId], [effectId], 'params', { preview: false });
       return { ok: true, ...res };
+    }
+
+    // Envelope (Strength, Falloffs) and seed edits. The mutator receives (envelope, effect);
+    // it may also set effect.seed. One undo entry per gesture, same as editParams.
+    editEnvelope(ownerId, effectId, mutator, opts = {}) {
+      if (typeof mutator !== 'function') return this._fail('No mutator');
+      return this.editParams(ownerId, effectId, (_params, eff) => {
+        if (!eff.envelope) eff.envelope = { strength: 100, falloffs: [] };
+        if (!Array.isArray(eff.envelope.falloffs)) eff.envelope.falloffs = [];
+        mutator(eff.envelope, eff);
+        return undefined;
+      }, opts);
     }
 
     // ---- selection / focus --------------------------------------------------------
