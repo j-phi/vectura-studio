@@ -119,8 +119,8 @@ describe('Noise displace effect editor hosts the full Noise Rack (3C)', () => {
 
   it('delete keeps at least one layer; enable switch toggles; rows summary follows', async () => {
     doc.querySelector('#left-section-effects .noise-add').click(); await wait();
-    const toggle = cards()[1].querySelector('.noise-actions input[type=checkbox]');
-    toggle.checked = false; fire(toggle, 'change'); await wait();
+    const toggle = cards()[1].querySelector('.noise-actions [data-act="toggle"]');
+    toggle.click(); await wait();
     expect(noises()[1].enabled).toBe(false);
     cards()[1].querySelector('.noise-delete').click(); await wait();
     expect(noises()).toHaveLength(1);
