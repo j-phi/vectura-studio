@@ -6,6 +6,35 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Layer Effects
+
+Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and a design-system pass over the algorithm panels. Saved files move to format v3.
+
+#### Added
+- **Layer Effects.** Ripple, Noise displace, Jitter, Twist, Taper, Clip · Circle and Mirror stack on a layer or group in a new `Algorithm | Effects` tab pair. Effects keep their own order, eye, lock and seed, run on the drawn curve before the layer transform, and survive an algorithm switch, a preset or the randomizer. Shape and text layers keep a first Path/Text tab but open on Effects; groups have a disabled Algorithm tab.
+- **Strength and falloff.** Point-wise effects (Ripple, Noise displace, Jitter, Twist, Taper) get an envelope Strength and a Falloff block (Edges, Vertical, Radial, Band, Noise) with on-canvas feather and noise-scale handles. Mirror keeps its per-axis Strength and Falloff on arc axes.
+- **Editors and canvas guides.** Mirror-style editors for every effect, guides and handles on the canvas (Ripple, Twist, Taper, Clip, falloffs, Mirror), a per-type illustrated picker, stack thumbnails and category colors (`--fx-cat-*` tokens in every skin).
+- **Noise displace** embeds the full Noise Rack and Limit extremes; its result matches the SVG Distort oracle across 31 types and 7 blends.
+- **Layers panel.** An `fx` badge and an Effects row with sub-rows per effect (category glyph and color, eye, lock). `Option/Alt`-drag, or the touch chooser, moves or copies effects between layers and groups; the toast offers Copy/Move instead. Ungrouping shows "Ungrouped. 1 group effect removed" with Undo.
+- **Effect menu and context menus.** A new `Effect` menu (Apply last effect, Distort / Shape / Clip / Mirror submenus, Copy, Paste, Clear, Expand, Scale effects…, Hide all effects), five context menus (layer, group, fx badge, effect row and card, empty space), `Shift+F10` and the Menu key, long-press on touch, and `Edit > Cut / Copy / Paste` (`Cmd/Ctrl+X / C / V`) for layers with their effects. `Shift+Alt/Option+E` applies the last effect.
+- **Group effects** run on every descendant's drawn curve, export to SVG, and use the union of the children's pre-effect bounds for center and reach.
+- **Hide all effects** view switch with an "Effects hidden · Show" chip, plus an export warning when effects are hidden.
+- **Expand effects** bakes active effects into editable shape layers; **Scale effects…** and a Transform "Scale effects" checkbox (default on) keep or scale effect sizes when you resize.
+- **Mirror group.** `Effect > Mirror` on a multi-selection wraps the layers in a "Mirror group N" with a Mirror effect.
+- **Format v3.** Effects are stored on the layer (`effects`, `effectsEnabled`, `effectsCollapsed`). `Vectura.Falloff` is the shared falloff core.
+- **Design system.** A thumbnail noise type picker (32 types in 7 groups, search, keyboard, 44 px touch targets), a `DialSlider` for angles in the wavetable, rainfall, flowfield, spiral, halftone, imageWeave, phylla, terrain, spirograph, spiralizer, polyhedron, topoform and rasterPlane panels, paired sliders (Lissajous frequencies and truncation, Rings center offset, Spiral start/end, tile spacing, perspective, offset), and falloff blocks for the wavetable Edge / Vertical Noise Dampening (same keys, same output, 104-case golden) and a Horizon center band.
+
+#### Changed
+- **Mirror is an effect.** Mirror is removed from Add Layer, Insert, the context bar and the toolbar; add it from the Effect menu. Opening a file saved before format v3 migrates each Mirror container to a plain group with a Mirror effect (Center: Page), checked against the old geometry. Containers that cannot convert exactly (a branching non-commuting chain, a Morph inside a Mirror) stay as a "legacy mirror" row that still loads and edits, with a Convert to group effect button. In a legacy mirror, Add group effect is disabled until you convert it.
+- **Ripple default** is a non-folding 1.1 mm amplitude (it used to fold into caustic rings), and Limit extremes caps the push at 0.9 of the fold limit.
+- **Older versions.** Vectura versions before this one open v3 files without the effects and without the migrated mirrors.
+- **Fills are not re-poured** through group effects (they keep their base positions, as in the old Mirror container), and **3D Scenes do not take effects** yet; menus say so.
+- **Performance.** Displacement effects resample adaptively (0.25–2 mm), simplify and re-fit curves after the stack, reuse cached stage output when you edit the last effect, and draw a coarser preview while you drag. A dense flowfield with three effects went from about 2.1–4.3 s to 0.6–1.3 s cold, and from 650–900k to 80–177k points. Displaced paths always leave the stack as bezier anchors, even with Curves off. The 150 ms interactive target is not met on the densest layers.
+
+#### Fixed
+- Effects used to run on the raw, undersampled algorithm polyline; they now run on the drawn curve.
+- Undo restores effects; Mirror panel edits record one undo step per gesture; touch Effect submenus toggle on tap.
+
 ### Touch: Shading row target fix (v1.5.30)
 
 #### Fixed

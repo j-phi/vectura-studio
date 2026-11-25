@@ -98,6 +98,23 @@ Specifically:
 
 ---
 
+## Layer Effect category tokens
+
+Layer Effects color their rows, cards and canvas guides by category. Every skin file defines six color tokens plus a matching ink token for text on that color:
+
+| Token | Category |
+|---|---|
+| `--fx-cat-distort` / `--fx-cat-distort-ink` | Ripple, Jitter, Twist |
+| `--fx-cat-shape` / `--fx-cat-shape-ink` | Taper |
+| `--fx-cat-clip` / `--fx-cat-clip-ink` | Clip |
+| `--fx-cat-mirror` / `--fx-cat-mirror-ink` | Mirror |
+| `--fx-cat-noise` / `--fx-cat-noise-ink` | Noise displace |
+| `--fx-cat-extra` / `--fx-cat-extra-ink` | Reserved for future effect types |
+
+Dark skins (`classic-dark`, `classic-lark`, `meridian-dark`, `meridian-lark`) use `#f38372`, `#c9a800`, `#eca2cc`, `#2da498`, `#6ce4fe` and `#a5e828` with `-ink` set to `#141417`. Light skins use the darker set `#832518`, `#8a600b`, `#bf0775`, `#005145`, `#226b86` and `#5f6d44` with `-ink` set to `#ffffff`. Each color must reach 4.5:1 on the skin's panel and control surfaces, the six must stay apart under normal and simulated color-vision deficiency, and none may clash with Mirror's four type hues. `tests/unit/fx-category-tokens.test.js` checks all of this for every skin. Color is never the only carrier; rows and cards also show a category glyph and a label.
+
+---
+
 ## Reduced-motion compliance
 
 The skin system honors `prefers-reduced-motion: reduce` automatically. The shared `src/ui/skin/motion.css` includes a reduced-motion fallback for every keyframe (`thumb-release`, `fx-pulse-fill`, `btn-press`, `progress-indeterminate`) plus a universal `*, *::before, *::after` guard collapsing all animations + transitions to ≤0.01ms.

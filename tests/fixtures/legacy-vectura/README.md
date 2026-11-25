@@ -22,6 +22,10 @@ Never edit these files. They are the point: bytes an old build wrote.
 | `1.4.0-mixed.vectura` | v1.4.0 | wavetable, rings, spiral, mirror modifier group | Generated |
 | `1.4.0-scene.vectura` | v1.4.0 | scene3d tree (format 2), lissajous | Generated |
 
+The `*-mixed.vectura` files carry a legacy Mirror modifier container. Since format v3 the open
+path migrates that container to a group with a Mirror effect (the geometry is checked against the
+old output), so the corpus test and the mirror-migration suite both read these files.
+
 Files without `formatVersion` are format 0 (pre-1.3.x). Text first shipped in 1.3.0 and the
 3D scene in 1.3.x; the 1.3.35 build is the last one before the scene tree (v1.3.56+), so
 its scene is the inline monolith form that the open path now expands into a tree.
