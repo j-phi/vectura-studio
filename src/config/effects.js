@@ -50,6 +50,9 @@
     thumbPoints: 400,
     // Noise displace samples the second axis at this offset (world units), as svgdistort does.
     noiseOffset: 4000,
+    // A displacement r' = r + A*sin(2*pi*r/L) folds back on itself once 2*pi*A/L > 1. Limit extremes caps
+    // A at this share of the fold limit (L / 2*pi), so the displaced line never crosses itself.
+    rippleFoldSafe: 0.9,
     categories: {
       distort: { label: 'Distort' },
       noise: { label: 'Noise' },
@@ -60,7 +63,7 @@
     // Registration order (the order the kernel files load).
     types: ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise'],
     defaults: {
-      ripple: { amplitude: 3.2, wavelength: 9, phase: 0, direction: 'radial', limitExtremes: false },
+      ripple: { amplitude: 1.1, wavelength: 9, phase: 0, direction: 'radial', limitExtremes: false },
       jitter: { amount: 0.6, limitExtremes: false },
       twist: { angle: 25 },
       taper: { amount: 40, axis: 'vertical' },

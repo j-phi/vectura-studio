@@ -41,7 +41,7 @@ describe('Effects registry', () => {
     const a = E.create('ripple');
     const b = E.create('ripple');
     expect(a.id).not.toBe(b.id);
-    expect(a.params).toEqual({ amplitude: 3.2, wavelength: 9, phase: 0, direction: 'radial', limitExtremes: false });
+    expect(a.params).toEqual({ amplitude: 1.1, wavelength: 9, phase: 0, direction: 'radial', limitExtremes: false });
     expect(a).toMatchObject({ enabled: true, locked: false, envelope: { strength: 100, falloffs: [] } });
     expect('seed' in a).toBe(false);
     expect(E.create('jitter').seed).toBe(0);
@@ -80,14 +80,14 @@ describe('Effects registry', () => {
   });
 
   test('summary reads like the spec', () => {
-    expect(E.summary(E.create('ripple'))).toBe('Ripple · 3.2 mm · λ 9');
+    expect(E.summary(E.create('ripple'))).toBe('Ripple · 1.1 mm · λ 9');
     expect(E.summary(E.create('twist'))).toBe('Twist · 25°');
     expect(E.summary({ type: 'plasma' })).toMatch(/plasma/);
   });
 
   test('scaleEffect multiplies mm params, divides inverse-mm params and clamps', () => {
     const r = E.scaleEffect(E.create('ripple'), 2);
-    expect(r.params.amplitude).toBe(6); // 3.2 x 2 clamped to 6
+    expect(r.params.amplitude).toBe(2.2); // 1.1 x 2 = 2.2 (under the 6 cap)
     expect(r.params.wavelength).toBe(18);
     const n = E.create('noise');
     const s = E.scaleEffect(n, 2);
