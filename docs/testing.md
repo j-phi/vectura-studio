@@ -63,6 +63,12 @@ Notes:
 - `PW_TOUCH_PROJECTS=0` drops the 11 touch projects from a local Playwright run.
 - `PRESET_CORPUS_RT=all` runs the save-and-reopen check on all bundled presets, not only on the
   factory default of each system.
+- `tests/integration/effects-preset-corpus.test.js` (Layer Effects x presets) checks the first preset of
+  every system by default. `PRESET_CORPUS_RT=all` sweeps every bundled preset; run it when touching
+  effects, presets or import/export.
+- Layer Effects perf guards in `tests/perf` (`effects-pipeline.perf.test.js`, `effects-adaptive-perf.test.js`,
+  `effects-drag-preview-perf.test.js`, `effects-drag-slice-perf.test.js`) count points and kernel calls
+  instead of timing, except the pipeline budget (836 ms x 1.5), so they stay stable under load.
 - The `pre-push` hook can be skipped with `SKIP_PREPUSH=1 git push`. CI still gates. Under Rosetta
   the hook re-enters native arm64, because an x64 Chromium hangs on the browser journey.
 

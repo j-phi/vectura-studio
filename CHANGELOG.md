@@ -23,17 +23,21 @@ Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and 
 - **Mirror group.** `Effect > Mirror` on a multi-selection wraps the layers in a "Mirror group N" with a Mirror effect.
 - **Format v3.** Effects are stored on the layer (`effects`, `effectsEnabled`, `effectsCollapsed`). `Vectura.Falloff` is the shared falloff core.
 - **Design system.** A thumbnail noise type picker (32 types in 7 groups, search, keyboard, 44 px touch targets), a `DialSlider` for angles in the wavetable, rainfall, flowfield, spiral, halftone, imageWeave, phylla, terrain, spirograph, spiralizer, polyhedron, topoform and rasterPlane panels, paired sliders (Lissajous frequencies and truncation, Rings center offset, Spiral start/end, tile spacing, perspective, offset), and falloff blocks for the wavetable Edge / Vertical Noise Dampening (same keys, same output, 104-case golden) and a Horizon center band.
+- **Noise Rack restyle.** Source and effect Noise Racks are one Mirror-style stack ("NOISE STACK n": thumbnail, name, summary, eye and trash per row, a dashed "+ Add noise", paired sliders, a Jitter-style seed row with a dice, icon Reset and Randomize). Noise Angle is a dial that previews live.
+- **`DialSlider` everywhere.** The remaining angle dials (Pendula, Petal Designer, Scene3D, the context bar, paint bucket, text and auto-colorize panels) use the shared `DialSlider`; sticky headers keep the effect and noise pickers' titles in view while you scroll.
+- **Live editor sync.** Effect editors and the Mirror panel follow canvas handle and axis drags while you drag. Touch Effect submenus open inline, falloff modes sit on one line (Feather beside Amount, an Invert switch) and falloff guides use the effect's category color.
 
 #### Changed
 - **Mirror is an effect.** Mirror is removed from Add Layer, Insert, the context bar and the toolbar; add it from the Effect menu. Opening a file saved before format v3 migrates each Mirror container to a plain group with a Mirror effect (Center: Page), checked against the old geometry. Containers that cannot convert exactly (a branching non-commuting chain, a Morph inside a Mirror) stay as a "legacy mirror" row that still loads and edits, with a Convert to group effect button. In a legacy mirror, Add group effect is disabled until you convert it.
 - **Ripple default** is a non-folding 1.1 mm amplitude (it used to fold into caustic rings), and Limit extremes caps the push at 0.9 of the fold limit.
 - **Older versions.** Vectura versions before this one open v3 files without the effects and without the migrated mirrors.
 - **Fills are not re-poured** through group effects (they keep their base positions, as in the old Mirror container), and **3D Scenes do not take effects** yet; menus say so.
-- **Performance.** Displacement effects resample adaptively (0.25–2 mm), simplify and re-fit curves after the stack, reuse cached stage output when you edit the last effect, and draw a coarser preview while you drag. A dense flowfield with three effects went from about 2.1–4.3 s to 0.6–1.3 s cold, and from 650–900k to 80–177k points. Displaced paths always leave the stack as bezier anchors, even with Curves off. The 150 ms interactive target is not met on the densest layers.
+- **Performance.** Displacement effects resample adaptively (0.25–2 mm), simplify and re-fit curves after the stack, reuse cached stage output when you edit the last effect, and draw a coarser preview while you drag. A dense flowfield with three effects went from about 2.1–4.3 s to 0.6–1.3 s cold, and from 650–900k to 80–177k points. Displaced paths always leave the stack as bezier anchors, even with Curves off. The 150 ms interactive target is not met on the densest layers. Effect regeneration is time-sliced (about 10 ms slices with an atomic swap) and the drag preview is thinner, so slider drag frames on a dense flowfield dropped from about 450 ms to 290 ms (p95) and the release pass no longer blocks for 1.5–2 s.
 
 #### Fixed
 - Effects used to run on the raw, undersampled algorithm polyline; they now run on the drawn curve.
 - Undo restores effects; Mirror panel edits record one undo step per gesture; touch Effect submenus toggle on tap.
+- Hide all effects now hides group effects too (a leaf under an effects group used to export and draw the grouped result).
 
 ### Touch: Shading row target fix (v1.5.30)
 
