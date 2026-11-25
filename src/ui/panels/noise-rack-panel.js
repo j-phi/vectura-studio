@@ -2033,7 +2033,7 @@
         host.style.setProperty('--vx-type-color', color);
         const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
         picker.focusInitial(!coarse);
-        if (host.scrollIntoView) { try { host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }
+        if (host.scrollIntoView) { try { host.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {} }
       };
 
       const buildAngleControl = (noise, def, idx) => {
@@ -2652,7 +2652,7 @@
               const h = c.querySelector('.noise-card-head');
               if (h) h.setAttribute('aria-expanded', open ? 'true' : 'false');
             });
-            if (willOpen && card.scrollIntoView) { try { card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {} }
+            if (willOpen && card.scrollIntoView) { try { card.scrollIntoView({ block: 'nearest', behavior: 'auto' }); } catch (_) {} }
           });
         } else {
           headerRow.innerHTML = `

@@ -110,7 +110,8 @@ describe('Noise type picker (4A)', () => {
     const input = host.querySelector('[data-vx-picker-search]');
     const shown = () => Array.from(host.querySelectorAll('.vx-type-card')).filter((c) => !c.hidden).map((c) => c.dataset.pick);
     input.value = 'voron'; input.dispatchEvent(new window.Event('input', { bubbles: true }));
-    expect(shown()).toEqual(['voronoi']);
+    expect(shown()).toContain('voronoi'); // crackle's description mentions Voronoi too
+    expect(shown()).not.toContain('simplex');
     input.value = 'pattern'; input.dispatchEvent(new window.Event('input', { bubbles: true }));
     expect(shown()).toEqual(expect.arrayContaining(['stripes', 'checker', 'zigzag']));
     expect(shown()).not.toContain('simplex');

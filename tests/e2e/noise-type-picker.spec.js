@@ -24,7 +24,7 @@ test.describe('Noise type picker', () => {
     await expect(picker).toBeVisible();
     await expect(picker.locator('.vx-type-card.is-current .vx-current-marker')).toBeVisible();
     await expect(picker.locator('.vx-picker-group-label').first()).toBeVisible();
-    await picker.locator('[data-vx-picker-search]').fill('voron');
+    await picker.locator('[data-vx-picker-search]').fill('distance');
     await expect(picker.locator('.vx-type-card:visible')).toHaveCount(1);
     await picker.locator('.vx-type-card:visible').click();
     await expect.poll(() => noiseType(page)).toBe('voronoi');
