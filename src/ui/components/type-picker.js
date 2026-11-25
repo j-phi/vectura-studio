@@ -8,9 +8,9 @@
  *
  *   UI.TypePicker.mount(host, {
  *     stepTag?, title, resetNote?, cancelLabel?,
- *     groups: [{ label?, items: [{ id, label, desc?, thumbSvg? | thumbHref?, color?, ink? }] }],  (ink: text color on the CURRENT tag)
+ *     groups: [{ label?, items: [{ id, label, desc?, keywords?, thumbSvg? | thumbHref?, color?, ink? }] }],  (ink: text color on the CURRENT tag)
  *     current?, searchable?, onPick(id), onCancel()
- *   }) -> { el, header, body, filter(query), destroy() }
+ *   }) -> { el, header, body, filter(query), focusInitial(preferSearch), destroy() }
  *
  * `host` is the editor section: the header and body are appended to it, replacing its content. A single
  * unlabeled group renders exactly the Mirror markup. mp-* classes stay as modifiers on the generic vx-*.
@@ -23,12 +23,14 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ensureSprite = () => { try { if (UI.MirrorPanel && UI.MirrorPanel.ensureSprite) UI.MirrorPanel.ensureSprite(); } catch (_) {} };
 
-  function cardHtml(it, current) {
+  function cardHtml(it, current, groupLabel) {
     const color = it.color || 'var(--ui-accent)';
     const thumb = it.thumbSvg ? it.thumbSvg : (it.thumbHref ? `<svg><use href="${esc(it.thumbHref)}"/></svg>` : '');
     const isCurrent = current != null && current === it.id;
-    const hay = `${it.label || ''} ${it.desc || ''}`.toLowerCase();
-    return `<button type="button" class="mp-type-card vx-type-card ${isCurrent ? 'is-current' : ''}" data-pick="${esc(it.id)}" data-vx-hay="${esc(hay)}" style="--vx-card-color: ${esc(color)}; --mp-card-color: ${esc(color)};${it.ink ? ` --vx-card-ink: ${esc(it.ink)};` : ''}">`
+    // The search haystack also holds the id, the group name and any extra keywords, so "pattern" finds the
+    // Pattern group and "fbm" finds Fractal.
+    const hay = `${it.label || ''} ${it.desc || ''} ${it.id || ''} ${groupLabel || ''} ${it.keywords || ''}`.toLowerCase();
+    return `<button type="button" class="mp-type-card vx-type-card ${isCurrent ? 'is-current' : ''}"${isCurrent ? ' aria-current="true"' : ''} data-pick="${esc(it.id)}" data-vx-hay="${esc(hay)}" style="--vx-card-color: ${esc(color)}; --mp-card-color: ${esc(color)};${it.ink ? ` --vx-card-ink: ${esc(it.ink)};` : ''}">`
       + `<span class="mp-current-marker vx-current-marker">CURRENT</span>`
       + `<div class="mp-type-preview vx-type-preview">${thumb}</div>`
       + `<div class="mp-type-name vx-type-name"><span class="mp-type-dot vx-type-dot"></span>${esc(it.label)}</div>`
@@ -39,10 +41,10 @@
   function gridHtml(groups, current) {
     const gs = (groups || []).filter((g) => g && g.items && g.items.length);
     if (gs.length === 1 && !gs[0].label) {
-      return `<div class="mp-picker-grid vx-picker-grid">${gs[0].items.map((i) => cardHtml(i, current)).join('')}</div>`;
+      return `<div class="mp-picker-grid vx-picker-grid">${gs[0].items.map((i) => cardHtml(i, current, '')).join('')}</div>`;
     }
     return gs.map((g) => `<div class="vx-picker-group">${g.label ? `<div class="vx-picker-group-label">${esc(g.label)}</div>` : ''}`
-      + `<div class="mp-picker-grid vx-picker-grid">${g.items.map((i) => cardHtml(i, current)).join('')}</div></div>`).join('');
+      + `<div class="mp-picker-grid vx-picker-grid">${g.items.map((i) => cardHtml(i, current, g.label)).join('')}</div></div>`).join('');
   }
 
   function mount(host, opts = {}) {
@@ -95,9 +97,59 @@
       el.addEventListener('click', () => { if (opts.onPick) opts.onPick(el.dataset.pick); });
     });
 
+    // Keyboard: arrows move between the visible cards (Up/Down by grid row, Home/End jump), Enter/Space pick
+    // (native button), Escape cancels. Tab still walks every card; the arrows are the fast path.
+    const visibleCards = () => Array.from(body.querySelectorAll('.vx-type-card')).filter((c) => !c.hidden);
+    const moveFocus = (from, key) => {
+      const cards = visibleCards();
+      const i = cards.indexOf(from);
+      if (i < 0 || !cards.length) return null;
+      if (key === 'Home') return cards[0];
+      if (key === 'End') return cards[cards.length - 1];
+      if (key === 'ArrowRight') return cards[Math.min(cards.length - 1, i + 1)];
+      if (key === 'ArrowLeft') return cards[Math.max(0, i - 1)];
+      const r = from.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const down = key === 'ArrowDown';
+      let best = null;
+      let bestScore = Infinity;
+      cards.forEach((c) => {
+        if (c === from) return;
+        const b = c.getBoundingClientRect();
+        const dy = down ? b.top - r.top : r.top - b.top;
+        if (dy < r.height / 2) return; // not on a later/earlier row
+        const score = dy * 1000 + Math.abs(b.left + b.width / 2 - cx);
+        if (score < bestScore) { bestScore = score; best = c; }
+      });
+      return best;
+    };
+    body.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented) return;
+        e.preventDefault(); e.stopPropagation();
+        if (opts.onCancel) opts.onCancel();
+        return;
+      }
+      const card = e.target && e.target.closest ? e.target.closest('.vx-type-card') : null;
+      if (card && ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
+        const next = moveFocus(card, e.key);
+        e.preventDefault();
+        if (next) next.focus();
+      } else if (!card && e.target === input && e.key === 'ArrowDown') {
+        const first = visibleCards()[0];
+        if (first) { e.preventDefault(); first.focus(); }
+      }
+    });
+
     host.appendChild(hdr);
     host.appendChild(body);
-    return { el: host, header: hdr, body, filter, destroy() { host.innerHTML = ''; } };
+    const focusInitial = (preferSearch) => {
+      const cur = body.querySelector('.vx-type-card.is-current');
+      const target = (preferSearch && input) ? input : (cur || visibleCards()[0] || input);
+      if (target) { try { target.focus({ preventScroll: false }); } catch (_) {} }
+      if (cur && cur.scrollIntoView) { try { cur.scrollIntoView({ block: 'nearest' }); } catch (_) {} }
+    };
+    return { el: host, header: hdr, body, filter, focusInitial, destroy() { host.innerHTML = ''; } };
   }
 
   UI.TypePicker = { mount, cardHtml, gridHtml };

@@ -46,63 +46,59 @@ describe('Noise rack — shared component controls (A4/A6)', () => {
     return hit ? hit.closest('.noise-control') : null;
   };
 
-  test('A4: the noise angle control is a UI.AngleDial — SVG dial + inline degree input, no legacy chip', () => {
-    const ctrl = findNoiseControl(/^Noise Angle$/);
-    expect(ctrl).toBeTruthy();
-    const dial = ctrl.querySelector('svg.angle-dial');
-    expect(dial).toBeTruthy();
-    expect(dial.getAttribute('role')).toBe('slider');
-    expect(dial.tabIndex).toBe(0);
-    expect(ctrl.querySelector('.angle-inp')).toBeTruthy();
-    // Legacy hand-rolled trio is gone.
-    expect(ctrl.querySelector('button.value-chip')).toBeFalsy();
-    expect(ctrl.querySelector('.value-input')).toBeFalsy();
-    expect(ctrl.querySelector('div.angle-dial')).toBeFalsy();
+  const angleParts = (ctrl) => ({
+    dial: ctrl.querySelector('.mp-dial[role="slider"]'),
+    range: ctrl.querySelector('input[type="range"][data-param="angle"]'),
   });
 
-  test('A4: keyboard arrows commit the snapped value with exactly one history push', () => {
+  test('A4 (4A): the noise angle control is a UI.DialSlider — dial face + slider, no legacy chip or AngleDial', () => {
     const ctrl = findNoiseControl(/^Noise Angle$/);
-    const dial = ctrl.querySelector('svg.angle-dial');
-    const before = Number(noise().angle) || 0;
+    expect(ctrl).toBeTruthy();
+    const { dial, range } = angleParts(ctrl);
+    expect(dial).toBeTruthy();
+    expect(dial.tabIndex).toBe(0);
+    expect(range).toBeTruthy();
+    expect(ctrl.querySelector('.angle-label')).toBeTruthy();
+    expect(ctrl.querySelector('svg.angle-dial')).toBeFalsy();
+    expect(ctrl.querySelector('button.value-chip')).toBeFalsy();
+    expect(ctrl.querySelector('.value-input')).toBeFalsy();
+  });
 
+  test('A4 (4A): a slider change commits the value with exactly one history push', () => {
+    const ctrl = findNoiseControl(/^Noise Angle$/);
+    const { range } = angleParts(ctrl);
     let pushes = 0;
     const origPush = app.pushHistory.bind(app);
     app.pushHistory = (...a) => { pushes += 1; return origPush(...a); };
-    dial.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+    range.value = '37';
+    range.dispatchEvent(new window.Event('input', { bubbles: true }));
+    range.dispatchEvent(new window.Event('change', { bubbles: true }));
     app.pushHistory = origPush;
-
-    expect(Number(noise().angle)).toBe((before + 1) % 360);
+    expect(Number(noise().angle)).toBe(37);
     expect(pushes).toBe(1);
   });
 
-  test('A4: dblclick on the dial resets to the noise default and commits', () => {
+  test('A4 (4A): dblclick on the dial resets to the noise default and commits', () => {
     const ctrl = findNoiseControl(/^Noise Angle$/);
-    const dial = ctrl.querySelector('svg.angle-dial');
-    const inp = ctrl.querySelector('.angle-inp');
-    // A freshly created noise shows the template default (same source the
-    // dblclick reset resolves via getNoiseDefault).
-    const defaultAngle = Number(inp.value);
-
-    // Move away from the default first.
-    dial.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
-    dial.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
-    expect(Number(noise().angle)).not.toBe(defaultAngle);
-
+    const { dial, range } = angleParts(ctrl);
+    const defaultAngle = Number(range.value);
+    range.value = '90';
+    range.dispatchEvent(new window.Event('input', { bubbles: true }));
+    range.dispatchEvent(new window.Event('change', { bubbles: true }));
+    expect(Number(noise().angle)).toBe(90);
     dial.dispatchEvent(new window.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
     expect(Number(noise().angle)).toBe(defaultAngle);
-    expect(Number(inp.value)).toBe(defaultAngle);
   });
 
-  test('A4: a disabled noise card gates its dial out of pointer/tab order', () => {
+  test('A4 (4A): a disabled noise card gates its dial out of pointer/tab order', () => {
     noise().enabled = false;
     app.ui.buildControls();
     const ctrl = findNoiseControl(/^Noise Angle$/);
-    const dial = ctrl.querySelector('svg.angle-dial');
-    const inp = ctrl.querySelector('.angle-inp');
+    const { dial, range } = angleParts(ctrl);
     expect(dial.style.pointerEvents).toBe('none');
     expect(dial.tabIndex).toBe(-1);
-    expect(inp.disabled).toBe(true);
-    expect(ctrl.querySelector('.angle-ctrl').classList.contains('angle-disabled')).toBe(true);
+    expect(range.disabled).toBe(true);
+    expect(ctrl.classList.contains('angle-disabled')).toBe(true);
   });
 
   test('A6: noise checkbox controls are UI.SwToggles — Space toggles the value with history + aria sync', () => {

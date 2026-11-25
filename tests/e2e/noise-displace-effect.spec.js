@@ -38,6 +38,7 @@ test.describe('Noise displace effect', () => {
     expect(await hist(page)).toBe(h0 + 1);
 
     const card2 = () => rack(page).locator('.noise-card').nth(1);
+    await expect(card2().locator('.noise-card-head')).toHaveAttribute('aria-expanded', 'true'); // a new layer opens
     await card2().locator('select').first().selectOption('ridged');
     const s1 = await sig(page);
     expect(s1).not.toBe(s0);
@@ -45,6 +46,7 @@ test.describe('Noise displace effect', () => {
     await expect.poll(() => stack(page)).toContain('"multiply"');
     expect(await sig(page)).not.toBe(s1);
 
+    await rack(page).locator('.noise-card').nth(0).locator('.noise-card-head').click(); // open layer 1 (one open at a time)
     // real pointer drag on the first layer's amplitude: live canvas, one history entry
     const slider = rack(page).locator('.noise-card').nth(0).locator('input[data-noise-key="amplitude"]');
     const bb = await slider.boundingBox();

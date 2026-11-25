@@ -169,6 +169,94 @@
     });
   };
 
+  // ---------------------------------------------------------------------------
+  // Noise type thumbnails (layer-effects 4A). Each noise type is drawn once, on first use, into one cached
+  // SVG sprite (<symbol id="vx-nz-<type>">): nine plotter lines whose height follows NoiseRack's own
+  // evaluator sampled on a 48 x 9 grid, so a thumbnail is the real character of the noise and never a
+  // hand-drawn guess. The same symbols feed the picker cards, the type trigger and the layer rows.
+  // ---------------------------------------------------------------------------
+  const THUMB = { w: 64, h: 40, cols: 48, rows: 9, pad: 6, world: 64, seed: 11 };
+  const THUMB_SPRITE_ID = 'vx-noise-type-sprite';
+  const thumbSymbolId = (type) => `vx-nz-${String(type).replace(/[^a-z0-9_-]/gi, '_')}`;
+  const IMAGE_THUMB_PATH = 'M10 7h44a2 2 0 0 1 2 2v22a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M8 28l13-11 9 8 8-6 18 12 M44 15.5a2.5 2.5 0 1 0 .01 0';
+  let thumbPathCache = null;
+  const buildThumbPaths = () => {
+    const out = {};
+    const NR = Vectura.NoiseRack;
+    const SN = Vectura.SimpleNoise;
+    const data = UI.ControlDefsData || {};
+    const types = new Set();
+    (data.WAVE_NOISE_OPTIONS || []).forEach((o) => types.add(o.value));
+    (data.NOISE_TYPE_GROUPS || []).forEach((g) => g.types.forEach((t) => types.add(t)));
+    let ev = null;
+    try { if (NR && NR.createEvaluator && SN) ev = NR.createEvaluator({ noise: new SN(THUMB.seed), seed: THUMB.seed }); } catch (_) { ev = null; }
+    const spacing = (THUMB.h - THUMB.pad * 2) / (THUMB.rows - 1);
+    types.forEach((type) => {
+      if (type === 'image' || type === 'imageSource') { out[type] = IMAGE_THUMB_PATH; return; }
+      const meta = (data.NOISE_TYPE_THUMB || {})[type] || {};
+      const span = meta.span || 3;
+      const def = Object.assign(
+        { type, zoom: span / THUMB.world, freq: 1, amplitude: 1, angle: 0, shiftX: 0, shiftY: 0, tileMode: 'off' },
+        meta,
+      );
+      def.zoom = span / THUMB.world;
+      if (meta.center) { def.shiftX = -span / 2; def.shiftY = -(span * (THUMB.h / THUMB.w)) / 2; }
+      const grid = [];
+      let peak = 0;
+      for (let r = 0; r < THUMB.rows; r += 1) {
+        const row = [];
+        for (let c = 0; c < THUMB.cols; c += 1) {
+          const x = (c / (THUMB.cols - 1)) * THUMB.world;
+          const y = (r / (THUMB.rows - 1)) * THUMB.world * (THUMB.h / THUMB.w);
+          let v = 0;
+          try { v = ev ? Number(ev.sampleScalar(x, y, def, { worldX: x, worldY: y })) : 0; } catch (_) { v = 0; }
+          if (!Number.isFinite(v)) v = 0;
+          row.push(v);
+          peak = Math.max(peak, Math.abs(v));
+        }
+        grid.push(row);
+      }
+      const k = (spacing * 0.95) / Math.max(peak, 0.2);
+      let d = '';
+      for (let r = 0; r < THUMB.rows; r += 1) {
+        const base = THUMB.pad + r * spacing;
+        for (let c = 0; c < THUMB.cols; c += 1) {
+          const px = THUMB.pad + (c / (THUMB.cols - 1)) * (THUMB.w - THUMB.pad * 2);
+          d += `${c ? 'L' : 'M'}${px.toFixed(1)} ${(base - grid[r][c] * k).toFixed(1)}`;
+        }
+      }
+      out[type] = d;
+    });
+    return out;
+  };
+  const NoiseTypeThumbs = {
+    id: thumbSymbolId,
+    paths() { if (!thumbPathCache) thumbPathCache = buildThumbPaths(); return thumbPathCache; },
+    href(type) { return `#${thumbSymbolId(type)}`; },
+    ensureSprite() {
+      if (typeof document === 'undefined' || !document.body) return null;
+      const have = document.getElementById(THUMB_SPRITE_ID);
+      if (have) return have;
+      const paths = this.paths();
+      const symbols = Object.keys(paths).map((type) => {
+        const isImg = type === 'image' || type === 'imageSource';
+        return `<symbol id="${thumbSymbolId(type)}" viewBox="0 0 ${THUMB.w} ${THUMB.h}"><path d="${paths[type]}" fill="none" stroke="currentColor" stroke-width="${isImg ? 1.8 : 1.3}" stroke-linecap="round" stroke-linejoin="round"/></symbol>`;
+      }).join('');
+      const wrap = document.createElement('div');
+      wrap.id = THUMB_SPRITE_ID;
+      wrap.setAttribute('aria-hidden', 'true');
+      wrap.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
+      wrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg"><defs>${symbols}</defs></svg>`;
+      document.body.appendChild(wrap);
+      return wrap;
+    },
+    thumbSvg(type) {
+      this.ensureSprite();
+      return `<svg aria-hidden="true" focusable="false"><use href="${this.href(type)}"/></svg>`;
+    },
+  };
+  UI.NoiseTypeThumbs = NoiseTypeThumbs;
+
   // Method bag — installed on UI.prototype by installOn(proto). Each method
   // is invoked with `this` bound to a UI instance via the prototype delegator.
   const NOISE_RACK_METHODS = {
@@ -1586,6 +1674,18 @@
         };
       };
 
+      // Compact layer cards (4A): one layer open at a time, the first by default; the choice survives rebuilds.
+      let openNoiseId;
+      const compact = {
+        isOpen: (id, list) => {
+          const ids = (list || []).map((n) => n.id);
+          const cur = openNoiseId === null ? null : (ids.includes(openNoiseId) ? openNoiseId : ids[0]);
+          return cur === id;
+        },
+        set: (id) => { openNoiseId = id; },
+        open: (id) => { openNoiseId = id; },
+      };
+
       function build() {
         wrap.innerHTML = '';
         const list = host.ensureEffectNoises(effect);
@@ -1601,6 +1701,7 @@
           createNoise,
           label: opts.label || 'Noise Rack',
           containerClass: 'noise-list fx-noise-list',
+          compact,
         });
       }
       build();
@@ -1650,7 +1751,7 @@
       });
       this.applyRandomizationBias(layer);
     },
-    _buildNoiseRack(target, { layer, noiseDefs, noiseBase, noiseTemplates, noises, assignNoiseStack, getNoiseDefault, resetNoise, createNoise, label, containerClass }) {
+    _buildNoiseRack(target, { layer, noiseDefs, noiseBase, noiseTemplates, noises, assignNoiseStack, getNoiseDefault, resetNoise, createNoise, label, containerClass, compact }) {
       // NOTE: the attachValueEditor option was removed with the UI.AngleDial
       // migration — the dial's inline degree input replaced the last
       // chip/hidden-input editor in this rack.
@@ -1673,6 +1774,7 @@
           if (this.app.pushHistory) this.app.pushHistory();
           const nextNoise = createNoise(noises.length);
           noises.push(nextNoise);
+          if (compact && compact.open) compact.open(nextNoise.id);
           assignNoiseStack(noises);
           this.storeLayerParams(layer);
           this.app.regen();
@@ -1769,7 +1871,32 @@
           )
           .join('');
         const currentLabel = def.options.find((opt) => opt.value === value)?.label || value;
-        control.innerHTML = `
+        // The Noise Type control is a picker (4A): a trigger showing the current type's thumbnail opens the
+        // illustrated TypePicker grid. The native <select> stays in the DOM, visually hidden, as the single
+        // write path: a pick sets it and fires its change event, so noise.type gets exactly the values (and
+        // the image / tile side effects) the old dropdown produced.
+        const isTypePicker = def.key === 'type' && !!(UI.TypePicker && UI.TypePicker.mount);
+        if (isTypePicker) {
+          const descs = (UI.ControlDefsData && UI.ControlDefsData.WAVE_NOISE_DESCRIPTIONS) || {};
+          control.classList.add('noise-type-control');
+          control.innerHTML = `
+            <div class="flex justify-between mb-1">
+              <div class="flex items-center gap-2">
+                <label class="control-label mb-0">${getDisplayLabel(def)}</label>
+                ${infoBtn}
+              </div>
+            </div>
+            <button type="button" class="fx-type-trigger" data-noise-type-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="${getDisplayLabel(def)}: ${currentLabel}. Change">
+              <span class="fx-type-thumb">${UI.NoiseTypeThumbs.thumbSvg(value)}</span>
+              <span class="fx-type-meta"><span class="fx-type-name">${currentLabel}</span><span class="fx-type-desc">${descs[value] || ''}</span></span>
+              <span class="fx-type-change" aria-hidden="true">Change</span>
+            </button>
+            <select class="sr-only fx-type-select" tabindex="-1" aria-hidden="true" data-noise-type-select>
+              ${optionsHtml}
+            </select>
+          `;
+        } else {
+          control.innerHTML = `
           <div class="flex justify-between mb-1">
             <div class="flex items-center gap-2">
               <label class="control-label mb-0">${getDisplayLabel(def)}</label>
@@ -1781,10 +1908,13 @@
             ${optionsHtml}
           </select>
         `;
+        }
         const input = control.querySelector('select');
-        const span = control.querySelector('span');
+        const span = isTypePicker ? control.querySelector('.fx-type-name') : control.querySelector('span');
+        const trigger = isTypePicker ? control.querySelector('[data-noise-type-trigger]') : null;
         if (input && span) {
           input.disabled = !noise.enabled;
+          if (trigger) trigger.disabled = !noise.enabled;
           input.onchange = (e) => {
             if (this.app.pushHistory) this.app.pushHistory();
             const next = e.target.value;
@@ -1849,10 +1979,61 @@
             else maybeRebuildNoiseControls();
           };
           // touch-alt: TUX-038 label long-press opens "Reset to default" (UI.attachResetHold)
-          input.addEventListener('dblclick', (e) => { e.preventDefault(); resetSelect(); });
+          (trigger || input).addEventListener('dblclick', (e) => { e.preventDefault(); resetSelect(); });
           if (UI.attachResetHold) UI.attachResetHold(control.querySelector('.control-label'), { reset: resetSelect, label: getDisplayLabel(def) });
+          if (trigger) {
+            trigger.addEventListener('click', () => openNoiseTypePicker({ control, noise, def, input, trigger, idx }));
+          }
         }
         return control;
+      };
+
+      // Two-step "Pick a type" screen inside the noise card (Mirror's pattern): the card's controls give
+      // way to a grouped, searchable grid; picking writes through the hidden select, Cancel / Escape
+      // return to the card and hand focus back to the trigger.
+      const openNoiseTypePicker = ({ control, noise, def, input, trigger, idx }) => {
+        const card = control.closest('.noise-card');
+        if (!card || card.querySelector('.fx-noise-picker') || !noise.enabled) return;
+        const host = document.createElement('div');
+        host.className = 'fx-noise-picker vx-root vx-editor';
+        card.appendChild(host);
+        card.classList.add('is-picking');
+        trigger.setAttribute('aria-expanded', 'true');
+        UI.NoiseTypeThumbs.ensureSprite();
+        const color = 'var(--fx-cat-noise, var(--ui-accent))';
+        const groups = UI.ControlDefsData.noiseTypeGroups(def.options).map((g) => ({
+          label: g.label,
+          items: g.items.map((it) => ({ ...it, color, ink: 'var(--fx-cat-noise-ink, #141417)', thumbSvg: UI.NoiseTypeThumbs.thumbSvg(it.id) })),
+        }));
+        let picker = null;
+        const close = (refocus) => {
+          if (picker) picker.destroy();
+          picker = null;
+          host.remove();
+          card.classList.remove('is-picking');
+          trigger.setAttribute('aria-expanded', 'false');
+          if (refocus && trigger.isConnected) { try { trigger.focus(); } catch (_) {} }
+        };
+        picker = UI.TypePicker.mount(host, {
+          stepTag: `Noise ${String(idx + 1).padStart(2, '0')} — pick a type`,
+          title: 'Change noise type',
+          resetNote: 'Pick a new type for this noise layer. Your other settings are kept; Image also resets tiling and amplitude.',
+          groups,
+          current: noise.type,
+          searchable: true,
+          onPick: (id) => {
+            if (id === noise.type) { close(true); return; }
+            // The change handler pushes history, writes noise.type, regenerates and rebuilds the rack.
+            close(false);
+            input.value = id;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+          },
+          onCancel: () => close(true),
+        });
+        host.style.setProperty('--vx-type-color', color);
+        const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        picker.focusInitial(!coarse);
+        if (host.scrollIntoView) { try { host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }
       };
 
       const buildAngleControl = (noise, def, idx) => {
@@ -1870,27 +2051,31 @@
             </div>
           </div>
         `;
-        // UI.AngleDial (keyboard arrows + aria + inline degree input) replaces
-        // the legacy hand-rolled .angle-dial div / .value-chip / hidden
-        // .value-input trio, which was mouse-only. Both use the same 0°-up,
-        // clockwise-positive convention (the legacy pointer math was
-        // atan2 + 90 into --angle, which the component reproduces 1:1), so the
-        // display value maps straight through — no offset needed here.
-        // Commit contract preserved exactly: drag only moves the needle
-        // (component-owned, no param writes); release / keyboard / text entry /
-        // dblclick-reset commit — history push + param write + regen.
+        // UI.DialSlider (4A, spec 11.5): Mirror's drag-to-rotate dial beside a slider with a value box. Same
+        // 0-up, clockwise-positive convention as the AngleDial it replaces, so the display value maps
+        // straight through. Commit contract preserved: a drag only moves the pin (and, in the effect rack,
+        // repaints the canvas live under one undo step); release / arrows / typed value / double-click reset
+        // commit once: history push + param write + regen.
         const defaultVal = getNoiseDefault(idx, def.key);
-        const dial = UI.AngleDial(control, {
+        const slot = document.createElement('div');
+        slot.className = 'fx-noise-dial vx-root';
+        control.appendChild(slot);
+        const dial = UI.DialSlider.mount(slot, {
+          param: def.key,
+          label: getDisplayLabel(def) || 'Angle',
+          ariaLabel: getDisplayLabel(def) || 'Angle',
           value: displayVal,
           min,
           max,
-          ariaLabel: getDisplayLabel(def) || 'Angle',
+          step,
           defaultValue: (defaultVal === null || defaultVal === undefined)
             ? undefined
             : toDisplayValue(def, defaultVal),
+          onChange: typeof this.liveNoiseEdit === 'function'
+            ? (dv) => this.liveNoiseEdit(noise, def.key, fromDisplayValue(def, clamp(roundToStep(dv, step), min, max)))
+            : undefined,
           onCommit: (deg) => {
             const clamped = clamp(roundToStep(deg, step), min, max);
-            if (clamped !== dial.getValue()) dial.setValue(clamped, { silent: true });
             if (this.app.pushHistory) this.app.pushHistory();
             noise[def.key] = fromDisplayValue(def, clamped);
             this.storeLayerParams(layer);
@@ -1898,15 +2083,83 @@
             this.updateFormula();
           },
         });
-        // Disabled state (noise card switched off): the component has no
-        // disabled prop, so gate interaction externally — same visual class the
-        // legacy dial used, plus removal from pointer/tab order.
+        // The dial's own row label is the card's label already shown above; hide the duplicate.
+        const dupLabel = slot.querySelector('.vx-field-lbl');
+        if (dupLabel) dupLabel.classList.add('fx-noise-dial-lbl');
+        // Disabled state (noise card switched off): gate the dial, slider and value box, and take the
+        // dial out of the pointer / tab order.
         if (!noise.enabled) {
-          dial.el.classList.add('angle-disabled', 'opacity-60');
-          dial.dialEl.style.pointerEvents = 'none';
-          dial.dialEl.tabIndex = -1;
-          if (dial.inputEl) dial.inputEl.disabled = true;
+          control.classList.add('angle-disabled', 'opacity-60');
+          const face = slot.querySelector('.mp-dial');
+          if (face) { face.style.pointerEvents = 'none'; face.tabIndex = -1; face.setAttribute('aria-disabled', 'true'); }
+          slot.querySelectorAll('input, button').forEach((el) => { el.disabled = true; });
+        } else {
+          const face = slot.querySelector('.mp-dial');
+          if (face) face.tabIndex = 0;
         }
+        // touch-alt: TUX-038 the label long-press resets the angle to its default, like the dial's dblclick.
+        if (UI.attachResetHold && noise.enabled && defaultVal !== null && defaultVal !== undefined) {
+          UI.attachResetHold(control.querySelector('.control-label'), {
+            label: getDisplayLabel(def),
+            reset: () => {
+              const dv = toDisplayValue(def, defaultVal);
+              dial.setValue(dv);
+              if (this.app.pushHistory) this.app.pushHistory();
+              noise[def.key] = defaultVal;
+              this.storeLayerParams(layer);
+              this.app.regen();
+              this.updateFormula();
+            },
+          });
+        }
+        control._dial = dial;
+        return control;
+      };
+
+      // Related values share one row (spec 11.5, UI.PairedSlider): the X-Shift / Y-Shift pair. Same contract
+      // as buildRangeControl: a drag repaints live where the host supports it (the effect rack), release and
+      // typed values commit once (history push + param write + regen), double-click resets to the default.
+      const buildPairedRangeControl = (noise, defA, defB, idx) => {
+        const control = document.createElement('div');
+        control.className = 'noise-control noise-control--pair vx-root';
+        const defs = [defA, defB];
+        const infoOf = (d) => (d.infoKey ? ` <button type="button" class="info-btn" data-info="${d.infoKey}">i</button>` : '');
+        const mk = (d) => {
+          const { min, max, step } = getDisplayConfig(d);
+          const dv = getNoiseDefault(idx, d.key);
+          return {
+            param: d.key,
+            label: getDisplayLabel(d),
+            labelHtml: `<span class="control-label mb-0">${getDisplayLabel(d)}</span>${infoOf(d)}`,
+            min, max, step,
+            value: toDisplayValue(d, noise[d.key] ?? dv),
+            defaultValue: dv !== undefined ? toDisplayValue(d, dv) : undefined,
+          };
+        };
+        const byKey = Object.fromEntries(defs.map((d) => [d.key, d]));
+        const pair = UI.PairedSlider.mount(control, {
+          left: mk(defA),
+          right: mk(defB),
+          onChange: (param, v) => {
+            if (typeof this.liveNoiseEdit === 'function') this.liveNoiseEdit(noise, param, fromDisplayValue(byKey[param], v));
+          },
+          onCommit: (param, v) => {
+            if (this.app.pushHistory) this.app.pushHistory();
+            noise[param] = fromDisplayValue(byKey[param], v);
+            this.storeLayerParams(layer);
+            this.app.regen();
+            this.updateFormula();
+          },
+        });
+        control.querySelectorAll('input[type="range"][data-param]').forEach((input) => {
+          input.dataset.noiseKey = input.dataset.param;
+          input.disabled = !noise.enabled;
+        });
+        control.querySelectorAll('.slider-val').forEach((chip) => {
+          chip.disabled = !noise.enabled;
+          chip.classList.toggle('opacity-60', !noise.enabled);
+        });
+        control._pair = pair;
         return control;
       };
 
@@ -2350,11 +2603,59 @@
       noises.forEach((noise, idx) => {
         if (!noise.id) noise.id = `noise-${idx + 1}`;
         const card = document.createElement('div');
-        card.className = `noise-card${noise.enabled ? '' : ' noise-disabled'}`;
+        const compactOpen = !compact || compact.isOpen(noise.id, noises);
+        card.className = `noise-card${noise.enabled ? '' : ' noise-disabled'}${compact ? ' is-compact' : ''}${compact && !compactOpen ? ' is-collapsed' : ''}`;
         card.dataset.noiseId = noise.id;
         const headerRow = document.createElement('div');
         headerRow.className = 'noise-header';
-        headerRow.innerHTML = `
+        if (compact) {
+          // Mirror stack-row style: grip, thumbnail, name + one-line summary, switch, trash; the head
+          // button expands the layer (one open at a time) and carries the thumbnail and summary.
+          const data = UI.ControlDefsData || {};
+          const typeDef = noiseDefs.find((d) => d.key === 'type');
+          const blendDef = noiseDefs.find((d) => d.key === 'blend');
+          const optLabel = (d, v) => ((d && d.options && d.options.find((o) => o.value === v)) || {}).label || v || '';
+          const fmtNum = (v) => (Number.isFinite(v) ? String(Math.round(v * 1000) / 1000) : '');
+          const isImgSrc = noise.type === 'imageSource';
+          const blendTxt = noise.blend && noise.blend !== 'add' ? optLabel(blendDef, noise.blend) : '';
+          const summary = [optLabel(typeDef, noise.type), blendTxt, fmtNum(noise.amplitude)].filter(Boolean).join(' · ');
+          const bodyId = `noise-body-${String(noise.id).replace(/[^a-z0-9_-]/gi, '_')}`;
+          card.dataset.noiseBody = bodyId;
+          headerRow.innerHTML = `
+            <div class="noise-head-left">
+              ${noiseGripMarkup}
+              <button type="button" class="noise-card-head" aria-expanded="${compactOpen ? 'true' : 'false'}" aria-controls="${bodyId}">
+                <span class="noise-card-thumb">${UI.NoiseTypeThumbs.thumbSvg(noise.type)}</span>
+                <span class="noise-card-meta">
+                  <span class="noise-title">${isImgSrc ? 'Image' : ('Noise ' + String(idx + 1).padStart(2, '0'))}</span>
+                  <span class="noise-card-summary">${summary}</span>
+                </span>
+                <span class="noise-card-chev" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              </button>
+            </div>
+            <div class="noise-actions">
+              <label class="sw-toggle" role="switch" aria-checked="${noise.enabled ? 'true' : 'false'}">
+                <input type="checkbox" ${noise.enabled ? 'checked' : ''} aria-label="Enable noise ${idx + 1}" />
+                <span class="sw-track"></span>
+                <span class="sw-thumb"></span>
+              </label>
+              <button type="button" class="noise-delete" aria-label="Delete noise">🗑</button>
+            </div>
+          `;
+          const head = headerRow.querySelector('.noise-card-head');
+          head.addEventListener('click', () => {
+            const willOpen = card.classList.contains('is-collapsed');
+            if (compact.set) compact.set(willOpen ? noise.id : null);
+            list.querySelectorAll('.noise-card.is-compact').forEach((c) => {
+              const open = willOpen && c === card;
+              c.classList.toggle('is-collapsed', !open);
+              const h = c.querySelector('.noise-card-head');
+              if (h) h.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+            if (willOpen && card.scrollIntoView) { try { card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {} }
+          });
+        } else {
+          headerRow.innerHTML = `
           <div class="flex items-center gap-2">
             ${noiseGripMarkup}
             <span class="noise-title">${noise.type === 'imageSource' ? 'Image' : ('Noise ' + String(idx + 1).padStart(2, '0'))}</span>
@@ -2368,6 +2669,7 @@
             <button type="button" class="noise-delete" aria-label="Delete noise">🗑</button>
           </div>
         `;
+        }
         const toggle = headerRow.querySelector('input[type="checkbox"]');
         const deleteBtn = headerRow.querySelector('.noise-delete');
         const grip = headerRow.querySelector('.noise-grip');
@@ -2469,7 +2771,9 @@
 
         const controls = document.createElement('div');
         controls.className = 'pendulum-controls';
+        if (compact && card.dataset.noiseBody) controls.id = card.dataset.noiseBody;
         let toolsInserted = false;
+        let pairedShift = false;
         if (noise.type === 'imageSource') {
           // The "Image" base layer: a type dropdown (so the user can convert it
           // to a procedural noise), the rich source picker (WHAT image), then the
@@ -2496,6 +2800,15 @@
         } else {
           noiseDefs.forEach((nDef) => {
             if (nDef.showIf && !nDef.showIf(noise)) return;
+            if (nDef.key === 'shiftY' && pairedShift) return; // drawn with X-Shift
+            if (nDef.key === 'shiftX' && UI.PairedSlider) {
+              const yDef = noiseDefs.find((d) => d.key === 'shiftY' && d.type === 'range' && (!d.showIf || d.showIf(noise)));
+              if (yDef && nDef.type === 'range') {
+                pairedShift = true;
+                controls.appendChild(buildPairedRangeControl(noise, nDef, yDef, idx));
+                return;
+              }
+            }
             if (nDef.type === 'angle') {
               controls.appendChild(buildAngleControl(noise, nDef, idx));
             } else if (nDef.type === 'select') {
