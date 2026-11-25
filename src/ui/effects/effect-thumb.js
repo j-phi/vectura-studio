@@ -195,6 +195,8 @@
     return P(pts);
   };
   const S = (inner) => `<svg viewBox="0 0 ${W} ${H}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${inner}</svg>`;
+  // A quadratic Bezier drawn as the equivalent cubic (control points 2/3 of the way to the quadratic control).
+  const cubic = (x0, y0, cx, cy, x1, y1) => `M${f(x0)} ${f(y0)}C${f(x0 + (2 / 3) * (cx - x0))} ${f(y0 + (2 / 3) * (cy - y0))} ${f(x1 + (2 / 3) * (cx - x1))} ${f(y1 + (2 / 3) * (cy - y1))} ${f(x1)} ${f(y1)}`;
   const SM = (inner) => S(`<g transform="translate(32 20) scale(1.25) translate(-32 -20)" stroke-width="1.5">${inner}</g>`);
   const faint = (d) => `<path d="${d}" opacity=".28" stroke-width="1.1"/>`;
   const bold = (d) => `<path d="${d}"/>`;
@@ -240,11 +242,11 @@
       let d = '';
       for (let i = 0; i < 6; i += 1) {
         const a = (i / 6) * Math.PI * 2;
-        d += `<path d="M${f(32 + Math.cos(a) * 5)} ${f(20 + Math.sin(a) * 5)}Q${f(32 + Math.cos(a + 0.5) * 12)} ${f(20 + Math.sin(a + 0.5) * 12)} ${f(32 + Math.cos(a) * 17)} ${f(20 + Math.sin(a) * 17)}" opacity="${i === 0 ? 1 : 0.9}"/>`;
+        d += `<path d="${cubic(32 + Math.cos(a) * 5, 20 + Math.sin(a) * 5, 32 + Math.cos(a + 0.5) * 12, 20 + Math.sin(a + 0.5) * 12, 32 + Math.cos(a) * 17, 20 + Math.sin(a) * 17)}" opacity="${i === 0 ? 1 : 0.9}"/>`;
       }
       return SM(d + `<circle cx="32" cy="20" r="1.5" fill="currentColor" stroke="none"/>`);
     },
-    'mirror:arc': () => SM([10, 16, 22, 28].map((y) => `<path d="M6 ${y}Q32 ${y < 20 ? y - 6 : y + 6} 58 ${y}" opacity="${0.75 + (y % 3) * 0.1}"/>`).join('')
+    'mirror:arc': () => SM([10, 16, 22, 28].map((y) => `<path d="${cubic(6, y, 32, y < 20 ? y - 6 : y + 6, 58, y)}" opacity="${0.75 + (y % 3) * 0.1}"/>`).join('')
       + `<circle cx="32" cy="19" r="8" stroke-dasharray="2 2" stroke-width="1.3" opacity=".9"/>`),
     'mirror:wallpaper': () => SM([[14, 12], [26, 12], [38, 12], [50, 12], [14, 27], [26, 27], [38, 27], [50, 27]]
       .map(([x, y]) => `<path d="M${x - 4} ${y - 4}L${x + 4} ${y + 4}M${x + 4} ${y - 4}L${x - 4} ${y + 4}"/>`).join('')),
