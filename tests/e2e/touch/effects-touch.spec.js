@@ -21,9 +21,8 @@ test('touch drag of the badge opens the chooser; Copy here copies', async ({ pag
     return { a, s };
   });
   if (!(await paneOpen(page))) {
-    const btn = page.locator('#btn-pane-toggle-right');
-    if (await btn.isVisible().catch(() => false)) await touch.tap(page, btn);
-    await page.waitForTimeout(500);
+    await page.evaluate(() => document.getElementById('btn-pane-toggle-right')?.click());
+    await page.waitForTimeout(700);
   }
   const badge = page.locator(`#layer-list [data-lvl-id="${a}"] .l6-fx`);
   const target = page.locator(`#layer-list [data-lvl-id="${s}"]`);
