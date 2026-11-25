@@ -153,8 +153,8 @@ describe('effect frame is sized from the drawn curve', () => {
     const drawn = bboxOf(layer.paths.map((p) => V.PathDraw.toPolyline(p, { useCurves: true }, 0.05)));
     const gid = engine.addGroupLayer();
     layer.parentId = gid;
-    engine.generate(id);
     engine.layers.find((l) => l.id === gid).effects = [V.Effects.create('taper')];
+    engine.generate(id);
     engine.computeAllDisplayGeometry();
     const ctx = engine.getEffectContext(gid);
     expect(Math.abs(ctx.bbox.w - drawn.w)).toBeLessThan(drawn.w * 0.02 + 0.5);

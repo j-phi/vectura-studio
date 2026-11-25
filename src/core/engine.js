@@ -3022,7 +3022,7 @@
     _applyLayerEffects(layer, rawPaths, { p, origin, transform, bounds, fastPreview, fitCurve, useCurves }) {
       // The effect frame (anchor, bounds, R, guides) is sized from what the layer DRAWS, the same
       // geometry the kernels receive, not from the raw sample polyline (whose bbox can be 2x larger).
-      const hasList = Array.isArray(layer.effects) && layer.effects.length > 0;
+      const hasList = (Array.isArray(layer.effects) && layer.effects.length > 0) || this._hasActiveGroupEffect(layer);
       const frameIn = hasList ? this._drawnEffectInput(layer, rawPaths, { fitCurve, useCurves }) : rawPaths;
       const base = fxPathsBBox(frameIn);
       if (!base) {
@@ -3049,7 +3049,7 @@
         });
         docBox = fxPathsBBox(moved) || base;
       }
-      layer._fxBase = { bbox: fxBBoxObj(base), docBBox: docBox };
+      layer._fxBase = { bbox: fxBBoxObj(base), docBBox: docBox, drawn: hasList };
       const ctx = fxContextFromBBox(base, pageLocal, bounds, {
         space: 'local',
         resampleMm: this._fxCfg().resampleMm,
@@ -3240,6 +3240,13 @@
       ids.forEach((id) => {
         const owner = this.layers.find((l) => l.id === id);
         if (owner && !owner.isGroup) leaves.add(owner.id);
+        // A group's frame is built from its leaves' base boxes; a leaf last generated before the group had
+        // effects measured its raw polyline, so refresh it (its raw cache makes this cheap).
+        if (owner && owner.isGroup && fxHasActive(owner)) {
+          this.getLayerDescendants(owner.id).forEach((d) => {
+            if (d && !d.isGroup && d._fxBase && d._fxBase.drawn === false) leaves.add(d.id);
+          });
+        }
       });
       leaves.forEach((id) => {
         this.generate(id, { effectsOnly: true, skipDisplay: true, preview: opts.preview === true });
