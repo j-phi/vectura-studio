@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const M = require('../helpers/fx-color-metrics');
 const { loadUIComponent } = require('../helpers/load-ui-component');
+const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
 const SKIN_DIR = path.resolve(__dirname, '../../src/ui/skin');
 const SKINS = ['meridian-dark', 'meridian-light', 'meridian-lark', 'classic-dark', 'classic-light', 'classic-lark'];
@@ -34,17 +35,30 @@ describe('on-color ink tokens', () => {
 
 describe('effect thumbnails and picker items', () => {
   let rt; let win; let UI;
-  beforeEach(() => {
-    rt = loadUIComponent(['utils', 'src/config/effects', 'src/config/effects-ui', 'src/core/effects/registry', 'src/core/effects/basic', 'src/core/effects/noise-displace', 'effect-thumb']);
-    win = rt.window; UI = win.Vectura.UI;
+  beforeAll(async () => {
+    rt = await loadVecturaRuntime();
+    win = rt.window;
+    const code = fs.readFileSync(path.resolve(__dirname, '../../src/ui/effects/effect-thumb.js'), 'utf8');
+    win.eval(code);
+    UI = win.Vectura.UI;
   });
-  afterEach(() => rt.cleanup());
+  afterAll(() => rt.cleanup());
 
   test('every type has a distinct picker drawing', () => {
     const ids = ['ripple', 'noise', 'jitter', 'twist', 'taper', 'clip', 'mirror:line', 'mirror:radial', 'mirror:arc', 'mirror:wallpaper'];
     const drawings = ids.map((id) => { const [t, s] = id.split(':'); return UI.EffectThumb.sample(t, s); });
     drawings.forEach((d) => expect(d).toMatch(/^<svg/));
     expect(new Set(drawings).size).toBe(ids.length);
+  });
+
+  test('row thumbnails are distinct per type and follow the effect settings', () => {
+    const E = win.Vectura.Effects;
+    const thumbs = ['ripple', 'noise', 'jitter', 'twist', 'taper', 'clip', 'mirror'].map((t) => UI.EffectThumb.forOwner(null, E.create(t)));
+    thumbs.forEach((d) => expect(d).toMatch(/^<svg/));
+    expect(new Set(thumbs).size).toBe(thumbs.length);
+    const a = E.create('twist'); const b = E.create('twist');
+    b.params = { ...b.params, angle: 200 };
+    expect(UI.EffectThumb.forOwner(null, a)).not.toBe(UI.EffectThumb.forOwner(null, b));
   });
 
   test('picker descriptions are one-liners that are not the category name', () => {
