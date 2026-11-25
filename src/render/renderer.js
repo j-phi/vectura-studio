@@ -752,6 +752,7 @@
       this.isLightDrag = false;
       this.lightDragOffset = { x: 0, y: 0 };
       this.modifierDrag = null;
+      this.effectOverlayDrag = false;
       this.onSelectLayer = null;
       this.onPenComplete = null;
       this.onShapeComplete = null;

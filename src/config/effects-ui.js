@@ -124,6 +124,7 @@
     // Disabled reasons (title on aria-disabled items).
     reasons: {
       locked: 'Layer is locked',
+      convertFirst: 'Convert to group effect first',
       noTarget: 'Select a layer or group',
       selectOne: 'Select one layer',
       nothingToPaste: 'Nothing to paste',

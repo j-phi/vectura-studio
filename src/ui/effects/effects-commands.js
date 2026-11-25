@@ -628,17 +628,20 @@
       let g = key ? this._gestures.get(key) : null;
       if (!g) {
         // Dry run on a copy so a no-op edit never creates an undo entry.
-        // The dry run sees a full copy of the effect (params, envelope, seed), so a mutator
-        // may edit the envelope or seed through its second argument and still register as a
-        // change. Legacy probe-marker mutators (params !== eff.params) keep working: on the
-        // copy, params === probe.params, so they take their real-edit branch.
+        // The mutator sees a copy of the params as its first argument and a copy of the effect as
+        // its second. The copy's own params object is a separate clone, so the legacy probe-marker
+        // contract (closure mutators that check `params !== eff.params`) stays on its probe branch
+        // and never touches live state. Edits through either object, the envelope or the seed count.
         const probe = JSON.parse(JSON.stringify({ params: eff.params, envelope: eff.envelope, seed: eff.seed }));
         const before = JSON.stringify(probe);
-        const probeEff = Object.assign({}, eff, { params: probe.params, envelope: probe.envelope, seed: probe.seed });
+        const probeEff = Object.assign({}, eff, { params: JSON.parse(JSON.stringify(eff.params)), envelope: probe.envelope, seed: probe.seed });
         const ret = mutator(probe.params, probeEff);
-        if (ret && typeof ret === 'object') probeEff.params = ret;
-        const after = JSON.stringify({ params: probeEff.params, envelope: probeEff.envelope, seed: probeEff.seed });
-        if (after === before) return { ok: true, changed: false };
+        const snap = (pr) => JSON.stringify({ params: pr, envelope: probeEff.envelope, seed: probeEff.seed });
+        const retP = ret && typeof ret === 'object' ? ret : probe.params;
+        const after = snap(retP);
+        const afterEffParams = snap(probeEff.params);
+        const base0 = JSON.stringify({ params: JSON.parse(before).params, envelope: JSON.parse(before).envelope, seed: JSON.parse(before).seed });
+        if (after === before && afterEffParams === base0) return { ok: true, changed: false };
         const app = this.app;
         this._busy += 1;
         try { if (app && typeof app.pushHistory === 'function') app.pushHistory(); } finally { this._busy -= 1; }
@@ -708,6 +711,11 @@
             if (!last) return out(false, R.noEffectApplied, label);
             return out(owners.length, this._reasonFor(t), label);
           }
+          const legacy = owners.some((id) => {
+            const ow = this._owner(id);
+            return !!(ow && ow.isGroup && ow.containerRole === 'modifier' && ow.modifier && ow.modifier.type === 'mirror');
+          });
+          if (legacy) return out(false, R.convertFirst || 'Convert to group effect first', anyGroup ? L.addGroupEffect : L.addEffect);
           return out(owners.length, this._reasonFor(t), anyGroup ? L.addGroupEffect : L.addEffect);
         }
         case 'remove': return out(!effectLevel(() => (effLocked ? R.effectLocked : null)), effectLevel(() => (effLocked ? R.effectLocked : null)), L.deleteEffect);

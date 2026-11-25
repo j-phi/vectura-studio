@@ -13,10 +13,10 @@
   // Phase 3 closure: toast helper. UI.overlays.Toast is a Phase 1 primitive
   // composed throughout the file-I/O surface for save/open/import/export
   // success and failure feedback.
-  const toast = (message, variant = 'info', duration = 3500) => {
+  const toast = (message, variant = 'info', duration = 3500, placement) => {
     const T = window.Vectura?.UI?.overlays?.Toast;
     if (T && typeof T.show === 'function') {
-      try { T.show({ message, variant, duration }); } catch (_) { /* noop */ }
+      try { T.show(placement ? { message, variant, duration, placement } : { message, variant, duration }); } catch (_) { /* noop */ }
     }
   };
 
@@ -280,7 +280,7 @@
             ? '1 nested mirror kept as a legacy group because its result would change.'
             : `${migrated.kept} nested mirrors kept as legacy groups because their results would change.`);
         }
-        toast(parts.join(' '), migrated.kept ? 'warning' : 'info', 7000);
+        toast(parts.join(' '), migrated.kept ? 'warning' : 'info', 7000, 'canvas-bottom');
       }
       return true;
     },

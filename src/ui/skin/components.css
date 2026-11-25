@@ -18996,6 +18996,20 @@ body.touch-ui .vx-root :is(.vx-fo-mode, .vx-fo-remove, .vx-fo-add, .vx-picker-se
 }
 body.touch-ui .vx-root .vx-fo-remove { min-width: var(--touch-target-min); }
 body.touch-ui .vx-root .vx-fo-mode { white-space: normal; line-height: 1.15; padding: 4px 2px; }
+/* The Mirror panel's own axis stack looks exactly like base (spec 11.5: Mirror shows no visual change).
+   The Effects tab restyles every .vx-row (hover-reveal actions, sentence-case summary, selection toggled
+   by the tab on all rows), so these rules, at higher specificity, restore base inside .fx-mirror-panel.
+   The selected axis is also marked .mp-selected, which the tab never touches. */
+body:not(.touch-ui) .fx-tab .fx-mirror-panel .vx-row.mp-row { position: static; }
+.fx-tab .fx-mirror-panel .mp-row.mp-selected {
+  background: var(--ui-ctrl-hov, var(--ui-ctrl));
+  box-shadow: 0 0 0 1px var(--mp-row-color, var(--ui-accent));
+}
+.fx-tab .fx-mirror-panel .mp-row-thumb { color: var(--ui-text); }
+.fx-tab .fx-mirror-panel .mp-row-summary { text-transform: uppercase; letter-spacing: 0.04em; }
+body:not(.touch-ui) .fx-tab .fx-mirror-panel .mp-row-actions :is([data-act="delete"], [data-act="menu"], [data-act="lock"]:not(.active)) {
+  position: static; opacity: 1; pointer-events: auto; background: none;
+}
 /* ==== FX-REGION FX-COMPONENTS END ==== */
 /* ---- end of FX-COMPONENTS region marker ---- */
 
