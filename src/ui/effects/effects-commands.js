@@ -211,7 +211,7 @@
       if (this._toastHandle) { this._toastHandle.dismiss(); this._toastHandle = null; }
       const hasActions = !!canUndo || extra.length > 0;
       const stale = () => !(app.history && app.history[app.history.length - 1] === token);
-      const props = { message, duration: hasActions ? (timing.toastWithActions || 8000) : (timing.toast || 3000) };
+      const props = { placement: 'canvas-bottom', message, duration: hasActions ? (timing.toastWithActions || 8000) : (timing.toast || 3000) };
       if (canUndo) {
         props.action = {
           label: (T().toasts || {}).undo || 'Undo',
@@ -702,7 +702,9 @@
         case 'move-to-parent': {
           const o = this._owner(args.ownerId);
           const parent = o && o.parentId ? this._owner(o.parentId) : null;
-          const label = parent ? fmt(args.effectId ? L.moveToGroup : L.moveEffectsToGroup, { group: parent.name }) : (args.effectId ? L.moveToGroup : L.moveEffectsToGroup);
+          const tpl = args.effectId ? L.moveToGroup : L.moveEffectsToGroup;
+          // Never return a raw template: with no parent the label names "group" generically.
+          const label = fmt(tpl || '', { group: parent ? parent.name : 'group' }).replace(/[“"]group[”"]$/, 'group');
           const guard = effectLevel(() => (!parent ? R.noParent : (!args.effectId && !(o.effects || []).length ? R.noEffects : null)));
           return out(!guard, guard, label);
         }

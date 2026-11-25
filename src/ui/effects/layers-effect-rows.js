@@ -126,6 +126,7 @@
       ui._fxRowsEvents = true;
       // Selection highlight follows ui.effects without a re-render.
       window.addEventListener('vectura:effect-select', (ev) => syncSelected(ev && ev.detail));
+      window.addEventListener('vectura:effects-hidden', () => syncHidden(ui));
       // First successful drop or paste retires the hint row.
       window.addEventListener('vectura:effects-changed', (ev) => {
         const r = ev && ev.detail && ev.detail.reason;
@@ -136,6 +137,48 @@
     }
     const FxDrag = UI.FxDrag;
     if (FxDrag && typeof FxDrag.install === 'function') FxDrag.install(ui, list);
+    bindTouchHold(ui, list);
+  };
+
+  // Touch / pen long-press (500 ms, 10 px slop) opens the fx menus on the badge, the Effects
+  // sub-row and effect rows (spec 1.1, behavior 30). The layer rows keep their own hold in
+  // layers-panel.js. Drags start only from the grip / badge, and a started drag cancels the hold.
+  const bindTouchHold = (ui, list) => {
+    const TH = UI.TouchHold;
+    if (!TH || typeof TH.bind !== 'function' || list._fxTouchHold) return;
+    list._fxTouchHold = TH.bind(list, {
+      selector: '[data-fx-badge], [data-fx-subrow], .l6-fxr',
+      pointerTypes: ['touch', 'pen'],
+      resolve: (t, e) => {
+        if (e && e.target && e.target.closest && e.target.closest('.l6-grip, .l6-eye')) return null;
+        let target = null;
+        let key = null;
+        if (t.matches('[data-fx-badge]')) {
+          const host = t.closest('[data-lvl-id]');
+          if (host) { target = { kind: 'fxBadge', ownerId: host.dataset.lvlId }; key = `badge:${host.dataset.lvlId}`; }
+        } else if (t.matches('.l6-fxr')) {
+          target = { kind: 'effect', ownerId: t.dataset.dropLayer, effectId: t.dataset.effectId };
+          key = `fx:${t.dataset.effectId}`;
+        } else if (t.matches('[data-fx-subrow]')) {
+          target = { kind: 'fxSubrow', ownerId: t.dataset.dropLayer };
+          key = `sub:${t.dataset.dropLayer}`;
+        }
+        if (!target) return null;
+        t._fxHoldTarget = target;
+        return { key, anchorEl: t };
+      },
+      shouldYield: () => !!(UI.FxDrag && UI.FxDrag.isDragging && UI.FxDrag.isDragging()),
+      onFire: ({ x, y, target }) => {
+        const tg = target && target._fxHoldTarget;
+        if (tg) openMenu(ui, tg, { x, y }, 'touch');
+      },
+    });
+  };
+
+  const isTouchUi = () => !!(document.body && document.body.classList.contains('touch-ui'));
+  const syncHidden = (ui) => {
+    const hidden = !!(ui && ui.effects && ui.effects.state && ui.effects.state.hidden);
+    if (document.body) document.body.classList.toggle('fx-all-hidden', hidden);
   };
 
   const syncSelected = () => {
@@ -159,8 +202,12 @@
       type: 'button',
       'data-fx-badge': '1',
       'aria-expanded': String(!collapsed),
-      'aria-label': `${plural(n, 'effect')} on ${layer.name}: drag to move, Option-drag to copy, click to ${collapsed ? 'expand' : 'collapse'}`,
-      title: `${plural(n, 'effect')}. Drag to move, ⌥-drag to copy. Click to ${collapsed ? 'expand' : 'collapse'}.`,
+      'aria-label': isTouchUi()
+        ? `${plural(n, 'effect')} on ${layer.name}: drag to move, tap to ${collapsed ? 'expand' : 'collapse'}, hold for menu`
+        : `${plural(n, 'effect')} on ${layer.name}: drag to move, Option-drag to copy, click to ${collapsed ? 'expand' : 'collapse'}`,
+      title: isTouchUi()
+        ? `${plural(n, 'effect')}. Drag to move, tap to ${collapsed ? 'expand' : 'collapse'}.`
+        : `${plural(n, 'effect')}. Drag to move, ⌥-drag to copy. Click to ${collapsed ? 'expand' : 'collapse'}.`,
     });
     b.innerHTML = `<span class="l6-fxt">fx</span><span class="l6-fxn">${n}</span>${ICON.caret}`;
     b.addEventListener('click', (ev) => {
@@ -239,8 +286,11 @@
       focusRow(ui, `[data-effect-id="${effect.id}"] .l6-eye`);
     });
     const dot = el('i', 'l6-fxdot'); dot.setAttribute('aria-hidden', 'true');
+    const catDef = (UI.FxCategories && UI.FxCategories[cat]) || null;
+    const glyph = el('span', 'l6-fxcat'); glyph.setAttribute('aria-hidden', 'true');
+    if (catDef && typeof catDef.icon === 'function') glyph.innerHTML = catDef.icon();
     const nm = el('span', 'nm', { title: name }); nm.textContent = name;
-    row.append(eye, dot, nm);
+    row.append(eye, dot, glyph, nm);
     if (effect.locked) {
       const lk = el('span', 'l6-fxlock', { title: 'Effect is locked', 'aria-label': 'Locked' });
       lk.innerHTML = ICON.lock;
@@ -296,7 +346,10 @@
   const buildHint = (layer) => {
     const h = el('div', 'l6-hint', { 'data-fx-hint': '1', 'data-drop-layer': layer.id });
     const s = el('span');
-    s.textContent = (T().drag || {}).hint || '⌥-drag fx onto this layer to copy effects';
+    const D = T().drag || {};
+    s.textContent = isTouchUi()
+      ? (D.hintTouch || 'Drag fx here to move or copy effects')
+      : (D.hint || '⌥-drag fx onto this layer to copy effects');
     h.appendChild(s);
     return h;
   };
@@ -314,6 +367,13 @@
 
   // Place the badge in the card's first row, before the hover actions or the touch ⋯ button.
   const placeBadge = (cardEl, badge) => {
+    // Touch: row 1 only has room for the name, so the badge sits in row 2 with the eye and lock.
+    const r2 = isTouchUi() ? cardEl.querySelector('.lvl-r2') : null;
+    if (r2) {
+      const before = r2.querySelector(':scope > .lvl-aico, :scope > .lvl-pen-dot');
+      r2.insertBefore(badge, before || null);
+      return true;
+    }
     const host = cardEl.querySelector('.lvl-r1') || cardEl.querySelector('.lvl-grp-content');
     if (!host) return false;
     const before = host.querySelector(':scope > .lvl-grp-acts, :scope > .lvl-more');
@@ -325,6 +385,7 @@
   const decorateList = (ui, list) => {
     if (!list || !ui || !ui.effects) return;
     install(ui, list);
+    syncHidden(ui);
     const showHint = !hintDone();
     const primary = ui.app && ui.app.engine && ui.app.engine.activeLayerId;
     let anyEffects = false;

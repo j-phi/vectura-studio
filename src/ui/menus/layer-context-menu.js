@@ -377,7 +377,7 @@
     const rename = { key: 'rename', label: L.rename || 'Rename' };
     if (hasApp && (n > 1 || lockedOf(layer.id))) { rename.disabled = true; rename.reason = n > 1 ? R.selectOne : R.locked; }
     items.push(rename);
-    const dup = { key: 'duplicate', label: L.duplicate || 'Duplicate', shortcut: _sc('duplicate', '⌘D') };
+    const dup = { key: 'duplicate', label: n > 1 ? `${L.duplicate || 'Duplicate'} ${plural(n)}` : (L.duplicate || 'Duplicate'), shortcut: _sc('duplicate', '⌘D') };
     if (allLocked) { dup.disabled = true; dup.reason = R.locked; }
     items.push(dup);
     items.push({
@@ -407,13 +407,14 @@
     const locked = ui.layerLockedIds && ui.layerLockedIds.has && ui.layerLockedIds.has(layer.id);
     items.push({
       key: 'toggle-lock',
-      label: locked ? 'Unlock' : 'Lock',
+      label: `${locked ? 'Unlock' : 'Lock'}${n > 1 ? ` ${plural(n)}` : ''}`,
     });
     if (hasApp) {
       items.push({ separator: true });
       const grp = { key: 'group', label: L.group || 'Group', shortcut: _sc('group', '⌘G') };
       if (n < 2) { grp.disabled = true; grp.reason = R.group; }
-      items.push(grp);
+      // Spec 1.5(d): the group-row menu has no Group item of its own.
+      if (!(isGrp && n < 2)) items.push(grp);
       if (isGrp && layer.groupType === 'group') {
         items.push({ key: 'ungroup', label: L.ungroup || 'Ungroup', shortcut: _sc('ungroup', '⌘⇧G') });
         const iso = { key: 'isolate', label: L.isolateGroup || 'Isolate group' };
@@ -849,8 +850,17 @@
     const baseItems = _itemsForTarget(ui, target);
     if (!baseItems.length) return;
     // TUX-012 (Jay, 2026-10-12): a row long-press reveals the full layer name, which the docked 200 px pane can truncate.
-    const items = (source === 'touch' && layer && layer.name && (target.kind === 'layer' || target.kind === 'group'))
-      ? [{ category: layer.name }, ...baseItems] : baseItems;
+    let header = null;
+    if (source === 'touch' && layer && layer.name) {
+      if (target.kind === 'layer' || target.kind === 'group') header = layer.name;
+      else if (target.kind === 'fxBadge' || target.kind === 'fxSubrow') header = `${layer.name} · effects`;
+      else if ((target.kind === 'effect' || target.kind === 'effectCard') && target.effectId) {
+        const fx = (layer.effects || []).find((e) => e.id === target.effectId);
+        const T = Vectura.EFFECTS_UI || {};
+        header = fx ? (T.typeName ? T.typeName(fx) : String(fx.type)) : layer.name;
+      }
+    }
+    const items = header ? [{ category: header }, ...baseItems] : baseItems;
     menu.update({
       items,
       onSelect: (key) => _runTarget(ui, target, key),

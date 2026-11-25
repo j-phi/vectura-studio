@@ -3014,8 +3014,35 @@
     });
   };
 
+  // Roving tabindex (P2-2): layer rows are focusable so Shift+F10 / the Menu key open the row's own menu.
+  // One row (the active one, else the first) is tabindex 0, the rest -1. A row click re-renders the list,
+  // so focus that was on the list or on a row is put back on the (new) active row.
+  const _lvlRovingFocus = (ui, wasRow) => {
+    const list = document.getElementById('layer-list');
+    if (!list) return;
+    const rows = [...list.querySelectorAll('.lvl-card[data-lvl-id], .lvl-grp-hdr[data-lvl-id]')];
+    if (!rows.length) return;
+    const activeId = ui.app?.engine?.activeLayerId;
+    const rove = (wasRow && rows.find((r) => r.dataset.lvlId === wasRow)) || rows.find((r) => r.dataset.lvlId === activeId) || rows[0];
+    rows.forEach((r) => r.setAttribute('tabindex', r === rove ? '0' : '-1'));
+    return rove;
+  };
+
   function renderLayersWithContextMenu() {
+    const list0 = document.getElementById('layer-list');
+    const ae = document.activeElement;
+    const rowEl = list0 && ae && ae.closest ? ae.closest('.lvl-card[data-lvl-id], .lvl-grp-hdr[data-lvl-id]') : null;
+    const refocus = !!(list0 && ae && (ae === list0 || (rowEl && ae === rowEl)));
     const result = renderLayers.call(this);
+    try {
+      const rove = _lvlRovingFocus(this, null);
+      if (refocus && rove && document.activeElement !== rove) {
+        const sel = this.app?.renderer?.selectedLayerIds;
+        const target = (rowEl && sel && sel.has(rowEl.dataset.lvlId)
+          && [...document.querySelectorAll('#layer-list [data-lvl-id]')].find((r) => r.dataset.lvlId === rowEl.dataset.lvlId)) || rove;
+        target.focus({ preventScroll: true });
+      }
+    } catch (_) { /* non-fatal */ }
     try { _lvlBindTouchHold(this); } catch (_) { /* non-fatal */ }
     try {
       if (G.Vectura?.UI?.Menus?.LayerContext?.attach) {

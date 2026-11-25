@@ -34,7 +34,8 @@
     add: 'Add effect',
     stack: 'Effects',
     empty: 'No effects yet. Add one to reshape what this layer draws.',
-    masterOff: 'Effects hidden in Layers',
+    masterOff: 'Effects on this layer are hidden',
+    allHidden: 'All effects are hidden',
     show: 'Show',
     multi: '{n} selected. Showing {name}. Effect menu commands apply to all {n}.',
     rowLabel: '{name}, effect {i} of {n}',
@@ -77,6 +78,7 @@
       this._bound = true;
       this._on = (type, fn) => window.addEventListener(type, fn);
       this._on('vectura:effects-changed', (e) => this.onChanged(e.detail || {}));
+      this._on('vectura:effects-hidden', () => { if (this.active && this.tab === 'effects') this.render(); });
       this._on('vectura:effect-focus', (e) => this.onFocus(e.detail || {}));
       this._on('vectura:effect-select', (e) => this.onSelect(e.detail || {}));
     }
@@ -333,7 +335,10 @@
       const rows = list.map((e, i) => this.rowHtml(layer, e, i, n, selId)).join('');
 
       let banners = '';
-      if (n && layer.effectsEnabled === false) {
+      const allHidden = !!(this.cmds && this.cmds.state && this.cmds.state.hidden);
+      if (n && allHidden) {
+        banners += `<div class="fx-banner fx-banner-off" role="status" data-fx-banner="all"><span>${esc(COPY.allHidden)} · </span><button type="button" class="fx-banner-btn" data-act="show-all">${esc(COPY.show)}</button></div>`;
+      } else if (n && layer.effectsEnabled === false) {
         banners += `<div class="fx-banner fx-banner-off" role="status" data-fx-banner="off"><span>${esc(COPY.masterOff)} · </span><button type="button" class="fx-banner-btn" data-act="show-master">${esc(COPY.show)}</button></div>`;
       }
       const sel = this.app && this.app.renderer && this.app.renderer.selectedLayerIds;
@@ -341,7 +346,7 @@
         banners += `<div class="fx-banner fx-banner-multi" role="status" data-fx-banner="multi">${esc(fmt(COPY.multi, { n: sel.size, name: layer.name }))}</div>`;
       }
 
-      panel.innerHTML = `<div class="fx-tab vx-root">${banners}`
+      panel.innerHTML = `<div class="fx-tab vx-root${allHidden || layer.effectsEnabled === false ? ' is-fx-hidden' : ''}">${banners}`
         + UI.StackRow.stackHtml({ id: 'fx-stack', label: COPY.stack, count: n, rowsHtml: rows, addLabel: COPY.add })
         + (n ? '' : `<div class="fx-empty-note" data-fx-empty>${esc(COPY.empty)}</div>`)
         + '<section class="fx-editor-host" data-fx-editor-host></section>'
@@ -376,6 +381,11 @@
           num.className = 'fx-row-num';
           num.textContent = String(i + 1);
           nameLine.insertBefore(num, nameLine.firstChild);
+        }
+        // Touch: lock folds into the row's more-menu so the four actions fit one line (P2-9).
+        if (document.body.classList.contains('touch-ui')) {
+          const lk = row.querySelector('[data-act="lock"]');
+          if (lk) lk.style.display = 'none';
         }
         const grip = row.querySelector('.vx-row-grip');
         if (grip) { grip.setAttribute('tabindex', '-1'); grip.setAttribute('aria-hidden', 'true'); }
@@ -424,6 +434,8 @@
       const stack = panel.querySelector('.vx-stack-list');
       if (!root || !stack) return;
 
+      const showAll = panel.querySelector('[data-act="show-all"]');
+      if (showAll) showAll.addEventListener('click', () => this.cmds.run('hide-all', { on: false }));
       const show = panel.querySelector('[data-act="show-master"]');
       if (show) show.addEventListener('click', () => this.cmds.run('toggle-master', { ownerIds: [ownerId], on: true }));
 
@@ -431,6 +443,19 @@
       if (add) {
         add.setAttribute('aria-haspopup', 'menu');
         add.addEventListener('click', (e) => { e.stopPropagation(); this.openAddMenu(add, ownerId); });
+      }
+
+      if (UI.TouchHold && typeof UI.TouchHold.bind === 'function') {
+        UI.TouchHold.bind(stack, {
+          selector: '.vx-row',
+          pointerTypes: ['touch', 'pen'],
+          resolve: (t, e) => {
+            if (e && e.target && e.target.closest && e.target.closest('.vx-row-grip, [data-act], input, select, textarea')) return null;
+            return { key: t.dataset.vxId, anchorEl: t };
+          },
+          shouldYield: () => !!this.drag,
+          onFire: ({ x, y, key }) => this.openEffectMenu(ownerId, key, { x, y }, 'touch'),
+        });
       }
 
       stack.querySelectorAll('.vx-row').forEach((row) => {
@@ -449,6 +474,13 @@
           }
           if (e.target.closest('.vx-row-grip')) return;
           this.select(id);
+        });
+        row.addEventListener('contextmenu', (e) => {
+          if (e.target.closest('input,textarea,select')) return;
+          e.preventDefault();
+          if (UI.TouchHold && UI.TouchHold.isSuppressingContextMenu && UI.TouchHold.isSuppressingContextMenu()) return;
+          if (this.drag) return;
+          this.openEffectMenu(ownerId, id, { x: e.clientX, y: e.clientY }, 'mouse');
         });
         row.addEventListener('keydown', (e) => this.onRowKey(e, row, ownerId, id));
         row.addEventListener('pointerdown', (e) => this.onRowPointerDown(e, row, ownerId, id));

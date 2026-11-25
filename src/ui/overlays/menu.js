@@ -117,13 +117,6 @@
           entry.setAttribute('aria-haspopup', 'menu');
           entry.setAttribute('aria-expanded', 'false');
         }
-        if (isCheck) {
-          const chk = ownerDoc.createElement('span');
-          chk.className = 'menu-check';
-          chk.setAttribute('aria-hidden', 'true');
-          chk.textContent = item.checked ? '✓' : '';
-          entry.appendChild(chk);
-        }
         const label = ownerDoc.createElement('span');
         label.className = 'menu-entry-label';
         label.textContent = item.label || String(item.key);
@@ -133,6 +126,14 @@
           sc.className = 'msc';
           sc.textContent = item.shortcut;
           entry.appendChild(sc);
+        }
+        // The check sits at the trailing edge, like the menubar's checkmarks.
+        if (isCheck) {
+          const chk = ownerDoc.createElement('span');
+          chk.className = 'menu-check';
+          chk.setAttribute('aria-hidden', 'true');
+          chk.textContent = item.checked ? '✓' : '';
+          entry.appendChild(chk);
         }
         if (item.submenu) {
           const chev = ownerDoc.createElement('span');
