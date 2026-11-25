@@ -1220,10 +1220,24 @@
         </div>
       </div>
       <div class="export-modal-footer vt-sheet__footer" id="export-modal-footer">
+        <p class="export-fx-warning" id="export-fx-warning" role="status" hidden></p>
         <button type="button" id="export-modal-cancel">Close</button>
         <button type="button" id="export-modal-submit" class="export-primary">Export SVG</button>
       </div>
     `;
+    // Layer Effects: Hide all effects is WYSIWYG for export, so say so while it is on.
+    const fxWarn = root.querySelector('#export-fx-warning');
+    const syncFxWarning = (hiddenArg) => {
+      if (!fxWarn) return;
+      const hidden = hiddenArg !== undefined ? !!hiddenArg : !!this.app.engine?.effectsHidden;
+      fxWarn.textContent = hidden
+        ? (window.Vectura?.EFFECTS_UI?.hidden?.exportWarning || 'Effects are hidden. The export will not include them.')
+        : '';
+      fxWarn.hidden = !hidden;
+    };
+    syncFxWarning();
+    const onFxHidden = (ev) => syncFxWarning(ev?.detail?.hidden);
+    window.addEventListener('vectura:effects-hidden', onFxHidden);
     const settingsScroll = root.querySelector('#export-settings-scroll');
     if (settingsScroll) settingsScroll.appendChild(controls);
     this.exportModalState = {
@@ -1439,6 +1453,7 @@
       body: root,
       cardClass: 'modal-card--export',
       onClose: () => {
+        window.removeEventListener('vectura:effects-hidden', onFxHidden);
         resizeObserver?.disconnect?.();
         if (this.exportModalState?.playRaf != null) cancelAnimationFrame(this.exportModalState.playRaf);
         this.exportModalState?.wrap?.removeEventListener('wheel', onWheel);

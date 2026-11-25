@@ -1403,7 +1403,7 @@
       let hoverHighlight = null;
       let nextCenter = null;
       const busy = this.isLayerDrag || this.isPan || this.isSelecting || this.directDrag
-        || this.penAnchorDrag || this.touchGesture || this.shapeCornerDrag || this.freeformCornerDrag || this.modifierDrag;
+        || this.penAnchorDrag || this.touchGesture || this.shapeCornerDrag || this.freeformCornerDrag || this.modifierDrag || this.effectOverlayDrag;
       if (!busy && this.canvas) {
         const rect = this.canvas.getBoundingClientRect();
         const sx = (e.clientX ?? 0) - rect.left;
@@ -2244,6 +2244,7 @@
       });
       this._cancelRotation3DDrag();
       this._cancelModifierDrag();
+      if (this.effectOverlayDrag) { this.effectOverlayDrag = false; window.Vectura.EffectOverlays?.cancel?.(this); }
       this.cancelActiveInteractionsForTouchGesture();
       this._paintBucketClearHover();
       this.patternFillPreviewPolygon = null;
@@ -6414,6 +6415,7 @@
         drawOptimizedOverlay();
         drawHelperOverlays();
         drawModifierGuides();
+        window.Vectura.EffectOverlays?.draw?.(this, this.ctx);
         this.drawMaskPreviewOverlay();
         if (this.patternFillPreviewPolygon) this.drawPatternFillPreview();
         this.drawActiveBatchOutline();
@@ -6449,6 +6451,7 @@
         drawOptimizedOverlay();
         drawHelperOverlays();
         drawModifierGuides();
+        window.Vectura.EffectOverlays?.draw?.(this, this.ctx);
         this.drawMaskPreviewOverlay();
         if (this.patternFillPreviewPolygon) this.drawPatternFillPreview();
         this.drawActiveBatchOutline();
@@ -7281,6 +7284,12 @@
       // the TextEditController (it reads world-space layer.glyphs only).
       if (this.activeTool === 'type') {
         this.handleTypeToolDown(world, e);
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+
+      // Layer Effects: editor-only canvas handles of the focused effect (2D).
+      if (this.activeTool === 'select' && this._effectOverlayDown(world, e)) {
         if (e.cancelable) e.preventDefault();
         return;
       }
@@ -8336,6 +8345,13 @@
         return;
       }
 
+      if (this.effectOverlayDrag) {
+        const rect = this.canvas.getBoundingClientRect();
+        const w = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        window.Vectura.EffectOverlays.drag(this, null, w, 'move');
+        return;
+      }
+
       if (this.modifierDrag) {
         const rect = this.canvas.getBoundingClientRect();
         const sx = e.clientX - rect.left;
@@ -8986,6 +9002,16 @@
         }
         this.isLassoSelecting = false;
         this.lassoPath = null;
+        this.draw();
+        clearActivePointer();
+        return;
+      }
+      if (this.effectOverlayDrag) {
+        const rect = this.canvas.getBoundingClientRect();
+        const w = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        this.effectOverlayDrag = false;
+        window.Vectura.EffectOverlays.drag(this, null, w, 'end');
+        this.updateCursor();
         this.draw();
         clearActivePointer();
         return;
@@ -10513,6 +10539,28 @@
         : (layer && layer.strokeWidth != null) ? layer.strokeWidth
         : S.strokeWidth;
       return { color, width };
+    }
+
+    // Layer Effects canvas handles (src/render/effect-overlays.js).
+    _effectOverlayDown(world, e) {
+      const EO = window.Vectura.EffectOverlays;
+      if (!EO || !EO.hitTest) return false;
+      const handle = EO.hitTest(this, world, e && e.pointerType);
+      if (!handle || handle.locked) return false;
+      if (!EO.drag(this, handle, world, 'start')) return false;
+      this.effectOverlayDrag = true;
+      this.setCanvasCursor('grabbing');
+      return true;
+    }
+
+    _effectOverlayHover(world, e) {
+      const EO = window.Vectura.EffectOverlays;
+      if (!EO || !EO.hitTest || this.effectOverlayDrag) return false;
+      const handle = EO.hitTest(this, world, e && e.pointerType);
+      if (EO.setHover(this, handle)) this.draw();
+      if (!handle) return false;
+      this.setCanvasCursor(handle.locked ? 'not-allowed' : (handle.cursor || 'move'));
+      return true;
     }
 
     getActiveModifierLayer() {
@@ -19350,6 +19398,7 @@
         this.setCanvasCursor(this.isLightDrag ? 'grabbing' : 'move');
         return;
       }
+      if (this.activeTool === 'select' && this._effectOverlayHover(world, e)) return;
       if (this.activeTool === 'select' && this.getActiveModifierLayer()) {
         const hitGuide = this.hitModifierGuide(world);
         if (hitGuide) {
