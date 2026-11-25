@@ -112,6 +112,8 @@ describe('basic effect editors (4B)', () => {
       return e;
     };
     const dragTo = (handleId, from, to) => {
+      // Canvas guides and handles show with the Effects tab up (F1, P3-5).
+      app.ui.showEffectsTab('effects');
       const frame = engine.getEffectFrame(layerId);
       const renderer = app.renderer;
       const a = docOf(frame, from(frame.ctx));

@@ -31,6 +31,8 @@
     algorithm: 'Algorithm',
     effects: 'Effects',
     noAlgorithm: 'This layer has no algorithm',
+    path: 'Path',
+    text: 'Text',
     add: 'Add effect',
     stack: 'Effects',
     empty: 'No effects yet. Add one to reshape what this layer draws.',
@@ -77,6 +79,7 @@
       this._bound = true;
       this._on = (type, fn) => window.addEventListener(type, fn);
       this._on('vectura:effects-changed', (e) => this.onChanged(e.detail || {}));
+      this._on('vectura:effect-live', (e) => this.syncEditor(e.detail || {}));
       this._on('vectura:effects-hidden', () => { if (this.active && this.tab === 'effects') this.render(); });
       this._on('vectura:effect-focus', (e) => this.onFocus(e.detail || {}));
       this._on('vectura:effect-select', (e) => this.onSelect(e.detail || {}));
@@ -156,6 +159,9 @@
 
     algorithmLabel() {
       if (this.kind === 'group') return COPY.algorithm;
+      // Shape and text layers (an expanded layer is a shape) have no algorithm: their first tab is Path / Text.
+      if (this.kind === 'path') return COPY.path;
+      if (this.kind === 'text') return COPY.text;
       const t = getEl('left-section-primary-title');
       const txt = t && t.textContent ? t.textContent.trim() : '';
       return txt || COPY.algorithm;
@@ -197,6 +203,8 @@
       const tabs = this.tabsEl();
       if (tabs) tabs.dataset.fxSig = '';
       this.applyTab();
+      // The canvas guides follow the tab (hidden on the Algorithm tab).
+      try { window.dispatchEvent(new CustomEvent('vectura:effect-tab', { detail: { tab } })); } catch (_e) { /* ignore */ }
     }
 
     /* ---------- events ---------- */
@@ -209,7 +217,7 @@
       const tabs = this.tabsEl();
       if (tabs) { tabs.dataset.fxSig = ''; this.renderTabs(layer); }
       if (this.tab !== 'effects') return;
-      if (d.reason === 'params') { this.patchRows(layer); return; }
+      if (d.reason === 'params') { this.patchRows(layer); this.syncEditor({ ownerId: layer.id }); return; }
       this.render();
     }
 
@@ -408,6 +416,14 @@
       });
     }
 
+    // Follow the model in the open editor without rebuilding it (canvas handle drags, preview ticks).
+    syncEditor(d) {
+      if (!this.active || this.tab !== 'effects' || !this.editor || !this.editor.sync) return;
+      const layer = this.layer();
+      if (!layer || (d.ownerId && d.ownerId !== layer.id)) return;
+      try { this.editor.sync(); } catch (_e) { /* ignore */ }
+    }
+
     mountEditor(layer, effectId) {
       const panel = this.panelEl();
       const host = panel && panel.querySelector('[data-fx-editor-host]');
@@ -487,6 +503,7 @@
         });
         row.addEventListener('keydown', (e) => this.onRowKey(e, row, ownerId, id));
         row.addEventListener('pointerdown', (e) => this.onRowPointerDown(e, row, ownerId, id));
+        // touch-alt: TUX-044 via onRowPointerDown - the row grip reorders by finger; native HTML5 drag is switched off
         row.addEventListener('dragstart', (e) => e.preventDefault());
       });
     }

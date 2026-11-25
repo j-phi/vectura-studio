@@ -36,7 +36,7 @@ describe('Mirror migration UI', () => {
     await openFixture('branching-noncommuting');
     const msgs = toasts();
     expect(msgs.some((t) => t.includes('Converted 1 mirror group to a group effect.')
-      && t.includes('1 nested mirror kept as a legacy group because its result would change.'))).toBe(true);
+      && t.includes('1 mirror group kept as legacy because its result would change.'))).toBe(true);
 
     const { app, window } = ctx;
     app.ui.renderLayers();

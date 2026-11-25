@@ -213,6 +213,7 @@ describe('Mirror effect (3A)', () => {
     const fid = addMirror(a);
     cmds.select(a, fid);
     app.renderer.setSelection([a], a);
+    app.ui.showEffectsTab('effects');
     const EO = window.Vectura.EffectOverlays;
     const frame = engine.getEffectFrame(engine.getLayerById(a));
     const moveH = EO.collect(app.renderer).flatMap((g) => g.handles || []).find((h) => /:move$/.test(h.id));

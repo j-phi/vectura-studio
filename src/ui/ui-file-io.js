@@ -277,8 +277,8 @@
         }
         if (migrated.kept) {
           parts.push(migrated.kept === 1
-            ? '1 nested mirror kept as a legacy group because its result would change.'
-            : `${migrated.kept} nested mirrors kept as legacy groups because their results would change.`);
+            ? '1 mirror group kept as legacy because its result would change.'
+            : `${migrated.kept} mirror groups kept as legacy because their results would change.`);
         }
         toast(parts.join(' '), migrated.kept ? 'warning' : 'info', 7000, 'canvas-bottom');
       }

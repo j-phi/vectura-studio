@@ -17693,7 +17693,9 @@ html[data-sp-boot] .sp, .sp[data-no-fx] { animation: none; }
 .top-menu-recent .recent-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; text-align: left; }
 .top-menu-recent .recent-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; line-height: 1.2; }
 .top-menu-recent .recent-meta { font: 400 10px/1.2 var(--font-mono); color: var(--ui-muted); white-space: nowrap; }
-body.phone-layout #top-menubar .top-menu-subpanel {
+/* Touch (phone and iPad): submenus open inline under their row. The iPad panel scrolls (overflow-y: auto), which clips a
+   flyout hung outside its box, so taps on it fell through to the canvas (F1, review W4 P1-1). */
+body.touch-ui #top-menubar .top-menu-subpanel {
   position: static; min-width: 0; width: 100%; box-sizing: border-box; box-shadow: none; border: 0; border-radius: 0; padding: 0 0 0 12px;
 }
 body.phone-layout #top-menubar .top-menu-recent .recent-name { max-width: 55vw; }
@@ -19184,7 +19186,9 @@ body.touch-ui .lvl-card.has-fx .lvl-algo-label { display: none; }
 }
 .l6-eye:hover { color: var(--ui-text); }
 .l6-eye.off svg { opacity: 0; }
-.l6-eye.off:hover svg, .l6-eye.off:focus-visible svg, .l6-row:focus-visible .l6-eye.off svg { opacity: .45; }
+.l6-eye.off:focus-visible svg, .l6-row:focus-visible .l6-eye.off svg { opacity: .45; }
+@media (hover: hover) { .l6-eye.off:hover svg { opacity: .45; } }
+@media (hover: none) { .l6-eye.off svg { opacity: .45; } }
 .l6-fxdot { flex: none; width: 7px; height: 7px; border-radius: 50%; margin: 0 6px 0 4px; background: var(--fx-row-color, var(--ui-accent)); }
 .l6-fxr.dis .nm { color: var(--ui-muted); opacity: .6; }
 .l6-fxr.dis .l6-fxdot { opacity: .4; }
@@ -19195,7 +19199,8 @@ body.touch-ui .lvl-card.has-fx .lvl-algo-label { display: none; }
   flex: none; display: flex; align-items: center; justify-content: center; width: 16px; height: 100%; margin-right: 5px;
   color: var(--ui-muted); opacity: 0; cursor: grab; touch-action: none; -webkit-user-drag: none;
 }
-.l6-fxr:hover .l6-grip, .l6-fxr:focus-visible .l6-grip, .l6-fxr:focus-within .l6-grip { opacity: 1; }
+.l6-fxr:focus-visible .l6-grip, .l6-fxr:focus-within .l6-grip { opacity: 1; }
+@media (hover: hover) { .l6-fxr:hover .l6-grip { opacity: 1; } }
 @media (pointer: coarse) { .l6-grip { opacity: 1; width: 28px; } .l6-sub { height: 32px; } }
 body.touch-ui .l6-grip { opacity: 1; width: 28px; }
 body.touch-ui .l6-sub { height: 32px; padding-left: 12px; }
@@ -19392,7 +19397,8 @@ body.touch-ui .fx-tab .vx-row-actions { flex-wrap: nowrap; }
 .fx-noise-picker .vx-type-preview svg { width: 88%; height: 88%; }
 .fx-noise-picker .vx-picker-grid { gap: 6px; }
 .fx-noise-picker .vx-type-card { padding: 8px 7px 7px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
-[data-ui-skin] .noise-control.noise-type-control::after, [data-ui-skin] .noise-control.noise-type-control:hover::after { display: none; }
+[data-ui-skin] .noise-control.noise-type-control::after { display: none; }
+@media (hover: hover) { [data-ui-skin] .noise-control.noise-type-control:hover::after { display: none; } }
 .fx-noise-picker .vx-type-name { font-size: 12px; }
 .fx-noise-picker .vx-type-tag { font-size: 10.5px; }
 .fx-noise-picker .vx-picker-group-label { padding-top: 2px; border-bottom: 1px solid var(--ui-border); padding-bottom: 3px; }
@@ -19525,5 +19531,18 @@ body.touch-ui .fx-noise-picker .vx-type-card { min-height: var(--touch-target-mi
 .fx-editor .mp-info-trigger.fx-info { position: relative; }
 body.touch-ui .fx-editor .mp-info-trigger.fx-info::after { content: ''; position: absolute; inset: -12px; }
 body.touch-ui .fx-editor .fx-seed-dice { width: var(--touch-target-min, 44px); height: var(--touch-target-min, 44px); }
+/* Falloff mode row (F1): five picture tiles on ONE line; the full names live in title / aria-label. These sit here, scoped to
+   .vx-fo-modes--pics, so the shared FX-COMPONENTS block is untouched. */
+.vx-root .vx-fo-modes.vx-fo-modes--pics { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.vx-root .vx-fo-modes.vx-fo-modes--pics > .vx-fo-mode.vx-fo-mode:nth-child(n) {
+  grid-column: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 4px 1px 3px; min-height: 40px; white-space: nowrap; overflow: hidden;
+}
+.vx-root .vx-fo-modes--pics .vx-fo-mode svg { width: 26px; height: 15px; flex: none; }
+.vx-root .vx-fo-modes--pics .vx-fo-mode-lbl { font-size: 10px; font-weight: 600; line-height: 1.1; letter-spacing: 0; text-overflow: ellipsis; overflow: hidden; max-width: 100%; }
+body.touch-ui .vx-root .vx-fo-modes--pics > .vx-fo-mode.vx-fo-mode:nth-child(n) { min-height: var(--touch-target-min); white-space: nowrap; padding: 4px 1px 3px; }
+/* Invert is a switch row like the other booleans. */
+.vx-root .vx-fo-invert.fx-switch-row { display: flex; align-items: center; justify-content: space-between; cursor: default; }
+body.touch-ui .vx-root .vx-fo-invert.fx-switch-row { min-height: var(--touch-target-min); }
 /* ==== FX-REGION FX-EDITORS END ==== */
 /* ---- end of FX-EDITORS region marker ---- */
