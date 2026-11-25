@@ -16779,9 +16779,26 @@
           return;
         }
         if (!Array.isArray(path)) return;
+        if (!temp) {
+          // Same arithmetic as unrotate/addPoint without a closure call and two objects per vertex: the panels ask
+          // for this box every tick, and a dense effect layer carries 100k+ vertices (it cost ~1 s per refresh).
+          const ox = origin.x;
+          const oy = origin.y;
+          for (let i = 0; i < path.length; i += 1) {
+            const pt = path[i];
+            const dx = pt.x - ox;
+            const dy = pt.y - oy;
+            const lx = dx * cosR + dy * sinR;
+            const ly = -dx * sinR + dy * cosR;
+            if (lx < minX) minX = lx;
+            if (ly < minY) minY = ly;
+            if (lx > maxX) maxX = lx;
+            if (ly > maxY) maxY = ly;
+          }
+          return;
+        }
         path.forEach((pt) => {
-          const next = temp ? this.transformPoint(pt, temp) : pt;
-          addPoint(next);
+          addPoint(this.transformPoint(pt, temp));
         });
       });
       // While a text layer is being edited on canvas, fold its glyph em-boxes into

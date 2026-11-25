@@ -985,6 +985,7 @@
     const r = Math.max(meta.rx ?? meta.r ?? 0, meta.ry ?? meta.r ?? 0);
     return { cx: c.x, cy: c.y, rx: r, ry: r };
   };
+  const FX_PRIMED = { primed: true };
   const fxHasActive = (owner) =>
     Boolean(owner && owner.effectsEnabled !== false && Array.isArray(owner.effects)
       && owner.effects.some((e) => e && e.enabled !== false));
@@ -3059,7 +3060,7 @@
       layer._fxStages = [];
       const E = this._effectsApi();
       if (!E || this.effectsHidden || !fxHasActive(layer) || this._inSceneTree(layer)) return rawPaths;
-      const result = E.applyList(this._drawnEffectInput(layer, rawPaths, { fitCurve, useCurves }), layer.effects, {
+      const listCtx = {
         ...ctx,
         hidden: false,
         effectsEnabled: layer.effectsEnabled !== false,
@@ -3067,10 +3068,120 @@
         preview: Boolean(fastPreview),
         simplify: p.simplify,
         cache: layer._fxCache || (layer._fxCache = {}),
-      });
+      };
+      const listInput = this._drawnEffectInput(layer, rawPaths, { fitCurve, useCurves });
+      // Time-sliced release (regenerateEffectsAsync): hand the stepwise generator to the scheduler instead of
+      // running it. It fills this layer's stage cache with the exact context the synchronous pass will use.
+      if (this._fxPrime && this._fxPrime.ownerId === layer.id && typeof E.applyListGen === 'function') {
+        this._fxPrime.gen = E.applyListGen(listInput, layer.effects, { ...listCtx, slice: { points: this._fxCfg().adaptive?.sliceChunkPoints || 4000 } });
+        throw FX_PRIMED;
+      }
+      const result = E.applyList(listInput, layer.effects, listCtx);
       layer._fxStages = result.stages;
       return result.paths;
     }
+
+    // Run the generator for one leaf's effect list (without touching the layer's geometry) so the
+    // scheduler can step it. Returns null when the layer has nothing to run.
+    _primeLayerEffects(id) {
+      const layer = this.layers.find((l) => l.id === id);
+      if (!layer || layer.isGroup || !fxHasActive(layer) || this.effectsHidden || this._inSceneTree(layer)) return null;
+      const prev = this._fxPrime;
+      this._fxPrime = { ownerId: id, gen: null };
+      const prime = this._fxPrime;
+      try {
+        this._generateImpl(id, { effectsOnly: true, skipDisplay: true, preview: false });
+      } catch (err) {
+        if (err !== FX_PRIMED) throw err;
+      } finally {
+        this._fxPrime = prev;
+      }
+      return prime.gen;
+    }
+
+    // Source points a leaf's effect chain runs over (the cached pre-effect geometry): the signal that a release is
+    // worth slicing.
+    _fxWeight(id) {
+      const layer = this.layers.find((l) => l.id === id);
+      const raw = layer && layer._fxRaw && layer._fxRaw.rawPaths;
+      if (!Array.isArray(raw)) return 0;
+      let n = 0;
+      for (let i = 0; i < raw.length; i += 1) n += Array.isArray(raw[i]) ? raw[i].length : 0;
+      return n;
+    }
+
+    // Full-quality regeneration in time slices. The leaves' effect chains run a step at a time (about 10 ms of work
+    // per turn, then control returns to the browser); nothing on the layers changes until the last step, when the
+    // ordinary synchronous pass runs against the filled stage caches and swaps the result in at once. Whatever the
+    // layers show meanwhile (the drag preview) stays, undo and serialization read params, and any generate /
+    // regenerateEffects / flushPendingEffects call supersedes the job. Returns false when the work is small (or
+    // the environment cannot slice): the caller then runs the synchronous pass.
+    regenerateEffectsAsync(ownerIds, opts = {}) {
+      const ids = Array.isArray(ownerIds) ? ownerIds : [ownerIds];
+      const adapt = this._fxCfg().adaptive || {};
+      const leaves = new Set();
+      ids.forEach((id) => {
+        const o = this.layers.find((l) => l.id === id);
+        if (o && !o.isGroup) leaves.add(o.id);
+      });
+      const only = ids.every((id) => { const o = this.layers.find((l) => l.id === id); return o && !o.isGroup; });
+      let weight = 0;
+      leaves.forEach((id) => { weight += this._fxWeight(id); });
+      if (!only || !leaves.size || weight < (adapt.sliceMinPoints || 12000) || opts.sync === true) return false;
+      if (typeof setTimeout !== 'function') return false;
+      this.cancelPendingEffects();
+      const job = { ids: ids.slice(), cancelled: false, done: false, onDone: opts.onDone || null };
+      this._fxJob = job;
+      const gens = [];
+      leaves.forEach((id) => { const g = this._primeLayerEffects(id); if (g) gens.push(g); });
+      const finish = () => {
+        if (job.cancelled || job.done) return;
+        job.done = true;
+        if (this._fxJob === job) this._fxJob = null;
+        this.regenerateEffects(job.ids, { preview: false });
+        if (job.onDone) job.onDone();
+      };
+      const slice = Math.max(2, adapt.sliceBudgetMs || 10);
+      const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      const step = () => {
+        if (job.cancelled || job.done) return;
+        const t0 = now();
+        try {
+          while (gens.length && now() - t0 < slice) {
+            const r = gens[0].next();
+            if (r.done) gens.shift();
+          }
+        } catch (err) {
+          gens.length = 0; // fall through to the synchronous pass, which reports the real error
+        }
+        if (gens.length) job.timer = setTimeout(step, 0);
+        else finish();
+      };
+      job.timer = setTimeout(step, 0);
+      return true;
+    }
+
+    // A queued time-sliced pass is dropped; the caller runs whatever it needs synchronously.
+    cancelPendingEffects() {
+      const job = this._fxJob;
+      if (!job) return false;
+      job.cancelled = true;
+      if (job.timer && typeof clearTimeout === 'function') clearTimeout(job.timer);
+      this._fxJob = null;
+      return true;
+    }
+
+    // Finish a queued time-sliced pass now (export and anything else that must read final geometry).
+    flushPendingEffects() {
+      const job = this._fxJob;
+      if (!job) return false;
+      this.cancelPendingEffects();
+      this.regenerateEffects(job.ids, { preview: false });
+      if (job.onDone) job.onDone();
+      return true;
+    }
+
+    hasPendingEffects() { return Boolean(this._fxJob); }
 
     // Group chain for a leaf, innermost-first. Stops BELOW the nearest morph
     // ancestor (a morph group applies its own effects to the blend). Each entry
@@ -3168,6 +3279,8 @@
       // mask boundary must be the unmoved shape, or the children would be moved
       // twice). Its group effects run afterwards in _applyMaskSourceGroupEffects.
       if (layer.mask && layer.mask.enabled) { layer._fxSplit = { inside: [], outside: [] }; return paths; }
+      // Hide all effects: the leaf keeps its own drawn geometry untouched (no flatten to the drawn polyline either).
+      if (this.effectsHidden) { layer._fxSplit = { inside: [], outside: [] }; return paths; }
       let split = layer._fxSplit;
       if ((stage === 'inside' || !split) && !this.getLayerAncestors(layer).some((a) => a.isGroup && fxHasActive(a))) {
         layer._fxSplit = { inside: [], outside: [] };
@@ -3197,6 +3310,7 @@
     _applyMaskSourceGroupEffects() {
       this.layers.forEach((layer) => {
         if (!layer || layer.isGroup || !layer.parentId || !(layer.mask && layer.mask.enabled)) return;
+        if (this.effectsHidden) return;
         const chain = this.getGroupEffectChain(layer).filter((e) => fxHasActive(e.group));
         if (!chain.length) return;
         const run = (paths) => chain.reduce((acc, e) => this._applyGroupEffectList(acc, e.group), this._drawnGroupInput(layer, paths));
@@ -3214,6 +3328,7 @@
     // Effects an owner's chain adds on top of a morph group's blend: the morph
     // group's own list, then its ancestors' up to the next morph.
     _applyMorphGroupEffects(group, paths) {
+      if (this.effectsHidden) return paths;
       let out = this._applyGroupEffectList(paths, group);
       for (const anc of this.getLayerAncestors(group)) {
         if (!anc.isGroup) continue;
@@ -3236,6 +3351,11 @@
     // no leaf pass at all, because group effects live in the display pipeline.
     regenerateEffects(ownerIds, opts = {}) {
       const ids = Array.isArray(ownerIds) ? ownerIds : [ownerIds];
+      // A queued time-sliced pass for the same owners is superseded by this one; one for other owners finishes first.
+      if (this._fxJob) {
+        if (this._fxJob.ids.every((id) => ids.includes(id))) this.cancelPendingEffects();
+        else this.flushPendingEffects();
+      }
       const leaves = new Set();
       ids.forEach((id) => {
         const owner = this.layers.find((l) => l.id === id);
@@ -4650,6 +4770,7 @@
     // FX-J2: `holdBakes: true` (app.regen on every UI commit) keeps the previous Level S ink while a worker bakes the new one, so a
     // commit never bakes on the main thread. Export, save and import never pass it and stay synchronous and exact.
     generate(layerId, options = {}) {
+      if (this._fxJob) this.flushPendingEffects(); // a queued full pass finishes before anything else generates
       const prevHold = this._holdBakesActive;
       this._holdBakesActive = !!(options && options.holdBakes === true && !isPreviewRequest(options));
       try { return this._generateImpl(layerId, options); } finally { this._holdBakesActive = prevHold; }

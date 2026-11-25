@@ -710,6 +710,8 @@
     // Recents thumbnail share this). Returns { svg, pathCount, snapshot }. The markup itself comes
     // from ExportSvgBuilder, which the Start Page art renderer also uses.
     buildSvgDocument() {
+      // A time-sliced effects release in flight finishes first: the export reads final geometry only.
+      try { this.app && this.app.engine && this.app.engine.flushPendingEffects && this.app.engine.flushPendingEffects(); } catch (_) { /* */ }
       const snapshot =
         typeof this.getExportSnapshot === 'function'
           ? this.getExportSnapshot()

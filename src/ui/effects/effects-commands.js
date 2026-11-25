@@ -129,11 +129,24 @@
 
     _fail(reason, extra = {}) { return { ok: false, reason, ...extra }; }
 
-    _regen(ownerIds, { preview = false } = {}) {
+    _regen(ownerIds, { preview = false, deferred = false } = {}) {
       const engine = this.engine;
       const app = this.app;
       if (!engine) return;
       if (!preview) this._cancelPreviewRegen(); // a full pass supersedes any queued drag frame
+      // A gesture's release on a dense layer runs its full-quality pass in time slices: the drag preview stays
+      // on screen and the input stays live until the finished geometry swaps in at once. Small layers (and any
+      // environment that cannot slice) fall through to the synchronous pass.
+      if (!preview && deferred && typeof engine.regenerateEffectsAsync === 'function') {
+        const done = () => {
+          if (app && typeof app.render === 'function') app.render();
+          if (this.ui && typeof this.ui.renderLayers === 'function') this.ui.renderLayers();
+        };
+        if (engine.regenerateEffectsAsync(ownerIds, { onDone: done })) {
+          if (app && typeof app.render === 'function') app.render();
+          return;
+        }
+      }
       if (typeof engine.regenerateEffects === 'function') engine.regenerateEffects(ownerIds, { preview });
       else {
         const leaves = new Set();
@@ -682,12 +695,14 @@
       const res = Ops().editParams(this.engine, ownerId, effectId, mutator);
       if (preview) {
         g.timer = setTimeout(() => this._gestures.delete(key), GESTURE_IDLE_MS);
+        g.previewed = true;
         this._previewRegen(ownerId, effectId);
         return { ok: true, ...res, preview: true };
       }
+      const released = Boolean(g && g.previewed);
       if (key) this._gestures.delete(key);
       this._busy += 1;
-      try { this._regen([ownerId]); } finally { this._busy -= 1; }
+      try { this._regen([ownerId], { deferred: released }); } finally { this._busy -= 1; }
       this._ownerSigs = this._snapshotSigs();
       this._changed([ownerId], [effectId], 'params', { preview: false });
       return { ok: true, ...res };
