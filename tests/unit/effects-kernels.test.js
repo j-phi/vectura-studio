@@ -118,11 +118,16 @@ describe('Effect kernels', () => {
   test('envelope: strength 0 is identity, strength 50 is the midpoint', () => {
     const paths = [ring(100, 100, 30, 60)];
     const ctx = bboxCtx(paths);
-    const full = E.applyList(paths, [mk(E, 'twist', { angle: 60 })], ctx).paths[0];
-    const half = E.applyList(paths, [{ ...mk(E, 'twist', { angle: 60 }), envelope: { strength: 50, falloffs: [] } }], ctx).paths[0];
-    const none = E.applyList(paths, [{ ...mk(E, 'twist', { angle: 60 }), envelope: { strength: 0, falloffs: [] } }], ctx).paths[0];
-    const base = E.resamplePaths(E.flattenPaths(paths, 0.5), 0.5)[0];
-    none.forEach((pt, i) => { expect(pt.x).toBeCloseTo(base[i].x, 9); expect(pt.y).toBeCloseTo(base[i].y, 9); });
+    // Preview ctx: plain polyline out (no post-effect simplify / bezier anchors), so
+    // output index i still pairs with the resampled input index i.
+    const pctx = { ...ctx, preview: true };
+    const full = E.applyList(paths, [mk(E, 'twist', { angle: 60 })], pctx).paths[0];
+    const half = E.applyList(paths, [{ ...mk(E, 'twist', { angle: 60 }), envelope: { strength: 50, falloffs: [] } }], pctx).paths[0];
+    const none = E.applyList(paths, [{ ...mk(E, 'twist', { angle: 60 }), envelope: { strength: 0, falloffs: [] } }], pctx).paths[0];
+    // strength 0 is a no-op: the input comes back untouched (no resample either).
+    none.forEach((pt, i) => { expect(pt.x).toBeCloseTo(paths[0][i].x, 9); expect(pt.y).toBeCloseTo(paths[0][i].y, 9); });
+    expect(none).toHaveLength(paths[0].length);
+    const base = E.resamplePaths(E.flattenPaths(paths, 0.5), E.adaptiveStep(E.get('twist'), mk(E, 'twist', { angle: 60 }), pctx))[0];
     half.forEach((pt, i) => {
       expect(pt.x).toBeCloseTo((base[i].x + full[i].x) / 2, 9);
       expect(pt.y).toBeCloseTo((base[i].y + full[i].y) / 2, 9);
@@ -137,11 +142,15 @@ describe('Effect kernels', () => {
     const saved = V.Falloff;
     try {
       V.Falloff = { weight: () => 0 };
-      const zero = E.applyList(paths, [fx], ctx).paths[0];
-      const base = E.resamplePaths(paths, 0.5)[0];
-      zero.forEach((pt, i) => expect(pt.x).toBeCloseTo(base[i].x, 9));
+      const pctx = { ...ctx, preview: true };
+      // Weight 0 everywhere: nothing is displaced and (adaptive) nothing is densified.
+      const zero = E.applyList(paths, [fx], pctx).paths[0];
+      expect(zero).toHaveLength(2);
+      zero.forEach((pt, i) => expect(pt.x).toBeCloseTo(paths[0][i].x, 9));
       V.Falloff = undefined;
-      const ignored = E.applyList(paths, [fx], ctx).paths[0];
+      const ignored = E.applyList(paths, [fx], pctx).paths[0];
+      const base = E.resamplePaths(paths, E.adaptiveStep(E.get('ripple'), fx, pctx), { axis: 'x' })[0];
+      expect(ignored).toHaveLength(base.length);
       expect(ignored.some((pt, i) => Math.abs(pt.x - base[i].x) > 0.5)).toBe(true);
     } finally {
       V.Falloff = saved;
@@ -160,9 +169,20 @@ describe('Effect kernels', () => {
     expect(flat[1].meta).toBeUndefined();
     const res = E.resamplePaths(E.flattenPaths([anchored], 0.5), 0.5)[0];
     expect(res.length).toBe(21);
-    const out = E.applyList([anchored], [mk(E, 'ripple', { amplitude: 1 })], bboxCtx([anchored])).paths[0];
-    expect(out.length).toBe(21);
+    const pctx = { ...bboxCtx([anchored]), preview: true };
+    const fx = mk(E, 'ripple', { amplitude: 1 });
+    const out = E.applyList([anchored], [fx], pctx).paths[0];
+    // Adaptive: the step follows the ripple wavelength, not the fixed 0.5 mm.
+    expect(out.length).toBe(E.resamplePaths(E.flattenPaths([anchored], 0.5), E.adaptiveStep(E.get('ripple'), fx, pctx))[0].length);
+    expect(out.length).toBeGreaterThan(2);
     expect(out.meta).toEqual({ penId: 'pen-2' });
+    // The full pass keeps the pen metadata too.
+    const full = E.applyList([anchored], [fx], bboxCtx([anchored])).paths[0];
+    expect(full.meta.penId).toBe('pen-2');
+    // A straight segment rippled along itself is still a straight segment: simplified to
+    // its two ends, with no curve anchors invented for it.
+    expect(full).toHaveLength(2);
+    expect(full.meta.anchors).toBeUndefined();
   });
 
   test('vertex budget: resample coarsens the step instead of exploding a huge path', () => {

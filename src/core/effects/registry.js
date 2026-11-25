@@ -26,6 +26,31 @@
     return out;
   };
 
+  // ------------------------------------------------------- adaptive sampling
+  // A displacing effect resamples only as finely as its own spatial frequency
+  // demands. `stepHint(params, ctx)` returns a step in mm, or Infinity when the
+  // effect cannot bend a straight segment (zero amplitude / angle). Kernels
+  // declare their own hint; the Noise displace hint lives here because that
+  // kernel's file belongs to the Noise Rack owner.
+  const ADAPT = () => CFG().adaptive || {};
+  const noiseHint = (p) => {
+    const NR = Vectura.NoiseRack;
+    const a = ADAPT();
+    const layers = (Array.isArray(p && p.noises) ? p.noises : []).filter((nl) => nl && nl.enabled !== false && Math.abs(nl.amplitude ?? 1) > 1e-6);
+    if (!layers.length) return Infinity;
+    let cell = Infinity;
+    layers.forEach((nl) => {
+      const zoom = NR && NR.resolveEffectiveZoom ? NR.resolveEffectiveZoom(nl, nl.zoom ?? 1) : Math.max(1e-4, nl.zoom ?? 1);
+      const freq = Math.max(0.05, nl.freq ?? 1);
+      const lac = Math.max(1.05, nl.lacunarity ?? 2);
+      const oct = Math.max(1, Math.floor(nl.octaves ?? 1));
+      const f = zoom * freq * (oct > 1 ? Math.pow(lac, oct - 1) : 1);
+      cell = Math.min(cell, 1 / Math.max(1e-6, f));
+    });
+    return cell / (a.noiseSamplesPerCell || 6);
+  };
+  const STEP_HINTS = { noise: noiseHint };
+
   const register = (type, def) => {
     if (!type || !def) return null;
     const entry = {
@@ -40,6 +65,9 @@
       pointwise: Boolean(def.pointwise),
       needsResample: Boolean(def.needsResample),
       keepMeta: Boolean(def.keepMeta),
+      rough: Boolean(def.rough),
+      stepHint: typeof def.stepHint === 'function' ? def.stepHint : (STEP_HINTS[type] || null),
+      resampleAxis: typeof def.resampleAxis === 'function' ? def.resampleAxis : null,
       apply: def.apply,
       summary: typeof def.summary === 'function' ? def.summary : () => '',
       scaleParams: typeof def.scaleParams === 'function' ? def.scaleParams : null,
@@ -203,7 +231,7 @@
       let pts = path;
       if (meta && meta.kind === 'circle' && path.length < 3) pts = circlePoints(meta, step);
       if (pts.length < 2) return;
-      const next = pts.map((p) => ({ x: p.x, y: p.y }));
+      const next = pts.map((p) => (p.c ? { x: p.x, y: p.y, c: 1 } : { x: p.x, y: p.y }));
       if (meta) {
         const m = {};
         Object.keys(meta).forEach((k) => { if (!flattenKeys.includes(k)) m[k] = meta[k]; });
@@ -214,35 +242,239 @@
     return out;
   };
 
-  const resamplePaths = (paths, stepMm) => {
+  // Subdivide long segments to `stepMm`. `opts.axis` ('x'|'y') measures segment
+  // length along that axis only (an axis-aligned ripple does not bend a segment
+  // that runs along the other axis); `opts.weight(pt)` skips segments that lie
+  // wholly outside the effect's falloff (weight 0).
+  const keep = (pt) => (pt.c ? { x: pt.x, y: pt.y, c: 1 } : { x: pt.x, y: pt.y });
+  const resamplePaths = (paths, stepMm, opts = {}) => {
     const cfg = CFG();
     let step = Math.max(0.05, stepMm || cfg.resampleMm || 0.5);
+    const axis = opts.axis;
+    const weight = typeof opts.weight === 'function' ? opts.weight : null;
+    const seglen = (a, b) => (axis === 'x' ? Math.abs(b.x - a.x) : axis === 'y' ? Math.abs(b.y - a.y) : Math.hypot(b.x - a.x, b.y - a.y));
     let total = 0;
     paths.forEach((p) => {
-      for (let i = 1; i < p.length; i += 1) total += Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);
+      for (let i = 1; i < p.length; i += 1) total += seglen(p[i - 1], p[i]);
     });
-    const budget = cfg.maxTotalPoints || 1500000;
+    const budget = Math.min(cfg.maxTotalPoints || 1500000, opts.budget || Infinity);
     if (total / step > budget) step = total / budget;
     const perPath = cfg.maxPointsPerPath || 20000;
     return paths.map((p) => {
       let len = 0;
-      for (let i = 1; i < p.length; i += 1) len += Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);
+      for (let i = 1; i < p.length; i += 1) len += seglen(p[i - 1], p[i]);
       const s = len / step > perPath ? len / perPath : step;
-      const out = [{ x: p[0].x, y: p[0].y }];
+      const out = [keep(p[0])];
       for (let i = 1; i < p.length; i += 1) {
         const a = p[i - 1];
         const b = p[i];
-        const d = Math.hypot(b.x - a.x, b.y - a.y);
-        const n = Math.ceil(d / s);
+        const d = seglen(a, b);
+        let n = Math.max(1, Math.ceil(d / s - 0.25));
+        if (n > 1 && weight) {
+          const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+          if (weight(a) <= 0 && weight(b) <= 0 && weight(mid) <= 0) n = 1;
+        }
         for (let k = 1; k < n; k += 1) {
           const t = k / n;
           out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
         }
-        out.push({ x: b.x, y: b.y });
+        out.push(keep(b));
       }
       if (p.meta) out.meta = p.meta;
       return out;
     });
+  };
+
+  // Flag the source geometry's genuine corners (`c`) before anything displaces it, so
+  // the bezier pass can keep them sharp. A sampled curve's own turning is not a corner:
+  // only the *input* vertices are judged, and the flag rides along each effect.
+  const markCorners = (paths) => {
+    const min = (((ADAPT().cornerMinDeg) ?? 40) * Math.PI) / 180;
+    const cosMin = Math.cos(min);
+    paths.forEach((p) => {
+      const n = p.length;
+      if (n < 3) return;
+      const closed = Math.hypot(p[0].x - p[n - 1].x, p[0].y - p[n - 1].y) < 1e-6;
+      const test = (a, b, c) => {
+        const ux = b.x - a.x; const uy = b.y - a.y; const vx = c.x - b.x; const vy = c.y - b.y;
+        const lu = Math.hypot(ux, uy); const lv = Math.hypot(vx, vy);
+        if (lu < 1e-12 || lv < 1e-12) return false;
+        return (ux * vx + uy * vy) / (lu * lv) < cosMin;
+      };
+      for (let i = 1; i < n - 1; i += 1) if (test(p[i - 1], p[i], p[i + 1])) p[i].c = 1;
+      if (closed && n > 3 && test(p[n - 2], p[0], p[1])) { p[0].c = 1; p[n - 1].c = 1; }
+    });
+    return paths;
+  };
+
+  // Drop vertices that sit within `tol` mm of the chord between their kept
+  // neighbours (greedy strip, O(n)). Endpoints always survive, so open ends and
+  // closed seams stay put. Anchored/straight paths are returned untouched.
+  const simplifyPolyline = (p, tol) => {
+    const n = p.length;
+    if (n < 3) return p;
+    const out = [p[0]];
+    let a = 0;
+    const maxRun = 96;
+    while (a < n - 1) {
+      let best = a + 1;
+      const ax = p[a].x;
+      const ay = p[a].y;
+      for (let j = a + 2; j < n && j - a <= maxRun; j += 1) {
+        const dx = p[j].x - ax;
+        const dy = p[j].y - ay;
+        const l2 = dx * dx + dy * dy;
+        let ok = true;
+        for (let k = a + 1; k < j; k += 1) {
+          const px = p[k].x - ax;
+          const py = p[k].y - ay;
+          let t = l2 > 1e-18 ? (px * dx + py * dy) / l2 : 0;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const ex = px - t * dx;
+          const ey = py - t * dy;
+          if (ex * ex + ey * ey > tol * tol) { ok = false; break; }
+        }
+        if (!ok) break;
+        best = j;
+      }
+      out.push(p[best]);
+      a = best;
+    }
+    if (p.meta) out.meta = p.meta;
+    return out;
+  };
+  const simplifyPaths = (paths, tol) =>
+    paths.map((p) => {
+      const m = p.meta;
+      if (m && (Array.isArray(m.anchors) || m.straight || m.baked || m.kind === 'circle')) return p;
+      return simplifyPolyline(p, tol);
+    });
+
+  // Compact bezier anchors for a sampled polyline. Tangents come from the
+  // samples (Catmull-Rom); a greedy pass then merges runs of samples into single
+  // cubics (least-squares handle lengths, as in Schneider's fit but with the
+  // tangents fixed, so it is O(n) with no Newton iteration) while every sample
+  // stays within `tol` mm. Genuine corners of the source geometry (an isolated
+  // sharp turn, unlike the steady turning of a sampled curve) stay sharp anchors.
+  // The point array is unchanged; anchors ride on meta exactly where
+  // GeometryUtils.applyCurveFit puts them, so the engine's own fit skips them.
+  const anchorPaths = (paths, tol) => {
+    const a = ADAPT();
+    const maxRun = a.fitMaxRun || 28;
+    return paths.map((p) => {
+      const m = p.meta;
+      if (p.length < 3 || (m && (Array.isArray(m.anchors) || m.straight || m.baked || m.kind === 'circle'))) return p;
+      const closed = Math.hypot(p[0].x - p[p.length - 1].x, p[0].y - p[p.length - 1].y) < 1e-6;
+      const n = closed ? p.length - 1 : p.length;
+      if (n < 3) return p;
+      // Coordinates with one wrap-around guard cell each side, so index i+-1 never branches.
+      const X = new Float64Array(n + 2); const Y = new Float64Array(n + 2);
+      for (let i = 0; i < n; i += 1) { X[i + 1] = p[i].x; Y[i + 1] = p[i].y; }
+      if (closed) { X[0] = X[n]; Y[0] = Y[n]; X[n + 1] = X[1]; Y[n + 1] = Y[1]; }
+      else { X[0] = X[1]; Y[0] = Y[1]; X[n + 1] = X[n]; Y[n + 1] = Y[n]; }
+      // Sample i (0-based, 0..n for closed paths revisiting 0) lives at cell idx(i).
+      const idx = (i) => (closed && i >= n ? i - n : i) + 1;
+      const corner = new Uint8Array(n);
+      for (let i = 0; i < n; i += 1) corner[i] = (!closed && (i === 0 || i === n - 1)) || p[i].c ? 1 : 0;
+      const tx = new Float64Array(n); const ty = new Float64Array(n);
+      for (let i = 0; i < n; i += 1) {
+        const x = X[i + 2] - X[i]; const y = Y[i + 2] - Y[i];
+        const l = Math.hypot(x, y) || 1;
+        tx[i] = x / l; ty[i] = y / l;
+      }
+      const last = closed ? n : n - 1;
+      const anchors = [];
+      const mk = (i) => ({ x: X[idx(i)], y: Y[idx(i)], in: null, out: null, corner: corner[i % n] === 1 });
+      let cur = mk(0);
+      anchors.push(cur);
+      const t1 = [0, 0]; const t2 = [0, 0];
+      const chordDir = (v, i, j) => {
+        const dx = X[idx(j)] - X[idx(i)]; const dy = Y[idx(j)] - Y[idx(i)]; const l = Math.hypot(dx, dy) || 1;
+        v[0] = dx / l; v[1] = dy / l;
+      };
+      let i = 0;
+      while (i < last) {
+        let best = i + 1;
+        let bestFit = null;
+        if (corner[i % n]) chordDir(t1, i, i + 1); else { t1[0] = tx[i % n]; t1[1] = ty[i % n]; }
+        for (let j = i + 1; j <= last && j - i <= maxRun; j += 1) {
+          if (corner[j % n]) chordDir(t2, j - 1, j); else { t2[0] = tx[j % n]; t2[1] = ty[j % n]; }
+          const fit = fitSegment(X, Y, idx, i, j, t1, t2, tol);
+          if (!fit) { if (j > i + 1) break; } else { best = j; bestFit = fit; }
+          if (corner[j % n] && j < last) break; // never merge across a corner
+        }
+        if (!bestFit) {
+          if (corner[best % n]) chordDir(t2, best - 1, best); else { t2[0] = tx[best % n]; t2[1] = ty[best % n]; }
+          bestFit = fitSegment(X, Y, idx, i, best, t1, t2, Infinity);
+        }
+        cur.out = bestFit.c1;
+        const wrap = best === last && closed;
+        const next = wrap ? anchors[0] : mk(best);
+        next.in = bestFit.c2;
+        if (!wrap) anchors.push(next);
+        cur = next;
+        i = best;
+      }
+      const out = p.slice();
+      out.meta = { ...(m || {}), anchors, closed, forceCurves: true };
+      return out;
+    });
+  };
+
+  // Fit one cubic to samples i..j with fixed end tangents (t1 leaving i, t2
+  // arriving at j). Returns {c1, c2} when every interior sample is within tol.
+  const fitSegment = (X, Y, idx, i, j, t1, t2, tol) => {
+    const i0 = idx(i); const i3 = idx(j);
+    const p0x = X[i0]; const p0y = Y[i0]; const p3x = X[i3]; const p3y = Y[i3];
+    const chord = Math.hypot(p3x - p0x, p3y - p0y);
+    if (j === i + 1) {
+      const h = chord / 3;
+      return { c1: { x: p0x + t1[0] * h, y: p0y + t1[1] * h }, c2: { x: p3x - t2[0] * h, y: p3y - t2[1] * h } };
+    }
+    const k = j - i;
+    const u = new Float64Array(k + 1);
+    for (let q = 1; q <= k; q += 1) {
+      const A = idx(i + q - 1); const B = idx(i + q);
+      u[q] = u[q - 1] + Math.hypot(X[B] - X[A], Y[B] - Y[A]);
+    }
+    const total = u[k] || 1;
+    let c00 = 0; let c01 = 0; let c11 = 0; let x0 = 0; let x1 = 0;
+    for (let q = 1; q < k; q += 1) {
+      const t = u[q] / total; const s = 1 - t;
+      const b1 = 3 * s * s * t; const b2 = 3 * s * t * t;
+      const b0 = s * s * s; const b3 = t * t * t;
+      const a1x = t1[0] * b1; const a1y = t1[1] * b1;
+      const a2x = -t2[0] * b2; const a2y = -t2[1] * b2;
+      c00 += a1x * a1x + a1y * a1y;
+      c01 += a1x * a2x + a1y * a2y;
+      c11 += a2x * a2x + a2y * a2y;
+      const w = idx(i + q);
+      const rx = X[w] - (p0x * (b0 + b1) + p3x * (b2 + b3));
+      const ry = Y[w] - (p0y * (b0 + b1) + p3y * (b2 + b3));
+      x0 += a1x * rx + a1y * ry;
+      x1 += a2x * rx + a2y * ry;
+    }
+    const det = c00 * c11 - c01 * c01;
+    let al = chord / 3; let ar = chord / 3;
+    if (Math.abs(det) > 1e-12) {
+      const l = (x0 * c11 - x1 * c01) / det;
+      const r = (c00 * x1 - c01 * x0) / det;
+      if (l > chord * 1e-3 && r > chord * 1e-3 && l < chord * 3 && r < chord * 3) { al = l; ar = r; }
+    }
+    const c1x = p0x + t1[0] * al; const c1y = p0y + t1[1] * al;
+    const c2x = p3x - t2[0] * ar; const c2y = p3y - t2[1] * ar;
+    if (tol !== Infinity) {
+      const tol2 = tol * tol;
+      for (let q = 1; q < k; q += 1) {
+        const t = u[q] / total; const s = 1 - t;
+        const b0 = s * s * s; const b1 = 3 * s * s * t; const b2 = 3 * s * t * t; const b3 = t * t * t;
+        const w = idx(i + q);
+        const ex = b0 * p0x + b1 * c1x + b2 * c2x + b3 * p3x - X[w];
+        const ey = b0 * p0y + b1 * c1y + b2 * c2y + b3 * p3y - Y[w];
+        if (ex * ex + ey * ey > tol2) return null;
+      }
+    }
+    return { c1: { x: c1x, y: c1y }, c2: { x: c2x, y: c2y } };
   };
 
   const decimate = (paths, maxPts) => {
@@ -276,38 +508,135 @@
         if (activeFalloffs.length && F && typeof F.weight === 'function') {
           for (const f of activeFalloffs) w *= num(F.weight(f, src[i], ctx), 1);
         }
-        return { x: src[i].x + w * (pt.x - src[i].x), y: src[i].y + w * (pt.y - src[i].y) };
+        const q = { x: src[i].x + w * (pt.x - src[i].x), y: src[i].y + w * (pt.y - src[i].y) };
+        if (src[i].c) q.c = 1;
+        return q;
       });
       if (path.meta) out.meta = path.meta;
       return out;
     });
   };
 
+  // The effect's envelope as a point weight (null when it is uniformly 1).
+  const envelopeWeight = (effect, ctx) => {
+    const env = effect.envelope || {};
+    const strength = clampNum(num(env.strength, 100), 0, 100) / 100;
+    const falloffs = (env.falloffs || []).filter((f) => f && f.enabled !== false);
+    const F = Vectura.Falloff;
+    if (!falloffs.length || !F || typeof F.weight !== 'function') return strength >= 1 ? null : () => strength;
+    return (pt) => {
+      let w = strength;
+      for (let i = 0; i < falloffs.length && w > 0; i += 1) w *= num(F.weight(falloffs[i], pt, ctx), 1);
+      return w;
+    };
+  };
+
+  // Resample step (mm) for one effect, or null to leave the geometry alone.
+  const adaptiveStep = (def, effect, ctx) => {
+    const a = ADAPT();
+    const base = ctx.resampleMm || CFG().resampleMm || 0.5;
+    let hint = def.stepHint ? def.stepHint(effect.params || {}, ctx) : base;
+    if (!Number.isFinite(hint)) return null;
+    const lo = a.minStepMm || 0.25;
+    const hi = a.maxStepMm || 2;
+    hint = Math.min(hi, Math.max(lo, hint));
+    if (ctx.preview) hint = Math.min(hi * (a.previewStepFactor || 2), hint * (a.previewStepFactor || 2));
+    return hint;
+  };
+
+  const sigOf = (ctx) => JSON.stringify([
+    ctx.anchor, ctx.bbox, ctx.R, ctx.pageAnchor, ctx.resampleMm, Boolean(ctx.preview), ctx.simplify || 0,
+    ctx.docBounds && [ctx.docBounds.width, ctx.docBounds.height], Boolean(ctx.captureStages),
+  ]);
+  const countPts = (paths) => paths.reduce((n, p) => n + p.length, 0);
+
+  // `ctx.cache` (optional, owned by the caller) keeps each stage's output keyed by
+  // the chain of effect definitions that produced it, so editing effect k re-runs
+  // only effects k..n. It resets whenever the input paths or the context change.
   const applyList = (paths, effects, ctx = {}) => {
     const stages = [];
     let current = paths || [];
     const list = Array.isArray(effects) ? effects : [];
     if (ctx.hidden || ctx.effectsEnabled === false || !list.length) return { paths: current, stages };
     const cfg = CFG();
-    const step = ctx.resampleMm || cfg.resampleMm || 0.5;
+    const adapt = ADAPT();
+    const cache = ctx.cache && typeof ctx.cache === 'object' ? ctx.cache : null;
+    let slot = 0;
+    let chain = '';
+    let displaced = false;
+    let marked = false;
+    if (cache) {
+      const sig = sigOf(ctx);
+      if (cache.input !== paths || cache.sig !== sig) { cache.input = paths; cache.sig = sig; cache.stages = []; }
+      if (!Array.isArray(cache.stages)) cache.stages = [];
+    }
     list.forEach((effect) => {
       if (!effect || effect.enabled === false) return;
       const def = get(effect.type);
       if (!def || typeof def.apply !== 'function') return;
+      if (def.needsResample && !def.rough) displaced = true;
+      if (cache) {
+        chain += `${JSON.stringify([effect.type, effect.seed ?? 0, effect.params, effect.envelope])}|`;
+        const hit = cache.stages[slot];
+        if (hit && hit.key === chain && hit.paths) {
+          current = hit.paths;
+          if (ctx.captureStages && hit.thumb) stages.push({ effectId: effect.id, paths: hit.thumb });
+          slot += 1;
+          return;
+        }
+        cache.stages.length = slot;
+      }
       const ctx2 = { ...ctx, seed: effect.seed ?? 0, effect };
-      let input = current;
-      if (!def.keepMeta) input = flattenPaths(input, step);
-      if (def.needsResample) input = resamplePaths(input, step);
-      let out = def.apply(input, effect.params || {}, ctx2) || [];
-      if (def.pointwise) out = applyEnvelope(input, out, effect, ctx2);
+      delete ctx2.cache;
+      const weight = def.pointwise ? envelopeWeight(effect, ctx2) : null;
+      let out;
+      if (def.pointwise && weight && weight({ x: 0, y: 0 }) === 0 && !(effect.envelope && effect.envelope.falloffs && effect.envelope.falloffs.length)) {
+        out = current; // strength 0: the effect is a no-op, skip the work entirely
+      } else {
+        let input = current;
+        if (!def.keepMeta) input = flattenPaths(input, ctx.resampleMm || cfg.resampleMm || 0.5);
+        if (def.needsResample && !marked) { markCorners(input); marked = true; }
+        if (def.needsResample) {
+          const step = adaptiveStep(def, effect, ctx2);
+          if (step) {
+            input = resamplePaths(input, step, {
+              axis: def.resampleAxis ? def.resampleAxis(effect.params || {}) : null,
+              budget: ctx.preview ? ADAPT().previewMaxPoints || 40000 : null,
+              weight: weight && effect.envelope && effect.envelope.falloffs && effect.envelope.falloffs.length ? weight : null,
+            });
+          }
+        }
+        out = def.apply(input, effect.params || {}, ctx2) || [];
+        if (def.pointwise) out = applyEnvelope(input, out, effect, ctx2);
+      }
       current = out;
-      if (ctx.captureStages) stages.push({ effectId: effect.id, paths: decimate(out, cfg.thumbPoints || 400) });
+      const thumb = ctx.captureStages ? decimate(out, cfg.thumbPoints || 400) : null;
+      if (thumb) stages.push({ effectId: effect.id, paths: thumb });
+      if (cache) cache.stages[slot] = { key: chain, paths: out, thumb, total: countPts(out) };
+      slot += 1;
     });
+    if (cache) {
+      let sum = 0;
+      for (let i = 0; i < cache.stages.length; i += 1) {
+        sum += cache.stages[i].total || 0;
+        if (sum > (adapt.cacheMaxPoints || 900000)) { cache.stages.length = i; break; }
+      }
+    }
+    // Post-effect simplification: the displaced polyline carries more vertices than
+    // its shape needs. Skipped during drag previews (the release pass runs it).
+    if (displaced && !ctx.preview && adapt.simplifyTolMm > 0) {
+      const tol = adapt.simplifyTolMm + clampNum(num(ctx.simplify, 0), 0, 1) * (adapt.simplifySpanMm || 0);
+      current = simplifyPaths(current, tol);
+    }
+    if (displaced && !ctx.preview && CFG().smoothDisplaced !== false) {
+      const ftol = (adapt.fitTolMm ?? 0.04) + clampNum(num(ctx.simplify, 0), 0, 1) * (adapt.simplifySpanMm || 0);
+      current = anchorPaths(current, ftol);
+    }
     return { paths: current, stages };
   };
 
   Vectura.Effects = Object.assign(Vectura.Effects || {}, {
     register, get, types, newId, create, normalize, normalizeList, clone, isDefault, summary,
-    scaleEffect, applyList, flattenPaths, resamplePaths, fmt,
+    scaleEffect, applyList, flattenPaths, resamplePaths, simplifyPaths, anchorPaths, markCorners, adaptiveStep, fmt,
   });
 })();

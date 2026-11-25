@@ -15,6 +15,37 @@
     resampleMm: 0.5,
     maxPointsPerPath: 20000,
     maxTotalPoints: 1500000,
+    // Adaptive resampling (perf). A displacing effect only densifies where it
+    // bends geometry: the step comes from the effect's own spatial frequency
+    // (ripple wavelength, noise cell size, twist sag), clamped to this range.
+    // Displaced paths leave the effect stack as bezier anchors (Catmull-Rom through the
+    // samples, source corners kept), whatever the layer's Curves toggle says.
+    smoothDisplaced: true,
+    adaptive: {
+      minStepMm: 0.25,
+      maxStepMm: 2,
+      // Samples per ripple wavelength / per noise cell (cubic fits stay smooth well below 8).
+      rippleSamplesPerWavelength: 8,
+      rippleFitSamplesPerWavelength: 6,
+      noiseSamplesPerCell: 6,
+      // Twist chords may sag at most this far from the true arc before they are split (mm).
+      twistSagMm: 0.05,
+      // A drag preview samples this much more coarsely; the release pass is full quality.
+      previewStepFactor: 2,
+      // ...and never adds more than this many vertices per effect (a draft stays interactive on dense layers).
+      previewMaxPoints: 40000,
+      // Post-effect polyline simplification (mm). Far below pen width, so invisible on the plot.
+      simplifyTolMm: 0.03,
+      // The layer's Simplify slider (0-1) widens the tolerance by up to this much (mm).
+      simplifySpanMm: 0.2,
+      // A source vertex that turns more than this is a corner (kept sharp through the effect stack).
+      // Bezier compaction: every sample stays within this many mm of its cubic.
+      fitTolMm: 0.04,
+      fitMaxRun: 28,
+      cornerMinDeg: 40,
+      // Intermediate stage outputs kept for suffix-only re-runs (total points across stages).
+      cacheMaxPoints: 900000,
+    },
     // Stage thumbnails decimate each effect's output to this many points.
     thumbPoints: 400,
     // Noise displace samples the second axis at this offset (world units), as svgdistort does.

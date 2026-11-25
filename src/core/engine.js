@@ -22,15 +22,38 @@
   const simplifyPath = GeometryUtils.simplifyPath || ((path) => path);
   const simplifyPathVisvalingam = GeometryUtils.simplifyPathVisvalingam || ((path) => path);
   const countPathPoints = GeometryUtils.countPathPoints || (() => ({ lines: 0, points: 0 }));
-  const clonePaths =
-    GeometryUtils.clonePaths ||
-    ((paths) =>
-      (paths || []).map((path) => {
-        if (!Array.isArray(path)) return path;
-        const next = path.map((pt) => ({ ...pt }));
-        if (path.meta) next.meta = JSON.parse(JSON.stringify(path.meta));
-        return next;
-      }));
+  // Same contract as GeometryUtils.clonePaths (independent points and meta), but
+  // anchors are copied field by field instead of through JSON: a bezier-fitted
+  // layer carries tens of thousands of anchors and the display pipeline clones
+  // every layer several times per pass.
+  const cloneMetaFast = (meta) => {
+    const copy = {};
+    Object.keys(meta).forEach((k) => {
+      const v = meta[k];
+      if (k === 'anchors' && Array.isArray(v)) {
+        copy.anchors = v.map((a) => {
+          if (!a || typeof a !== 'object') return a;
+          const c = { ...a };
+          if (a.in) c.in = { ...a.in };
+          if (a.out) c.out = { ...a.out };
+          if (a.liveCorner && typeof a.liveCorner === 'object') c.liveCorner = JSON.parse(JSON.stringify(a.liveCorner));
+          return c;
+        });
+      } else if (v && typeof v === 'object') {
+        copy[k] = JSON.parse(JSON.stringify(v));
+      } else if (v !== undefined && typeof v !== 'function') {
+        copy[k] = v;
+      }
+    });
+    return copy;
+  };
+  const clonePaths = (paths) =>
+    (paths || []).map((path) => {
+      if (!Array.isArray(path)) return path;
+      const next = path.map((pt) => ({ ...pt }));
+      if (path.meta) next.meta = cloneMetaFast(path.meta);
+      return next;
+    });
   const cloneAnchors = GeometryUtils.cloneAnchors || ((a) => (a || []).map((p) => ({ ...p })));
   const pointsToAnchors =
     GeometryUtils.pointsToAnchors ||
@@ -395,7 +418,9 @@
       // must be carried through the same posX/posY/scale/rotation transform as
       // the sampled points — otherwise the drawn outline stays at the origin
       // while the points (and fill) translate.
-      const copy = JSON.parse(JSON.stringify(meta));
+      const rest = { ...meta };
+      if (Array.isArray(meta.anchors)) delete rest.anchors;
+      const copy = cloneMetaFast(rest);
       if (Array.isArray(meta.anchors)) copy.anchors = meta.anchors.map(transformAnchor);
       if (meta.shape && typeof meta.shape === 'object') {
         const s = meta.shape;
@@ -2773,6 +2798,9 @@
         hidden: false,
         effectsEnabled: layer.effectsEnabled !== false,
         captureStages: !fastPreview,
+        preview: Boolean(fastPreview),
+        simplify: p.simplify,
+        cache: layer._fxCache || (layer._fxCache = {}),
       });
       layer._fxStages = result.stages;
       return result.paths;

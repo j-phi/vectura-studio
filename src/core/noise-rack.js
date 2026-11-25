@@ -346,6 +346,9 @@
     const evaluate = (x, y, noiseDef, meta = {}) => {
       const noiseType = noiseDef?.type || 'simplex';
       const n = baseNoise(x, y);
+      // Plain simplex falls through the switch to `default: return n`; skip the
+      // derived-parameter setup below (hot path of every displacement).
+      if (noiseType === 'simplex') return n;
       const patternScale = Math.max(0.1, noiseDef?.patternScale ?? 1);
       const warpStrength = Math.max(0, noiseDef?.warpStrength ?? 1);
       const cellScale = Math.max(0.1, noiseDef?.cellularScale ?? 1);
@@ -572,7 +575,12 @@
         const ty = y * zoom * baseFreq * freq + shiftY;
         const rx = tx * cosA - ty * sinA;
         const ry = tx * sinA + ty * cosA;
-        total += evaluate(rx, ry, noiseDef, { ...meta, worldX: meta.worldX ?? x, worldY: meta.worldY ?? y }) * amp;
+        // Callers that already carry worldX/worldY (displacePaths) pass their meta
+        // straight through: evaluate only reads it, so no per-octave copy is needed.
+        const m = meta.worldX !== undefined && meta.worldY !== undefined
+          ? meta
+          : { ...meta, worldX: meta.worldX ?? x, worldY: meta.worldY ?? y };
+        total += evaluate(rx, ry, noiseDef, m) * amp;
         norm += amp;
         amp *= gain;
         freq *= lacunarity;
@@ -709,18 +717,26 @@
     const offset = Number.isFinite(opts.offset) ? opts.offset : 4000;
     const rack = createEvaluator({ noise: opts.noise, seed: opts.seed ?? 0 });
     const maxAmp = layers.reduce((sum, nl) => sum + Math.abs(nl.amplitude ?? 0), 0) || 1;
+    // Per-layer setup hoisted out of the per-point loop; one shared meta object
+    // (sampleScalar/evaluate only read it) instead of two allocations per sample.
+    const amps = layers.map((nl) => nl.amplitude ?? 1);
+    const blends = layers.map((nl) => nl.blend || 'add');
+    const meta = { worldX: 0, worldY: 0 };
     return (paths || []).map((path) => {
       const out = path.map((pt) => {
         const { x, y } = pt;
         let cx;
         let cy;
-        layers.forEach((nl) => {
-          const amp = nl.amplitude ?? 1;
-          const dx = rack.sampleScalar(x, y, nl, { worldX: x, worldY: y }) * amp;
-          const dy = rack.sampleScalar(x + offset, y + offset, nl, { worldX: x, worldY: y }) * amp;
-          cx = combineBlend({ combined: cx, value: dx, blend: nl.blend || 'add', maxAmplitude: maxAmp });
-          cy = combineBlend({ combined: cy, value: dy, blend: nl.blend || 'add', maxAmplitude: maxAmp });
-        });
+        meta.worldX = x;
+        meta.worldY = y;
+        for (let li = 0; li < layers.length; li += 1) {
+          const nl = layers[li];
+          const amp = amps[li];
+          const dx = rack.sampleScalar(x, y, nl, meta) * amp;
+          const dy = rack.sampleScalar(x + offset, y + offset, nl, meta) * amp;
+          cx = cx === undefined ? dx : combineBlend({ combined: cx, value: dx, blend: blends[li], maxAmplitude: maxAmp });
+          cy = cy === undefined ? dy : combineBlend({ combined: cy, value: dy, blend: blends[li], maxAmplitude: maxAmp });
+        }
         let mx = cx ?? 0;
         let my = cy ?? 0;
         if (opts.limitExtremes) {
@@ -731,7 +747,7 @@
             my *= k;
           }
         }
-        return { x: x + mx, y: y + my };
+        return pt.c ? { x: x + mx, y: y + my, c: 1 } : { x: x + mx, y: y + my };
       });
       if (path.meta) out.meta = path.meta;
       return out;
