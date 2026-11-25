@@ -147,7 +147,7 @@
     const paper = (sp.paper || '').split(/\s*·\s*/)[0];
     const longest = nice.replace(/[‘’'.]/g, '').split(/\s+/).filter((w) => w.length > 2).sort((a, b) => b.length - a.length)[0];
     const uniq = (a) => Array.from(new Set(a.filter(Boolean)));
-    const words = [['Algorithm', algo], mirror ? ['Modifier', 'Mirror'] : null, ['Title', longest], ['Collection', art && art.collection], ['Paper', paper]]
+    const words = [['Algorithm', algo], mirror ? ['Effect', 'Mirror'] : null, ['Title', longest], ['Collection', art && art.collection], ['Paper', paper]]
       .filter((x) => x && x[1]);
     const titles = uniq([nice, algo ? `${algo} study` : '', paper && nice ? `${nice}, ${paper}` : '']);
     const note = noteFor(art);
@@ -158,7 +158,7 @@
       note,
       first && stats ? `${first.replace(/\.$/, '')}.${stats}` : '',
       where ? `${where}.${sp['plot time'] ? ` Plot time ${sp['plot time']}.` : ''}` : '',
-      `${nice}: ${algo}${mirror ? ' with the mirror modifier' : ''}, ${orientation} ${paper || 'sheet'}${sp.pen ? `, plated in ${sp.pen}` : ''}${sp.stock ? ` on ${sp.stock}` : ''}.`,
+      `${nice}: ${algo}${mirror ? ' with a mirror effect' : ''}, ${orientation} ${paper || 'sheet'}${sp.pen ? `, plated in ${sp.pen}` : ''}${sp.stock ? ` on ${sp.stock}` : ''}.`,
     ]);
     return { words, titles, descs, defaults: { word: algo, title: nice, description: descs[0] || '' } };
   };

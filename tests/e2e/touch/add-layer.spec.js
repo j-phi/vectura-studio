@@ -6,7 +6,7 @@ const touch = require('../helpers/touch');
 // touch.tap / touch.drag. The pane is opened by its own toggle button (finger) when needed.
 const IPHP = ['touch-iphone-portrait', 'webkit-iphone-portrait', 'touch-iphone-portrait-chrome'];
 const HIT_MIN = 44;
-const PARENT_ROWS = ['algo-parent', 'mirror', 'morph', 'layer', 'group'];
+const PARENT_ROWS = ['algo-parent', 'morph', 'layer', 'group'];
 
 const layerCount = (page) => page.evaluate(() => window.app.engine.layers.length);
 

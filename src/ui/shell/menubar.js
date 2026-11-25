@@ -473,7 +473,9 @@
     const useMacNotation = /mac|iphone|ipad|ipod/.test(platform);
     menubar.querySelectorAll('.top-menu-shortcut[data-shortcut-mac]').forEach((el) => {
       const macLabel = el.dataset.shortcutMac || '';
-      const winLabel = el.dataset.shortcutWin || macLabel;
+      // An explicitly empty Windows label means "no shortcut there" (Group is Cmd+G only: Ctrl+G is the
+      // grid toggle), so it must not fall back to the Mac text.
+      const winLabel = el.hasAttribute('data-shortcut-win') ? el.dataset.shortcutWin : macLabel;
       el.textContent = useMacNotation ? macLabel : winLabel;
     });
     this.topMenuTriggers = triggers;

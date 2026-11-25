@@ -110,7 +110,7 @@
         <li class="help-step"><span class="help-step-body"><strong>Pick an algorithm</strong> — use the toolbar dropdown or press a shortcut key to switch types.</span></li>
         <li class="help-step"><span class="help-step-body"><strong>Double-click the canvas</strong> to generate a new layer at that point. Each click adds a layer.</span></li>
         <li class="help-step"><span class="help-step-body"><strong>Tune parameters</strong> in the right panel. Scrub sliders or double-click a value to type it in directly.</span></li>
-        <li class="help-step"><span class="help-step-body"><strong>Add modifiers</strong> — drag a layer into a Mirror Modifier to reflect it symmetrically, or enable Mask on a parent to clip children.</span></li>
+        <li class="help-step"><span class="help-step-body"><strong>Add effects</strong> — choose Effect ▸ Mirror to reflect a layer symmetrically (on a group it mirrors everything inside), or enable Mask on a parent to clip children.</span></li>
         <li class="help-step"><span class="help-step-body"><strong>Export</strong> with ${CMD}${SHF}${k('E')} — choose optimize, crop, and sort options for clean, plotter-ready SVG output.</span></li>
       </ol>
       ${callout('Press and hold (mouse or touch) any toolbar button marked <b>▸</b> to reveal extra algorithm and tool options. Double-click a parameter value to edit it inline; double-click a control to reset it to its default (on touch: tap the value chip, or hold the label).')}`;
@@ -399,7 +399,7 @@
       ${accordion('Organizing Layers', layerOrgRows, true)}
       ${accordion('Stack Order', layerStackRows)}
       ${accordion('Wallpaper Modifier', wallpaperRows)}
-      ${callout('Drag a layer into a <strong>Mirror Modifier</strong> to reflect it symmetrically. Enable <strong>Mask</strong> on a parent layer to clip all nested children inside its silhouette. <strong>Single-click</strong> a group or Morph to select it as one object; <strong>double-click</strong> to step inside and edit one unlocked child (the Morph re-blends live); switch to the <strong>direct-select</strong> tool to reshape that end’s points or bevel; <strong>Esc</strong> steps back out.')}`;
+      ${callout('Add <strong>Mirror</strong> from the Effect menu to reflect a layer or group symmetrically: effects above Mirror in the list are mirrored, effects below it are not. Enable <strong>Mask</strong> on a parent layer to clip all nested children inside its silhouette. <strong>Single-click</strong> a group or Morph to select it as one object; <strong>double-click</strong> to step inside and edit one unlocked child (the Morph re-blends live); switch to the <strong>direct-select</strong> tool to reshape that end’s points or bevel; <strong>Esc</strong> steps back out.')}`;
 
     /* -- Pen -- */
     const penDrawRows = `

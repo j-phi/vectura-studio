@@ -2,6 +2,21 @@ const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
 const waitForUi = () => new Promise((resolve) => setTimeout(resolve, 80));
 
+// Mirror is no longer an insert point (layer-effects 3A). The legacy mirror container is what an
+// older file loads as, so these tests build it through the engine and ui APIs the old Insert used.
+const insertLegacyMirror = (app) => {
+  const selected = app.getSelectedLayers().filter((layer) => layer && !layer.isGroup);
+  if (app.pushHistory) app.pushHistory();
+  const id = app.addModifierLayer('mirror');
+  if (selected.length) app.ui.assignLayersToParent(id, selected);
+  app.setSelection([id], id);
+  app.engine.setActiveLayerId(id);
+  app.ui.renderLayers();
+  app.ui.buildControls();
+  app.ui.updateFormula();
+  app.render();
+};
+
 const createSquarePath = (x, y, size) => ([
   { x, y },
   { x: x + size, y },
@@ -167,7 +182,7 @@ describe('Undo/redo layer-structure integration', () => {
     app.engine.activeLayerId = baseLayer.id;
     resetHistory(app);
 
-    app.ui.insertMirrorModifier();
+    insertLegacyMirror(app);
 
     let modifier = app.engine.getActiveLayer();
     expect(modifier.containerRole).toBe('modifier');

@@ -438,6 +438,41 @@
     return { carried: !!same, changed: true };
   };
 
+
+  // Apply Mirror to several owners at once (spec 3.3): wrap them in a new group named
+  // "Mirror group N" and give that group one Mirror effect, so they share one axis.
+  // Center is 'layer' (the group's base-geometry center). The new group sits after the
+  // last selected owner in the layer order, under their common parent (else at the root).
+  const wrapInMirrorGroup = (engine, ids, subtype = 'line') => {
+    const owners = uniqueOwners(engine, ids);
+    if (owners.length < 2) return { groupId: null };
+    const Layer = Vectura.Layer;
+    const layers = engine.layers;
+    if (!Layer || !Array.isArray(layers)) return { groupId: null };
+    const gen = typeof Vectura.generateId === 'function' ? Vectura.generateId : () => `g${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+    const used = new Set(layers.map((l) => l.name));
+    let n = 1;
+    while (used.has(`Mirror group ${n}`)) n += 1;
+    const groupId = gen();
+    const group = new Layer(groupId, 'group', `Mirror group ${n}`);
+    group.isGroup = true;
+    group.groupType = 'group';
+    group.groupCollapsed = false;
+    group.visible = true;
+    const parents = new Set(owners.map((o) => o.parentId || null));
+    group.parentId = parents.size === 1 ? [...parents][0] : null;
+    const maxIndex = Math.max(...owners.map((o) => layers.indexOf(o)));
+    owners.forEach((o) => { o.parentId = groupId; });
+    layers.splice(maxIndex + 1, 0, group);
+    const effect = makeEffect('mirror', { subtype });
+    effect.params.center = 'layer';
+    group.effects = [effect];
+    group.effectsEnabled = true;
+    group.effectsCollapsed = false;
+    engine.activeLayerId = groupId;
+    return { groupId, effectId: effect.id, added: [{ ownerId: groupId, effectId: effect.id, index: 0 }], wrapped: owners.map((o) => o.id) };
+  };
+
   // ---- targets and locks ---------------------------------------------------------
   const isSceneNode = (l) => l && (l.type === 'scene3d' || l.type === 'sceneGroup3d' || l.type === 'object3d' || l.type === 'booleanGroup3d');
   const ancestorsOf = (engine, owner) => {
@@ -524,5 +559,6 @@
     hasEnabledEffects,
     effectCount,
     subtreeOf,
+    wrapInMirrorGroup,
   });
 })();

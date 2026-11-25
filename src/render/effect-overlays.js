@@ -84,7 +84,8 @@
     if (ancestors.some((a) => a.isGroup && fxActive(a))) return null;
     const frame = engine.getEffectFrame(owner);
     if (!frame || !frame.ctx || !frame.toDoc || !frame.toLocal) return null;
-    return { owner, effect, frame, ctx: frame.ctx, cmds };
+    const ctx = Object.assign({}, frame.ctx, { px: 1 / (renderer.scale || 1) });
+    return { owner, effect, frame, ctx, cmds };
   };
 
   // ------------------------------------------------------------------ guide builders
@@ -209,6 +210,145 @@
     },
   };
 
+  // ---- Mirror (layer-effects 3A) ------------------------------------------------
+  // Axes are centered on the effect anchor (center 'layer') or the page anchor (center 'page');
+  // xShift / yShift / centerX / centerY are offsets from it. The geometry matches the kernels in
+  // modifiers.js (they centre every axis on bounds/2, which the effect feeds as 2 * anchor).
+  // Handles: center puck (move), line angle, radial angle, arc radius, wallpaper lattice vectors and
+  // rotation, and a flip triangle (click) for the replaced side. Locked axes draw without handles.
+  let shiftHeld = false;
+  try {
+    const track = (e) => { shiftHeld = !!e.shiftKey; };
+    window.addEventListener('keydown', track, true);
+    window.addEventListener('keyup', track, true);
+    window.addEventListener('pointermove', track, true);
+  } catch (_e) { /* no DOM */ }
+  const snap15 = (deg) => (shiftHeld ? Math.round(deg / 15) * 15 : deg);
+
+  const mirrorGuides = (p, ctx) => {
+    if (p.guidesVisible === false) return [];
+    const base = (p.center === 'page' ? ctx.pageAnchor : ctx.anchor) || anchorOf(ctx);
+    const px = num(ctx.px, 1);
+    const R = radiusOf(ctx);
+    const out = [];
+    (p.mirrors || []).forEach((m) => {
+      if (!m || m.enabled === false || m.guideVisible === false) return;
+      const locked = !!(p.guidesLocked || m.locked);
+      const color = m.color || undefined;
+      const id = m.id;
+      const hh = (hid, at, cursor, set, extra) => (locked ? null : { id: `${id}:${hid}`, at, cursor, apply: (pt) => ({ mirror: { id, set: set(pt) } }), ...(extra || {}) });
+      const own = (g) => Object.assign(g, { color, locked });
+      const pack = (...hs) => hs.filter(Boolean);
+      const puck = (c, set) => hh('move', c, 'move', set);
+      const flipH = (at) => hh('flip', at, 'pointer', () => ({}), { hidden: true, click: () => ({ mirror: { id, flip: true } }) });
+
+      if (m.type === 'radial') {
+        const count = Math.max(2, Math.round(num(m.count, 6)));
+        const dihedral = (m.mode || 'dihedral') === 'dihedral';
+        const c = { x: base.x + num(m.centerX), y: base.y + num(m.centerY) };
+        const a0 = num(m.angle);
+        const n = dihedral ? count * 2 : count;
+        const len = R * 1.15;
+        for (let k = 0; k < n; k += 1) out.push(own({ kind: 'line', a: c, b: polar(c, len, a0 + (k * 360) / n), faint: k > 0 }));
+        const wedge = dihedral ? 180 / count : 360 / count;
+        out.push(own({ kind: 'poly', pts: [c, polar(c, len * 0.6, a0), polar(c, len * 0.6, a0 + wedge / 2), polar(c, len * 0.6, a0 + wedge)], closed: true, faint: true }));
+        out.push(own({
+          kind: 'point', p: c,
+          handles: pack(
+            puck(c, (pt) => ({ centerX: pt.x - base.x, centerY: pt.y - base.y })),
+            hh('angle', polar(c, len, a0), 'grab', (pt) => ({ angle: snap15(Math.atan2(pt.y - c.y, pt.x - c.x) / DEG) })),
+          ),
+        }));
+        return;
+      }
+
+      if (m.type === 'arc') {
+        const c = { x: base.x + num(m.centerX), y: base.y + num(m.centerY) };
+        const r = Math.max(1, num(m.radius, 80));
+        const s0 = num(m.arcStart, -180);
+        const s1 = num(m.arcEnd, 180);
+        const pts = [];
+        for (let i = 0; i <= 72; i += 1) pts.push(polar(c, r, s0 + ((s1 - s0) * i) / 72));
+        const mid = (s0 + s1) / 2;
+        const sign = (m.replacedSide || 'outer') === 'outer' ? 1 : -1;
+        const nrm = { x: Math.cos(mid * DEG), y: Math.sin(mid * DEG) };
+        const tng = { x: -nrm.y, y: nrm.x };
+        const at = { x: c.x + nrm.x * r, y: c.y + nrm.y * r };
+        const b = { x: at.x + nrm.x * 14 * px * sign, y: at.y + nrm.y * 14 * px * sign };
+        const tip = { x: at.x + nrm.x * 25 * px * sign, y: at.y + nrm.y * 25 * px * sign };
+        const w = 7 * px;
+        out.push(own({ kind: 'poly', pts, closed: false }));
+        out.push(own({ kind: 'poly', pts: [tip, { x: b.x - tng.x * w, y: b.y - tng.y * w }, { x: b.x + tng.x * w, y: b.y + tng.y * w }], closed: true, solid: true }));
+        out.push(own({
+          kind: 'point', p: c,
+          handles: pack(
+            puck(c, (pt) => ({ centerX: pt.x - base.x, centerY: pt.y - base.y })),
+            hh('radius', polar(c, r, s0), 'nesw-resize', (pt) => ({ radius: Math.max(1, dist(pt, c)) })),
+            flipH({ x: (tip.x + b.x) / 2, y: (tip.y + b.y) / 2 }),
+          ),
+        }));
+        return;
+      }
+
+      if (m.type === 'wallpaper') {
+        const WG = Vectura.WallpaperGroups;
+        const def = WG && WG.GROUPS && WG.GROUPS[m.group || 'p4m'];
+        if (!def || typeof def.getOps !== 'function') return;
+        const c = { x: base.x + num(m.centerX), y: base.y + num(m.centerY) };
+        const rot = num(m.rotation, 0);
+        const ops = def.getOps(Math.max(1, num(m.tileWidth, 60)), Math.max(1, num(m.tileHeight, 60)), num(m.tileAngle, 90), c.x, c.y, rot);
+        const A = ops.latticeA;
+        const B = ops.latticeB;
+        const pA = { x: c.x + A.x, y: c.y + A.y };
+        const pB = { x: c.x + B.x, y: c.y + B.y };
+        if (ops.fundamentalDomain && ops.fundamentalDomain.length >= 3) {
+          out.push(own({ kind: 'poly', pts: ops.fundamentalDomain.map((q) => ({ x: q.x, y: q.y })), closed: true }));
+        }
+        out.push(own({ kind: 'poly', pts: [c, pA, { x: pA.x + B.x, y: pA.y + B.y }, pB], closed: true, faint: true }));
+        const ringR = Math.max(Math.hypot(A.x, A.y), Math.hypot(B.x, B.y)) + 14 * px;
+        out.push(own({ kind: 'ring', c, r: ringR, faint: true }));
+        out.push(own({
+          kind: 'point', p: c,
+          handles: pack(
+            puck(c, (pt) => ({ centerX: pt.x - base.x, centerY: pt.y - base.y })),
+            hh('latA', pA, 'crosshair', (pt) => {
+              const v = { x: pt.x - c.x, y: pt.y - c.y };
+              return Math.hypot(v.x, v.y) > 0.5 ? { tileWidth: Math.hypot(v.x, v.y), rotation: snap15(Math.atan2(v.y, v.x) / DEG) } : {};
+            }),
+            hh('latB', pB, 'crosshair', (pt) => {
+              const v = { x: pt.x - c.x, y: pt.y - c.y };
+              return Math.hypot(v.x, v.y) > 0.5 ? { tileHeight: Math.hypot(v.x, v.y), tileAngle: snap15(Math.atan2(v.y, v.x) / DEG - rot) } : {};
+            }),
+            hh('rot', polar(c, ringR, rot), 'crosshair', (pt) => ({ rotation: snap15(Math.atan2(pt.y - c.y, pt.x - c.x) / DEG) })),
+          ),
+        }));
+        return;
+      }
+
+      const ang = num(m.angle, 90);
+      const c = { x: base.x + num(m.xShift), y: base.y + num(m.yShift) };
+      const half = R * 1.2;
+      const t = { x: Math.cos(ang * DEG), y: Math.sin(ang * DEG) };
+      const nrm = { x: -t.y, y: t.x };
+      const sign = m.replacedSide === 'negative' ? -1 : 1;
+      const end = { x: c.x + t.x * half, y: c.y + t.y * half };
+      const b = { x: c.x + nrm.x * 14 * px * sign, y: c.y + nrm.y * 14 * px * sign };
+      const tip = { x: c.x + nrm.x * 25 * px * sign, y: c.y + nrm.y * 25 * px * sign };
+      const w = 7 * px;
+      out.push(own({ kind: 'line', a: { x: c.x - t.x * half, y: c.y - t.y * half }, b: end, label: `${fmt(((ang % 360) + 360) % 360)}°`, labelAt: 0.97 }));
+      out.push(own({ kind: 'poly', pts: [tip, { x: b.x - t.x * w, y: b.y - t.y * w }, { x: b.x + t.x * w, y: b.y + t.y * w }], closed: true, solid: true }));
+      out.push(own({
+        kind: 'point', p: c,
+        handles: pack(
+          puck(c, (pt) => ({ xShift: pt.x - base.x, yShift: pt.y - base.y })),
+          hh('angle', end, 'crosshair', (pt) => ({ angle: snap15(Math.atan2(pt.y - c.y, pt.x - c.x) / DEG) })),
+          flipH({ x: (tip.x + b.x) / 2, y: (tip.y + b.y) / 2 }),
+        ),
+      }));
+    });
+    return out;
+  };
+
   // Envelope falloff guides. `handles.apply` returns { falloff: { id, set } }.
   const falloffGuides = (f, ctx) => {
     const b = bboxOf(ctx);
@@ -319,6 +459,7 @@
     if (def && typeof def.guides === 'function') {
       try { own = def.guides(params, ctx) || []; } catch (_e) { own = []; }
     }
+    if (!own.length && effect.type === 'mirror') own = mirrorGuides(params, ctx);
     if (!own.length && BUILDERS[effect.type]) own = BUILDERS[effect.type](params, ctx);
     const env = (effect.envelope && Array.isArray(effect.envelope.falloffs)) ? effect.envelope.falloffs : [];
     const fall = (def && def.envelope && def.envelope.falloff === false) ? [] : env;
@@ -393,7 +534,7 @@
     c.lineJoin = 'round';
     c.lineCap = 'round';
     guides.forEach((g) => {
-      const color = g.falloff ? col.falloff : col.own;
+      const color = g.color || (g.falloff ? col.falloff : col.own);
       if (g.kind === 'point') {
         const p = frame.toDoc(g.p);
         const r = 4 * px;
@@ -421,9 +562,10 @@
       c.setLineDash(dash);
       c.lineWidth = 3.2 * px; c.strokeStyle = col.halo; c.globalAlpha = g.faint ? 0.18 : 0.4;
       trace(); c.stroke();
-      c.lineWidth = (g.faint ? 1 : 1.4) * px; c.strokeStyle = color; c.globalAlpha = locked ? 0.45 : (g.faint ? 0.7 : 0.95);
+      c.lineWidth = (g.faint ? 1 : 1.4) * px; c.strokeStyle = color; c.globalAlpha = (locked || g.locked) ? 0.45 : (g.faint ? 0.7 : 0.95);
       trace(); c.stroke();
       c.setLineDash([]);
+      if (g.kind === 'poly' && g.closed && g.solid) { c.globalAlpha = 0.9; c.fillStyle = color; trace(); c.fill(); }
       if (g.label) {
         let at;
         if (g.kind === 'ring') at = frame.toDoc(polar(g.c, g.r, g.labelAngle == null ? -45 : g.labelAngle));
@@ -443,9 +585,10 @@
     // Handles last, on top.
     const size = drawSizePx(pointerType) * px;
     handles.forEach((h) => {
+      if (h.hidden) return;
       const p = frame.toDoc(h.at);
       const hot = state.hoverId === h.id || (state.drag && state.drag.handleId === h.id);
-      const color = h.guide && h.guide.falloff ? col.falloff : col.own;
+      const color = (h.guide && h.guide.color) || (h.guide && h.guide.falloff ? col.falloff : col.own);
       c.globalAlpha = locked ? 0.5 : 1;
       c.beginPath(); c.arc(p.x, p.y, (size / 2) + 2 * px + (hot ? px : 0), 0, TAU);
       c.fillStyle = col.halo; c.fill();
@@ -492,6 +635,16 @@
         const v = num(change.params[k], effect.params[k]);
         effect.params[k] = snap(v, stepFor(type, k));
       });
+    }
+    if (change.mirror) {
+      const ax = (effect.params.mirrors || []).find((x) => x.id === change.mirror.id);
+      if (ax) {
+        if (change.mirror.flip) {
+          ax.replacedSide = ax.type === 'arc' ? (ax.replacedSide === 'inner' ? 'outer' : 'inner') : (ax.replacedSide === 'negative' ? 'positive' : 'negative');
+        }
+        const set = change.mirror.set || {};
+        Object.keys(set).forEach((k) => { if (Number.isFinite(set[k])) ax[k] = Math.round(set[k] * 100) / 100; });
+      }
     }
     if (change.falloff) {
       const fo = (effect.envelope && effect.envelope.falloffs || []).find((f) => f.id === change.falloff.id);
@@ -540,6 +693,7 @@
         effectId: handle.effectId,
         handleId: handle.id,
         grab: { x: local.x - handle.at.x, y: local.y - handle.at.y },
+        click: typeof handle.click === 'function' ? handle.click : null,
         key: `fx-overlay:${handle.ownerId}:${handle.effectId}:${handle.id}:${Date.now()}`,
         moved: false,
         last: null,
@@ -560,6 +714,9 @@
       state.drag = null;
       if (d.moved && d.last) {
         cmds.editParams(d.ownerId, d.effectId, makeMutator(d.last), { preview: false, gestureKey: d.key });
+      } else if (!d.moved && d.click) {
+        cmds.editParams(d.ownerId, d.effectId, makeMutator(d.click()), { preview: false });
+        return true;
       }
       return d.moved;
     }

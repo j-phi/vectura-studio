@@ -153,7 +153,7 @@ describe('Contextual Task Bar (Lane G — TB-1…8)', () => {
       const rowLabels = Array.from(host().querySelectorAll('.ctxbar-add-layer-flyout .ctxbar-add-layer-item'))
         .map((n) => n.textContent);
       expect(rowLabels.some((t) => t.includes('Algorithm Layer'))).toBe(true);
-      expect(rowLabels).toContain('Mirror Modifier Group');
+      expect(rowLabels).not.toContain('Mirror Modifier Group');
       expect(rowLabels).toContain('Morph Modifier Group');
       expect(rowLabels).toContain('Empty Layer');
       expect(rowLabels).toContain('Empty Group');
@@ -178,7 +178,7 @@ describe('Contextual Task Bar (Lane G — TB-1…8)', () => {
       expect(added.type).toBe('spiral');
       expect([...app.renderer.selectedLayerIds]).toEqual([added.id]);
     });
-    test('Empty Layer / Empty Group / Mirror Modifier Group rows add the matching layer', async () => {
+    test('Empty Layer / Empty Group / Morph Modifier Group rows add the matching layer', async () => {
       const clickRow = async (label) => {
         await reset('select');
         const before = app.engine.layers.length;
@@ -195,9 +195,9 @@ describe('Contextual Task Bar (Lane G — TB-1…8)', () => {
       };
       expect((await clickRow('Empty Layer')).groupType).toBe('layer');
       expect((await clickRow('Empty Group')).groupType).toBe('group');
-      const mirrorLayer = await clickRow('Mirror Modifier Group');
-      expect(mirrorLayer.groupType).toBe('modifier');
-      expect(mirrorLayer.modifier?.type).toBe('mirror');
+      const morphLayer = await clickRow('Morph Modifier Group');
+      expect(morphLayer.groupType).toBe('modifier');
+      expect(morphLayer.modifier?.type).toBe('morph');
     });
     // Each case below explicitly closes the flyout it opens — the click
     // handler toggles open/closed, and since consecutive idle-state tests

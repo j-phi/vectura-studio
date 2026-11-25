@@ -1105,9 +1105,14 @@
   // garbage-collected when a layer goes away.
   const PANEL_STATE = new WeakMap();
 
-  function build(uiCtx, layer, container) {
+  // Effect mode (layer-effects 3A): opts = { modifier, stateKey, commit(fn, { rebuild }), edit(fn),
+  // endEdit(), locked } edits a Mirror EFFECT's params through the effect command layer instead of a
+  // legacy mirror container. modifier is the effect's params ({ mirrors, ... }); stateKey is an object that
+  // keys the panel state; commit/edit run fn against the live params (undo + regeneration happen there).
+  // Returns { destroy } in effect mode so the host can release the keyboard hooks.
+  function build(uiCtx, layer, container, opts = null) {
     ensureSprite();
-    const modifier = uiCtx.getModifierState(layer);
+    const modifier = opts ? opts.modifier : uiCtx.getModifierState(layer);
     if (!modifier) return;
     if (!Array.isArray(modifier.mirrors)) modifier.mirrors = [];
     const mirrors = modifier.mirrors;
@@ -1125,8 +1130,9 @@
     }
 
     // Panel state survives rebuild via the WeakMap (no persistence to disk).
-    const pState = PANEL_STATE.get(layer) || {};
-    PANEL_STATE.set(layer, pState);
+    const stateKey = opts && opts.stateKey ? opts.stateKey : layer;
+    const pState = PANEL_STATE.get(stateKey) || {};
+    PANEL_STATE.set(stateKey, pState);
     let selectedId = pState.selectedId;
     if (!mirrors.find((m) => m.id === selectedId)) {
       selectedId = mirrors[mirrors.length - 1].id;
@@ -1145,6 +1151,10 @@
     };
 
     const commit = (fn, { rebuild = true } = {}) => {
+      if (opts) {
+        opts.commit(() => { fn(); persistPanelState(); }, { rebuild });
+        return;
+      }
       if (uiCtx.app?.pushHistory) uiCtx.app.pushHistory();
       fn();
       persistPanelState();
@@ -1387,16 +1397,20 @@
         },
         defaults: (param) => (param in typeDefaults ? typeDefaults[param] : undefined),
         onChange: (param, v, { first }) => {
-          if (first && uiCtx.app?.pushHistory) uiCtx.app.pushHistory();
-          mirror[param] = v;
+          if (opts) opts.edit(() => { mirror[param] = v; });
+          else {
+            if (first && uiCtx.app?.pushHistory) uiCtx.app.pushHistory();
+            mirror[param] = v;
+          }
           // sync dial pin if present (range-gauge dials map the value through the top-semicircle,
           // compass dials show it directly)
           UI.DialSlider.sync(body, param, v);
           refreshRowText();
           // Recompute mirrored geometry + redraw. Skip the panel rebuild so
           // the slider DOM stays put and the drag remains smooth.
-          uiCtx.refreshModifierLayer(layer, { rebuildControls: false });
+          if (!opts) uiCtx.refreshModifierLayer(layer, { rebuildControls: false });
         },
+        onCommit: () => { if (opts && opts.endEdit) opts.endEdit(); },
       });
 
       // Tile clicks: side / mode / clipToArc / variantV1
@@ -1633,7 +1647,7 @@
     }
 
     // Register ESC-cancels-picker for the currently-mounted panel.
-    UI._mirrorPanelEscapeHook = () => {
+    const escapeHook = () => {
       if (pickerState !== 'closed') {
         pickerState = 'closed';
         persistPanelState();
@@ -1642,10 +1656,11 @@
       }
       return false;
     };
+    UI._mirrorPanelEscapeHook = escapeHook;
 
     // Register the wallpaper-family cycle hook (⌘← / ⌘→). Returns true when
     // it actually advanced a wallpaper mirror so the host can stopPropagation.
-    UI._mirrorPanelCycleHook = (dir) => {
+    const cycleHook = (dir) => {
       if (pickerState !== 'closed') return false;
       const sel = selectedMirror();
       if (!sel || sel.type !== 'wallpaper' || sel.locked) return false;
@@ -1663,8 +1678,16 @@
       renderAll();
       return true;
     };
+    UI._mirrorPanelCycleHook = cycleHook;
 
     renderAll();
+    if (!opts) return undefined;
+    return {
+      destroy() {
+        if (UI._mirrorPanelCycleHook === cycleHook) UI._mirrorPanelCycleHook = null;
+        if (UI._mirrorPanelEscapeHook === escapeHook) UI._mirrorPanelEscapeHook = null;
+      },
+    };
   }
 
   function closeAllPopovers(scope) {

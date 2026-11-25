@@ -197,18 +197,24 @@ describe('EffectsCommands integration', () => {
     expect(cmds.can('apply-last').label).toBe('Apply “Noise displace”');
   });
 
-  test('add mirror with 2+ targets uses wrapInMirrorGroup when present, else one per target', () => {
+  test('add mirror with 2+ targets wraps them in "Mirror group 1"; without wrapInMirrorGroup it falls back to one per target', () => {
     app.renderer.setSelection([ids.a, ids.b], ids.b);
     const Ops = runtime.window.Vectura.EffectsOps;
+    const r = cmds.run('add', { type: 'mirror:radial' });
+    expect(r.grouped).toBe(true);
+    const group = engine.getLayerById(r.groupId);
+    expect(group.name).toBe('Mirror group 1');
+    expect(group.effects[0].params.mirrors[0].type).toBe('radial');
+    expect(eff(ids.a)).toHaveLength(0);
+    // The op is feature-detected: without it every target gets its own Mirror.
+    app.undo();
+    const wrap = Ops.wrapInMirrorGroup;
+    delete Ops.wrapInMirrorGroup;
+    app.renderer.setSelection([ids.a, ids.b], ids.b);
     cmds.run('add', { type: 'mirror:radial' });
     expect(eff(ids.a)[0].params.mirrors[0].type).toBe('radial');
     expect(eff(ids.b)).toHaveLength(1);
-    const calls = [];
-    Ops.wrapInMirrorGroup = (eng, idsArg, sub) => { calls.push([idsArg, sub]); return { groupId: null }; };
-    cmds.run('add', { type: 'mirror', subtype: 'arc' });
-    expect(calls).toHaveLength(1);
-    expect(calls[0][1]).toBe('arc');
-    delete Ops.wrapInMirrorGroup;
+    Ops.wrapInMirrorGroup = wrap;
   });
 
   test('locked layers: skipped in multi-target, all-locked fails with the reason, group lock covers children', () => {

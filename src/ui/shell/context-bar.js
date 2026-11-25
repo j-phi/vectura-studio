@@ -2905,9 +2905,6 @@
       const algoRow = mkRow('Algorithm Layer ›');
       algoRow.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); showAlgoList(); });
       fly.appendChild(algoRow);
-      const mirrorRow = mkRow('Mirror Modifier Group');
-      mirrorRow.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); close(); doInsertModifier('mirror'); });
-      fly.appendChild(mirrorRow);
       const morphRow = mkRow('Morph Modifier Group');
       morphRow.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); close(); doInsertModifier('morph'); });
       fly.appendChild(morphRow);
@@ -2978,11 +2975,11 @@
     a.render && a.render();
     restoreState();
   };
-  // insertMirrorModifier/insertMorphModifier own history + selection + render
+  // insertMorphModifier owns history + selection + render
   // + renderLayers already — no need to repeat any of that here.
   const doInsertModifier = (kind) => {
     const ui = getApp()?.ui;
-    const fn = ui && (kind === 'morph' ? ui.insertMorphModifier : ui.insertMirrorModifier);
+    const fn = ui && (kind === 'morph' ? ui.insertMorphModifier : null);
     if (typeof fn !== 'function') return;
     fn.call(ui);
     restoreState();
