@@ -1447,6 +1447,174 @@
       });
     },
 
+    // ---- Noise displace effect (layer-effects 3C) -------------------------------------
+    // Noise defs for the effect: the flowfield/svgDistort set (every type, blend, tile mode, image,
+    // polygon and cellular control) with Amplitude and Zoom in the effect's own mm and 1/mm ranges.
+    effectNoiseDefs() {
+      const base = window.Vectura._UINoiseDefs.FLOWFIELD_NOISE_DEFS || [];
+      const CFG = window.Vectura.EFFECTS_CONFIG || {};
+      const R = (CFG.ranges || {}).noise || {};
+      const ampMax = R.amplitude?.max ?? 20;
+      return base.map((def) => {
+        if (def.key === 'amplitude') {
+          return { ...def, label: 'Amplitude', min: -ampMax, max: ampMax, step: 0.1, randomMin: 0.2, randomMax: 4, infoKey: 'wavetable.amplitude' };
+        }
+        if (def.key === 'zoom') {
+          return { ...def, label: 'Zoom', min: R.zoom?.min ?? 0.001, max: R.zoom?.max ?? 0.5, step: 0.001, randomMin: 0.01, randomMax: 0.15, infoKey: 'wavetable.zoom' };
+        }
+        return def;
+      });
+    },
+
+    effectNoiseBase() {
+      const CFG = window.Vectura.EFFECTS_CONFIG || {};
+      const D = (CFG.defaults || {}).noise || {};
+      const { base } = this.getWavetableNoiseTemplates('svgDistort');
+      const zoom = D.zoom ?? 0.05;
+      return { ...clone(base), octaves: 1, amplitude: D.amplitude ?? 1.5, zoom, polygonZoomReference: window.Vectura.NoiseRack?.baseLayerShape?.().polygonZoomReference ?? 0.02 };
+    },
+
+    // Fill in missing noise fields on an effect's stack (never touches values that are set).
+    ensureEffectNoises(effect) {
+      const params = effect.params || (effect.params = {});
+      if (!Array.isArray(params.noises)) params.noises = [];
+      const shape = window.Vectura.NoiseRack?.baseLayerShape?.() || {};
+      const { base } = this.getWavetableNoiseTemplates('svgDistort');
+      params.noises = params.noises.map((noise, idx) => {
+        const next = { ...shape, ...(noise || {}) };
+        if (!next.id) next.id = `noise-${idx + 1}`;
+        next.enabled = noise?.enabled !== false;
+        this.normalizeImageEffects(next, base.imageEffects?.[0]);
+        return next;
+      });
+      return params.noises;
+    },
+
+    /**
+     * Mount the full Noise Rack for an effect's `params.noises` stack.
+     *   owner  - layer or group that holds the effect
+     *   target - DOM node the rack is appended to
+     *   effect - the effect (effect.params.noises is edited in place)
+     *   opts   - { cmds = this.effects, label }
+     * Reuses _buildNoiseRack through a thin host (same builders, same controls) whose history and
+     * regeneration are routed through ui.effects: one undo entry per edit or slider drag, the
+     * canvas repaints while a slider drags, and the Effects tab rows follow every change.
+     */
+    mountEffectNoiseRack(owner, target, effect, opts = {}) {
+      if (!owner || !target || !effect) return null;
+      const ui = this;
+      const cmds = opts.cmds || ui.effects;
+      const ownerId = owner.id;
+      const effectId = effect.id;
+      const app = ui.app;
+      const noiseDefs = ui.effectNoiseDefs();
+      const noiseBase = ui.effectNoiseBase();
+      const noiseTemplates = [noiseBase];
+      let gesture = false;
+      let raf = 0;
+      let destroyed = false;
+
+      const emit = (preview) => {
+        if (!cmds) return;
+        cmds._busy = (cmds._busy || 0) + 1;
+        try { cmds._regen([ownerId], { preview }); } finally { cmds._busy -= 1; }
+        if (!preview && typeof cmds._snapshotSigs === 'function') cmds._ownerSigs = cmds._snapshotSigs();
+        if (typeof cmds._changed === 'function') cmds._changed([ownerId], [effectId], 'params', { preview });
+      };
+
+      const wrap = document.createElement('div');
+      wrap.className = 'fx-noise-rack';
+      target.appendChild(wrap);
+
+      const hostApp = Object.create(app);
+      hostApp.pushHistory = () => {
+        if (gesture) return;
+        // _busy keeps the Effects tab from re-rendering (and unmounting this rack) on the history notice.
+        if (cmds) cmds._busy = (cmds._busy || 0) + 1;
+        try { if (app && typeof app.pushHistory === 'function') app.pushHistory(); } finally { if (cmds) cmds._busy -= 1; }
+      };
+      hostApp.regen = () => {
+        gesture = false;
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        emit(false);
+      };
+      const host = Object.create(ui);
+      host.app = hostApp;
+      host.storeLayerParams = () => {};
+      host.updateFormula = () => {};
+      host.buildControls = () => build();
+      host.liveNoiseEdit = (noise, key, value) => {
+        if (destroyed) return;
+        if (!gesture) { hostApp.pushHistory(); gesture = true; }
+        noise[key] = value;
+        if (!raf) {
+          raf = requestAnimationFrame(() => { raf = 0; if (!destroyed) emit(true); });
+        }
+      };
+
+      const getNoiseDefault = (index, key) => {
+        if (key === 'amplitude' && noises()[index]?.type === 'image') return IMAGE_NOISE_DEFAULT_AMPLITUDE;
+        return noiseBase[key];
+      };
+      const noises = () => effect.params.noises;
+      const resetNoise = (noise) => {
+        const keepType = noise.type;
+        const keepBlend = noise.blend;
+        Object.keys(noiseBase).forEach((key) => {
+          if (key === 'id') return;
+          const v = noiseBase[key];
+          noise[key] = Array.isArray(v) ? clone(v) : v;
+        });
+        if (keepType) noise.type = keepType;
+        if (keepBlend) noise.blend = keepBlend;
+        if (noise.type === 'image') {
+          noise.tileMode = 'off';
+          noise.tilePadding = 0;
+          noise.amplitude = IMAGE_NOISE_DEFAULT_AMPLITUDE;
+        }
+        host.normalizeImageEffects(noise, noiseBase.imageEffects?.[0]);
+      };
+      const createNoise = (index) => {
+        // Each added layer is a finer, quieter pass over the first (still a plain Noise Rack layer).
+        const f = Math.min(index, 3);
+        return {
+          ...clone(noiseBase),
+          id: `noise-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          enabled: true,
+          amplitude: Math.round(noiseBase.amplitude * Math.pow(0.5, f) * 100) / 100,
+          zoom: Math.min(0.5, Math.round(noiseBase.zoom * Math.pow(2, f) * 1000) / 1000),
+        };
+      };
+
+      function build() {
+        wrap.innerHTML = '';
+        const list = host.ensureEffectNoises(effect);
+        host._buildNoiseRack(wrap, {
+          layer: owner,
+          noiseDefs,
+          noiseBase,
+          noiseTemplates,
+          noises: list,
+          assignNoiseStack: (next) => { effect.params.noises = next; },
+          getNoiseDefault,
+          resetNoise,
+          createNoise,
+          label: opts.label || 'Noise Rack',
+          containerClass: 'noise-list fx-noise-list',
+        });
+      }
+      build();
+      return {
+        el: wrap,
+        rebuild: build,
+        unmount() {
+          destroyed = true;
+          if (raf) { cancelAnimationFrame(raf); raf = 0; }
+          wrap.remove();
+        },
+      };
+    },
+
         randomizeLayerParams(layer) {
       if (!layer || !RandomizationUtils?.randomizeLayerParams) return;
       if (layer.type === 'pattern') {
@@ -1558,6 +1726,11 @@
           // param writes + regen happen on release, matching the legacy
           // input/onchange split.
           onCommit: commitDisplay,
+          // Hosts that repaint the canvas while a slider drags (the Noise displace
+          // effect) provide liveNoiseEdit; algorithm racks keep release-only writes.
+          onChange: typeof this.liveNoiseEdit === 'function'
+            ? (dv) => this.liveNoiseEdit(noise, def.key, fromDisplayValue(def, dv))
+            : undefined,
         });
         const input = inst.el.querySelector('input[type=range]');
         const chip = inst.el.querySelector('.slider-val');
@@ -2281,7 +2454,9 @@
               }
               if (nDef.type === 'range') {
                 const step = nDef.step ?? 1;
-                const next = Math.random() * (nDef.max - nDef.min) + nDef.min;
+                const lo = nDef.randomMin ?? nDef.min;
+                const hi = nDef.randomMax ?? nDef.max;
+                const next = Math.random() * (hi - lo) + lo;
                 noise[nDef.key] = clamp(roundToStep(next, step), nDef.min, nDef.max);
               }
             });
