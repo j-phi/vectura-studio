@@ -51,6 +51,9 @@ const KNOWN_EMPTY = {
   '0.5.47-petalis.vectura/0:petalis': 'legacy petalis layer type has no algorithm (no alias to petalisDesigner)',
 };
 
+// Files whose Mirror container the v3 migration turns into a group effect.
+const MIRROR_FILES = new Set(['0.8.0-mixed.vectura', '1.0.0-mixed.vectura', '1.4.0-mixed.vectura']);
+
 // Scene groups that must carry object children after opening.
 const SCENE_TREES = new Set(['1.3.35-scene-monolith.vectura', '1.4.0-scene.vectura']);
 
@@ -81,6 +84,16 @@ describe('legacy .vectura corpus', () => {
     expect(app.captureState().engine.formatVersion).toBe(window.Vectura.VECTURA_FORMAT_VERSION);
     const top = engine.layers.filter((l) => !l.parentId);
     expect(top.map((l) => l.type), `${file}: top-level layer types`).toEqual(EXPECTED_TYPES[file]);
+
+    // Mirror Modifier containers in old files open as plain groups carrying a Mirror group effect
+    // (layer-effects 3B). Geometry parity with the legacy path is pinned by mirror-migration.test.js.
+    if (MIRROR_FILES.has(file)) {
+      expect(engine.layers.some((l) => l.containerRole === 'modifier'), `${file}: mirror container left`).toBe(false);
+      const grp = engine.layers.find((l) => l.isGroup && (l.effects || []).some((e) => e.type === 'mirror'));
+      expect(grp, `${file}: no group with a Mirror effect`).toBeTruthy();
+      expect(grp.groupType).toBe('group');
+      expect(grp.effects[0].params.center).toBe('page');
+    }
 
     if (SCENE_TREES.has(file)) {
       const scene = top.find((l) => l.type === 'scene3d');

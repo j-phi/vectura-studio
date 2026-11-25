@@ -2104,6 +2104,7 @@
           groupParams: layer.groupParams ? JSON.parse(JSON.stringify(layer.groupParams)) : null,
           groupCollapsed: layer.groupCollapsed,
           modifier: layer.modifier ? JSON.parse(JSON.stringify(layer.modifier)) : null,
+          legacyMirror: layer.legacyMirror ? true : undefined,
           effects: cloneEffectList(layer.effects),
           effectsEnabled: layer.effectsEnabled !== false,
           effectsCollapsed: Boolean(layer.effectsCollapsed),
@@ -2181,6 +2182,8 @@
         layer.groupParams = data.groupParams ? JSON.parse(JSON.stringify(data.groupParams)) : null;
         layer.groupCollapsed = Boolean(data.groupCollapsed);
         layer.modifier = data.modifier ? JSON.parse(JSON.stringify(data.modifier)) : null;
+        // Mirror container the v2 -> v3 migration kept as a legacy group (its output would change).
+        layer.legacyMirror = Boolean(data.legacyMirror && data.modifier && data.modifier.type === 'mirror');
         // Layer Effects (v3). Absent in older payloads → none. normalizeList clamps
         // to schema ranges and keeps unknown types as inert pass-through entries.
         layer.effects = window.Vectura?.Effects?.normalizeList
@@ -2284,7 +2287,223 @@
         const snapshot = importedOrigins.get(l.id);
         if (snapshot) l.origin = { x: snapshot.x, y: snapshot.y };
       });
+      this.migrationReport = null;
+      if (sourceFormatVersion < VECTURA_FORMAT_VERSION) {
+        this.migrationReport = this._migrateLegacyMirrorContainers();
+      }
       this.computeAllDisplayGeometry();
+    }
+
+    // ── Layer Effects: Mirror container migration (spec 3.6, 3B) ───────────────
+    // A pre-v3 document stores Mirror as a modifier CONTAINER (root-first). v3
+    // stores it as a Mirror GROUP EFFECT (innermost-first, center:'page' to keep
+    // the legacy document-bounds anchor). Every conversion is verified against
+    // the legacy geometry, which stays in the engine as the oracle; a container
+    // whose output would change stays a legacy group (layer.legacyMirror).
+    static isLegacyMirrorContainer(layer) {
+      return Boolean(layer && layer.isGroup && layer.containerRole === 'modifier'
+        && layer.modifier && layer.modifier.type === 'mirror');
+    }
+
+    _mirrorGeometrySnapshot() {
+      const snap = new Map();
+      this.layers.forEach((layer) => {
+        if (!layer) return;
+        const paths = this.getRenderablePaths(layer) || [];
+        snap.set(layer.id, paths.map((path) => {
+          if (!Array.isArray(path)) return { n: 0, xy: new Float64Array(0), c: null };
+          const xy = new Float64Array(path.length * 2);
+          for (let i = 0; i < path.length; i += 1) { xy[2 * i] = path[i].x; xy[2 * i + 1] = path[i].y; }
+          const m = path.meta;
+          const c = m && m.kind === 'circle'
+            ? [m.cx ?? m.x ?? 0, m.cy ?? m.y ?? 0, m.rx ?? m.r ?? 0, m.ry ?? m.r ?? 0]
+            : null;
+          return { n: path.length, xy, c };
+        }));
+      });
+      return snap;
+    }
+
+    // Do two snapshot path lists draw the same ink within tol (mm)? First in order; failing that,
+    // as a set (each path oriented so its first point sorts first). Nested mirrors that commute
+    // emit the same pieces in another order or direction, which draws identically.
+    static _mirrorSamePaths(a, b, tol) {
+      if (a.length !== b.length) return false;
+      const dist = (pa, pb, rev) => {
+        if (pa.n !== pb.n || Boolean(pa.c) !== Boolean(pb.c)) return Infinity;
+        let worst = 0;
+        const n = pa.n;
+        for (let k = 0; k < n; k += 1) {
+          const j = rev ? n - 1 - k : k;
+          const d = Math.hypot(pa.xy[2 * k] - pb.xy[2 * j], pa.xy[2 * k + 1] - pb.xy[2 * j + 1]);
+          if (!(d <= worst)) worst = d;
+        }
+        if (pa.c) for (let k = 0; k < 4; k += 1) worst = Math.max(worst, Math.abs(pa.c[k] - pb.c[k]));
+        return worst;
+      };
+      let ordered = true;
+      for (let i = 0; i < a.length && ordered; i += 1) ordered = dist(a[i], b[i], false) <= tol;
+      if (ordered) return true;
+      const key = (p) => {
+        const n = p.n;
+        if (!n) return { p, n, kx: p.c ? p.c[0] : 0, ky: p.c ? p.c[1] : 0, flip: false };
+        const first = [p.xy[0], p.xy[1]];
+        const last = [p.xy[2 * n - 2], p.xy[2 * n - 1]];
+        const flip = last[0] < first[0] - 1e-9 || (Math.abs(last[0] - first[0]) <= 1e-9 && last[1] < first[1]);
+        return { p, n, kx: flip ? last[0] : first[0], ky: flip ? last[1] : first[1], flip };
+      };
+      const order = (x, y) => (x.n - y.n) || (x.kx - y.kx) || (x.ky - y.ky);
+      const ka = a.map(key).sort(order);
+      const kb = b.map(key).sort(order);
+      for (let i = 0; i < ka.length; i += 1) {
+        if (dist(ka[i].p, kb[i].p, ka[i].flip !== kb[i].flip) > tol) return false;
+      }
+      return true;
+    }
+
+    // Ids whose geometry differs from the snapshot by more than tol (mm).
+    _mirrorSnapshotMismatches(before, tol = 0.01) {
+      const after = this._mirrorGeometrySnapshot();
+      const bad = [];
+      before.forEach((a, id) => {
+        const b = after.get(id);
+        if (!b || !VectorEngine._mirrorSamePaths(a, b, tol)) bad.push(id);
+      });
+      return bad;
+    }
+
+    _mirrorEffectFor(mods) {
+      const E = window.Vectura && window.Vectura.Effects;
+      const mirrors = [];
+      mods.forEach((m) => (m.mirrors || []).forEach((x) => mirrors.push(JSON.parse(JSON.stringify(x)))));
+      const first = mods[0];
+      const params = {
+        center: 'page',
+        guidesVisible: first.guidesVisible !== false,
+        guidesLocked: Boolean(first.guidesLocked),
+        mirrors,
+      };
+      const effect = E && E.create ? E.create('mirror', { params }) : { type: 'mirror', enabled: true, params };
+      effect.enabled = first.enabled !== false;
+      return effect;
+    }
+
+    _mirrorMergeable(layer) {
+      return VectorEngine.isLegacyMirrorContainer(layer) && layer.modifier.enabled !== false
+        && !(layer.mask && layer.mask.enabled);
+    }
+
+    // Make `layer` a plain group (effects optionally), from a pristine backup.
+    _restoreMirrorBackup(layer, backup) {
+      layer.containerRole = backup.containerRole;
+      layer.groupType = backup.groupType;
+      layer.modifier = JSON.parse(JSON.stringify(backup.modifier));
+      layer.effects = JSON.parse(JSON.stringify(backup.effects));
+      layer.effectsEnabled = backup.effectsEnabled;
+      layer.legacyMirror = false;
+    }
+
+    _plainGroupFromMirror(layer, effect) {
+      layer.containerRole = null;
+      layer.groupType = 'group';
+      layer.modifier = null;
+      layer.legacyMirror = false;
+      if (effect) {
+        layer.effects = (layer.effects || []).concat([effect]);
+        layer.effectsEnabled = true;
+      }
+    }
+
+    // Convert every legacy Mirror container; returns {converted, kept, units}.
+    _migrateLegacyMirrorContainers() {
+      const containers = this.layers.filter((l) => VectorEngine.isLegacyMirrorContainer(l));
+      if (!containers.length) return null;
+      this.computeAllDisplayGeometry();
+      const before = this._mirrorGeometrySnapshot();
+      const backups = new Map(containers.map((l) => [l.id, {
+        containerRole: l.containerRole, groupType: l.groupType,
+        modifier: JSON.parse(JSON.stringify(l.modifier)),
+        effects: JSON.parse(JSON.stringify(l.effects || [])),
+        effectsEnabled: l.effectsEnabled !== false,
+      }]));
+      // Units: a linear chain head with the single-child mirror containers it absorbs.
+      const absorbed = new Set();
+      const units = [];
+      containers.forEach((head) => {
+        if (absorbed.has(head.id)) return;
+        const members = [head];
+        let cur = head;
+        while (this._mirrorMergeable(cur)) {
+          const kids = this.getLayerChildren(cur.id);
+          if (kids.length !== 1 || !this._mirrorMergeable(kids[0])) break;
+          members.push(kids[0]);
+          absorbed.add(kids[0].id);
+          cur = kids[0];
+        }
+        units.push({ members, level: 0 });
+      });
+      // Heads of a chain that cannot merge anything start at the unmerged level.
+      units.forEach((u) => { if (u.members.length === 1) u.level = 1; });
+      const unitOf = new Map();
+      units.forEach((u) => u.members.forEach((m) => unitOf.set(m.id, u)));
+
+      const apply = () => {
+        units.forEach((u) => {
+          u.members.forEach((m) => this._restoreMirrorBackup(m, backups.get(m.id)));
+          if (u.level >= 2) { u.members.forEach((m) => { m.legacyMirror = true; }); return; }
+          if (u.level === 0) {
+            this._plainGroupFromMirror(u.members[0], this._mirrorEffectFor(u.members.map((m) => m.modifier)));
+            u.members.slice(1).forEach((m) => this._plainGroupFromMirror(m, null));
+            return;
+          }
+          u.members.forEach((m) => this._plainGroupFromMirror(m, this._mirrorEffectFor([m.modifier])));
+        });
+      };
+
+      for (let guard = 0; guard < 3 * units.length + 3; guard += 1) {
+        apply();
+        this.computeAllDisplayGeometry();
+        const bad = this._mirrorSnapshotMismatches(before);
+        if (!bad.length) break;
+        const hit = new Set();
+        bad.forEach((id) => {
+          const leaf = this.layers.find((l) => l.id === id);
+          if (!leaf) return;
+          // Blame the OUTERMOST converted container: legacy modifiers run before group
+          // effects (D10), so outer-legacy + inner-effect keeps today's root-first order.
+          let outer = null;
+          [leaf].concat(this.getLayerAncestors(leaf)).forEach((a) => {
+            const u = unitOf.get(a.id);
+            if (u && u.level < 2) outer = u;
+          });
+          if (outer) hit.add(outer);
+        });
+        // A mismatch with no converted ancestor cannot be attributed: fall back for all.
+        const bump = hit.size ? hit : new Set(units.filter((u) => u.level < 2));
+        if (!bump.size) break;
+        bump.forEach((u) => { u.level += 1; });
+      }
+      const legacy = units.filter((u) => u.level >= 2);
+      return {
+        converted: units.length - legacy.length,
+        kept: legacy.length,
+        keptIds: legacy.flatMap((u) => u.members.map((m) => m.id)),
+        convertedIds: units.filter((u) => u.level < 2).flatMap((u) => u.members.map((m) => m.id)),
+      };
+    }
+
+    // Convert one kept (or any) legacy Mirror container to a group effect. The
+    // caller owns history. Returns {ok, changed} where changed is true when the
+    // geometry moved by more than 0.01 mm (nested mirrors now run inside out).
+    convertLegacyMirror(groupId) {
+      const layer = this.layers.find((l) => l.id === groupId);
+      if (!VectorEngine.isLegacyMirrorContainer(layer)) return { ok: false, changed: false };
+      this.computeAllDisplayGeometry();
+      const before = this._mirrorGeometrySnapshot();
+      this._plainGroupFromMirror(layer, this._mirrorEffectFor([layer.modifier]));
+      this.computeAllDisplayGeometry();
+      const changed = this._mirrorSnapshotMismatches(before).length > 0;
+      return { ok: true, changed };
     }
 
     // Duplicates a layer together with its entire parentId subtree (group

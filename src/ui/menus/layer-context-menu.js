@@ -120,6 +120,32 @@
     ui.notifyUndoable?.(`Deleted "${name}"`, token);
   };
 
+  // Convert one legacy Mirror container to a group effect (spec 3.6.3). One history step; the toast
+  // says when nested mirrors now run inside out and the result moved. Undo restores the container.
+  const _CONVERT_COPY = {
+    done: 'Converted to a group effect.',
+    changed: 'Converted. The result changed because nested mirrors now run inside out.',
+    undo: 'Undo convert to group effect',
+  };
+  const _convertLegacyMirror = (ui, layer) => {
+    const app = ui.app;
+    const engine = app && app.engine;
+    if (!engine || typeof engine.convertLegacyMirror !== 'function') return;
+    const copy = { ..._CONVERT_COPY, ...((Vectura.EFFECTS_UI && Vectura.EFFECTS_UI.legacyMirror && Vectura.EFFECTS_UI.legacyMirror.convert) || {}) };
+    if (app.pushHistory) app.pushHistory();
+    const token = app.history ? app.history[app.history.length - 1] : null;
+    ui.unlockMirrorChildrenOnDelete?.(layer.id);
+    const res = engine.convertLegacyMirror(layer.id);
+    if (!res || !res.ok) return;
+    ui.renderLayers && ui.renderLayers();
+    ui.buildControls && ui.buildControls();
+    app.render && app.render();
+    app.updateStats && app.updateStats();
+    const label = res.changed ? copy.changed : copy.done;
+    const Toast = Vectura.UI && Vectura.UI.overlays && Vectura.UI.overlays.Toast;
+    if (Toast && Toast.undoable) Toast.undoable({ app, label, token, ariaLabel: copy.undo });
+  };
+
   // ── TUX-012 — shared row-action list ──────────────────────────────────────
   // ONE list feeds both the inline `.lvl-acts` / `.lvl-grp-acts` strips in
   // layers-panel.js (desktop) and the ⋯ menu (touch + right-click). Every run
@@ -415,6 +441,11 @@
       if (n < 2) { grp.disabled = true; grp.reason = R.group; }
       // Spec 1.5(d): the group-row menu has no Group item of its own.
       if (!(isGrp && n < 2)) items.push(grp);
+      if (n === 1 && UI.LayersEffectRows && UI.LayersEffectRows.isLegacyMirror && UI.LayersEffectRows.isLegacyMirror(layer)) {
+        const cv = { key: 'convert-legacy-mirror', label: (L.convertLegacyMirror || 'Convert to group effect') };
+        if (lockedOf(layer.id)) { cv.disabled = true; cv.reason = R.locked; }
+        items.push(cv);
+      }
       if (isGrp && layer.groupType === 'group') {
         items.push({ key: 'ungroup', label: L.ungroup || 'Ungroup', shortcut: _sc('ungroup', '⌘⇧G') });
         const iso = { key: 'isolate', label: L.isolateGroup || 'Isolate group' };
@@ -501,6 +532,7 @@
       return;
     }
     if (key === 'group') { ui.groupSelection?.(); return; }
+    if (key === 'convert-legacy-mirror') { _convertLegacyMirror(ui, layer); return; }
     if (key === 'isolate') {
       const CCM = UI.CanvasContextMenu;
       if (CCM && CCM.runCommand) CCM.runCommand('isolate');
@@ -1015,6 +1047,7 @@
     _targetFromNode,
     _runTarget,
     _runAction,
+    convertLegacyMirror: _convertLegacyMirror,
     _reset() {
       if (_menu && typeof _menu.destroy === 'function') _menu.destroy();
       _menu = null;

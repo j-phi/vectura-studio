@@ -266,6 +266,22 @@
       const opened = typeof name === 'string' ? name.replace(/\.vectura$/i, '').trim() : '';
       this.app.documentName = opened || null;
       if (!quiet) toast('Project loaded', 'success');
+      // Layer Effects: tell the user what the v2 -> v3 Mirror container migration did (spec 3.6.4).
+      const migrated = this.app.engine && this.app.engine.migrationReport;
+      if (migrated && (migrated.converted || migrated.kept)) {
+        const parts = [];
+        if (migrated.converted) {
+          parts.push(migrated.converted === 1
+            ? 'Converted 1 mirror group to a group effect.'
+            : `Converted ${migrated.converted} mirror groups to group effects.`);
+        }
+        if (migrated.kept) {
+          parts.push(migrated.kept === 1
+            ? '1 nested mirror kept as a legacy group because its result would change.'
+            : `${migrated.kept} nested mirrors kept as legacy groups because their results would change.`);
+        }
+        toast(parts.join(' '), migrated.kept ? 'warning' : 'info', 7000);
+      }
       return true;
     },
 
