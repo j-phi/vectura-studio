@@ -39,7 +39,9 @@ const EXPECTED = {
   'mirror-inside-morph': { converted: 1, kept: 0 },
   'disabled-container': { converted: 1, kept: 0 },
   'hidden-child': { converted: 1, kept: 0 },
-  'multi-axis-algorithm-leaf': { converted: 1, kept: 0 },
+  // Group effects mirror the DRAWN curve; the legacy container mirrored the raw chords, so clip pieces on a
+  // curved algorithm leaf differ by chord sag and the verifier keeps this one legacy (safe, unchanged ink).
+  'multi-axis-algorithm-leaf': { converted: 0, kept: 1, keptIds: ['m1'] },
   'layers-mixed': { converted: 1, kept: 0 },
   '0.8.0-mixed': { converted: 1, kept: 0 },
   '1.0.0-mixed': { converted: 1, kept: 0 },

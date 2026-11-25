@@ -34,6 +34,10 @@
       previewStepFactor: 2,
       // ...and never adds more than this many vertices per effect (a draft stays interactive on dense layers).
       previewMaxPoints: 40000,
+      // A preview frame's FINAL output is thinned to about this many vertices (Visvalingam-free: coarse
+      // simplify first, then a stride), so dragging a slider on a dense layer redraws in a frame.
+      previewOutputPoints: 30000,
+      previewSimplifyTolMm: 0.12,
       // Post-effect polyline simplification (mm). Far below pen width, so invisible on the plot.
       simplifyTolMm: 0.03,
       // The layer's Simplify slider (0-1) widens the tolerance by up to this much (mm).

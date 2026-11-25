@@ -133,6 +133,7 @@
       const engine = this.engine;
       const app = this.app;
       if (!engine) return;
+      if (!preview) this._cancelPreviewRegen(); // a full pass supersedes any queued drag frame
       if (typeof engine.regenerateEffects === 'function') engine.regenerateEffects(ownerIds, { preview });
       else {
         const leaves = new Set();
@@ -144,6 +145,35 @@
       }
       if (app && typeof app.render === 'function') app.render();
       if (!preview && this.ui && typeof this.ui.renderLayers === 'function') this.ui.renderLayers();
+    }
+
+    // Drag previews regenerate at most once per animation frame. The first call of a frame runs at
+    // once; calls that arrive before the next frame only record what to run, and the frame callback
+    // runs the latest one (intermediate slider positions are dropped). The release pass (a full
+    // regeneration) cancels whatever is queued.
+    _previewRegen(ownerId, effectId) {
+      const raf = typeof window !== 'undefined' && window.requestAnimationFrame;
+      if (!raf) { this._runPreviewRegen(ownerId, effectId); return; }
+      if (this._previewFrame) { this._previewPending = { ownerId, effectId }; return; }
+      this._runPreviewRegen(ownerId, effectId);
+      this._previewFrame = window.requestAnimationFrame(() => {
+        this._previewFrame = 0;
+        const next = this._previewPending;
+        this._previewPending = null;
+        if (next) this._previewRegen(next.ownerId, next.effectId);
+      });
+    }
+
+    _runPreviewRegen(ownerId, effectId) {
+      this._busy += 1;
+      try { this._regen([ownerId], { preview: true }); } finally { this._busy -= 1; }
+      this._changed([ownerId], [effectId], 'params', { preview: true });
+    }
+
+    _cancelPreviewRegen() {
+      this._previewPending = null;
+      if (this._previewFrame && typeof window !== 'undefined' && window.cancelAnimationFrame) window.cancelAnimationFrame(this._previewFrame);
+      this._previewFrame = 0;
     }
 
     _sigOwner(o) { return JSON.stringify([o.effectsEnabled, o.effects || []]); }
@@ -652,9 +682,7 @@
       const res = Ops().editParams(this.engine, ownerId, effectId, mutator);
       if (preview) {
         g.timer = setTimeout(() => this._gestures.delete(key), GESTURE_IDLE_MS);
-        this._busy += 1;
-        try { this._regen([ownerId], { preview: true }); } finally { this._busy -= 1; }
-        this._changed([ownerId], [effectId], 'params', { preview: true });
+        this._previewRegen(ownerId, effectId);
         return { ok: true, ...res, preview: true };
       }
       if (key) this._gestures.delete(key);

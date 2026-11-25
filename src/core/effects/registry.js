@@ -491,6 +491,28 @@
     });
   };
 
+  // Preview-only thinning: coarse simplify, then a stride when still over budget. Closed paths
+  // keep their end vertices; meta rides along.
+  const thinForPreview = (paths, adapt) => {
+    const budget = adapt.previewOutputPoints || 30000;
+    const total = (list) => list.reduce((n, p) => n + (Array.isArray(p) ? p.length : 0), 0);
+    let count = total(paths);
+    if (count <= budget) return paths;
+    let out = simplifyPaths(paths, adapt.previewSimplifyTolMm || 0.12);
+    count = total(out);
+    if (count <= budget * 1.25) return out;
+    const k = Math.ceil(count / budget);
+    out = out.map((p) => {
+      if (!Array.isArray(p) || p.length < 8) return p;
+      const thin = [];
+      for (let i = 0; i < p.length; i += k) thin.push(p[i]);
+      if (thin[thin.length - 1] !== p[p.length - 1]) thin.push(p[p.length - 1]);
+      if (p.meta) thin.meta = p.meta;
+      return thin;
+    });
+    return out;
+  };
+
   const sameShape = (a, b) =>
     a.length === b.length && a.every((p, i) => Array.isArray(p) && Array.isArray(b[i]) && p.length === b[i].length);
 
@@ -632,6 +654,9 @@
       const ftol = (adapt.fitTolMm ?? 0.04) + clampNum(num(ctx.simplify, 0), 0, 1) * (adapt.simplifySpanMm || 0);
       current = anchorPaths(current, ftol);
     }
+    // A drag preview never hands the renderer more than ~previewOutputPoints vertices: thin the
+    // displaced output coarsely (the release pass redraws it at full quality).
+    if (displaced && ctx.preview) current = thinForPreview(current, adapt);
     return { paths: current, stages };
   };
 
