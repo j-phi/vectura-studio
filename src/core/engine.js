@@ -2310,8 +2310,33 @@
       this.layers.forEach((layer) => {
         if (!layer) return;
         const paths = this.getRenderablePaths(layer) || [];
+        const PD = window.Vectura && window.Vectura.PathDraw;
+        const useCurves = Boolean(layer.params && layer.params.curves === true);
         snap.set(layer.id, paths.map((path) => {
           if (!Array.isArray(path)) return { n: 0, xy: new Float64Array(0), c: null };
+          // A curved path is compared as the curve it DRAWS (64 arc-length samples): a group effect
+          // mirrors the dense drawn curve where the legacy container mirrored the raw sample
+          // polyline, and both draw the same line. `s` is the slack that sampling needs (mm).
+          if (PD && !(path.meta && path.meta.kind === 'circle') && path.length > 2 && PD.isCurved(path, { useCurves })) {
+            const dense = PD.toPolyline(path, { useCurves }, 0.02);
+            if (dense.length > 1) {
+              const cum = [0];
+              for (let i = 1; i < dense.length; i += 1) cum.push(cum[i - 1] + Math.hypot(dense[i].x - dense[i - 1].x, dense[i].y - dense[i - 1].y));
+              const total = cum[cum.length - 1] || 1;
+              const N = 64;
+              const out = new Float64Array(N * 2);
+              let seg = 1;
+              for (let k = 0; k < N; k += 1) {
+                const target = (k / (N - 1)) * total;
+                while (seg < dense.length - 1 && cum[seg] < target) seg += 1;
+                const len = cum[seg] - cum[seg - 1] || 1;
+                const f = Math.min(1, Math.max(0, (target - cum[seg - 1]) / len));
+                out[2 * k] = dense[seg - 1].x + (dense[seg].x - dense[seg - 1].x) * f;
+                out[2 * k + 1] = dense[seg - 1].y + (dense[seg].y - dense[seg - 1].y) * f;
+              }
+              return { n: N, xy: out, c: null, s: 0.08 };
+            }
+          }
           const xy = new Float64Array(path.length * 2);
           for (let i = 0; i < path.length; i += 1) { xy[2 * i] = path[i].x; xy[2 * i + 1] = path[i].y; }
           const m = path.meta;
@@ -2339,7 +2364,7 @@
           if (!(d <= worst)) worst = d;
         }
         if (pa.c) for (let k = 0; k < 4; k += 1) worst = Math.max(worst, Math.abs(pa.c[k] - pb.c[k]));
-        return worst;
+        return Math.max(0, worst - Math.max(pa.s || 0, pb.s || 0));
       };
       let ordered = true;
       for (let i = 0; i < a.length && ordered; i += 1) ordered = dist(a[i], b[i], false) <= tol;
@@ -2901,15 +2926,17 @@
       if (!layer || layer.isGroup) return;
       const basePaths = clonePaths(layer.paths || []);
       const { inside } = this._splitModifiersByMaskBoundary(layer);
-      const effective = inside
-        .filter((modifierLayer) => modifierLayer.modifier?.type !== 'morph')
-        .reduce(
-          (current, modifierLayer) => applyModifierToPaths(current, modifierLayer.modifier, this.getBounds()),
-          basePaths
-        );
+      const insideModifiers = inside.filter((modifierLayer) => modifierLayer.modifier?.type !== 'morph');
+      const effective = insideModifiers.reduce(
+        (current, modifierLayer) => applyModifierToPaths(current, modifierLayer.modifier, this.getBounds()),
+        basePaths
+      );
       // Group effects (inside the mask boundary), innermost-first, after any legacy
       // modifier containers (D10). Fills are appended below and stay unmoved (D3).
-      const withGroupFx = layer.parentId ? this._applyGroupEffectsForLeaf(layer, effective, 'inside') : effective;
+      // They displace the DRAWN curve, like layer effects (_drawnGroupInput).
+      const withGroupFx = layer.parentId
+        ? this._applyGroupEffectsForLeaf(layer, effective, 'inside', { pristine: !insideModifiers.length })
+        : effective;
       const baseEffective = applyStrokeAlignToPaths(layer, clonePaths(withGroupFx || []));
       const fillPaths = window.Vectura?.PaintBucketOps?.generateGeometryForLayer?.(layer) || [];
       layer.effectivePaths = fillPaths.length ? baseEffective.concat(fillPaths) : baseEffective;
@@ -2983,11 +3010,11 @@
     // which is where the serrated, overshooting "teeth" came from. Straight,
     // baked and circle paths pass through untouched. Cached by input identity so
     // the effect prefix cache keeps working.
-    _drawnEffectInput(layer, rawPaths, { fitCurve, useCurves }) {
+    _drawnEffectInput(layer, rawPaths, { fitCurve, useCurves, cacheProp = '_fxPrep' }) {
       const PD = window.Vectura && window.Vectura.PathDraw;
       if (!PD || typeof PD.toPolyline !== 'function') return rawPaths;
       const key = `${useCurves ? 1 : 0}|${layer.params && layer.params.smoothing}|${layer.params && layer.params.simplify}`;
-      const hit = layer._fxPrep;
+      const hit = cacheProp ? layer[cacheProp] : null;
       if (hit && hit.src === rawPaths && hit.key === key) return hit.out;
       const out = rawPaths.map((path) => {
         if (!Array.isArray(path) || path.length < 3) return path;
@@ -3004,13 +3031,25 @@
         return dense;
       });
       Object.keys(rawPaths).forEach((k) => { if (Number.isNaN(Number(k))) out[k] = rawPaths[k]; });
-      layer._fxPrep = { src: rawPaths, key, out };
+      if (cacheProp) layer[cacheProp] = { src: rawPaths, key, out };
       return out;
+    }
+
+    // True when an ancestor group carries an active effect list. Such a leaf's final ink is
+    // layer.effectivePaths (the group effects run there, in document space), never layer.paths,
+    // so the optimizer and the SVG export must read it from there.
+    _hasActiveGroupEffect(layer) {
+      if (!layer || !layer.parentId || this._inSceneTree(layer)) return false;
+      return this.getLayerAncestors(layer).some((a) => a.isGroup && fxHasActive(a));
     }
 
     // Leaf pass: record the base context, then run the layer's own list.
     _applyLayerEffects(layer, rawPaths, { p, origin, transform, bounds, fastPreview, fitCurve, useCurves }) {
-      const base = fxPathsBBox(rawPaths);
+      // The effect frame (anchor, bounds, R, guides) is sized from what the layer DRAWS, the same
+      // geometry the kernels receive, not from the raw sample polyline (whose bbox can be 2x larger).
+      const hasList = Array.isArray(layer.effects) && layer.effects.length > 0;
+      const frameIn = hasList ? this._drawnEffectInput(layer, rawPaths, { fitCurve, useCurves }) : rawPaths;
+      const base = fxPathsBBox(frameIn);
       if (!base) {
         layer._fxBase = null;
         layer._fxCtx = null;
@@ -3027,7 +3066,7 @@
         docBox = { minX: Math.min(a.x, b.x), minY: Math.min(a.y, b.y), maxX: Math.max(a.x, b.x), maxY: Math.max(a.y, b.y) };
       } else {
         const moved = [];
-        rawPaths.forEach((path) => {
+        frameIn.forEach((path) => {
           if (!Array.isArray(path)) return;
           const t = path.map((pt) => transform(pt));
           if (path.meta && path.meta.kind === 'circle') t.meta = { kind: 'circle', ...transformCircleBounds(path.meta, transform) };
@@ -3121,17 +3160,34 @@
       };
     }
 
-    // Run one group's list over document-space paths.
+    // Run one group's list over document-space paths. `preview` (a drag in flight) takes the
+    // same coarse tier the layer pass uses; the release pass runs at full quality.
     _applyGroupEffectList(paths, group) {
       const E = this._effectsApi();
       if (!E || this.effectsHidden || !fxHasActive(group)) return paths;
       const ctx = this.getEffectContext(group);
       if (!ctx) return paths;
-      return E.applyList(paths, group.effects, { ...ctx, hidden: false, effectsEnabled: group.effectsEnabled !== false }).paths;
+      return E.applyList(paths, group.effects, {
+        ...ctx,
+        hidden: false,
+        effectsEnabled: group.effectsEnabled !== false,
+        preview: this._fxPreview === true,
+      }).paths;
+    }
+
+    // Group effects must displace what the leaf DRAWS, exactly like layer effects: a curved
+    // leaf (fitted bezier, or the draw-time midpoint quadratic on a coarse sample) is flattened
+    // to the dense polyline of that curve before the group list runs. layer.paths already went
+    // through the leaf's curve fit, so no fit function is needed. `fromLayerPaths` says `paths`
+    // is still the untouched clone of layer.paths, which lets the flatten cache by identity.
+    _drawnGroupInput(layer, paths, { fromLayerPaths = false } = {}) {
+      const useCurves = Boolean(layer.params && layer.params.curves === true);
+      const src = fromLayerPaths && Array.isArray(layer.paths) ? layer.paths : paths;
+      return this._drawnEffectInput(layer, src, { fitCurve: null, useCurves, cacheProp: fromLayerPaths ? '_fxGPrep' : null });
     }
 
     // Group effects for one leaf at one stage ('inside' | 'outside' the mask).
-    _applyGroupEffectsForLeaf(layer, paths, stage) {
+    _applyGroupEffectsForLeaf(layer, paths, stage, { pristine = false } = {}) {
       if (!layer.parentId) return paths;
       // A mask SOURCE keeps its raw geometry until its masked children are built (the
       // mask boundary must be the unmoved shape, or the children would be moved
@@ -3151,7 +3207,9 @@
         layer._fxSplit = split;
       }
       const ids = stage === 'inside' ? split.inside : split.outside;
-      let out = paths;
+      if (!ids.length) return paths;
+      // Group effects displace the drawn curve, not the raw sample polyline (see _drawnGroupInput).
+      let out = this._drawnGroupInput(layer, paths, { fromLayerPaths: pristine && stage === 'inside' });
       ids.forEach((gid) => {
         const g = this.layers.find((l) => l.id === gid);
         if (g) out = this._applyGroupEffectList(out, g);
@@ -3166,7 +3224,7 @@
         if (!layer || layer.isGroup || !layer.parentId || !(layer.mask && layer.mask.enabled)) return;
         const chain = this.getGroupEffectChain(layer).filter((e) => fxHasActive(e.group));
         if (!chain.length) return;
-        const run = (paths) => chain.reduce((acc, e) => this._applyGroupEffectList(acc, e.group), paths);
+        const run = (paths) => chain.reduce((acc, e) => this._applyGroupEffectList(acc, e.group), this._drawnGroupInput(layer, paths));
         if (Array.isArray(layer.effectivePaths) && layer.effectivePaths.length) {
           layer.effectivePaths = run(layer.effectivePaths);
           layer.effectiveStats = countPathPoints(layer.effectivePaths);
@@ -3211,7 +3269,14 @@
       leaves.forEach((id) => {
         this.generate(id, { effectsOnly: true, skipDisplay: true, preview: opts.preview === true });
       });
-      this.computeAllDisplayGeometry();
+      // A drag in flight (preview) runs group effects on the same coarse tier as layer effects;
+      // the release pass (preview false) is the full-quality one.
+      this._fxPreview = opts.preview === true;
+      try {
+        this.computeAllDisplayGeometry();
+      } finally {
+        this._fxPreview = false;
+      }
     }
 
     setEffectsHidden(on) {
@@ -5045,7 +5110,7 @@
           const groupInk = groupInkPaths(layer);
           const sourcePaths = groupInk
             ? groupInk
-            : this.getAncestorModifiers(layer).length
+            : (this.getAncestorModifiers(layer).length || this._hasActiveGroupEffect(layer))
             ? Array.isArray(layer.effectivePaths) && layer.effectivePaths.length
               ? layer.effectivePaths
               : layer.paths || []

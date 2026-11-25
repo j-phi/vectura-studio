@@ -46,6 +46,7 @@
     const chain = chainOf(engine, leaf).filter((e) => active(e.group));
     if (!chain.length) return out;
     if (leaf.mask && leaf.mask.enabled) {
+      if (typeof engine._drawnGroupInput === 'function') out = engine._drawnGroupInput(leaf, out);
       chain.forEach((e) => { out = engine._applyGroupEffectList(out, e.group); });
       return out;
     }
@@ -116,6 +117,7 @@
     layer.effectsCollapsed = false;
     delete layer._fxCache;
     delete layer._fxPrep;
+    delete layer._fxGPrep;
     return had;
   };
 
