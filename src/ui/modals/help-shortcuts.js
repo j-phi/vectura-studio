@@ -356,7 +356,7 @@
           ${row(CMD + SHF + k('G'),   'Ungroup')}
           ${row(CMD + k('E'),         'Expand to sublayers')}
           ${row(CMD + k('D'),         'Duplicate')}
-          ${row(CMD + k('C') + ' / ' + CMD + k('X') + ' / ' + CMD + k('V'), 'Copy, cut, paste layers', 'Paste lands above the selected layer, in place; not while typing in a field')}
+          ${row(CMD + k('C') + ' / ' + CMD + k('X') + ' / ' + CMD + k('V'), 'Copy, cut, paste layers', 'Pastes in place')}
           ${row(OPT + sep + mouse('drag'), 'Duplicate by dragging')}
           ${row(SHF + sep + mouse('drag'), 'Make clipping mask (drop onto target)')}
           ${row(k('Delete'),          'Remove')}
@@ -381,17 +381,18 @@
     const effectsRows = `
       <table class="help-kbd-table">
         <tbody>
-          ${row(SHF + OPT + k('E'),                       'Apply last effect', 'Effect ▸ Apply last effect; Shift+Alt+E on Windows can also switch keyboard layouts')}
+          ${row(SHF + OPT + k('E'),                       'Apply last effect', 'Effect menu')}
           ${row(OPT + k('↑ / ↓'),                         'Move the focused effect up or down')}
-          ${row(k('⌫'),                                   'Delete the focused effect', 'Or the selected layers when a layer row is focused')}
-          ${row(OPT + sep + mouse('drag'),                'Copy effects, or one effect, to another layer', 'On Windows the Alt key-up after a drop is ignored, so Firefox does not open its menu bar')}
+          ${row(k('⌫'),                                   'Delete the focused effect', 'Or the selected layers')}
+          ${row(OPT + sep + mouse('drag'),                'Copy effects, or one effect, to another layer')}
           ${row(mouse('drag'),                            'Move effects, or reorder')}
-          ${row(SHF + k('F10'),                           'Open the menu for the focused row or card', 'The Menu key does the same')}
-          ${row(mouse('right-click'),                     'Layer, effect, fx badge, group and empty-space menus', 'Right-clicking an unselected row selects it first')}
+          ${row(SHF + k('F10'),                           'Open the menu for the focused row or card', 'Or the Menu key')}
+          ${row(mouse('right-click'),                     'Layer, effect, fx badge, group and empty-space menus')}
           ${row(CMD + k('C') + ' / ' + CMD + k('X') + ' / ' + CMD + k('V'), 'Copy, cut, paste layers')}
-          ${row(CMD + k('D') + ' ' + CMD + k('G') + ' ' + CMD + SHF + k('G') + ' ' + CMD + k('E') + ' ' + CMD + k('Z') + ' ' + CMD + SHF + k('Z'), 'Duplicate, Group, Ungroup, Expand into group, Undo, Redo', 'Existing shortcuts')}
+          ${row(CMD + k('D') + ' ' + CMD + k('G') + ' ' + CMD + SHF + k('G') + ' ' + CMD + k('E') + ' ' + CMD + k('Z') + ' ' + CMD + SHF + k('Z'), 'Duplicate, Group, Ungroup, Expand, Undo, Redo')}
         </tbody>
-      </table>`;
+      </table>
+      ${callout('Right-clicking an unselected row selects it first. <strong>Known issues:</strong> on Windows, Shift+Alt can switch the keyboard layout, which affects Shift+Alt+E; after an Alt-drag drop the Alt key-up is ignored so Firefox does not open its menu bar. Layer copy, cut and paste never fire while you type in a field or edit canvas text.')}`;
     const layers = `
       ${accordion('Selecting Layers', layerSelectRows, true)}
       ${accordion('Effects', effectsRows, true)}

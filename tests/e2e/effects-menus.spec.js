@@ -59,7 +59,7 @@ test.describe('Layer Effects menus', () => {
     await setup(page);
     await page.evaluate(() => { window.app.renderer.setSelection([], null); window.app.engine.activeLayerId = null; });
     await page.locator('#btn-menu-effect').click();
-    const items = page.locator('#btn-menu-effect ~ [data-top-menu-panel] > .top-menu-item');
+    const items = page.locator('#btn-menu-effect ~ [data-top-menu-panel] > .top-menu-item[id]');
     const states = await items.evaluateAll((els) => els.map((e) => [e.id, e.hasAttribute('disabled')]));
     states.forEach(([id, disabled]) => expect(disabled, id).toBe(id !== 'btn-effect-hide-all'));
   });
@@ -79,7 +79,7 @@ test.describe('Layer Effects menus', () => {
     await setup(page);
     await page.evaluate(() => window.app.ui.effects.run('add', { type: 'twist' }));
     expect(await effects(page)).toEqual(['twist']);
-    await page.mouse.click(600, 450);
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.keyboard.press('Shift+Alt+KeyE');
     expect(await effects(page)).toEqual(['twist', 'twist']);
     // ignored while typing in a field
@@ -92,7 +92,7 @@ test.describe('Layer Effects menus', () => {
     await setup(page);
     const count = () => page.evaluate(() => window.app.engine.layers.length);
     expect(await count()).toBe(2);
-    await page.mouse.click(600, 450);
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.evaluate(() => { const [a] = window.__ids; window.app.renderer.setSelection([a], a); });
     await page.keyboard.press('Control+KeyC');
     await page.keyboard.press('Control+KeyV');
