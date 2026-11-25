@@ -7,7 +7,7 @@
 const { loadUIComponent } = require('../helpers/load-ui-component');
 
 const NAMES = ['utils', 'motion', 'slider', 'pointer-reorder', 'paired-slider', 'dial-slider',
-  'picture-toggle', 'stack-row', 'type-picker', 'falloff-block'];
+  'picture-toggle', 'sw-toggle', 'stack-row', 'type-picker', 'falloff-block'];
 
 describe('design-system components', () => {
   let rt, UI, doc, win;

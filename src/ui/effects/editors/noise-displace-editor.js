@@ -14,16 +14,23 @@
   const UI = (Vectura.UI = Vectura.UI || {});
 
   const COPY = {
-    stack: 'Noise layers',
+    stack: 'Noise stack',
     limit: 'Limit extremes',
     limitHint: 'Softly caps the largest displacements so peaks do not tear the line.',
   };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   const NoiseDisplaceEditor = {
+    ownsSeed: true,
     mount(host, ctx) {
       const { ui, ownerId, effectId } = ctx;
       host.innerHTML = '';
+      // Seed first, like Jitter (same component); the editor skips its envelope seed row for this type.
+      const seedHost = document.createElement('div');
+      seedHost.className = 'fx-ctl';
+      seedHost.setAttribute('data-fx-kind', 'seed');
+      host.appendChild(seedHost);
+      const seedRow = UI.EffectEditor && UI.EffectEditor.mountSeedRow ? UI.EffectEditor.mountSeedRow(seedHost, ctx) : null;
       const rackHost = document.createElement('div');
       rackHost.className = 'fx-noise-host';
       host.appendChild(rackHost);
@@ -55,6 +62,7 @@
         unmount() {
           if (rack && rack.unmount) rack.unmount();
           if (sw && sw.destroy) sw.destroy();
+          if (seedRow) seedRow.destroy();
           host.innerHTML = '';
         },
         refresh() { if (rack && rack.rebuild) rack.rebuild(); },

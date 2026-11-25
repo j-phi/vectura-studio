@@ -396,8 +396,21 @@
     return guidesOf(t.effect, t.ctx).map((g) => ({ ...g, ownerId: t.owner.id, effectId: t.effect.id }));
   };
 
+  // Guides show while the Effects tab is up or an effect row has focus; on the Algorithm tab they would be noise on
+  // the drawing. Without the tab controller (no tab strip) they always show. A drag in progress keeps them.
+  const guidesWanted = (renderer) => {
+    if (state.drag) return true;
+    try {
+      const ui = appOf(renderer) && appOf(renderer).ui;
+      const tab = ui && ui._fxTab;
+      if (!tab || !tab.active || tab.tab !== 'algorithm') return true;
+      const ae = document.activeElement;
+      return !!(ae && ae.closest && ae.closest('.l6-fxr, .vx-row[data-vx-id]'));
+    } catch (_e) { return true; }
+  };
+
   const handlesOf = (renderer) => {
-    const t = resolveTarget(renderer);
+    const t = guidesWanted(renderer) ? resolveTarget(renderer) : null;
     if (!t) return { target: null, handles: [] };
     const handles = [];
     guidesOf(t.effect, t.ctx).forEach((g) => (g.handles || []).forEach((h) => handles.push({ ...h, guide: g })));
@@ -417,7 +430,8 @@
     const cat = (def && def.category) || 'distort';
     return {
       own: cssVar(`--fx-cat-${cat}`, '#4e9ee1'),
-      falloff: cssVar('--fx-cat-extra', '#a5e828'),
+      // Falloff guides belong to the effect they shape: same category color (the dash pattern tells them apart).
+      falloff: cssVar(`--fx-cat-${cat}`, '#4e9ee1'),
       halo: cssVar('--render-underlay-fill', 'rgba(15, 23, 42, 0.92)'),
     };
   };
@@ -452,6 +466,35 @@
     const guides = guidesOf(t.effect, t.ctx);
     const frame = t.frame;
 
+    // Label collision avoidance: handles and already-placed labels are obstacles; a label that would overlap one is
+    // stacked upward (then downward) in 1-line steps. Rects are in document units.
+    const placed = [];
+    const handleR = (drawSizePx(pointerType) / 2 + 3) * px;
+    handles.forEach((h) => {
+      if (h.hidden) return;
+      const hp = frame.toDoc(h.at);
+      placed.push({ x: hp.x - handleR, y: hp.y - handleR, w: handleR * 2, h: handleR * 2 });
+    });
+    state.lastLabels = [];
+    const placeLabel = (text, ax, ay, baseline) => {
+      const w = c.measureText ? c.measureText(text).width : text.length * 6 * px;
+      const h = 12 * px;
+      const spot = (dy) => {
+        const y0 = baseline === 'top' ? ay + dy : ay + dy - h;
+        return { x: ax, y: y0, w, h };
+      };
+      const hit = (r) => placed.some((q) => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y);
+      let rect = spot(0);
+      let dy = 0;
+      for (let i = 1; hit(rect) && i <= 8; i += 1) {
+        dy = (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (h + 2 * px);
+        rect = spot(dy);
+      }
+      placed.push(rect);
+      state.lastLabels.push({ text, ...rect });
+      return dy;
+    };
+
     c.save();
     c.lineJoin = 'round';
     c.lineCap = 'round';
@@ -467,8 +510,9 @@
         if (g.label) {
           c.font = `${10.5 * px}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
           c.textBaseline = 'top'; c.textAlign = 'left'; c.globalAlpha = 0.9;
-          c.lineWidth = 3 * px; c.strokeStyle = col.halo; c.strokeText(g.label, p.x + 6 * px, p.y + 4 * px);
-          c.fillStyle = color; c.fillText(g.label, p.x + 6 * px, p.y + 4 * px);
+          const dy = placeLabel(g.label, p.x + 6 * px, p.y + 4 * px, 'top');
+          c.lineWidth = 3 * px; c.strokeStyle = col.halo; c.strokeText(g.label, p.x + 6 * px, p.y + 4 * px + dy);
+          c.fillStyle = color; c.fillText(g.label, p.x + 6 * px, p.y + 4 * px + dy);
         }
         return;
       }
@@ -503,10 +547,11 @@
         } else at = pts[1];
         c.font = `${10.5 * px}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
         c.textBaseline = 'bottom'; c.textAlign = 'left'; c.globalAlpha = 1;
+        const dy = placeLabel(g.label, at.x + 5 * px, at.y - 3 * px, 'bottom');
         c.lineWidth = 3 * px; c.strokeStyle = col.halo; c.lineJoin = 'round';
-        c.strokeText(g.label, at.x + 5 * px, at.y - 3 * px);
+        c.strokeText(g.label, at.x + 5 * px, at.y - 3 * px + dy);
         c.fillStyle = color;
-        c.fillText(g.label, at.x + 5 * px, at.y - 3 * px);
+        c.fillText(g.label, at.x + 5 * px, at.y - 3 * px + dy);
       }
     });
 
@@ -635,6 +680,8 @@
       d.moved = true;
       d.last = change;
       runChange(cmds, d.ownerId, d.effectId, change, { preview: true, gestureKey: d.key });
+      // Preview ticks emit no effects-changed: tell the open editor panel to follow the drag live.
+      try { window.dispatchEvent(new CustomEvent('vectura:effect-live', { detail: { ownerId: d.ownerId, effectId: d.effectId } })); } catch (_e) { /* ignore */ }
       return true;
     }
     if (phase === 'end') {
@@ -712,12 +759,18 @@
     window.addEventListener('vectura:effects-hidden', (e) => { syncChip(e && e.detail ? e.detail.hidden : undefined); });
     window.addEventListener('vectura:effect-select', redraw);
     window.addEventListener('vectura:effects-changed', redraw);
+    window.addEventListener('vectura:effect-tab', redraw);
+    // A focused effect row (Layers panel) brings the guides back on the Algorithm tab.
+    document.addEventListener('focusin', redraw);
+    document.addEventListener('focusout', redraw);
     document.addEventListener('DOMContentLoaded', () => syncChip());
   } catch (_e) { /* no DOM */ }
 
   Vectura.EffectOverlays = Object.assign(Vectura.EffectOverlays || {}, {
     collect, draw, hitTest, drag, cancel, isDragging, setHover, syncChip,
-    resolveTarget, guidesOf, falloffGuides, runChange,
+    resolveTarget, guidesOf, falloffGuides, runChange, guidesWanted,
     get hoverId() { return state.hoverId; },
   });
+  // Label boxes placed by the last draw (document units); tests read them to prove nothing overlaps.
+  Object.defineProperty(Vectura.EffectOverlays, 'lastLabels', { configurable: true, get: () => state.lastLabels || [] });
 })();

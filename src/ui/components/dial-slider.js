@@ -181,7 +181,7 @@
       const dialParam = dial.dataset.dialParam;
       const slider = row && dialParam && row.querySelector(`input[type=range][data-param="${dialParam}"]`);
       if (!slider) return;
-      const readMods = (ev) => (Vectura.InputModifiers ? Vectura.InputModifiers.readModifiers(ev) : { shift: !!ev.shiftKey });
+      const readMods = (ev) => (Vectura.InputModifiers ? Vectura.InputModifiers.readModifiers(ev) : { shift: false });
       let activePointerId = null;
       const apply = (ev) => {
         if (slider.disabled) return;
@@ -247,7 +247,7 @@
       };
       dial.addEventListener('pointerup', end);
       dial.addEventListener('pointercancel', end);
-      // touch-alt: TUX-038 the row's label long-press resets the same param (UI.Slider labelEl)
+      // touch-alt: TUX-038 via attachResetHold - the row's label long-press resets the same param
       dial.addEventListener('dblclick', (e) => {
         e.preventDefault();
         if (!slider || slider.disabled) return;

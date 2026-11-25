@@ -381,6 +381,8 @@
       btn.setAttribute('aria-expanded', 'false');
 
       const place = () => {
+        // Touch layouts show the submenu inline (position: static): nothing to place.
+        if (window.getComputedStyle(panel).position === 'static') return;
         panel.style.left = '';
         panel.style.right = '';
         panel.style.top = '';
@@ -418,6 +420,8 @@
         touchMode = e.pointerType === 'touch';
         if (touchMode && !panel.hidden && !wrap.contains(e.target)) hide();
       }, true);
+      // A press on the row decides touch vs mouse before any emulated mouseenter/mouseleave arrives.
+      wrap.addEventListener('pointerdown', (e) => { touchMode = e.pointerType === 'touch'; });
       wrap.addEventListener('mouseenter', () => { clearTimeout(hoverTimer); if (touchMode) return; if (!btn.hasAttribute('disabled')) hoverTimer = setTimeout(() => show(false), 150); });
       wrap.addEventListener('mouseleave', () => { clearTimeout(hoverTimer); if (touchMode) return; hoverTimer = setTimeout(hide, 200); });
       btn.addEventListener('keydown', (e) => {

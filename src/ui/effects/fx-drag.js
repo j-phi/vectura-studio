@@ -39,6 +39,8 @@
   let chooserEl = null;
 
   const html = () => document.documentElement;
+  // Modifier reads go through the shared reader (TUX-045): a touch Duplicate latch then counts as Option.
+  const mods = (e) => (Vectura.InputModifiers ? Vectura.InputModifiers.readModifiers(e) : { alt: false, ctrl: false });
 
   // ---- helpers ---------------------------------------------------------------------------
   const scrollParent = (node) => {
@@ -236,7 +238,7 @@
 
   const startDrag = (st, e) => {
     st.drag = true;
-    st.copy = !!e.altKey;
+    st.copy = !!mods(e).alt;
     html().classList.add('fx-dragging');
     try { st.src.el.setPointerCapture(st.id); } catch (_e) { /* capture is best effort */ }
     st.src.el.addEventListener('lostpointercapture', onLost);
@@ -293,6 +295,7 @@
     if (st.src.kind === 'card' && st.src.el) st.src.el.style.display = '';
     if (st.src.el && st.src.el.classList) st.src.el.classList.remove('fx-src');
     clearMarks(null);
+    // touch-alt: TUX-044 via startDrag - this only restores the layer card's draggable flag; the finger drag is the pointer path
     (st.restore || []).forEach((n) => { n.draggable = true; });
     html().classList.remove('fx-dragging', 'fx-copying');
   };
@@ -301,7 +304,7 @@
     const st = ST;
     if (!st || e.pointerId !== st.id) return;
     st.last = e;
-    st.copy = !!e.altKey; // authoritative on every move
+    st.copy = !!mods(e).alt; // authoritative on every move
     if (!st.drag) {
       if (Math.hypot(e.clientX - st.x, e.clientY - st.y) < THRESH) return;
       startDrag(st, e);
@@ -316,7 +319,7 @@
     if (!st || e.pointerId !== st.id) return;
     const up = e.type === 'pointerup';
     const wasDrag = st.drag;
-    const copy = up && !!e.altKey && st.type !== 'touch'; // pointerup is authoritative
+    const copy = up && !!mods(e).alt && st.type !== 'touch'; // pointerup is authoritative
     const tgt = up && wasDrag && st.src.kind !== 'card' ? resolve(st, e) : null;
     const { src, type, ui } = st;
     const toIdx = st.toIdx;
@@ -440,11 +443,12 @@
     if (!list || list._fxDragWired) return;
     list._fxDragWired = true;
     list.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.ctrlKey || ST) return;
+      if (e.button !== 0 || mods(e).ctrl || ST) return;
       const src = findSource(e.target, e.pointerType);
       if (!src) return;
       begin(e, newState(e, ui, src, list), list);
     });
+    // touch-alt: TUX-044 via startDrag - the grip/badge pointer drag reorders and moves by finger; HTML5 DnD stays off
     list.addEventListener('dragstart', (e) => { if (ST) e.preventDefault(); }, true);
   };
 
@@ -453,7 +457,7 @@
   const attachReorder = (container, opts) => {
     const o = opts || {};
     const onDown = (e) => {
-      if (e.button !== 0 || e.ctrlKey || ST) return;
+      if (e.button !== 0 || mods(e).ctrl || ST) return;
       const handle = e.target.closest && e.target.closest(o.handleSelector);
       if (!handle || !container.contains(handle)) return;
       if (e.target.closest('input,select,textarea,button:not([data-fx-grip]),.switch')) return;

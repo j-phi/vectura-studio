@@ -34,6 +34,16 @@
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // Short captions for the one-line mode row; the full name stays in title / aria-label.
+  const MODE_SHORT = { edges: 'Edges', vertical: 'Vert.', radial: 'Radial', band: 'Band', noise: 'Noise' };
+  const mdraw = (inner) => `<svg viewBox="0 0 28 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+  const MODE_ICONS = {
+    edges: mdraw('<rect x="2" y="2" width="24" height="12" rx="1.5" opacity=".45"/><path d="M2 2v12M26 2v12" stroke-width="2.4"/><path d="M5 8h18" stroke-dasharray="1.5 2" opacity=".7"/>'),
+    vertical: mdraw('<rect x="2" y="2" width="24" height="12" rx="1.5" opacity=".45"/><path d="M2 2h24M2 14h24" stroke-width="2.4"/><path d="M14 4v8" stroke-dasharray="1.5 2" opacity=".7"/>'),
+    radial: mdraw('<circle cx="14" cy="8" r="2"/><circle cx="14" cy="8" r="4.6" opacity=".7"/><circle cx="14" cy="8" r="7.2" opacity=".4"/>'),
+    band: mdraw('<rect x="2" y="2" width="24" height="12" rx="1.5" opacity=".45"/><rect x="9" y="2" width="10" height="12" fill="currentColor" fill-opacity=".3"/>'),
+    noise: mdraw('<path d="M2 11c2-6 3 3 5-2s3 4 5-1 3 5 5-2 3 2 5-1 2 1 4-1"/><path d="M2 5h24" stroke-dasharray="2 2" opacity=".5"/>'),
+  };
   const MODE_LABELS = { edges: 'Edges', vertical: 'Vertical', radial: 'Radial', band: 'Center band', noise: 'Noise threshold' };
   const SIDES = {
     edges: [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }, { value: 'both', label: 'Both' }],
@@ -68,7 +78,7 @@
   function cardHtml(f, o, index) {
     const modes = o.modes;
     const modeSeg = (!o.lockedMode && modes.length > 1)
-      ? `<div class="vx-fo-modes" role="group" aria-label="Falloff mode">${modes.map((m) => `<button type="button" class="vx-fo-mode${f.mode === m ? ' active' : ''}" data-fo-mode="${m}" aria-pressed="${f.mode === m}">${esc(MODE_LABELS[m] || m)}</button>`).join('')}</div>`
+      ? `<div class="vx-fo-modes vx-fo-modes--pics" role="group" aria-label="Falloff mode">${modes.map((m) => `<button type="button" class="vx-fo-mode${f.mode === m ? ' active' : ''}" data-fo-mode="${m}" aria-pressed="${f.mode === m}" aria-label="${esc(MODE_LABELS[m] || m)}" title="${esc(MODE_LABELS[m] || m)}">${MODE_ICONS[m] || ''}<span class="vx-fo-mode-lbl">${esc(MODE_SHORT[m] || MODE_LABELS[m] || m)}</span></button>`).join('')}</div>`
       : `<div class="vx-fo-title">${esc(MODE_LABELS[f.mode] || f.mode)}</div>`;
     const remove = `<button type="button" class="vx-icon-btn vx-icon-danger vx-fo-remove" data-fo-remove aria-label="Remove falloff ${index + 1}" title="Remove"><svg><use href="#mp-ic-trash"/></svg></button>`;
     const P = UI.PairedSlider;
@@ -81,12 +91,13 @@
     const range = rl
       ? P.pairHtml({ left: { param: 'from', label: rl[0], min: 0, max: 100, fmt: 'pct' }, right: { param: 'to', label: rl[1], min: 0, max: 100, fmt: 'pct' } })
       : '';
-    const amount = P.pairHtml({ left: { param: 'amount', label: 'Amount', min: 0, max: 100, fmt: 'pct' }, right: { param: 'threshold', label: 'Threshold', min: 0, max: 100, fmt: 'pct' } });
-    const feather = P.pairHtml({ left: { param: 'feather', label: 'Feather', min: 0, max: 100, fmt: 'pct' }, right: null });
+    // Feather pairs with Amount; Threshold gets its own row.
+    const amount = P.pairHtml({ left: { param: 'amount', label: 'Amount', min: 0, max: 100, fmt: 'pct' }, right: { param: 'feather', label: 'Feather', min: 0, max: 100, fmt: 'pct' } });
+    const feather = P.fieldHtml({ param: 'threshold', label: 'Threshold', min: 0, max: 100, fmt: 'pct' });
     const noiseCtl = f.mode === 'noise'
       ? P.pairHtml({ left: { param: 'scale', label: 'Scale', min: 1, max: 200, step: 1 }, right: { param: 'seed', label: 'Seed', min: 0, max: 9999, step: 1 } })
       : '';
-    const invert = o.allowInvert === false ? '' : `<label class="vx-fo-invert"><input type="checkbox" data-fo-invert${f.invert ? ' checked' : ''}> Invert</label>`;
+    const invert = o.allowInvert === false ? '' : `<div class="vx-fo-invert fx-switch-row"><span class="fx-switch-lbl">Invert</span><span class="vx-fo-invert-host" data-fo-invert-host></span></div>`;
     return `<div class="vx-fo-card" data-fo-id="${esc(f.id)}"><div class="vx-fo-head">${modeSeg}${o.multi || o.removable || index > 0 ? remove : ''}</div>${sides}${range}${noiseCtl}${amount}${feather}${invert}</div>`;
   }
 
@@ -106,7 +117,11 @@
       if (commit && opts.onCommit) opts.onCommit(v);
     };
 
+    let cardSliders = {};
+    let cardSwitches = {};
     function render() {
+      cardSliders = {};
+      cardSwitches = {};
       const cards = list.map((f, i) => cardHtml(f, o, i)).join('');
       const addHtml = (o.multi || list.length === 0)
         ? `<button type="button" class="vx-stack-add vx-fo-add" data-fo-add><svg><use href="#mp-ic-plus"/></svg> ${esc(o.addLabel)}</button>`
@@ -117,7 +132,7 @@
       host.querySelectorAll('.vx-fo-card').forEach((card) => {
         const f = list.find((x) => x.id === card.dataset.foId);
         if (!f) return;
-        UI.PairedSlider.hydrate(card, {
+        cardSliders[f.id] = UI.PairedSlider.hydrate(card, {
           value: (p) => {
             if (p === 'scale') return Math.round((f.scale != null ? f.scale : 0.02) * NOISE_SCALE_UI);
             return f[p] != null ? f[p] : (p === 'to' ? 100 : 0);
@@ -138,8 +153,13 @@
           emit(true);
           render();
         }));
-        const inv = card.querySelector('[data-fo-invert]');
-        if (inv) inv.addEventListener('change', () => { f.invert = inv.checked; emit(true); });
+        const invHost = card.querySelector('[data-fo-invert-host]');
+        if (invHost && typeof UI.SwToggle === 'function') {
+          const sw = UI.SwToggle(invHost, { checked: !!f.invert, ariaLabel: 'Invert', onChange: (on) => { f.invert = on; emit(true); } });
+          const box = sw.el.querySelector('input');
+          if (box) box.setAttribute('data-fo-invert', '');
+          cardSwitches[f.id] = sw;
+        }
         const rm = card.querySelector('[data-fo-remove]');
         if (rm) rm.addEventListener('click', () => { list = list.filter((x) => x !== f); emit(true); render(); });
       });
@@ -154,6 +174,21 @@
     return {
       getValue: () => clone(list),
       setValue(next) { list = clone(next || []); render(); },
+      // Follow the model without rebuilding: same cards (ids + modes) just move their sliders.
+      update(next) {
+        const n = clone(next || []);
+        const same = n.length === list.length && n.every((f, i) => f.id === list[i].id && f.mode === list[i].mode);
+        if (!same) { list = n; render(); return; }
+        n.forEach((f, i) => {
+          Object.assign(list[i], f);
+          const inst = cardSliders[f.id] || {};
+          Object.keys(inst).forEach((p) => {
+            const v = p === 'scale' ? Math.round((f.scale != null ? f.scale : 0.02) * NOISE_SCALE_UI) : (f[p] != null ? f[p] : (p === 'to' ? 100 : 0));
+            if (inst[p].setValue) inst[p].setValue(v, { silent: true });
+          });
+          if (cardSwitches[f.id]) cardSwitches[f.id].setChecked(!!f.invert, { silent: true });
+        });
+      },
       destroy() { host.innerHTML = ''; },
     };
   }

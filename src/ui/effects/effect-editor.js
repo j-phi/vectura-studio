@@ -94,6 +94,28 @@
   const seedRowHtml = () => `<div class="fx-seed-row" data-fx-seed>${UI.PairedSlider.fieldHtml({ param: 'env:seed', label: COPY.seed, min: 0, max: 9999, step: 1 })}`
     + `<button type="button" class="mp-icon-btn vx-icon-btn fx-seed-dice" data-act="seed-random" title="${esc(COPY.randomize)}" aria-label="${esc(COPY.randomize)}">${diceSvg()}</button></div>`;
 
+  // Mount the envelope Seed row (the same component Jitter uses) into a container: bespoke editors that own the
+  // seed (Noise displace) put it at the top. Returns { destroy }.
+  function mountSeedRow(container, ctx) {
+    container.innerHTML = seedRowHtml();
+    const gestureKey = `${ctx.ownerId}:${ctx.effectId}`;
+    const inst = UI.PairedSlider.hydrate(container, {
+      value: () => (ctx.liveEffect().seed || 0),
+      defaults: () => 0,
+      onChange: (p, v) => ctx.setEnv('env:seed', v, { preview: true, gestureKey }),
+      onCommit: (p, v) => ctx.setEnv('env:seed', v, { preview: false, gestureKey }),
+    });
+    const dice = container.querySelector('[data-act="seed-random"]');
+    if (dice) {
+      dice.addEventListener('click', () => {
+        const v = Math.floor(Math.random() * 10000);
+        ctx.setEnv('env:seed', v, { preview: false });
+        if (inst['env:seed'] && inst['env:seed'].setValue) inst['env:seed'].setValue(v, { silent: true });
+      });
+    }
+    return { destroy() { Object.values(inst).forEach((i) => i && i.destroy && i.destroy()); container.innerHTML = ''; } };
+  }
+
   /* ---------- the schema-driven editor, and the layout engine bespoke editors use ---------- */
   const groupsFromSchema = (schema) => {
     const groups = [];
@@ -251,9 +273,15 @@
         switches.forEach((s) => s && s.destroy && s.destroy());
         host.innerHTML = '';
       },
-      refresh(next) {
+      refresh(next) { this.syncParams(next); },
+      // Move the controls to the model's values in place (no rebuild).
+      syncParams(next) {
         params = next;
-        Object.keys(instances).forEach((k) => { if (params[k] != null && instances[k].setValue) instances[k].setValue(params[k]); });
+        Object.keys(instances).forEach((k) => {
+          if (params[k] == null || !instances[k].setValue) return;
+          instances[k].setValue(params[k], { silent: true });
+          UI.DialSlider.sync(host, k, params[k]);
+        });
         refreshVisibility();
       },
     };
@@ -323,7 +351,8 @@
       host.style.setProperty('--vx-type-color', cat ? cat.color : 'var(--ui-accent)');
       host.style.setProperty('--mp-type-color', cat ? cat.color : 'var(--ui-accent)');
       // Text on the category-colored "Change type" button: the skin's on-color ink for that category.
-      host.style.setProperty('--vx-type-ink', cat ? `var(--fx-cat-${cat.id}-ink)` : 'var(--ui-on-accent, #141417)');
+      // Mirror's "Change type" sits on the sub-type color (pastel in light skins), not the category color: keep base's dark ink.
+      host.style.setProperty('--vx-type-ink', cat && cat.id === 'mirror' ? '#141417' : (cat ? `var(--fx-cat-${cat.id}-ink)` : 'var(--ui-on-accent, #141417)'));
       host.style.setProperty('--vx-cta-hover-mix', 'var(--fx-cta-hover-mix, white)');
       const locked = !!effect.locked;
       const name = (Vectura.EFFECTS_UI && Vectura.EFFECTS_UI.typeName) ? Vectura.EFFECTS_UI.typeName(effect) : def.label;
@@ -495,14 +524,30 @@
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(reveal);
     }
 
+    // Pull the model's values into the mounted controls without rebuilding them (canvas handle drags,
+    // undo). Skipped while the Change type picker is open and for Mirror (its panel owns its sync).
+    function sync() {
+      if (picker) return;
+      const effect = lookup();
+      if (!effect || effect.type === 'mirror') return;
+      if (inner && inner.syncParams) { try { inner.syncParams(effect.params); } catch (_e) { /* ignore */ } }
+      if (envSliders) {
+        const st = effect.envelope ? effect.envelope.strength : 100;
+        if (envSliders['env:strength'] && envSliders['env:strength'].setValue) envSliders['env:strength'].setValue(st, { silent: true });
+        if (envSliders['env:seed'] && envSliders['env:seed'].setValue) envSliders['env:seed'].setValue(effect.seed || 0, { silent: true });
+      }
+      if (falloffBlock && falloffBlock.update) falloffBlock.update(clone((effect.envelope && effect.envelope.falloffs) || []));
+    }
+
     render();
     return {
       refresh: render,
+      sync,
       destroy() { teardown(); host.innerHTML = ''; host.classList.remove('fx-editor', 'vx-editor', 'mp-editor'); },
       isPicking: () => picker,
     };
   }
 
   UI.EffectEditors = EffectEditors;
-  UI.EffectEditor = { mount, COPY, SchemaEditor, DRAWINGS, layoutEditor, mountGroups, groupsFromLayout, groupsFromSchema, infoText };
+  UI.EffectEditor = { mount, mountSeedRow, COPY, SchemaEditor, DRAWINGS, layoutEditor, mountGroups, groupsFromLayout, groupsFromSchema, infoText };
 })();
