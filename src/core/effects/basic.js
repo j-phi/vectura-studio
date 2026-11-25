@@ -25,6 +25,28 @@
   // Soft clamp of a displacement magnitude at `limit` (Limit extremes).
   const soft = (d, limit) => (limit > 0 ? limit * Math.tanh(d / limit) : d);
 
+
+  // ---- canvas guides (def.guides) ----------------------------------------------
+  // Descriptors in ctx.space coordinates, drawn and dragged by src/render/effect-overlays.js:
+  //   { kind:'ring', c, r, label?, labelAngle?, solid?, handles? }   { kind:'point', p, label? }
+  //   { kind:'line', a, b, label?, labelAt?, faint? }   { kind:'poly', pts, closed, faint?, solid?, label? }
+  //   { kind:'none', handles }   handle: { id, at, cursor, apply(ptLocal, ctx, effect) -> { params } }
+  const gnum = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  const gclamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const gdist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const gpolar = (c, r, deg) => ({ x: c.x + r * Math.cos(deg * DEG), y: c.y + r * Math.sin(deg * DEG) });
+  const gfmt = (n) => `${Math.round(Number(n) * 10) / 10}`;
+  const gbox = (ctx) => {
+    const b = ctx.bbox || {};
+    const w = gnum(b.w, gnum(b.maxX, 1) - gnum(b.minX, 0)) || 1;
+    const h = gnum(b.h, gnum(b.maxY, 1) - gnum(b.minY, 0)) || 1;
+    const minX = gnum(b.minX, 0);
+    const minY = gnum(b.minY, 0);
+    return { minX, minY, maxX: minX + w, maxY: minY + h, w, h, cx: minX + w / 2, cy: minY + h / 2 };
+  };
+  const ganchor = (ctx) => ctx.anchor || { x: gbox(ctx).cx, y: gbox(ctx).cy };
+  const gR = (ctx) => (gnum(ctx.R) > 1e-6 ? gnum(ctx.R) : 1);
+
   const range = (key, label, r, extra = {}) => ({ key, label, type: 'range', ...r, ...extra });
 
   // ------------------------------------------------------------------ ripple
@@ -79,6 +101,30 @@
         const k = soft(Ae * Math.sin((TAU * r) / wl + ph), limit);
         return { x: pt.x + (k * dx) / r, y: pt.y + (k * dy) / r };
       });
+    },
+    guides(p, ctx) {
+      const a = ganchor(ctx);
+      const b = gbox(ctx);
+      const wl = Math.max(0.5, gnum(p.wavelength, 9));
+      const label = `λ ${gfmt(wl)} mm`;
+      if (p.direction === 'x') {
+        const x = a.x + wl;
+        return [{
+          kind: 'line', a: { x, y: b.minY - b.h * 0.04 }, b: { x, y: b.maxY + b.h * 0.04 }, label,
+          handles: [{ id: 'wavelength', at: { x, y: b.cy }, cursor: 'ew-resize', apply: (pt) => ({ params: { wavelength: pt.x - a.x } }) }],
+        }, { kind: 'point', p: a }];
+      }
+      if (p.direction === 'y') {
+        const y = a.y + wl;
+        return [{
+          kind: 'line', a: { x: b.minX - b.w * 0.04, y }, b: { x: b.maxX + b.w * 0.04, y }, label,
+          handles: [{ id: 'wavelength', at: { x: b.cx, y }, cursor: 'ns-resize', apply: (pt) => ({ params: { wavelength: pt.y - a.y } }) }],
+        }, { kind: 'point', p: a }];
+      }
+      return [{
+        kind: 'ring', c: a, r: wl, label, labelAngle: -45,
+        handles: [{ id: 'wavelength', at: gpolar(a, wl, -45), cursor: 'nesw-resize', apply: (pt) => ({ params: { wavelength: gdist(pt, a) } }) }],
+      }, { kind: 'point', p: a }];
     },
     summary: (p) => `${fmt(p.amplitude)} mm · λ ${fmt(p.wavelength)}`,
   });
@@ -153,6 +199,32 @@
         return { x: a.x + dx * c - dy * s, y: a.y + dx * s + dy * c };
       });
     },
+    // Twist has no center parameter: it always turns about the layer's own center (a group's
+    // content center), so the center mark is a label, not a handle. Only the angle is draggable.
+    guides(p, ctx) {
+      const a = ganchor(ctx);
+      const R = gR(ctx);
+      const angle = gnum(p.angle, 0);
+      const top = -90;
+      const at = gpolar(a, R, top + angle);
+      return [
+        { kind: 'ring', c: a, r: R },
+        { kind: 'line', a, b: gpolar(a, R, top), faint: true },
+        { kind: 'line', a, b: at, label: `${gfmt(angle)}°`, labelAt: 0.62 },
+        { kind: 'point', p: a, label: 'center' },
+        {
+          kind: 'none',
+          handles: [{
+            id: 'angle', at, cursor: 'grab',
+            apply: (pt) => {
+              let d = (Math.atan2(pt.y - a.y, pt.x - a.x) / DEG) - top;
+              d = ((d + 540) % 360) - 180;
+              return { params: { angle: d } };
+            },
+          }],
+        },
+      ];
+    },
     summary: (p) => `${fmt(p.angle)}°`,
   });
 
@@ -185,6 +257,38 @@
         const k = 1 - amt * ((pt.y - b.minY) / h);
         return { x: b.cx + (pt.x - b.cx) * k, y: pt.y };
       });
+    },
+    guides(p, ctx) {
+      const b = gbox(ctx);
+      const amt = gclamp(gnum(p.amount, 40) / 100, 0, 1);
+      const label = `${gfmt(amt * 100)}%`;
+      const frame = { kind: 'poly', pts: [{ x: b.minX, y: b.minY }, { x: b.maxX, y: b.minY }, { x: b.maxX, y: b.maxY }, { x: b.minX, y: b.maxY }], closed: true, faint: true };
+      if (p.axis === 'horizontal') {
+        const hy = (b.h / 2) * (1 - amt);
+        const pts = [
+          { x: b.minX, y: b.cy - b.h / 2 }, { x: b.maxX, y: b.cy - hy },
+          { x: b.maxX, y: b.cy + hy }, { x: b.minX, y: b.cy + b.h / 2 },
+        ];
+        return [frame, { kind: 'poly', pts, closed: true, label }, {
+          kind: 'none',
+          handles: [{
+            id: 'amount', at: { x: b.maxX, y: b.cy + hy }, cursor: 'ns-resize',
+            apply: (pt) => ({ params: { amount: (1 - (pt.y - b.cy) / (b.h / 2)) * 100 } }),
+          }],
+        }];
+      }
+      const hx = (b.w / 2) * (1 - amt);
+      const pts = [
+        { x: b.minX, y: b.minY }, { x: b.maxX, y: b.minY },
+        { x: b.cx + hx, y: b.maxY }, { x: b.cx - hx, y: b.maxY },
+      ];
+      return [frame, { kind: 'poly', pts, closed: true, label }, {
+        kind: 'none',
+        handles: [{
+          id: 'amount', at: { x: b.cx + hx, y: b.maxY }, cursor: 'ew-resize',
+          apply: (pt) => ({ params: { amount: (1 - (pt.x - b.cx) / (b.w / 2)) * 100 } }),
+        }],
+      }];
     },
     summary: (p) => `${fmt(p.amount)}% · ${p.axis === 'horizontal' ? 'horizontal' : 'vertical'}`,
   });
@@ -283,6 +387,16 @@
         });
       });
       return out;
+    },
+    guides(p, ctx) {
+      const c = p.center === 'page' ? (ctx.pageAnchor || ganchor(ctx)) : ganchor(ctx);
+      const R = gR(ctx);
+      const pct = gnum(p.radius, 73);
+      const r = (R * pct) / 100;
+      return [{
+        kind: 'ring', c, r, label: `${gfmt(pct)}%`, labelAngle: -45, solid: true,
+        handles: [{ id: 'radius', at: gpolar(c, r, 0), cursor: 'ew-resize', apply: (pt) => ({ params: { radius: (gdist(pt, c) / R) * 100 } }) }],
+      }, { kind: 'point', p: c }];
     },
     summary: (p) => `${fmt(p.radius)}% of R`,
   });

@@ -107,7 +107,8 @@
     const n = selectionSize(cmds);
     if (n > 1) {
       const hide = /^Hide/i.test(c.label || '');
-      item.label = `${hide ? 'Hide' : 'Show'} effects on ${n} layers`;
+      const L = T().labels || {};
+      item.label = T().format(hide ? L.hideEffectsOn : L.showEffectsOn, { count: T().plural(n, 'layer') });
     }
     return item;
   };
@@ -172,7 +173,7 @@
     // Touch rows fold the lock button into this menu.
     if (ctx.surface === 'card' && typeof document !== 'undefined' && document.body.classList.contains('touch-ui')) {
       const e = cmds._effect(ownerId, effectId);
-      rows.push({ key: 'fx-toggle-lock', label: e && e.locked ? 'Unlock effect' : 'Lock effect' });
+      rows.push({ key: 'fx-toggle-lock', label: e && e.locked ? T().labels.unlockEffect : T().labels.lockEffect });
     }
     rows.push({ separator: true });
     rows.push(fromCan('fx-duplicate', cmds.can('duplicate', a)));

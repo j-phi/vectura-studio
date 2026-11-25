@@ -19485,6 +19485,31 @@ body.touch-ui .fx-noise-picker .vx-type-card { min-height: var(--touch-target-mi
 /* ---- end of FX-ALGO region marker ---- */
 
 /* ==== FX-REGION FX-EDITORS BEGIN ==== */
-/* (owner: FX-EDITORS region, empty) */
+/* Bespoke effect editors (4B): info notes, hints, seed row first, falloff overlay is canvas-drawn. */
+.fx-editor .mp-ctrl-lbl .mp-info-trigger.fx-info,
+.fx-editor .fx-switch-lbl .mp-info-trigger.fx-info,
+.fx-editor .vx-field-lbl .mp-info-trigger.fx-info { margin-left: 6px; vertical-align: middle; }
+.fx-editor .fx-info-note,
+.fx-editor .fx-hint {
+  margin: 6px 0 0;
+  font-size: var(--font-size-xs, 11px);
+  line-height: 1.45;
+  color: var(--ui-muted);
+}
+.fx-editor .fx-info-note {
+  padding: 6px 8px;
+  border-left: 2px solid var(--vx-type-color, var(--ui-accent));
+  background: color-mix(in srgb, var(--vx-type-color, var(--ui-accent)) 8%, transparent);
+  border-radius: 0 var(--radius-sm, 4px) var(--radius-sm, 4px) 0;
+}
+.fx-editor .fx-info-note[hidden] { display: none; }
+.fx-editor .fx-hint { margin: 0; }
+.fx-editor .fx-ctl[data-fx-kind="seed"] .fx-seed-row { align-items: end; }
+.fx-editor .fx-ctl[data-fx-kind="seed"] .fx-seed-dice { border-color: color-mix(in srgb, var(--vx-type-color, var(--ui-accent)) 55%, var(--ui-border)); color: var(--vx-type-color, var(--ui-accent)); }
+.fx-editor .fx-ctl[data-fx-kind="seed"] .fx-seed-dice:hover { background: color-mix(in srgb, var(--vx-type-color, var(--ui-accent)) 14%, transparent); }
+/* Touch: the info trigger keeps its look but gets a 44 px hit area. */
+.fx-editor .mp-info-trigger.fx-info { position: relative; }
+body.touch-ui .fx-editor .mp-info-trigger.fx-info::after { content: ''; position: absolute; inset: -12px; }
+body.touch-ui .fx-editor .fx-seed-dice { width: var(--touch-target-min, 44px); height: var(--touch-target-min, 44px); }
 /* ==== FX-REGION FX-EDITORS END ==== */
 /* ---- end of FX-EDITORS region marker ---- */

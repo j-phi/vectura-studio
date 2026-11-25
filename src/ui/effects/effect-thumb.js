@@ -49,13 +49,16 @@
     const h = Math.max(1e-6, b.maxY - b.minY);
     const cx = (b.minX + b.maxX) / 2;
     const cy = (b.minY + b.maxY) / 2;
-    const pad = 0.18;
+    const pad = opts.pad != null ? opts.pad : 0.1;
     const span = Math.max(w, h) * (1 + pad * 2);
     const k = size / span;
     const map = (pt) => ({ x: (pt.x - cx) * k + size / 2, y: (pt.y - cy) * k + size / 2 });
     const d = paths.map((p) => pathD(p, map)).filter(Boolean).join('');
     if (!d) return '';
-    return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
+    // `under`: a faint "before" drawn beneath (clip); `ring`: a dashed circle {cx, cy, r} in the same space.
+    const under = (opts.under || []).map((p) => pathD(p, map)).filter(Boolean).join('');
+    const ring = opts.ring ? (() => { const c = map({ x: opts.ring.cx, y: opts.ring.cy }); return `<circle cx="${f(c.x)}" cy="${f(c.y)}" r="${f(opts.ring.r * k)}" stroke-dasharray="1.6 1.4" stroke-width="0.7" opacity=".8"/>`; })() : '';
+    return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${under ? `<path d="${under}" opacity=".28" stroke-width=".7"/>` : ''}<path d="${d}"/>${ring}</svg>`;
   }
 
   /* ---------- stack-row thumbnails: the effect applied to a fixed reference grid ----------
@@ -68,28 +71,44 @@
     return pts;
   };
   const SAMPLES = {};
-  // Lines for effects that move points around; a grid for the ones that cut or reshape the outline.
-  function samplePaths(kind) {
-    if (SAMPLES[kind]) return SAMPLES[kind];
+  // Lines for effects that move points around; a grid for the ones that cut, reshape or warp the outline.
+  // The reference frame is sized per effect (in mm) so the effect's own scale reads at row size:
+  // a 0.6 mm jitter on a 24 mm frame is invisible, on a 10 mm frame it is a visible wobble.
+  function samplePaths(kind, w = 24) {
+    const key = `${kind}:${w}`;
+    if (SAMPLES[key]) return SAMPLES[key];
+    const h = w * (20 / 24);
     const out = [];
-    for (let i = 0; i < 5; i += 1) out.push(line(-12, -10 + i * 5, 12, -10 + i * 5, 48));
-    if (kind === 'grid') for (let i = 0; i < 5; i += 1) out.push(line(-12 + i * 6, -10, -12 + i * 6, 10, 40));
-    SAMPLES[kind] = out;
+    for (let i = 0; i < 5; i += 1) out.push(line(-w / 2, -h / 2 + (i * h) / 4, w / 2, -h / 2 + (i * h) / 4, 48));
+    if (kind === 'grid') for (let i = 0; i < 5; i += 1) out.push(line(-w / 2 + (i * w) / 4, -h / 2, -w / 2 + (i * w) / 4, h / 2, 40));
+    SAMPLES[key] = out;
     return out;
   }
 
-  const SAMPLE_BOX = { minX: -14, minY: -12, maxX: 14, maxY: 12 };
-  const SAMPLE_CTX = {
-    space: 'local',
-    anchor: { x: 0, y: 0 },
-    bbox: { minX: -12, minY: -10, maxX: 12, maxY: 10, cx: 0, cy: 0, w: 24, h: 20 },
-    R: 13,
-    pageAnchor: { x: 0, y: 0 },
-    docBounds: { width: 24, height: 20 },
-    resampleMm: 0.4,
-    hidden: false,
-    captureStages: false,
-    ownerId: 'fx-thumb',
+  const frameWidth = (effect) => {
+    const p = effect.params || {};
+    if (effect.type === 'jitter') return 10;
+    if (effect.type === 'ripple') return Math.min(36, Math.max(14, (Number(p.wavelength) || 9) * 2.8));
+    if (effect.type === 'noise') {
+      const z = Number(p.noises && p.noises[0] && p.noises[0].zoom) || Number(p.zoom) || 0.05;
+      return Math.min(30, Math.max(10, 0.9 / z));
+    }
+    return 24;
+  };
+  const ctxFor = (w) => {
+    const h = w * (20 / 24);
+    return {
+      space: 'local',
+      anchor: { x: 0, y: 0 },
+      bbox: { minX: -w / 2, minY: -h / 2, maxX: w / 2, maxY: h / 2, cx: 0, cy: 0, w, h },
+      R: Math.hypot(w, h) / 2 * 0.85,
+      pageAnchor: { x: 0, y: 0 },
+      docBounds: { width: w, height: h },
+      resampleMm: Math.max(0.1, w / 60),
+      hidden: false,
+      captureStages: false,
+      ownerId: 'fx-thumb',
+    };
   };
   const cache = new Map();
   const remember = (key, val) => {
@@ -121,8 +140,20 @@
           envelope: { strength: 100, falloffs: [] },
           id: 'fx-thumb',
         };
-        const res = E.applyList(samplePaths(effect.type === 'taper' || effect.type === 'clip' ? 'grid' : 'lines'), [probe], { ...SAMPLE_CTX, effectsEnabled: true });
-        out = svg(res.paths, SAMPLE_BOX, opts);
+        const w = frameWidth(effect);
+        const h = w * (20 / 24);
+        const kind = (effect.type === 'taper' || effect.type === 'clip' || effect.type === 'noise') ? 'grid' : 'lines';
+        const input = samplePaths(kind, w);
+        const ctx = ctxFor(w);
+        const res = E.applyList(input, [probe], { ...ctx, effectsEnabled: true });
+        const box = { minX: -w / 2, minY: -h / 2, maxX: w / 2, maxY: h / 2 };
+        const o2 = { ...opts };
+        if (effect.type === 'clip') {
+          const c = probe.params.center === 'page' ? ctx.pageAnchor : ctx.anchor;
+          o2.under = input;
+          o2.ring = { cx: c.x, cy: c.y, r: (ctx.R * (Number(probe.params.radius) || 0)) / 100 };
+        }
+        out = svg(res.paths, box, o2);
       }
     } catch (_err) { out = ''; }
     return remember(key, out);
