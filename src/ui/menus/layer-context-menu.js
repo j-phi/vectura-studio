@@ -391,7 +391,13 @@
     const R = M.reasons;
     const ids = hasApp ? _targetIds(ui, layer) : [layer.id];
     const n = ids.length;
-    const plural = (c) => (Vectura.EFFECTS_UI && Vectura.EFFECTS_UI.plural ? Vectura.EFFECTS_UI.plural(c, 'layer') : `${c} layers`);
+    // "2 layers", "2 groups", and "2 items" when a selection mixes layers and groups.
+    const _kinds = hasApp && n > 1 ? new Set(ids.map((id) => {
+      const l = ui.app.engine.getLayerById ? ui.app.engine.getLayerById(id) : null;
+      return l && l.isGroup ? 'group' : 'layer';
+    })) : null;
+    const noun = _kinds && _kinds.size > 1 ? 'item' : (_kinds && _kinds.has('group') ? 'group' : 'layer');
+    const plural = (c) => (Vectura.EFFECTS_UI && Vectura.EFFECTS_UI.plural ? Vectura.EFFECTS_UI.plural(c, noun) : `${c} ${noun}s`);
     const fmt = (t, v) => (Vectura.EFFECTS_UI && Vectura.EFFECTS_UI.format ? Vectura.EFFECTS_UI.format(t, v) : t);
     const lockedOf = (id) => _isLocked(ui, id);
     const allLocked = hasApp && ids.every(lockedOf);

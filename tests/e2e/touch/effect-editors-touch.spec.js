@@ -23,7 +23,8 @@ const boot = async (page) => {
   await page.waitForSelector('#left-section-effects .vx-row');
 };
 
-for (const part of ['.vx-row-grip', '.vx-row-thumb']) {
+// The row thumbnail is not rendered on touch (P3 polish: one compact line per row), so the grip is the target.
+for (const part of ['.vx-row-grip']) {
   test(`long-press on the card ${part} opens the effect menu`, async ({ page }) => {
     await boot(page);
     const target = page.locator(`#left-section-effects .vx-row >> nth=1`).locator(part).first();

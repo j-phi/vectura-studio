@@ -195,6 +195,7 @@
     return P(pts);
   };
   const S = (inner) => `<svg viewBox="0 0 ${W} ${H}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${inner}</svg>`;
+  const SM = (inner) => S(`<g transform="translate(32 20) scale(1.25) translate(-32 -20)" stroke-width="1.5">${inner}</g>`);
   const faint = (d) => `<path d="${d}" opacity=".28" stroke-width="1.1"/>`;
   const bold = (d) => `<path d="${d}"/>`;
 
@@ -231,20 +232,21 @@
         + cut.filter((c) => c.ok).map((c) => bold(`M${f(c.x0)} ${c.y}H${f(c.x1)}`)).join('')
         + `<circle cx="32" cy="20" r="13" stroke-dasharray="2.4 2.2" stroke-width="1.2"/>`);
     },
-    // Mirror family.
-    'mirror:line': () => S(`<path d="M32 3V37" stroke-dasharray="2.4 2.4" opacity=".6" stroke-width="1.2"/>`
-      + bold('M10 30L14 16L26 10') + `<path d="M54 30L50 16L38 10" opacity=".7"/>` + bold('M10 30H26') + `<path d="M54 30H38" opacity=".7"/>`),
+    // Mirror family. Heavier strokes and higher opacities than the rest: these glyphs are small and sparse,
+    // and read as empty beside the other thumbnails on near-black skins.
+    'mirror:line': () => SM(`<path d="M32 3V37" stroke-dasharray="2.4 2.4" opacity=".9" stroke-width="1.5"/>`
+      + bold('M10 30L14 16L26 10') + `<path d="M54 30L50 16L38 10" opacity=".9"/>` + bold('M10 30H26') + `<path d="M54 30H38" opacity=".9"/>`),
     'mirror:radial': () => {
       let d = '';
       for (let i = 0; i < 6; i += 1) {
         const a = (i / 6) * Math.PI * 2;
-        d += `<path d="M${f(32 + Math.cos(a) * 5)} ${f(20 + Math.sin(a) * 5)}Q${f(32 + Math.cos(a + 0.5) * 12)} ${f(20 + Math.sin(a + 0.5) * 12)} ${f(32 + Math.cos(a) * 17)} ${f(20 + Math.sin(a) * 17)}" opacity="${i === 0 ? 1 : 0.7}"/>`;
+        d += `<path d="M${f(32 + Math.cos(a) * 5)} ${f(20 + Math.sin(a) * 5)}Q${f(32 + Math.cos(a + 0.5) * 12)} ${f(20 + Math.sin(a + 0.5) * 12)} ${f(32 + Math.cos(a) * 17)} ${f(20 + Math.sin(a) * 17)}" opacity="${i === 0 ? 1 : 0.9}"/>`;
       }
-      return S(d + `<circle cx="32" cy="20" r="1.5" fill="currentColor" stroke="none"/>`);
+      return SM(d + `<circle cx="32" cy="20" r="1.5" fill="currentColor" stroke="none"/>`);
     },
-    'mirror:arc': () => S([10, 16, 22, 28].map((y) => `<path d="M6 ${y}Q32 ${y < 20 ? y - 6 : y + 6} 58 ${y}" opacity="${0.5 + (y % 3) * 0.2}"/>`).join('')
-      + `<circle cx="32" cy="19" r="8" stroke-dasharray="2 2" stroke-width="1.1" opacity=".7"/>`),
-    'mirror:wallpaper': () => S([[14, 12], [26, 12], [38, 12], [50, 12], [14, 27], [26, 27], [38, 27], [50, 27]]
+    'mirror:arc': () => SM([10, 16, 22, 28].map((y) => `<path d="M6 ${y}Q32 ${y < 20 ? y - 6 : y + 6} 58 ${y}" opacity="${0.75 + (y % 3) * 0.1}"/>`).join('')
+      + `<circle cx="32" cy="19" r="8" stroke-dasharray="2 2" stroke-width="1.3" opacity=".9"/>`),
+    'mirror:wallpaper': () => SM([[14, 12], [26, 12], [38, 12], [50, 12], [14, 27], [26, 27], [38, 27], [50, 27]]
       .map(([x, y]) => `<path d="M${x - 4} ${y - 4}L${x + 4} ${y + 4}M${x + 4} ${y - 4}L${x - 4} ${y + 4}"/>`).join('')),
   };
 

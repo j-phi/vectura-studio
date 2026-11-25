@@ -19089,7 +19089,13 @@ body.touch-ui #left-panel-content:has(#left-tabs:not([hidden])) { --fx-sticky-to
 .fx-tab .vx-row-thumb { color: var(--vx-row-color, var(--ui-accent)); }
 .fx-tab .vx-row-thumb svg { stroke-width: 1; }
 .fx-tab .vx-row-summary { text-transform: none; letter-spacing: 0; }
+/* The Source-tab noise rack row reads like the effect rack row: sentence case, not the Mirror caps style. */
+.vx-root .vx-row-summary.noise-card-summary { text-transform: none; letter-spacing: 0; }
 .fx-tab .vx-row.is-flash { animation: fx-row-flash 0.6s ease-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  /* No animated fade: the same ring shows statically for the flash duration, then the class is removed. */
+  .fx-tab .vx-row.is-flash { animation: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--vx-row-color, var(--ui-accent)) 70%, transparent); }
+}
 @keyframes fx-row-flash {
   0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vx-row-color, var(--ui-accent)) 70%, transparent); }
   100% { box-shadow: 0 0 0 0 transparent; }
@@ -19182,10 +19188,17 @@ html.fx-dragging, html.fx-dragging * { cursor: grabbing !important; -webkit-user
 }
 /* Effects hidden (master eye off or Hide all): the rows keep their last thumbnail, dimmed. */
 .fx-tab:has(.fx-banner-off) .vx-row-thumb, .fx-tab .vx-row.is-fx-hidden .vx-row-thumb { opacity: 0.45; }
-body.touch-ui .fx-tab .vx-row { grid-template-columns: auto var(--touch-target-min) minmax(0, 1fr); }
+/* iPad: one compact line per effect: grip, name over summary, eye, more. The pane is ~236 px, so the
+   thumbnail drops out on touch (the category dot and name carry identity; the row itself is the tap target)
+   and the names keep ~110 px. Eye and more keep full 44 px targets. Trash lives in the more menu (Delete) and
+   lock was already folded in there, so nothing wraps. The grip is narrow with its 44 px ::before hit area. */
+body.touch-ui .fx-tab .vx-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; padding: 2px 2px 2px 0; }
+body.touch-ui .fx-tab .vx-row-thumb { display: none; }
+body.touch-ui .fx-tab .vx-row-actions { grid-column: auto; gap: 0; }
+body.touch-ui .fx-tab .vx-row-actions [data-act="delete"] { display: none; }
+body.touch-ui #left-pane .fx-tab .vx-row .vx-row-grip { min-width: 24px; width: 24px; }
 body.touch-ui .fx-tab-btn { min-height: var(--touch-target-min); }
 body.touch-ui .fx-add-item { min-height: var(--touch-target-min); }
-body.touch-ui .fx-tab .vx-row-grip { min-width: 28px; }
 /* ==== FX-REGION FX-TAB END ==== */
 /* ---- end of FX-TAB region marker ---- */
 
@@ -19241,6 +19254,12 @@ body.touch-ui .l6-sub { height: 32px; padding-left: 12px; }
   color: var(--ui-text-2); font-size: 11px; line-height: 1; cursor: grab; touch-action: none;
   user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
 }
+/* A group row that carries effects: the fx badge and the three row actions leave the name ~55 px at 1280, so
+   compact them and give the name a floor before it ellipsizes. */
+.lvl-grp-hdr.has-fx .lvl-grp-content { gap: 1px; padding-right: 4px; }
+.lvl-grp-hdr.has-fx .l6-fx { min-width: 0; padding: 0 3px; margin: 0 0 0 2px; gap: 2px; }
+body:not(.touch-ui) .lvl-grp-hdr.has-fx :is(.lvl-ib, .lvl-ab) { width: 17px; }
+body:not(.touch-ui) .lvl-grp-hdr.has-fx .lvl-grp-acts { gap: 0; }
 .l6-fx:hover { border-color: var(--ui-border-hi); background: var(--ui-ctrl-hov); color: var(--ui-text); }
 .l6-fx:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .l6-fxt { font-family: var(--font-mono, ui-monospace, monospace); font-style: italic; font-weight: 600; }
