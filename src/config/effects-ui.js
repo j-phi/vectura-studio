@@ -121,6 +121,7 @@
       last: 'Already last',
       unsupported: 'Effects aren’t available on 3D scenes yet.',
       expandUnavailable: 'Expand is not available yet',
+      scaleUnavailable: 'Scale effects is not available yet',
     },
 
     // Toast messages. `undo` toasts carry an Undo action.
@@ -185,6 +186,68 @@
       min: 1,
       max: 1000,
       default: 100,
+    },
+
+    // Layers menus (spec 1.2-1.5) and the Effect menubar caption: labels and reasons that are
+    // not about one effect. Kept apart from `labels` so 1D's copy is untouched.
+    menus: {
+      labels: {
+        rename: 'Rename',
+        duplicate: 'Duplicate',
+        delete: 'Delete',
+        deleteN: 'Delete {count}',
+        cut: 'Cut',
+        copy: 'Copy',
+        paste: 'Paste',
+        hideLayer: 'Hide layer',
+        showLayer: 'Show layer',
+        hideN: 'Hide {count}',
+        showN: 'Show {count}',
+        hideGroup: 'Hide group',
+        showGroup: 'Show group',
+        lock: 'Lock',
+        unlock: 'Unlock',
+        group: 'Group',
+        ungroup: 'Ungroup',
+        isolateGroup: 'Isolate group',
+        makeMask: 'Make clipping mask',
+        removeMask: 'Remove clipping mask',
+        expandIntoGroup: 'Expand into group',
+        selectAll: 'Select all',
+        addLayer: 'Add Layer',
+        algorithmLayer: 'Algorithm Layer',
+        morphGroup: 'Morph Modifier Group',
+        emptyLayer: 'Empty Layer',
+        emptyGroup: 'Empty Group',
+        convertToGroupEffect: 'Convert to group effect',
+      },
+      reasons: {
+        selectOne: 'Select one layer',
+        group: 'Select 2 or more layers to group',
+        ungroup: 'Select a group to ungroup',
+        isolate: 'Select a single group to isolate',
+        expand: 'This layer has no algorithm to expand',
+        nothingToPaste: 'Nothing to paste',
+        locked: 'Layer is locked',
+      },
+      // Shortcut pairs for menu items (data-shortcut-mac / data-shortcut-win).
+      shortcuts: {
+        cut: { mac: 'Cmd+X', win: 'Ctrl+X' },
+        copy: { mac: 'Cmd+C', win: 'Ctrl+C' },
+        paste: { mac: 'Cmd+V', win: 'Ctrl+V' },
+        duplicate: { mac: 'Cmd+D', win: 'Ctrl+D' },
+        delete: { mac: 'Del', win: 'Del' },
+        group: { mac: 'Cmd+G', win: 'Ctrl+G' },
+        ungroup: { mac: 'Cmd+Shift+G', win: 'Ctrl+Shift+G' },
+        expand: { mac: 'Cmd+E', win: 'Ctrl+E' },
+        selectAll: { mac: 'Cmd+A', win: 'Ctrl+A' },
+      },
+      // Layer clipboard toasts.
+      toasts: {
+        copied: 'Copied {what}',
+        cut: 'Cut {what}',
+        pasted: 'Pasted {what}',
+      },
     },
 
     // Nouns for plural(): word -> [singular, plural].

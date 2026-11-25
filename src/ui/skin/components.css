@@ -18978,7 +18978,120 @@ body.touch-ui .vx-root .vx-fo-remove { min-width: var(--touch-target-min); }
 /* ---- end of FX-COMPONENTS region marker ---- */
 
 /* ==== FX-REGION FX-TAB BEGIN ==== */
-/* (owner: FX-TAB region, empty) */
+/* Left pane Algorithm | Effects tabs, the Effects stack, the "Editing" panel (src/ui/effects/effects-tab.js,
+   effect-editor.js). Stack rows, picker, sliders and the editor frame come from the shared vx-* rules. */
+.fx-tabs {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: stretch; gap: 0;
+  background: var(--ui-panel); border-bottom: 1px solid var(--ui-border);
+}
+.fx-tabs[hidden], .left-section-effects[hidden] { display: none; }
+.fx-tab-btn {
+  flex: 1; min-height: 36px; padding: 0 10px;
+  background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  color: var(--ui-text-2); font-family: var(--font-ui); font-size: var(--font-size-sm); font-weight: 600;
+  cursor: pointer; transition: color 0.12s, border-color 0.12s, background 0.1s;
+}
+.fx-tab-btn:hover { color: var(--ui-text); background: var(--ui-ctrl-hov); }
+.fx-tab-btn.active { color: var(--ui-accent-text, var(--ui-accent)); border-bottom-color: var(--ui-accent); }
+.fx-tab-btn:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.fx-tab-btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+.fx-tab-btn[aria-disabled="true"]:hover { background: none; color: var(--ui-text-2); }
+.fx-tab-count { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--fx-cat-extra, var(--ui-accent)); }
+.fx-tab-btn:not(.active) .fx-tab-count { color: var(--ui-muted); }
+
+.left-section-effects { padding: var(--spacing-md, 12px); }
+.fx-tab { gap: 12px; }
+.fx-tab .vx-stack-add { width: 100%; }
+.fx-editor-host[hidden] { display: none; }
+.fx-editor { scroll-margin-top: 44px; }
+
+/* Row additions: order number, glyph thumbnail, flash, drag states. */
+.fx-tab .vx-row { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.fx-tab .vx-row-grip { touch-action: none; cursor: grab; }
+.fx-tab .vx-row:not([data-act]) { cursor: grab; }
+.fx-tab .vx-row .vx-row-actions, .fx-tab .vx-row [data-act] { cursor: pointer; }
+.fx-tab .fx-row-num {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600; color: var(--ui-muted);
+  min-width: 10px; text-align: right; flex: none;
+}
+.fx-tab .fx-thumb-glyph { display: inline-flex; width: 60%; height: 60%; }
+.fx-tab .fx-thumb-glyph svg { width: 100%; height: 100%; }
+.fx-tab .vx-row-thumb { color: var(--vx-row-color, var(--ui-accent)); }
+.fx-tab .vx-row-thumb svg { stroke-width: 1; }
+.fx-tab .vx-row-summary { text-transform: none; letter-spacing: 0; }
+.fx-tab .vx-row.is-flash { animation: fx-row-flash 0.6s ease-out 1; }
+@keyframes fx-row-flash {
+  0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vx-row-color, var(--ui-accent)) 70%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.fx-tab .fx-ph {
+  border: 1.5px dashed var(--ui-accent); border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
+  box-sizing: border-box;
+}
+.fx-ghost { opacity: 0.92; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); border-radius: var(--radius-sm); gap: 0; }
+html.fx-dragging, html.fx-dragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+
+/* Banners and notes. */
+.fx-banner {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  padding: 8px 10px; border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm); color: var(--ui-text-2);
+  background: var(--ui-ctrl); border: 1px solid var(--ui-border);
+}
+.fx-banner-off { border-color: color-mix(in srgb, var(--ui-accent) 50%, var(--ui-border)); }
+.fx-banner-btn {
+  background: none; border: none; padding: 0; cursor: pointer;
+  color: var(--ui-accent-text, var(--ui-accent)); font: inherit; font-weight: 700; text-decoration: underline;
+}
+.fx-banner-btn:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; border-radius: 2px; }
+.fx-empty-note, .fx-locked-note { color: var(--ui-muted); font-size: var(--font-size-sm); line-height: 1.45; }
+.fx-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Editor body: envelope, switch rows, seed. */
+.fx-editor .fx-type-controls { display: flex; flex-direction: column; gap: var(--spacing-md, 12px); }
+.fx-editor .fx-ctl[hidden] { display: none; }
+.fx-editor .fx-unit { color: var(--ui-muted); font-weight: 500; margin-left: 2px; text-transform: none; }
+.fx-editor .fx-envelope {
+  display: flex; flex-direction: column; gap: var(--spacing-md, 12px);
+  padding-top: var(--spacing-md, 12px); border-top: 1px solid var(--ui-border);
+}
+.fx-editor .fx-sec-lbl {
+  font-size: var(--font-size-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ui-text-2); font-family: var(--font-ui);
+}
+.fx-editor .fx-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fx-editor .fx-switch-lbl { font-size: var(--font-size-sm); color: var(--ui-text); }
+.fx-editor .fx-seed-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.fx-editor .fx-seed-dice { width: 30px; height: 30px; }
+.fx-editor .fx-seed-dice svg { width: 16px; height: 16px; }
+
+/* Add-effect popover. */
+.fx-add-menu {
+  position: fixed; z-index: 10001; gap: 0; padding: 6px;
+  background: var(--ui-panel); border: 1px solid var(--ui-border-hi, var(--ui-border));
+  border-radius: var(--radius-md); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+  max-height: min(70vh, 460px); overflow-y: auto;
+}
+.fx-add-hdr {
+  padding: 8px 8px 4px; font-size: var(--font-size-xs); font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ui-muted);
+}
+.fx-add-hdr:first-child { padding-top: 4px; }
+.fx-add-item {
+  display: block; width: 100%; text-align: left; min-height: 30px; padding: 4px 10px;
+  background: none; border: none; border-radius: 5px; cursor: pointer;
+  color: var(--ui-text); font: inherit; font-size: var(--font-size-sm);
+}
+.fx-add-item:hover, .fx-add-item:focus-visible { background: var(--ui-ctrl-hov); outline: none; }
+.fx-add-item:focus-visible { box-shadow: inset 0 0 0 2px var(--ui-accent); }
+.fx-add-item[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+
+body.touch-ui .fx-tab .vx-row { grid-template-columns: auto var(--touch-target-min) minmax(0, 1fr); }
+body.touch-ui .fx-tab-btn { min-height: var(--touch-target-min); }
+body.touch-ui .fx-add-item { min-height: var(--touch-target-min); }
+body.touch-ui .fx-tab .vx-row-grip { min-width: 28px; }
 /* ==== FX-REGION FX-TAB END ==== */
 /* ---- end of FX-TAB region marker ---- */
 
@@ -19075,12 +19188,53 @@ html.fx-dragging { user-select: none; -webkit-user-select: none; }
 /* ---- end of FX-LAYERS region marker ---- */
 
 /* ==== FX-REGION FX-MENUS BEGIN ==== */
-/* (owner: FX-MENUS region, empty) */
+/* Menu overlay: submenus, reasons, caption rows, check marks (Layer Effects menus) */
+.menu-entry .menu-chevron { flex-shrink: 0; margin-left: -8px; color: var(--ui-muted); font-size: 13px; line-height: 1; }
+.menu-entry.has-sub[aria-expanded="true"] { background: var(--ui-accent-2); color: var(--ui-accent); }
+.menu-entry.is-active { background: var(--ui-accent-2); color: var(--ui-accent); outline: none; }
+.menu-entry .menu-entry-label { flex: 1 1 auto; min-width: 0; }
+.menu-entry.dim.has-reason { pointer-events: auto; cursor: not-allowed; }
+.menu-entry.dim.has-reason:hover { background: transparent; color: var(--ui-text); }
+.menu-entry[role="menuitemcheckbox"] { gap: 6px; padding-left: 8px; }
+.menu-caption {
+  padding: 4px 14px 6px; max-width: 260px; white-space: normal;
+  font: 400 var(--font-size-xs) / 1.3 var(--font-ui); color: var(--ui-muted); font-style: italic;
+}
+.menu-dropdown.menu-submenu { border-top-width: 1px; border-radius: var(--radius-md); min-width: 180px; }
+.menu-dropdown.menu-submenu.is-flipped { border-radius: var(--radius-md); }
+/* Effect menubar submenus */
+.top-menu-subpanel[data-effect-cat] { min-width: 190px; }
+.top-menu-sub-caption { text-transform: none; letter-spacing: 0; font: 400 11px / 1.3 var(--font-ui); padding: 6px 10px; max-width: 240px; white-space: normal; }
+.top-menu-item[disabled][title] { pointer-events: auto; cursor: not-allowed; }
 /* ==== FX-REGION FX-MENUS END ==== */
 /* ---- end of FX-MENUS region marker ---- */
 
 /* ==== FX-REGION FX-CANVAS BEGIN ==== */
-/* (owner: FX-CANVAS region, empty) */
+/* "Effects hidden · Show" chip, top right of the canvas (document-wide Hide all effects). */
+.fx-hidden-chip {
+  position: absolute; top: 12px; right: 12px; z-index: 41;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; min-height: 28px;
+  background: color-mix(in srgb, var(--ui-panel) 90%, transparent); color: var(--ui-text);
+  border: 1px solid var(--ui-border-hi); border-radius: 9999px; box-shadow: var(--shadow-lg);
+  font-size: var(--font-size-xs); cursor: pointer;
+}
+.fx-hidden-chip[hidden] { display: none; }
+.fx-hidden-chip:hover { border-color: var(--ui-accent); }
+.fx-hidden-chip:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.fx-hidden-chip__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fx-cat-distort); flex: none; }
+.fx-hidden-chip__sep { color: var(--ui-muted); }
+.fx-hidden-chip__action { color: var(--ui-accent); font-weight: 600; }
+@media (pointer: coarse) { .fx-hidden-chip { min-height: var(--touch-target-min); padding: 6px 16px; } }
+@media (prefers-reduced-motion: no-preference) { .fx-hidden-chip { animation: fx-chip-in 140ms ease-out; } }
+@keyframes fx-chip-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+/* Export dialog: one-line warning while effects are hidden. */
+.export-fx-warning {
+  margin: 0 auto 0 0; align-self: center; font-size: var(--font-size-xs); color: var(--ui-text);
+  display: flex; align-items: center; gap: 6px;
+}
+.export-fx-warning::before { content: '!'; flex: none; width: 16px; height: 16px; border-radius: 50%; text-align: center; line-height: 16px; font-weight: 700; background: var(--fx-cat-distort); color: var(--ui-bg); }
+.export-fx-warning[hidden] { display: none; }
 /* ==== FX-REGION FX-CANVAS END ==== */
 /* ---- end of FX-CANVAS region marker ---- */
 

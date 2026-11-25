@@ -53,6 +53,11 @@
         panel.hidden = !isActive;
       }
     });
+    // Effect submenus never stay open across menu opens.
+    document.querySelectorAll('.top-menu-subpanel[data-effect-cat]').forEach((p) => {
+      p.hidden = true;
+      p.parentElement?.querySelector(':scope > .top-menu-item')?.setAttribute('aria-expanded', 'false');
+    });
     this.openTopMenuTrigger = nextTrigger || null;
     if (nextTrigger) {
       const openPanel = nextTrigger.parentElement?.querySelector('[data-top-menu-panel]');
@@ -158,6 +163,9 @@
     const locked = this.app?.ui?.layerLockedIds;
     setEnabled('btn-object-unlock', !!(locked && locked.size > 0));
 
+    // Layer Effects: Edit ▸ Cut/Copy/Paste and the Effect menu (2C).
+    try { refreshEffectMenuStates.call(this); } catch { /* defensive */ }
+
     // Contextual Task Bar checkmark reflects the current enabled state.
     const cbCheck = getEl('view-context-bar-checkmark', { silent: true });
     if (cbCheck) {
@@ -210,6 +218,7 @@
     wire('btn-object-lock', () => self._menuToggleLock(true));
     wire('btn-object-unlock', () => self._menuToggleLock(false));
     wire('btn-object-outline-text', () => self._menuOutlineText());
+    try { wireEffectMenu.call(this, wire); } catch (err) { if (typeof console !== 'undefined') console.error(err); }
     wire('btn-view-lights-off', () => { self.app?.renderer?.toggleLightsOff?.(); });
     const chip = getEl('lights-off-chip', { silent: true });
     if (chip && !chip._vecturaWired) {
@@ -220,6 +229,212 @@
       const CB = window.Vectura && window.Vectura.UI && window.Vectura.UI.ContextBar;
       if (CB && CB.setEnabled && CB.isEnabled) CB.setEnabled(!CB.isEnabled());
       self.refreshTopMenuItemStates();
+    });
+  }
+
+
+  // ── Layer Effects (2C): Effect menu, Edit ▸ Cut/Copy/Paste, Insert ▸ Morph Modifier ──────────────
+  const EFFECT_SUBMENUS = { 'btn-effect-distort': 'distort', 'btn-effect-shape': 'shape', 'btn-effect-clip': 'clip', 'btn-effect-mirror': 'mirror' };
+  const EFFECT_COMMANDS = {
+    'btn-effect-apply-last': 'fx-apply-last',
+    'btn-effect-copy': 'fx-copy-list',
+    'btn-effect-paste': 'fx-paste',
+    'btn-effect-clear': 'fx-clear',
+    'btn-effect-expand': 'fx-expand',
+    'btn-effect-scale': 'fx-scale',
+    'btn-effect-hide-all': 'fx-hide-all',
+  };
+
+  const setItemState = (el, enabled, reason) => {
+    if (!el) return;
+    if (enabled) {
+      el.removeAttribute('disabled');
+      el.removeAttribute('aria-disabled');
+      el.removeAttribute('title');
+    } else {
+      el.setAttribute('disabled', '');
+      el.setAttribute('aria-disabled', 'true');
+      if (reason) el.setAttribute('title', reason); else el.removeAttribute('title');
+    }
+  };
+
+  const setItemLabel = (el, text) => {
+    const span = el && el.querySelector('span');
+    if (span && text && span.firstChild && span.firstChild.nodeType === 3) span.firstChild.nodeValue = text;
+    else if (span && text) span.textContent = text;
+  };
+
+  // Fill a submenu panel with the category's current rows (caption row, enabled states).
+  function fillEffectSubpanel(panel, catId) {
+    const EM = window.Vectura?.UI?.EffectMenus;
+    const ui = this;
+    if (!EM || !ui.effects) return;
+    const cat = EM.addItems(ui).find((row) => row.key === `fx-cat:${catId}`);
+    panel.textContent = '';
+    ((cat && cat.submenu) || []).forEach((row) => {
+      if (row.caption) {
+        const cap = document.createElement('div');
+        cap.className = 'top-menu-sub-title top-menu-sub-caption';
+        cap.setAttribute('role', 'presentation');
+        cap.textContent = row.caption;
+        panel.appendChild(cap);
+        return;
+      }
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'top-menu-item';
+      b.setAttribute('role', 'menuitem');
+      b.dataset.cmd = row.key;
+      const span = document.createElement('span');
+      span.textContent = row.label;
+      b.appendChild(span);
+      if (row.disabled) { b.setAttribute('disabled', ''); b.setAttribute('aria-disabled', 'true'); if (row.reason) b.title = row.reason; }
+      panel.appendChild(b);
+    });
+  }
+
+  function refreshEffectMenuStates() {
+    const { getEl } = requireDeps('refreshEffectMenuStates');
+    const V = window.Vectura || {};
+    const EM = V.UI && V.UI.EffectMenus;
+    const CB = V.UI && V.UI.LayerClipboard;
+    const R = (V.EFFECTS_UI && V.EFFECTS_UI.menus && V.EFFECTS_UI.menus.reasons) || {};
+    if (CB && typeof CB.canCopy === 'function' && this.app && this.app.engine) {
+      setItemState(getEl('btn-menu-cut', { silent: true }), CB.canCut(this), CB.canCopy(this) ? R.locked : 'Select a layer');
+      setItemState(getEl('btn-menu-copy', { silent: true }), CB.canCopy(this), 'Select a layer');
+      setItemState(getEl('btn-menu-paste', { silent: true }), CB.hasClipboard(), R.nothingToPaste);
+    }
+    if (!EM || !this.effects) return;
+    const states = EM.menubarStates(this);
+    Object.keys(states).forEach((id) => {
+      const st = states[id];
+      const el = getEl(id, { silent: true });
+      if (!el) return;
+      setItemState(el, st.enabled, st.reason);
+      if (id === 'btn-effect-apply-last' || id === 'btn-effect-paste') setItemLabel(el, st.label);
+      if (id === 'btn-effect-hide-all') {
+        el.setAttribute('role', 'menuitemcheckbox');
+        el.setAttribute('aria-checked', st.checked ? 'true' : 'false');
+        const span = el.querySelector('span');
+        if (span && !span.querySelector('.view-menu-checkmark')) {
+          const chk = document.createElement('span');
+          chk.className = 'view-menu-checkmark text-vectura-accent ml-1';
+          chk.setAttribute('aria-hidden', 'true');
+          chk.textContent = '✓';
+          span.appendChild(document.createTextNode(' '));
+          span.appendChild(chk);
+        }
+        const mark = el.querySelector('.view-menu-checkmark');
+        if (mark) mark.style.visibility = st.checked ? 'visible' : 'hidden';
+      }
+    });
+    // An open submenu panel reflects the current selection (the Mirror caption row, disabled states).
+    document.querySelectorAll('.top-menu-subpanel[data-effect-cat]:not([hidden])').forEach((panel) => fillEffectSubpanel.call(this, panel, panel.dataset.effectCat));
+  }
+
+  function wireEffectMenu(wire) {
+    const { getEl } = requireDeps('wireEffectMenu');
+    const self = this;
+    const V = window.Vectura || {};
+    const EM = () => V.UI && V.UI.EffectMenus;
+    // Unhide the W0 markup (the menu bar order is File, Edit, Object, Effect, View, Insert, Help).
+    const trigger = getEl('btn-menu-effect', { silent: true });
+    if (trigger && trigger.parentElement) trigger.parentElement.hidden = false;
+    ['btn-menu-cut', 'btn-menu-copy', 'btn-menu-paste', 'btn-insert-morph-modifier'].forEach((id) => {
+      const el = getEl(id, { silent: true });
+      if (el) el.hidden = false;
+    });
+
+    const CB = () => V.UI && V.UI.LayerClipboard;
+    wire('btn-menu-cut', () => CB()?.cut(self));
+    wire('btn-menu-copy', () => CB()?.copy(self));
+    wire('btn-menu-paste', () => CB()?.paste(self));
+    wire('btn-insert-morph-modifier', () => {
+      self.insertMorphModifier?.();
+      self.renderLayers?.();
+      self.app?.render?.();
+    });
+
+    Object.keys(EFFECT_COMMANDS).forEach((id) => {
+      wire(id, () => EM()?.run(self, EFFECT_COMMANDS[id], { surface: 'menubar' }));
+    });
+
+    // Submenus: wrap each category button with a panel, built on open.
+    Object.keys(EFFECT_SUBMENUS).forEach((id) => {
+      const btn = getEl(id, { silent: true });
+      if (!btn || btn._vecturaFxSub) return;
+      btn._vecturaFxSub = true;
+      const catId = EFFECT_SUBMENUS[id];
+      const wrap = document.createElement('div');
+      wrap.className = 'top-menu-sub';
+      btn.parentElement.insertBefore(wrap, btn);
+      wrap.appendChild(btn);
+      const panel = document.createElement('div');
+      panel.id = `effect-sub-${catId}`;
+      panel.className = 'top-menu-subpanel';
+      panel.setAttribute('role', 'menu');
+      panel.setAttribute('aria-label', btn.textContent.trim().replace(/›/g, '').trim());
+      panel.dataset.effectCat = catId;
+      panel.hidden = true;
+      wrap.appendChild(panel);
+      btn.setAttribute('aria-controls', panel.id);
+      btn.setAttribute('aria-expanded', 'false');
+
+      const place = () => {
+        panel.style.left = '';
+        panel.style.right = '';
+        panel.style.top = '';
+        const r = panel.getBoundingClientRect();
+        const vw = document.documentElement.clientWidth || window.innerWidth;
+        const vh = window.innerHeight;
+        if (r.right > vw - 4) { panel.style.left = 'auto'; panel.style.right = 'calc(100% + 4px)'; }
+        const r2 = panel.getBoundingClientRect();
+        if (r2.bottom > vh - 4) panel.style.top = `${-6 - (r2.bottom - (vh - 4))}px`;
+      };
+      const hideAll = (except) => {
+        document.querySelectorAll('.top-menu-subpanel[data-effect-cat]').forEach((p) => {
+          if (p === except) return;
+          p.hidden = true;
+          const b = p.parentElement && p.parentElement.querySelector(':scope > .top-menu-item');
+          if (b) b.setAttribute('aria-expanded', 'false');
+        });
+      };
+      const show = (focusFirst) => {
+        hideAll(panel);
+        fillEffectSubpanel.call(self, panel, catId);
+        panel.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        place();
+        if (focusFirst) panel.querySelector('.top-menu-item:not([disabled])')?.focus();
+      };
+      const hide = () => { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+      btn.addEventListener('click', (e) => { e.preventDefault(); if (btn.hasAttribute('disabled')) return; panel.hidden ? show(false) : hide(); });
+      let hoverTimer = 0;
+      wrap.addEventListener('mouseenter', () => { clearTimeout(hoverTimer); if (!btn.hasAttribute('disabled')) hoverTimer = setTimeout(() => show(false), 150); });
+      wrap.addEventListener('mouseleave', () => { clearTimeout(hoverTimer); hoverTimer = setTimeout(hide, 200); });
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+          if (btn.hasAttribute('disabled')) return;
+          e.preventDefault(); e.stopPropagation();
+          show(true);
+        }
+      });
+      panel.addEventListener('keydown', (e) => {
+        const items = Array.from(panel.querySelectorAll('.top-menu-item:not([disabled])'));
+        const idx = items.indexOf(document.activeElement);
+        let handled = true;
+        if (e.key === 'ArrowDown') items[(idx + 1) % items.length]?.focus();
+        else if (e.key === 'ArrowUp') items[(idx - 1 + items.length) % items.length]?.focus();
+        else if (e.key === 'ArrowLeft' || e.key === 'Escape') { hide(); btn.focus(); }
+        else handled = false;
+        if (handled) { e.preventDefault(); e.stopPropagation(); }
+      });
+      panel.addEventListener('click', (e) => {
+        const item = e.target.closest('.top-menu-item[data-cmd]');
+        if (!item || item.hasAttribute('disabled')) return;
+        e.preventDefault();
+        try { EM()?.run(self, item.dataset.cmd, { surface: 'menubar' }); } finally { hide(); self.setTopMenuOpen(null, false); }
+      });
     });
   }
 
