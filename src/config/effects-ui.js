@@ -107,6 +107,10 @@
       expandEffectsGroup: 'Expand effects (group and layers)',
       scaleEffects: 'Scale effects…',
       hideAllEffects: 'Hide all effects',
+      hideEffectsOn: 'Hide effects on {count}',
+      showEffectsOn: 'Show effects on {count}',
+      lockEffect: 'Lock effect',
+      unlockEffect: 'Unlock effect',
       expandAllRows: 'Expand all effect rows',
       collapseAllRows: 'Collapse all effect rows',
       changeType: 'Change type',
@@ -176,6 +180,7 @@
       cancel: 'Cancel',
       locked: 'Layer is locked',
       hint: '⌥-drag fx onto this layer to copy effects',
+      hintTouch: 'Drag fx here to move or copy effects',
       ghostMove: 'fx',
       ghostCopy: 'fx +',
       announceMoved: '{name} moved to position {to} of {total}',
@@ -186,6 +191,13 @@
       chip: 'Effects hidden',
       chipAction: 'Show',
       exportWarning: 'Effects are hidden. The export will not include them.',
+    },
+
+    // Dimming notices at the top of the Effects tab.
+    notices: {
+      masterOff: 'Effects on this layer are hidden',
+      allHidden: 'All effects are hidden',
+      show: 'Show',
     },
 
     // Multi-selection banner at the top of the Effects tab.

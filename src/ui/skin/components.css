@@ -19330,7 +19330,14 @@ body.touch-ui .fx-tab .vx-row-actions { flex-wrap: nowrap; }
 /* ---- end of FX-NOISE region marker ---- */
 
 /* ==== FX-REGION FX-SCALE BEGIN ==== */
-/* (owner: FX-SCALE region, empty) */
+/* Scale effects dialog + Transform "Scale effects" option (3D). */
+.fx-scale-dialog { width: min(360px, calc(100vw - 32px)); }
+.fx-scale-field { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; font-family: var(--font-ui); font-size: var(--font-size-sm, 12px); color: var(--ui-text-2); }
+.fx-scale-input { width: 96px; height: 32px; padding: 0 8px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg-2, var(--ui-panel)); color: var(--ui-text); font-family: var(--font-mono); font-size: var(--font-size-sm, 12px); }
+.fx-scale-input:focus { outline: none; border-color: var(--ui-accent); }
+.fx-scale-caption { margin: 0 0 14px; }
+.tk-fx-scale { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 11px; color: var(--ui-text-2); cursor: pointer; }
+@media (pointer: coarse) { .fx-scale-input { height: 44px; } .fx-scale-dialog .vectura-dialog-footer button { min-height: 44px; min-width: 44px; } }
 /* ==== FX-REGION FX-SCALE END ==== */
 /* ---- end of FX-SCALE region marker ---- */
 
