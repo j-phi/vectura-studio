@@ -614,7 +614,7 @@
           offsetY: -260,
           body:
             'The Mirror effect\u2019s axis now lives on the canvas. <b>Drag the center puck</b> to slide the axis, or grab the <b>handle</b> at its end to spin it to any angle. ' +
-            'In the <b>Effects</b> tab you can stack more axes (Line, Radial, Arc, Wallpaper). Effects above Mirror are mirrored; effects below it are not.',
+            'In the <b>Effects</b> tab you can stack more axes (Line, Radial, Arc, Wallpaper). Effects above Mirror are mirrored; effects below it may not be.',
           // Manual advance (no completion) — user clicks Next when ready.
         },
       ],

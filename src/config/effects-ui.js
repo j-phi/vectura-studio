@@ -118,7 +118,7 @@
       effectsTab: 'Effects',
       algorithmTab: 'Algorithm',
       mirrorCaption: 'Groups the {count} selected layers',
-      mirrorOrderCaption: 'Effects above Mirror are mirrored. Effects below it are not.',
+      mirrorOrderCaption: 'Effects above Mirror are mirrored. Effects below it may not be.',
     },
 
     // Disabled reasons (title on aria-disabled items).
