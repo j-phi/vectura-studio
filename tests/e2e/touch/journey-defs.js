@@ -629,11 +629,11 @@ JOURNEYS.push({
 
 // J6 ------------------------------------------------------------------------------------------
 JOURNEYS.push({
-  id: 'J6', title: 'Mirror modifier: add, change angle, apply a mask', fixture: 'journey-basic',
+  id: 'J6', title: 'Mirror effect: add, change angle, apply a mask', fixture: 'journey-basic',
   steps: [
     stepOpenLayers('j6'),
     // The mask source is the TOP row of the selection (Layers status bar), so the mask is applied first, while the oval is above the spiral.
-    // The Mirror modifier then wraps the active layer (TUX-045 journey order).
+    // The Mirror effect is then added to the active layer from the Effect menu (TUX-045 journey order).
     {
       id: 'j6.select-source', action: 'tap', route: 'tap the oval row (mask source)', selector: 'SELECTORS.cardName',
       expects: 'selected = [oval]', expect: { selected: (now) => now.selectedIds.length === 1 && now.layers.find((l) => l.id === now.selectedIds[0]).type === 'shape' },
@@ -673,13 +673,21 @@ JOURNEYS.push({
       },
       post: (c, pre, now) => { if (now.layers.find((l) => l.id === c.vars.child).parentId !== c.vars.src) throw new Error('the mask was not applied'); },
     },
-    stepAddMenu('j6'),
     {
-      id: 'j6.add-mirror', action: 'tap', route: 'Add Layer > Mirror Modifier Group', selector: 'SELECTORS.addItem(\'mirror\')',
-      expects: 'layers +1 (the modifier group); history +1; selected = the group', jrn: 'JRN-006',
-      expect: { layers: 1, history: 1, selected: (now, pre) => newIds(pre, now).length === 1 && sameSet(now.selectedIds, newIds(pre, now)) },
-      run: (c) => P.fingerTap(c.page, L(c, S.addItem('mirror'))),
-      post: (c, pre, now) => { if (now.activeType !== 'group') throw new Error(`active layer type is ${now.activeType}`); },
+      id: 'j6.add-mirror', action: 'tap', route: 'Effect menu > Mirror > Line (Mirror is an effect, layer-effects 3A)', selector: '#btn-menu-effect, #btn-effect-mirror, #effect-sub-mirror',
+      expects: 'history +1; the active layer gets a Mirror effect; selection unchanged', jrn: 'JRN-006',
+      expect: { history: 1, selected: 'any' },
+      run: async (c) => {
+        const ham = c.page.locator('#btn-menu-hamburger');
+        if (await ham.isVisible()) await P.fingerTap(c.page, ham);
+        await P.fingerTap(c.page, c.page.locator('#btn-menu-effect'));
+        await P.fingerTap(c.page, c.page.locator('#btn-effect-mirror'));
+        await P.fingerTap(c.page, c.page.locator('#effect-sub-mirror .top-menu-item', { hasText: /^Line$/ }));
+      },
+      post: async (c) => {
+        const has = await c.page.evaluate(() => window.app.engine.layers.some((l) => (l.effects || []).some((e) => e.type === 'mirror')));
+        if (!has) throw new Error('no Mirror effect was added');
+      },
     },
     stepOpenGenerator('j6'),
     {

@@ -141,9 +141,9 @@
     clickMatches: (selector) =>
       When.click((ev) => Boolean(ev?.target?.closest?.(selector))),
 
-    mirrorModifierExists: () =>
+    mirrorEffectExists: () =>
       When.predicate(() =>
-        getLayers().some((l) => l && (l.modifierType === 'mirror' || l.type === 'mirror'))
+        getLayers().some((l) => l && Array.isArray(l.effects) && l.effects.some((e) => e && e.type === 'mirror'))
       ),
   };
 
@@ -589,26 +589,16 @@
     },
 
     {
-      title: 'Add a Mirror Modifier',
+      title: 'Add a Mirror effect',
       phases: [
         {
-          title: 'Open + Add Layer',
-          target: '#btn-add-layer',
-          highlight: '#btn-add-layer',
-          placement: 'left',
-          body: 'Open <b>+ Add Layer</b> at the top of the layer list.',
+          title: 'Choose Effect ▸ Mirror',
+          target: '#btn-menu-effect',
+          highlight: '#btn-menu-effect',
+          placement: 'bottom',
+          body: 'Select a layer, open <b>Effect ▸ Mirror ▸ Line</b>, and the layer is reflected across an axis. On a group it mirrors everything inside. With several layers selected, Mirror wraps them in a new group so they share one axis.',
           hideNext: true,
-          completion: When.elementVisible('#layer-add-menu'),
-        },
-        {
-          title: 'Insert a Mirror Modifier',
-          target: '#layer-add-menu .lvl-add-item[data-add="mirror"]',
-          highlight: '#layer-add-menu .lvl-add-item[data-add="mirror"]',
-          placement: 'left',
-          body: 'Choose <b>Mirror Modifier Group</b> — it wraps your current selection so its children are reflected automatically.',
-          hideNext: true,
-          onEnter: () => Actions.openLayerAddMenu(),
-          completion: When.clickMatches('.lvl-add-item[data-add="mirror"]'),
+          completion: When.mirrorEffectExists(),
         },
       ],
     },
@@ -623,8 +613,8 @@
           placement: 'over',
           offsetY: -260,
           body:
-            'A mirror axis now lives on the canvas. <b>Drag the line</b> to slide the axis, or grab the <b>rotation handle</b> at its end to spin it to any angle. ' +
-            'In the Modifier Configuration pane you can stack more axes (Line, Radial, Arc, Wallpaper).',
+            'The Mirror effect\u2019s axis now lives on the canvas. <b>Drag the center puck</b> to slide the axis, or grab the <b>handle</b> at its end to spin it to any angle. ' +
+            'In the <b>Effects</b> tab you can stack more axes (Line, Radial, Arc, Wallpaper). Effects above Mirror are mirrored; effects below it are not.',
           // Manual advance (no completion) — user clicks Next when ready.
         },
       ],

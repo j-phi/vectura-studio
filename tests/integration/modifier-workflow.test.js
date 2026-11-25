@@ -1,6 +1,21 @@
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 const { pathSignature } = require('../helpers/path-signature');
 
+// Mirror is no longer an insert point (layer-effects 3A). The legacy mirror container is what an
+// older file loads as, so these tests build it through the engine and ui APIs the old Insert used.
+const insertLegacyMirror = (app) => {
+  const selected = app.getSelectedLayers().filter((layer) => layer && !layer.isGroup);
+  if (app.pushHistory) app.pushHistory();
+  const id = app.addModifierLayer('mirror');
+  if (selected.length) app.ui.assignLayersToParent(id, selected);
+  app.setSelection([id], id);
+  app.engine.setActiveLayerId(id);
+  app.ui.renderLayers();
+  app.ui.buildControls();
+  app.ui.updateFormula();
+  app.render();
+};
+
 describe('Modifier workflow integration', () => {
   let runtime;
 
@@ -279,7 +294,7 @@ describe('Modifier workflow UI integration', () => {
     const wrapped = app.engine.getActiveLayer();
     app.renderer.setSelection([wrapped.id], wrapped.id);
     expect(app.ui.layerLockedIds.has(wrapped.id)).toBe(false);
-    app.ui.insertMirrorModifier();
+    insertLegacyMirror(app);
     expect(app.ui.layerLockedIds.has(wrapped.id)).toBe(true);
 
     // Reparenting another layer into an existing mirror also locks it.
@@ -398,7 +413,7 @@ describe('Modifier workflow UI integration', () => {
     app.engine.addLayer('wavetable');
     const wrapped = app.engine.getActiveLayer();
     app.renderer.setSelection([wrapped.id], wrapped.id);
-    app.ui.insertMirrorModifier();
+    insertLegacyMirror(app);
     expect(app.ui.layerLockedIds.has(wrapped.id)).toBe(true);
 
     const modifierId = app.engine.getActiveLayer().id;
@@ -455,7 +470,7 @@ describe('Modifier workflow UI integration', () => {
     const originalType = baseLayer.type;
     const nextType = originalType === 'topo' ? 'rings' : 'topo';
 
-    app.ui.insertMirrorModifier();
+    insertLegacyMirror(app);
     const modifier = app.engine.getActiveLayer();
     const child = app.engine.layers.find((layer) => !layer.isGroup && layer.parentId === modifier.id);
 
@@ -554,7 +569,7 @@ describe('Modifier workflow UI integration', () => {
     expect(ovalLayer.params.curves).toBe(true);
   });
 
-  test('Add Layer ▾ → Mirror Modifier Group wraps the current selection', async () => {
+  test('Add Layer ▾ → Morph Modifier Group wraps the current selection (Mirror moved to Effect ▸ Mirror)', async () => {
     runtime = await loadVecturaRuntime({
       includeRenderer: true,
       includeUi: true,
@@ -573,12 +588,13 @@ describe('Modifier workflow UI integration', () => {
     const layerB = app.engine.getActiveLayer();
     app.renderer.setSelection([layerA.id, layerB.id], layerB.id);
 
-    const mirrorItem = document.querySelector('#layer-add-menu [data-add="mirror"]');
-    expect(mirrorItem).toBeTruthy();
-    mirrorItem.dispatchEvent(new window.Event('click', { bubbles: true }));
+    expect(document.querySelector('#layer-add-menu [data-add="mirror"]')).toBeNull();
+    const morphItem = document.querySelector('#layer-add-menu [data-add="morph"]');
+    expect(morphItem).toBeTruthy();
+    morphItem.dispatchEvent(new window.Event('click', { bubbles: true }));
 
     const modifier = app.engine.layers.find(
-      (layer) => layer.isGroup && layer.containerRole === 'modifier' && layer.modifier?.type === 'mirror',
+      (layer) => layer.isGroup && layer.containerRole === 'modifier' && layer.modifier?.type === 'morph',
     );
     expect(modifier).toBeTruthy();
     expect(layerA.parentId).toBe(modifier.id);

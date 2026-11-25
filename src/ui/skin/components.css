@@ -19320,7 +19320,21 @@ body.touch-ui .fx-tab .vx-row-actions { flex-wrap: nowrap; }
 /* ---- end of FX-CANVAS region marker ---- */
 
 /* ==== FX-REGION FX-MIRROR BEGIN ==== */
-/* (owner: FX-MIRROR region, empty) */
+/* Mirror effect editor (3A): the Mirror panel hosts its own header, so the generic one is hidden. */
+.fx-editor.fx-editor-mirror { border: 0; background: none; box-shadow: none; padding: 0; }
+.fx-editor-mirror > .mp-editor-hdr { display: none; }
+.fx-editor-mirror > .mp-editor-body { padding: 0; border: 0; background: none; box-shadow: none; }
+.fx-editor-mirror .fx-type-controls { gap: var(--spacing-md, 12px); }
+.fx-mirror-panel .mp-root { padding: 0; }
+.fx-mirror-extras { display: flex; flex-direction: column; gap: 8px; margin-top: var(--spacing-md, 12px); }
+.fx-mirror-center .fx-mirror-hint { margin-top: 6px; font-size: 11px; line-height: 1.4; color: var(--ui-muted); }
+.fx-mirror-caption {
+  margin: 0; padding: 8px 10px; font-size: 11px; line-height: 1.45; color: var(--ui-muted);
+  border-left: 2px solid var(--fx-cat-mirror); background: color-mix(in srgb, var(--fx-cat-mirror) 8%, transparent);
+  border-radius: 0 var(--radius-sm, 6px) var(--radius-sm, 6px) 0;
+}
+.fx-mirror-host.is-locked .fx-mirror-panel .mp-root,
+.fx-mirror-host.is-locked .fx-mirror-extras { opacity: .55; pointer-events: none; }
 /* ==== FX-REGION FX-MIRROR END ==== */
 /* ---- end of FX-MIRROR region marker ---- */
 

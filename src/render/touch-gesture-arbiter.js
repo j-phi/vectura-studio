@@ -61,6 +61,7 @@
     'freeformCornerDrag',
     'penAnchorDrag',
     'modifierDrag',
+    'effectOverlayDrag',
     'rotation3DDrag',
     'shapeDraft',
     'algoDraft',

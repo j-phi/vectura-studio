@@ -886,9 +886,6 @@
         const id = this.app.engine.addGroupLayer?.();
         if (id && this.app.renderer) this.app.renderer.setSelection([id], id);
         _toast('Added group');
-      } else if (t === 'mirror') {
-        this.insertMirrorModifier();
-        _toast('Added mirror modifier');
       } else if (t === 'morph') {
         this.insertMorphModifier();
         _toast('Added morph modifier');

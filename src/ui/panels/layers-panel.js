@@ -15,7 +15,7 @@
  * DI bag: { SETTINGS, escapeHtml, Layer, clone, getEl }.
  *
  * `bindLayerListListeners()` is a grouped installer for the layer-list
- * buttons (`btn-add-layer`, `btn-insert-mirror-modifier`, `btn-group-layers`,
+ * buttons (`btn-add-layer`, `btn-group-layers`,
  * `btn-ungroup-layers`, `btn-undo`, `btn-redo`) and the layer-bar palette
  * picker (`layer-bar-palette-trigger`/menu/name/preview).
  *
@@ -1183,7 +1183,7 @@
           const on = layer.modifier?.enabled !== false;
           b.className = 'lvl-ib' + (on ? '' : ' vis-off');
           b.innerHTML = on ? this._LVL_I.eye() : this._LVL_I.eyeOff();
-          const modLabel = `${layer.modifier?.type === 'morph' ? 'morph' : 'mirror'} modifier`;
+          const modLabel = layer.modifier?.type === 'morph' ? 'morph modifier' : 'legacy mirror';
           b.title = (on ? 'Disable ' : 'Enable ') + modLabel;
           b.setAttribute('aria-label', b.title);
           b.addEventListener('click', (e) => {
@@ -2114,20 +2114,19 @@
    * Grouped installer for the layer-list buttons and the layer-bar palette
    * picker.
    *
-   * Element scope: `btn-add-layer`, `btn-insert-mirror-modifier`,
+   * Element scope: `btn-add-layer`,
    * `btn-group-layers`, `btn-ungroup-layers`, `btn-undo`, `btn-redo`,
    * `layer-bar-palette-trigger`/`-menu`/`-name`/`-preview`. `this` is the
    * UI instance — handlers reach for `this.app`, `this.renderLayers`,
    * `this.getPreferredNewLayerType`, `this.rememberDrawableLayerType`,
    * `this.getLayerById`, `this.isModifierLayer`, `this.assignLayersToParent`,
-   * `this.groupSelection`, `this.ungroupSelection`, `this.insertMirrorModifier`,
+   * `this.groupSelection`, `this.ungroupSelection`,
    * `this._refreshAlgoSubmenuColors`, `this._refreshAlgoPickerColors`,
    * `this._syncModuleDisplay` via the prototype.
    */
   function bindLayerListListeners() {
     const { SETTINGS, getEl } = requireDeps('bindLayerListListeners');
     const addLayer = getEl('btn-add-layer');
-    const insertMirrorModifier = getEl('btn-insert-mirror-modifier');
     const moduleSelect = getEl('generator-module');
     const btnUndo = getEl('btn-undo', { silent: true });
     const btnRedo = getEl('btn-redo', { silent: true });
@@ -2163,11 +2162,6 @@
     }
     if (btnGroupLayers) btnGroupLayers.onclick = () => this.groupSelection();
     if (btnUngroupLayers) btnUngroupLayers.onclick = () => this.ungroupSelection();
-    if (insertMirrorModifier) {
-      insertMirrorModifier.onclick = () => {
-        this.insertMirrorModifier();
-      };
-    }
 
     // ── Layer bar color palette picker ──────────────────────────────
     const _updateSectBars = (p) => {
