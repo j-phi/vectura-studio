@@ -58,7 +58,7 @@
     const idAttr = o.idAttr ? ` ${o.idAttr}="${esc(o.id)}"` : '';
     const keyscope = o.keyscope ? ' tabindex="0" data-fx-keyscope' : '';
     const pos = o.total != null ? ` data-vx-index="${o.index}" data-vx-total="${o.total}"` : '';
-    const cls = 'mp-row vx-row noise-card' + (o.selected ? ' is-selected mp-selected' : '') + (on ? '' : ' is-disabled');
+    const cls = 'mp-row vx-row noise-card' + (o.selected ? ' is-selected' + (o.markSelected ? ' mp-selected' : '') : '') + (on ? '' : ' is-disabled');
     const cat = o.catIcon ? `<span class="vx-row-cat" aria-hidden="true">${o.catIcon}</span>` : '';
     const menu = o.menu
       ? `<button type="button" class="mp-icon-btn vx-icon-btn" data-act="menu" title="More" aria-label="${esc(L(lb, 'menu', `More ${noun} actions`))}" aria-haspopup="menu">${(Vectura.Icons && Vectura.Icons.layer && Vectura.Icons.layer.more) ? Vectura.Icons.layer.more() : ''}</button>`

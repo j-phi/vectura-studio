@@ -1206,6 +1206,7 @@
           enabled: m.enabled !== false,
           locked: !!m.locked,
           selected: m.id === selectedId && pickerState === 'closed',
+          markSelected: !!opts,
           noun: 'mirror',
         });
       }).join('');

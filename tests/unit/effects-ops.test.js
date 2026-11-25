@@ -370,7 +370,7 @@ describe('EffectsOps', () => {
       expect(j.seed).toBe(7);
       expect(j.envelope.strength).toBe(40);
       expect(j.params.limitExtremes).toBe(true);
-      expect(j.params.amplitude).toBe(3.2);
+      expect(j.params.amplitude).toBe(Ops.defaultParams('ripple').amplitude);
     });
     test('changeType across categories resets params', () => {
       const e = world();
