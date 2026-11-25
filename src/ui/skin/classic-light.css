@@ -99,4 +99,11 @@
   --fx-cat-mirror: #005145;
   --fx-cat-noise: #226b86;
   --fx-cat-extra: #5f6d44;
+  --fx-cat-distort-ink: #ffffff;
+  --fx-cat-shape-ink: #ffffff;
+  --fx-cat-clip-ink: #ffffff;
+  --fx-cat-mirror-ink: #ffffff;
+  --fx-cat-noise-ink: #ffffff;
+  --fx-cat-extra-ink: #ffffff;
+  --fx-cta-hover-mix: black;
 }

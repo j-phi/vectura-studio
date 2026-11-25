@@ -18944,6 +18944,19 @@ body.touch-ui .pen-studio .pen-studio-matrix-row { min-height: calc(var(--touch-
 .vx-root .vx-picker-search:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .vx-root .vx-picker-empty { color: var(--ui-muted); font-size: 12px; padding: 6px 2px; }
 
+/* On-color ink for the category-colored controls (the editor sets --vx-type-ink / --vx-card-ink from the
+   skin's --fx-cat-<id>-ink). Unset, they fall back to Mirror's own near-black, so Mirror is unchanged. */
+.vx-root .vx-change-cta { color: var(--vx-type-ink, #141417); }
+.vx-root .vx-change-cta:hover { background: color-mix(in srgb, var(--vx-cta-hover-mix, white) 12%, var(--mp-type-color)); }
+.vx-root .vx-change-cta.is-cancel { color: var(--ui-on-danger); }
+.vx-root .vx-change-cta.is-cancel:hover { background: var(--ui-danger); }
+.vx-root .vx-current-marker { color: var(--vx-card-ink, #1a1a1a); }
+
+/* Picture toggles in the effect editor: sentence case, like Mirror's Outer / Inner. */
+.fx-editor .mp-mode-tile .mp-mt-name { text-transform: none; letter-spacing: 0; font-size: 11px; white-space: nowrap; }
+.fx-editor .mp-mode-row { gap: 4px; }
+.fx-editor .mp-mode-tile { padding: 6px 2px 4px; min-width: 0; }
+
 /* Falloff block. */
 .vx-root .vx-falloff { display: flex; flex-direction: column; gap: 8px; }
 .vx-root .vx-fo-card {
@@ -18951,20 +18964,28 @@ body.touch-ui .pen-studio .pen-studio-matrix-row { min-height: calc(var(--touch-
   padding: 8px; border: 1px solid var(--ui-border); border-radius: 8px;
   background: var(--ui-panel-alt, var(--ui-ctrl));
 }
-.vx-root .vx-fo-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.vx-root .vx-fo-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px; }
 .vx-root .vx-fo-title { font-size: 12px; font-weight: 600; color: var(--ui-text); }
-.vx-root .vx-fo-modes { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+/* Five modes in two even rows (3 + 2), one selected style shared with the side / axis toggles. */
+.vx-root .vx-fo-modes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; min-width: 0; }
+.vx-root .vx-fo-mode:nth-child(-n+3) { grid-column: span 2; }
+.vx-root .vx-fo-mode:nth-child(n+4) { grid-column: span 3; }
+.vx-root .vx-fo-modes:has(.vx-fo-mode:nth-child(-n+4):last-child) .vx-fo-mode { grid-column: span 3; }
 .vx-root .vx-fo-mode {
-  min-height: 26px; padding: 3px 8px; border-radius: 6px; cursor: pointer;
+  min-height: 28px; padding: 3px 4px; border-radius: 6px; cursor: pointer; min-width: 0;
   background: var(--ui-ctrl); color: var(--ui-text-2);
   border: 1px solid var(--ui-border);
-  font: inherit; font-size: 11px; font-weight: 600;
+  font: inherit; font-size: 11px; font-weight: 600; white-space: nowrap;
 }
 .vx-root .vx-fo-mode:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
 .vx-root .vx-fo-mode.active {
-  color: var(--ui-text); border-color: var(--ui-accent);
-  background: color-mix(in srgb, var(--ui-accent) 16%, var(--ui-ctrl));
+  border-color: var(--mp-type-color); color: var(--mp-type-color);
+  background: color-mix(in srgb, var(--mp-type-color) 14%, var(--ui-ctrl));
 }
+.vx-root .vx-fo-mode:focus-visible { outline: 2px solid var(--mp-type-color); outline-offset: 1px; }
+/* Left | Right | Both (and Axis) sit in one even row. */
+.vx-falloff .mp-side-row--text { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.vx-falloff .mp-side-tile--text { padding: 6px 4px; }
 .vx-root .vx-fo-remove { flex: none; }
 .vx-root .vx-fo-invert { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ui-text-2); cursor: pointer; }
 .vx-root .vx-falloff > .vx-fo-add { align-self: stretch; }
@@ -18974,6 +18995,7 @@ body.touch-ui .vx-root :is(.vx-fo-mode, .vx-fo-remove, .vx-fo-add, .vx-picker-se
   min-height: var(--touch-target-min); box-sizing: border-box;
 }
 body.touch-ui .vx-root .vx-fo-remove { min-width: var(--touch-target-min); }
+body.touch-ui .vx-root .vx-fo-mode { white-space: normal; line-height: 1.15; padding: 4px 2px; }
 /* ==== FX-REGION FX-COMPONENTS END ==== */
 /* ---- end of FX-COMPONENTS region marker ---- */
 
@@ -19088,6 +19110,31 @@ html.fx-dragging, html.fx-dragging * { cursor: grabbing !important; -webkit-user
 .fx-add-item:focus-visible { box-shadow: inset 0 0 0 2px var(--ui-accent); }
 .fx-add-item[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
 
+/* Stack row: the name is the primary information, so it gets the width. Like Mirror's row it carries
+   dot + name over the summary; the order number and category glyph are dropped (order is visual, the
+   dot color and the type name carry the category). Eye stays; lock (when unlocked), trash and the
+   more menu appear on hover or keyboard focus. Touch keeps every action, in its own 44 px row. */
+.fx-tab .fx-row-num, .fx-tab .vx-row-cat { display: none; }
+.fx-tab .vx-row-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fx-tab .vx-row-actions { flex: none; }
+@media (hover: hover) and (pointer: fine) {
+  /* Overlay, not reflow: the revealed buttons float over the summary side of the row, so the name never
+     shifts or truncates on hover. A locked effect keeps its lock in the flow beside the eye. */
+  body:not(.touch-ui) .fx-tab .vx-row { position: relative; --fx-act-shift: 0px; }
+  body:not(.touch-ui) .fx-tab .vx-row:has([data-act="lock"].active) { --fx-act-shift: 22px; }
+  body:not(.touch-ui) .fx-tab .vx-row-actions :is([data-act="delete"], [data-act="menu"], [data-act="lock"]:not(.active)) {
+    position: absolute; bottom: 4px; opacity: 0; pointer-events: none;
+    background: var(--ui-ctrl-hov, var(--ui-ctrl));
+  }
+  body:not(.touch-ui) .fx-tab .vx-row-actions [data-act="lock"]:not(.active) { right: calc(8px + 22px * 3 + var(--fx-act-shift)); }
+  body:not(.touch-ui) .fx-tab .vx-row-actions [data-act="delete"] { right: calc(8px + 22px * 2 + var(--fx-act-shift)); }
+  body:not(.touch-ui) .fx-tab .vx-row-actions [data-act="menu"] { right: calc(8px + 22px + var(--fx-act-shift)); }
+  body:not(.touch-ui) .fx-tab .vx-row:is(:hover, :focus-within) .vx-row-actions :is([data-act="delete"], [data-act="menu"], [data-act="lock"]:not(.active)) {
+    opacity: 1; pointer-events: auto;
+  }
+}
+/* Effects hidden (master eye off or Hide all): the rows keep their last thumbnail, dimmed. */
+.fx-tab:has(.fx-banner-off) .vx-row-thumb, .fx-tab .vx-row.is-fx-hidden .vx-row-thumb { opacity: 0.45; }
 body.touch-ui .fx-tab .vx-row { grid-template-columns: auto var(--touch-target-min) minmax(0, 1fr); }
 body.touch-ui .fx-tab-btn { min-height: var(--touch-target-min); }
 body.touch-ui .fx-add-item { min-height: var(--touch-target-min); }

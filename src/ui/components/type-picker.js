@@ -8,7 +8,7 @@
  *
  *   UI.TypePicker.mount(host, {
  *     stepTag?, title, resetNote?, cancelLabel?,
- *     groups: [{ label?, items: [{ id, label, desc?, thumbSvg? | thumbHref?, color? }] }],
+ *     groups: [{ label?, items: [{ id, label, desc?, thumbSvg? | thumbHref?, color?, ink? }] }],  (ink: text color on the CURRENT tag)
  *     current?, searchable?, onPick(id), onCancel()
  *   }) -> { el, header, body, filter(query), destroy() }
  *
@@ -28,7 +28,7 @@
     const thumb = it.thumbSvg ? it.thumbSvg : (it.thumbHref ? `<svg><use href="${esc(it.thumbHref)}"/></svg>` : '');
     const isCurrent = current != null && current === it.id;
     const hay = `${it.label || ''} ${it.desc || ''}`.toLowerCase();
-    return `<button type="button" class="mp-type-card vx-type-card ${isCurrent ? 'is-current' : ''}" data-pick="${esc(it.id)}" data-vx-hay="${esc(hay)}" style="--vx-card-color: ${esc(color)}; --mp-card-color: ${esc(color)};">`
+    return `<button type="button" class="mp-type-card vx-type-card ${isCurrent ? 'is-current' : ''}" data-pick="${esc(it.id)}" data-vx-hay="${esc(hay)}" style="--vx-card-color: ${esc(color)}; --mp-card-color: ${esc(color)};${it.ink ? ` --vx-card-ink: ${esc(it.ink)};` : ''}">`
       + `<span class="mp-current-marker vx-current-marker">CURRENT</span>`
       + `<div class="mp-type-preview vx-type-preview">${thumb}</div>`
       + `<div class="mp-type-name vx-type-name"><span class="mp-type-dot vx-type-dot"></span>${esc(it.label)}</div>`
