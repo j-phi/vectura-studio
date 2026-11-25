@@ -2756,8 +2756,41 @@
       return (window.Vectura && window.Vectura.EFFECTS_CONFIG) || {};
     }
 
+    // Effects must displace what the layer actually DRAWS, not the raw sample
+    // polyline. A path the renderer curves (a fitted bezier, or the draw-time
+    // midpoint quadratic on a coarse sample such as the stock Lissajous) is
+    // flattened to a dense polyline of that exact curve first; resampling the
+    // raw chords instead displaced straight chords that span the whole figure,
+    // which is where the serrated, overshooting "teeth" came from. Straight,
+    // baked and circle paths pass through untouched. Cached by input identity so
+    // the effect prefix cache keeps working.
+    _drawnEffectInput(layer, rawPaths, { fitCurve, useCurves }) {
+      const PD = window.Vectura && window.Vectura.PathDraw;
+      if (!PD || typeof PD.toPolyline !== 'function') return rawPaths;
+      const key = `${useCurves ? 1 : 0}|${layer.params && layer.params.smoothing}|${layer.params && layer.params.simplify}`;
+      const hit = layer._fxPrep;
+      if (hit && hit.src === rawPaths && hit.key === key) return hit.out;
+      const out = rawPaths.map((path) => {
+        if (!Array.isArray(path) || path.length < 3) return path;
+        if (path.meta && path.meta.kind === 'circle') return path;
+        const fitted = typeof fitCurve === 'function' ? fitCurve(path) : path;
+        if (!PD.isCurved(fitted, { useCurves })) return path;
+        const dense = PD.toPolyline(fitted, { useCurves }, 0.04);
+        if (dense.length < 2) return path;
+        if (path.meta) {
+          const m = { ...path.meta };
+          delete m.anchors; delete m.forceCurves; delete m.originalAnchors;
+          if (Object.keys(m).length) dense.meta = m;
+        }
+        return dense;
+      });
+      Object.keys(rawPaths).forEach((k) => { if (Number.isNaN(Number(k))) out[k] = rawPaths[k]; });
+      layer._fxPrep = { src: rawPaths, key, out };
+      return out;
+    }
+
     // Leaf pass: record the base context, then run the layer's own list.
-    _applyLayerEffects(layer, rawPaths, { p, origin, transform, bounds, fastPreview }) {
+    _applyLayerEffects(layer, rawPaths, { p, origin, transform, bounds, fastPreview, fitCurve, useCurves }) {
       const base = fxPathsBBox(rawPaths);
       if (!base) {
         layer._fxBase = null;
@@ -2793,7 +2826,7 @@
       layer._fxStages = [];
       const E = this._effectsApi();
       if (!E || this.effectsHidden || !fxHasActive(layer) || this._inSceneTree(layer)) return rawPaths;
-      const result = E.applyList(rawPaths, layer.effects, {
+      const result = E.applyList(this._drawnEffectInput(layer, rawPaths, { fitCurve, useCurves }), layer.effects, {
         ...ctx,
         hidden: false,
         effectsEnabled: layer.effectsEnabled !== false,
@@ -4550,7 +4583,7 @@
 
       const { transform, transformMeta } = buildParamPostTransform(p, origin);
 
-      rawPaths = this._applyLayerEffects(layer, rawPaths, { p, origin, transform, bounds: this.getBounds(), fastPreview });
+      rawPaths = this._applyLayerEffects(layer, rawPaths, { p, origin, transform, bounds: this.getBounds(), fastPreview, fitCurve, useCurves: p.curves === true });
 
       const transformed = rawPaths.map((path) => {
         if (!Array.isArray(path)) return path;
