@@ -8,8 +8,19 @@
  *
  *   UI.FalloffBlock.mount(host, {
  *     falloffs: Falloff[], modes?: ['edges','vertical','radial','band','noise'], multi?: true,
- *     lockedMode?: 'edges'|..., onChange(list), onCommit(list)
+ *     lockedMode?: 'edges'|..., removable?: boolean, allowInvert?: boolean, addLabel?: string,
+ *     onChange(list), onCommit(list)
  *   }) -> { getValue(), setValue(list), destroy() }
+ *
+ * lockedMode pins every card to one mode (no mode switcher; "+ Add" creates that mode). removable shows
+ * the trash button even on a single, non-multi card (wavetable: removing it is "None"). allowInvert:false
+ * hides Invert for hosts whose saved shape has no such key.
+ *
+ * Legacy-key adapter (layer-effects 4C): UI.FalloffBlock.legacy maps a wavetable-style param bag onto
+ * ONE locked-mode falloff and back, so a host keeps its saved keys (edgeFade*, verticalFade*) unchanged:
+ *   legacy.read(kind, params)         -> Falloff[]   (0 or 1 entries; mode 'none' reads as empty)
+ *   legacy.write(kind, list, params)  -> partial params (only that kind's four keys)
+ *   legacy.mount(host, { kind, getParams, onWrite(partial, { commit }) }) -> block handle
  *
  * onChange fires on every edit (slider drags included); onCommit when a gesture ends or a discrete
  * edit (mode, side, invert, add, remove) lands, so the caller pushes ONE history entry per commit.
@@ -75,8 +86,8 @@
     const noiseCtl = f.mode === 'noise'
       ? P.pairHtml({ left: { param: 'scale', label: 'Scale', min: 1, max: 200, step: 1 }, right: { param: 'seed', label: 'Seed', min: 0, max: 9999, step: 1 } })
       : '';
-    const invert = `<label class="vx-fo-invert"><input type="checkbox" data-fo-invert${f.invert ? ' checked' : ''}> Invert</label>`;
-    return `<div class="vx-fo-card" data-fo-id="${esc(f.id)}"><div class="vx-fo-head">${modeSeg}${o.multi || index > 0 ? remove : ''}</div>${sides}${range}${noiseCtl}${amount}${feather}${invert}</div>`;
+    const invert = o.allowInvert === false ? '' : `<label class="vx-fo-invert"><input type="checkbox" data-fo-invert${f.invert ? ' checked' : ''}> Invert</label>`;
+    return `<div class="vx-fo-card" data-fo-id="${esc(f.id)}"><div class="vx-fo-head">${modeSeg}${o.multi || o.removable || index > 0 ? remove : ''}</div>${sides}${range}${noiseCtl}${amount}${feather}${invert}</div>`;
   }
 
   function mount(host, opts = {}) {
@@ -84,6 +95,9 @@
       modes: (opts.modes && opts.modes.length ? opts.modes : DEFAULT_MODES).slice(),
       multi: opts.multi !== false,
       lockedMode: opts.lockedMode || null,
+      removable: opts.removable === true,
+      allowInvert: opts.allowInvert !== false,
+      addLabel: opts.addLabel || 'Add falloff',
     };
     let list = clone(Array.isArray(opts.falloffs) ? opts.falloffs : []);
     const emit = (commit) => {
@@ -95,7 +109,7 @@
     function render() {
       const cards = list.map((f, i) => cardHtml(f, o, i)).join('');
       const addHtml = (o.multi || list.length === 0)
-        ? `<button type="button" class="vx-stack-add vx-fo-add" data-fo-add><svg><use href="#mp-ic-plus"/></svg> Add falloff</button>`
+        ? `<button type="button" class="vx-stack-add vx-fo-add" data-fo-add><svg><use href="#mp-ic-plus"/></svg> ${esc(o.addLabel)}</button>`
         : '';
       host.innerHTML = `<div class="vx-falloff vx-root">${cards}${addHtml}</div>`;
       try { if (UI.MirrorPanel && UI.MirrorPanel.ensureSprite) UI.MirrorPanel.ensureSprite(); } catch (_) {}
@@ -144,5 +158,40 @@
     };
   }
 
-  UI.FalloffBlock = { mount, createFalloff, MODE_LABELS };
+  // Legacy-key adapter. KEYS names the four saved params per kind; the numbers are UI percents on both sides.
+  const KEYS = {
+    edges: { amount: 'edgeFade', threshold: 'edgeFadeThreshold', feather: 'edgeFadeFeather', side: 'edgeFadeMode', mode: 'edges' },
+    vertical: { amount: 'verticalFade', threshold: 'verticalFadeThreshold', feather: 'verticalFadeFeather', side: 'verticalFadeMode', mode: 'vertical' },
+  };
+  const legacy = {
+    KEYS,
+    read(kind, params) {
+      const core = Vectura.Falloff;
+      const f = core && core.fromWavetableParams ? core.fromWavetableParams(params || {})[kind] : null;
+      return f ? [{ ...f, id: `legacy_${kind}` }] : [];
+    },
+    // Only this kind's four keys. An empty list is mode 'none': the amount/threshold/feather numbers stay
+    // untouched (the legacy Mode select never cleared them either), so switching back restores them.
+    write(kind, list, params) {
+      const core = Vectura.Falloff;
+      const k = KEYS[kind];
+      const f = (list || []).find((x) => x && x.mode === kind) || null;
+      if (!f) return { [k.side]: 'none' };
+      const all = core.toWavetableParams([f]);
+      return { [k.amount]: all[k.amount], [k.threshold]: all[k.threshold], [k.feather]: all[k.feather], [k.side]: all[k.side] };
+    },
+    mount(host, opts = {}) {
+      const kind = opts.kind;
+      const emit = (list, commit) => { if (opts.onWrite) opts.onWrite(legacy.write(kind, list, opts.getParams && opts.getParams()), { commit }); };
+      return mount(host, {
+        falloffs: legacy.read(kind, opts.getParams ? opts.getParams() : {}),
+        lockedMode: kind, multi: false, removable: true, allowInvert: false,
+        addLabel: opts.addLabel || (kind === 'edges' ? 'Add edge falloff' : 'Add vertical falloff'),
+        onChange: (list) => emit(list, false),
+        onCommit: (list) => emit(list, true),
+      });
+    },
+  };
+
+  UI.FalloffBlock = { mount, createFalloff, MODE_LABELS, legacy };
 })();

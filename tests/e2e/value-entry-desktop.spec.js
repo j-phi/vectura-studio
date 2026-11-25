@@ -40,7 +40,7 @@ test('dblclick resets a UI.Slider to the default', async ({ page }) => {
 
 test('dblclick resets an angle dial', async ({ page }) => {
   const { id, defaults } = await boot(page, 'flowfield', { angleOffset: 120 });
-  const dial = rowOf(label(page, 'Angle Offset')).locator('.angle-dial').first();
+  const dial = rowOf(label(page, 'Angle Offset')).locator('.mp-dial').first();
   await dial.scrollIntoViewIfNeeded();
   await dial.dblclick();
   await expect.poll(() => param(page, id, 'angleOffset')).toBe(defaults.angleOffset);

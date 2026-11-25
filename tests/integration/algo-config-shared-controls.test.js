@@ -50,7 +50,7 @@ describe('Algo-config panel — shared component controls', () => {
     let n = hit;
     for (let i = 0; i < 6 && n; i++) {
       n = n.parentElement;
-      if (n && (n.querySelector('input[type="range"]') || n.querySelector('svg.angle-dial') || n.querySelector('.sw-toggle'))) {
+      if (n && (n.querySelector('input[type="range"]') || n.querySelector('svg.angle-dial') || n.querySelector('.mp-dial') || n.querySelector('.sw-toggle'))) {
         return n;
       }
     }
@@ -120,51 +120,49 @@ describe('Algo-config panel — shared component controls', () => {
     expect(slider).toBeTruthy(); // silence unused warning path
   });
 
-  test('angle defs mount the keyboard-operable SVG dial and commit snapped values', async () => {
+  // layer-effects 4C: generic angle defs are the shared DialSlider (dial + slider + chip); the dial keeps
+  // role=slider, the row's slider is keyboard-operable, and signed domains round-trip.
+  const dialRow = (ctrl) => (ctrl.closest('.algo-dial') || ctrl).querySelector('.mp-dial');
+  const driveDial = (ctrl, value) => {
+    const slider = ctrl.querySelector('input[type="range"]');
+    slider.value = String(value);
+    fire(slider, 'input');
+    fire(slider, 'change');
+  };
+
+  test('angle defs mount the shared DialSlider and commit values', async () => {
     await setup('flowfield');
     const ctrl = findControl('Angle Offset');
     expect(ctrl).toBeTruthy();
-    const dial = ctrl.querySelector('svg.angle-dial');
+    const dial = dialRow(ctrl);
     expect(dial).toBeTruthy();
     expect(dial.getAttribute('role')).toBe('slider');
-    expect(dial.tabIndex).toBe(0); // focusable — old CSS dial was mouse-only
-
-    const before = layer().params.angleOffset ?? 0;
-    dial.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
-    expect(layer().params.angleOffset).toBe((before + 1) % 360);
+    expect(ctrl.querySelector('svg.angle-dial')).toBeNull();
+    driveDial(ctrl, 77);
+    expect(layer().params.angleOffset).toBe(77);
+    expect(dial.getAttribute('aria-valuenow')).toBe('77');
   });
 
-  // Regression coverage for the angle-dial min/max domain-corruption bug
-  // (src/ui/components/angle-dial.js): setValue() used to force-wrap every
-  // input into [0, 360) regardless of the descriptor's real domain, so a
-  // committed negative value on any non-[0,360] control (min:-90,max:90 here)
-  // got silently collapsed to `max` by the panel's clamp(deg, min, max).
-  test("gridAngle (halftone, min:-90,max:90) mounts the angle dial and round-trips a negative value", async () => {
+  test("gridAngle (halftone, min:-90,max:90) is a range-gauge DialSlider and round-trips a negative value", async () => {
     await setup('halftone');
     const ctrl = findControl('Screen Angle');
     expect(ctrl).toBeTruthy();
-    const dial = ctrl.querySelector('svg.angle-dial');
-    expect(dial).toBeTruthy();
+    const dial = dialRow(ctrl);
     expect(dial.getAttribute('aria-valuemin')).toBe('-90');
     expect(dial.getAttribute('aria-valuemax')).toBe('90');
-    const input = ctrl.querySelector('.angle-inp');
-    input.value = '-45';
-    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    driveDial(ctrl, -45);
     expect(layer().params.gridAngle).toBe(-45);
     expect(dial.getAttribute('aria-valuenow')).toBe('-45');
   });
 
-  test("penAngle (spirograph, min:-180,max:180) mounts the angle dial and round-trips a negative value", async () => {
+  test("penAngle (spirograph, min:-180,max:180) is a signed compass DialSlider and round-trips a negative value", async () => {
     await setup('spirograph');
     const ctrl = findControl('Pen Angle');
     expect(ctrl).toBeTruthy();
-    const dial = ctrl.querySelector('svg.angle-dial');
-    expect(dial).toBeTruthy();
+    const dial = dialRow(ctrl);
     expect(dial.getAttribute('aria-valuemin')).toBe('-180');
     expect(dial.getAttribute('aria-valuemax')).toBe('180');
-    const input = ctrl.querySelector('.angle-inp');
-    input.value = '-120';
-    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    driveDial(ctrl, -120);
     expect(layer().params.penAngle).toBe(-120);
     expect(dial.getAttribute('aria-valuenow')).toBe('-120');
   });
