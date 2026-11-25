@@ -1,10 +1,10 @@
 /*
- * Adversarial-review fix A5 — the fill-control-surface angle controls now
- * mount the shared UI.AngleDial (keyboard + aria) instead of a hand-rolled
- * mouse-only dial. This file PINS the convention mapping:
+ * Adversarial-review fix A5, now on the shared UI.DialSlider (layer-effects W5): the fill-control-surface
+ * angle controls mount the dial + slider + value box. The slider and chip read PARAM degrees; the pin is
+ * offset by 90 (DialSlider `offset`). This file PINS the convention mapping:
  *
  *   Fill params are stored screen-atan2 style: 0° = east (3 o'clock), growing
- *   clockwise. UI.AngleDial's dial-space is 0° = up (12 o'clock), clockwise.
+ *   clockwise. the dial's pin is 0° = up (12 o'clock), clockwise.
  *   The legacy dial rendered its needle at `--angle:(param+90)deg` in that
  *   same 0°-up space, so:
  *
@@ -36,7 +36,8 @@ const buildHarness = () => {
   for (const rel of [
     'src/ui/ui-fill-panel.js',
     'src/ui/components/slider.js',
-    'src/ui/components/angle-dial.js',
+    'src/ui/components/paired-slider.js',
+    'src/ui/components/dial-slider.js',
     'src/ui/fill-control-surface.js',
   ]) {
     const code = fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -59,96 +60,90 @@ const mountHatch = (dom, params = {}, opts = {}) => {
 };
 
 const dialFor = (document, id = 'fillAngle') =>
-  document.querySelector(`[data-fcs-angle="${id}"] svg.angle-dial`);
+  document.querySelector(`[data-fcs-angle="${id}"] .mp-dial`);
+const sliderFor = (document, id = 'fillAngle') =>
+  document.querySelector(`[data-fcs-angle="${id}"] input[type="range"]`);
+const pinOf = (dial) => dial.querySelector('.mp-dial-pin').style.getPropertyValue('--angle');
+const rect = { left: 0, top: 0, right: 50, bottom: 50, width: 50, height: 50, x: 0, y: 0 };
 
-describe('FillControlSurface angle controls — UI.AngleDial with pinned convention mapping (A5)', () => {
-  test('mounts the shared SVG dial (keyboard-operable) and hides its dial-space input in favor of the param chip', () => {
+describe('FillControlSurface angle controls: shared DialSlider with pinned convention mapping', () => {
+  test('mounts the shared DialSlider; no legacy AngleDial; the host chip id lives on the value box', () => {
     const dom = buildHarness();
     const { document } = mountHatch(dom, { fillAngle: 0 });
     const dial = dialFor(document);
     expect(dial).toBeTruthy();
     expect(dial.getAttribute('role')).toBe('slider');
-    expect(dial.tabIndex).toBe(0);
-    // Legacy hand-rolled dial is gone.
-    expect(document.querySelector('[data-fcs-angle="fillAngle"] div.angle-dial')).toBeFalsy();
-    // The dial's own input is dial-space → hidden; the host chip stays.
-    const innerWrap = document.querySelector('[data-fcs-angle="fillAngle"] .angle-inp-wrap');
-    expect(innerWrap.style.display).toBe('none');
-    expect(document.getElementById('pb-fillAngle-chip')).toBeTruthy();
+    expect(document.querySelector('[data-fcs-angle="fillAngle"] svg.angle-dial')).toBeFalsy();
+    const chip = document.getElementById('pb-fillAngle-chip');
+    expect(chip).toBeTruthy();
+    expect(chip.classList.contains('slider-val')).toBe(true);
+    expect(chip.value).toBe('0°');
+    expect(sliderFor(document).id || '').not.toBe('pb-fillAngle-chip');
   });
 
-  test('PINNED param→dial mapping: dial-space = param + 90 (needle direction identical to the legacy dial)', () => {
+  test('PINNED param to pin mapping: pin = param + 90 while slider/aria stay in param degrees', () => {
     const dom = buildHarness();
-    // param 0 (east) → dial 90 — exactly the legacy `--angle:(0+90)deg`.
     let h = mountHatch(dom, { fillAngle: 0 });
     let dial = dialFor(h.document);
-    expect(dial.getAttribute('aria-valuenow')).toBe('90');
-    // Needle points right/east: x2 > center, y2 == center (SVG is 38×38, r=16).
-    const needle = dial.querySelector('.dial-needle');
-    expect(Number(needle.getAttribute('x2'))).toBeCloseTo(19 + 16, 5);
-    expect(Number(needle.getAttribute('y2'))).toBeCloseTo(19, 5);
-    // param 45 → dial 135; param 270 → dial 0.
+    expect(pinOf(dial)).toBe('90deg'); // east, exactly the legacy --angle:(0+90)deg
+    expect(dial.getAttribute('aria-valuenow')).toBe('0');
+    expect(sliderFor(h.document).value).toBe('0');
     h = mountHatch(dom, { fillAngle: 45 });
-    expect(dialFor(h.document).getAttribute('aria-valuenow')).toBe('135');
+    expect(pinOf(dialFor(h.document))).toBe('135deg');
     h = mountHatch(dom, { fillAngle: 270 });
-    expect(dialFor(h.document).getAttribute('aria-valuenow')).toBe('0');
+    expect(pinOf(dialFor(h.document))).toBe('360deg');
   });
 
-  test('PINNED pointer→param mapping: pointing the dial east commits param 0, exactly like the legacy atan2 math', () => {
+  test('PINNED pointer to param mapping: pointing the dial east commits param 0, south 90', () => {
     const dom = buildHarness();
     const changes = [];
-    const { document, params } = mountHatch(dom, { fillAngle: 45 }, {
-      onChange: (committed) => changes.push(committed),
-    });
+    const { document, params } = mountHatch(dom, { fillAngle: 45 }, { onChange: (committed) => changes.push(committed) });
     const dial = dialFor(document);
-    dial.getBoundingClientRect = () => ({ left: 0, top: 0, right: 38, bottom: 38, width: 38, height: 38, x: 0, y: 0 });
-    // Pointer at the 3-o'clock edge (east of center).
-    dial.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 38, clientY: 19 }));
-    expect(params.fillAngle).toBeCloseTo(0, 5); // east = param 0 (legacy convention)
+    dial.getBoundingClientRect = () => rect;
+    dial.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 50, clientY: 25 }));
+    expect(params.fillAngle).toBeCloseTo(0, 5);
     expect(changes[changes.length - 1]).toBe(false); // live frame
-    dial.dispatchEvent(new dom.window.MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 38, clientY: 19 }));
+    dial.dispatchEvent(new dom.window.MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 50, clientY: 25 }));
     expect(changes[changes.length - 1]).toBe(true); // release commits
-    // Pointer at 6 o'clock (south) → screen-atan2 90°.
-    dial.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 19, clientY: 38 }));
+    dial.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 25, clientY: 50 }));
     expect(params.fillAngle).toBeCloseTo(90, 5);
-    dial.dispatchEvent(new dom.window.MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 19, clientY: 38 }));
+    dial.dispatchEvent(new dom.window.MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 25, clientY: 50 }));
   });
 
-  test('keyboard arrows on the dial nudge the PARAM by 1° and commit; onEdit fires before the first write', () => {
+  test('slider keyboard nudges the PARAM by 1 and commits; onEdit fires before the first write', () => {
     const dom = buildHarness();
     const calls = [];
     const { document, params } = mountHatch(dom, { fillAngle: 45 }, {
       onEdit: () => calls.push('edit'),
       onChange: (committed) => calls.push(committed ? 'commit' : 'live'),
     });
-    const dial = dialFor(document);
-    dial.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+    const slider = sliderFor(document);
+    slider.value = '46';
+    slider.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    slider.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
     expect(params.fillAngle).toBe(46);
     expect(calls[0]).toBe('edit');
     expect(calls).toContain('commit');
-    // Chip shows the PARAM value, not dial-space.
     expect(document.getElementById('pb-fillAngle-chip').value).toBe('46°');
   });
 
   test('dblclick resets to the host default (DEFAULTS.fillAngle = 45), not hardcoded 0', () => {
     const dom = buildHarness();
-    const { document, params } = mountHatch(dom, { fillAngle: 10 }, {
-      defaults: { fillAngle: 45 },
-    });
+    const { document, params } = mountHatch(dom, { fillAngle: 10 }, { defaults: { fillAngle: 45 } });
     const dial = dialFor(document);
     dial.dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
     expect(params.fillAngle).toBe(45);
-    expect(dial.getAttribute('aria-valuenow')).toBe('135'); // dial-space = 45 + 90
+    expect(pinOf(dial)).toBe('135deg');
     expect(document.getElementById('pb-fillAngle-chip').value).toBe('45°');
   });
 
-  test('chip edits accept PARAM-convention degrees and re-aim the dial with the +90 offset', () => {
+  test('chip edits accept PARAM-convention degrees and re-aim the pin with the +90 offset', () => {
     const dom = buildHarness();
     const { document, params } = mountHatch(dom, { fillAngle: 0 });
     const chip = document.getElementById('pb-fillAngle-chip');
     chip.value = '180';
     chip.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
     expect(params.fillAngle).toBe(180);
-    expect(dialFor(document).getAttribute('aria-valuenow')).toBe('270');
+    expect(pinOf(dialFor(document))).toBe('270deg');
   });
 });

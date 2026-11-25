@@ -130,6 +130,10 @@ test.describe('Mirror as an effect', () => {
     await page.mouse.up();
     const ang = (await mirrorParams(page, id)).mirrors[0].angle;
     expect(Math.abs(ang)).toBeLessThan(6);
+    // The panel follows the model in place after a canvas drag (no rebuild): angle slider and dial pin agree.
+    const panelAngle = await page.locator('.fx-mirror-panel [data-mp-slider="angle"] input[type="range"]').inputValue();
+    expect(Math.abs(Number(panelAngle) - ang)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(Number(await page.locator('.fx-mirror-panel .mp-dial[data-dial-param="angle"]').getAttribute('aria-valuenow')) - ang)).toBeLessThanOrEqual(0.5);
     expect(await page.evaluate(() => window.app.history.length)).toBe(h0 + 1);
     // Center puck.
     const puck = await screenOf(page, id, { x: geo.a.x, y: geo.a.y });

@@ -109,15 +109,56 @@ describe('Mirror effect (3A)', () => {
     expect(host.querySelector('[data-fx-mirror-center]').textContent).toMatch(/Group/);
   });
 
-  test('Center page changes the output, and layer vs page both mirror', () => {
+  // x extent of every point in a layer's drawn paths (arrays of {x, y} points, possibly nested).
+  const xExtent = (paths) => {
+    let x0 = Infinity; let x1 = -Infinity;
+    const walk = (p) => (Array.isArray(p) ? p.forEach(walk) : (p && typeof p.x === 'number' && (x0 = Math.min(x0, p.x), x1 = Math.max(x1, p.x))));
+    walk(paths);
+    return { x0, x1, cx: (x0 + x1) / 2 };
+  };
+  const maxAbsDelta = (A, B) => {
+    let worst = 0;
+    const walk = (p, q) => {
+      if (Array.isArray(p)) { if (!Array.isArray(q) || p.length !== q.length) { worst = Infinity; return; } p.forEach((v, i) => walk(v, q[i])); }
+      else if (p && typeof p === 'object') Object.keys(p).forEach((k) => walk(p[k], q ? q[k] : undefined));
+      else if (typeof p === 'number') worst = Math.max(worst, Math.abs(p - q));
+    };
+    walk(A, B);
+    return worst;
+  };
+
+  // The default Line axis is vertical through the center. Center "layer" puts it through the middle of the
+  // layer's own drawn geometry, "page" through the middle of the page. A default wavetable spans the page
+  // margins symmetrically, so for it the two centers coincide (the output is identical, which is correct:
+  // the old assertion that they differ held only while the frame was the raw polyline's box). Move the layer
+  // off the page center and the two must differ, each mirroring about its own axis.
+  test('Center page vs layer: the two axes coincide on a page-centered layer and split on an offset one', () => {
     const layer = engine.getLayerById(a);
     engine.generate(a);
     const base = JSON.stringify(layer.paths);
     const fid = addMirror(a);
+    const centered = engine.getLayerById(a).paths;
+    expect(JSON.stringify(centered)).not.toBe(base); // Mirror changes the output
+    const pageCx = engine.currentProfile.width / 2;
+    expect(xExtent(centered).cx).toBeCloseTo(pageCx, 6);
+    cmds.editParams(a, fid, (p) => { p.center = 'page'; });
+    expect(maxAbsDelta(centered, engine.getLayerById(a).paths)).toBeLessThan(1e-9);
+  });
+
+  test('Center page changes the output of an off-center layer, and layer vs page both mirror', () => {
+    engine.getLayerById(a).params.posX = 40;
+    engine.generate(a);
+    const baseCx = xExtent(engine.getLayerById(a).paths).cx;
+    const pageCx = engine.currentProfile.width / 2;
+    expect(Math.abs(baseCx - pageCx)).toBeGreaterThan(30);
+    const fid = addMirror(a);
     const withLayer = JSON.stringify(engine.getLayerById(a).paths);
-    expect(withLayer).not.toBe(base);
+    // Layer: the axis runs through the layer's own center, so the mirrored ink stays centered on it.
+    expect(xExtent(engine.getLayerById(a).paths).cx).toBeCloseTo(baseCx, 6);
     cmds.editParams(a, fid, (p) => { p.center = 'page'; });
     expect(JSON.stringify(engine.getLayerById(a).paths)).not.toBe(withLayer);
+    // Page: the axis runs through the page center.
+    expect(xExtent(engine.getLayerById(a).paths).cx).toBeCloseTo(pageCx, 6);
   });
 
   test('wrapInMirrorGroup wraps 2+ owners in "Mirror group 1" with one Mirror effect, center layer', () => {

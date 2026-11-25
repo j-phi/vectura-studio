@@ -1548,12 +1548,23 @@
     }
     return h;
   };
-  // Mixed-aware AngleDial: dial at the primary value, numeric readout blanked.
+  // The shared DialSlider (dial + slider + value box) in a flyout row: props = { value, ariaLabel, defaultValue,
+  // onChange(v) live, onCommit(v) release }. The row's own label is the only label (the dial row's is hidden).
+  const flyDial = (host, props) => {
+    const slot = el('div', 'fx-dial-slot vx-root');
+    host.appendChild(slot);
+    return UI.DialSlider.mount(slot, {
+      param: 'angle', label: props.ariaLabel || 'Angle', ariaLabel: props.ariaLabel,
+      value: norm360(props.value), min: 0, max: 360, step: 1, fmt: 'deg', mode: 'compass',
+      defaultValue: props.defaultValue, onChange: props.onChange, onCommit: props.onCommit,
+    });
+  };
+  // Mixed-aware dial: dial at the primary value, numeric readout blanked.
   const flyMixedDial = (host, o) => {
-    const h = UI.AngleDial(host, o.props || {});
+    const h = flyDial(host, o.props || {});
     if (o.mixed) {
       host.classList.add('ctxbar-fly-mixed');
-      const inp = host.querySelector('.angle-inp');
+      const inp = host.querySelector('.slider-val');
       if (inp) { inp.value = ''; inp.placeholder = mixedDash(); }
     }
     return h;
@@ -1938,7 +1949,7 @@
       mixed: sceneAgree(sc, (id) => (rs(id).penId || '')).mixed,
       onChange: (v) => write({ penId: v || null }),
     });
-    if ((C.angleMappers || []).indexOf(mapper) !== -1 && UI.AngleDial) {
+    if ((C.angleMappers || []).indexOf(mapper) !== -1 && UI.DialSlider) {
       const dv = Number.isFinite(params.fillAngle) ? params.fillAngle : 45;
       const angleDead = Boolean(monoGate.angleDead);
       const angleHost = flyRow(fly, C.angle.label);
@@ -2211,11 +2222,11 @@
     });
     if (follows) {
       flyNote(fly, FOL.derivedNote);
-    } else if (UI.AngleDial) {
+    } else if (UI.DialSlider) {
       // Label, aria AND note all come from config — its strings were corrected
       // to describe the fill bearing, so there is nothing left to override here.
       const ang = Number.isFinite(bag.shadowAngle) ? bag.shadowAngle : 45;
-      UI.AngleDial(flyRow(fly, C.angle.label, C.angle.note), {
+      flyDial(flyRow(fly, C.angle.label, C.angle.note), {
         value: ang, ariaLabel: C.angle.aria, defaultValue: 45,
         onChange: (v) => setScene('shadow.shadowAngle', norm360(v), { gesture: true, preview: true }),
         onCommit: (v) => setScene('shadow.shadowAngle', norm360(v)),

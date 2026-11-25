@@ -120,7 +120,7 @@ test.describe('TUX-044 desktop mouse parity', () => {
 
   test('dial: a mouse drag turns the angle dial', async ({ page }) => {
     await boot(page, 'dial');
-    const dial = page.locator('#left-panel-content .angle-dial').first();
+    const dial = page.locator('#left-panel-content .mp-dial').first();
     await dial.scrollIntoViewIfNeeded();
     const b = await dial.boundingBox();
     const cx = b.x + b.width / 2; const cy = b.y + b.height / 2;

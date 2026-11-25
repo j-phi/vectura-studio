@@ -89,20 +89,22 @@ describe('auto-colorize panel (mixin dissolved)', () => {
   // algo-config-panel renderer), so the type:'angle' dispatch had to be added
   // by hand here — this closes the loop on that dedicated branch, including
   // the min:-180,max:180 domain the angle-dial min/max fix exists for.
-  test("Spiral Sweep's Angle Offset renders as a UI.AngleDial and round-trips a negative value", () => {
+  test("Spiral Sweep's Angle Offset renders as the shared DialSlider and round-trips a negative value", () => {
     const ui = window.app.ui;
     const config = ui.getAutoColorizationConfig();
     config.mode = 'spiral';
     ui.initAutoColorizationPanel();
     const paramsTarget = window.document.getElementById('auto-colorization-params');
     expect(paramsTarget).toBeTruthy();
-    const dial = paramsTarget.querySelector('svg.angle-dial');
+    expect(paramsTarget.querySelector('svg.angle-dial')).toBeNull();
+    const dial = paramsTarget.querySelector('.mp-dial[data-dial-param="angleOffset"]');
     expect(dial).toBeTruthy();
     expect(dial.getAttribute('aria-valuemin')).toBe('-180');
     expect(dial.getAttribute('aria-valuemax')).toBe('180');
-    const input = paramsTarget.querySelector('.angle-inp');
-    input.value = '-90';
-    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    const slider = paramsTarget.querySelector('input[type="range"]');
+    slider.value = '-90';
+    slider.dispatchEvent(new window.Event('input', { bubbles: true }));
+    slider.dispatchEvent(new window.Event('change', { bubbles: true }));
     // Before the angle-dial min/max fix, this would force-wrap -90 into
     // [0,360) as 270, which config.params.angleOffset would then store
     // uncorrected (this panel has no downstream clamp, so it would have

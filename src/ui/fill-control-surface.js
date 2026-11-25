@@ -175,15 +175,13 @@
     if (ctrl.type === 'angle') {
       const v = Number.isFinite(value) ? value : 0;
       const display = ((v % 360) + 360) % 360;
-      // The .angle-control div is a mount point: bindAngle() mounts the shared
-      // UI.AngleDial (keyboard-operable SVG dial) into it. The host chip stays
-      // separate because it shows/edits the PARAM convention (see bindAngle's
-      // dial-space mapping note), which the dial's own input cannot express.
+      // The mount point: bindAngle() mounts the shared UI.DialSlider (dial + slider + value box) into it.
+      // The slider and value box read PARAM degrees (0 = east, the fill engine's convention); the dial's pin
+      // is offset by 90 (see bindAngle's mapping note).
       return `
         <div class="paint-bucket-row paint-bucket-row-angle" data-ctrl="${ctrl.id}"${hiddenAttr}>
           <label class="paint-bucket-label">${ctrl.label}</label>
-          <div class="angle-control" data-fcs-angle="${ctrl.id}"></div>
-          <input type="text" id="${idPrefix}-${ctrl.id}-chip" class="slider-val" value="${Math.round(display)}°" inputmode="decimal">
+          <div class="fcs-dial-slot fx-dial-slot vx-root" data-fcs-angle="${ctrl.id}" data-display="${Math.round(display)}"></div>
         </div>
       `;
     }
@@ -464,21 +462,16 @@
 
     function bindAngle(ctrl) {
       const row = controlsEl.querySelector(`[data-fcs-angle="${ctrl.id}"]`);
-      if (!row || typeof UI.AngleDial !== 'function') return;
-      const chip = controlsEl.querySelector(`#${idPrefix}-${ctrl.id}-chip`);
+      if (!row || !UI.DialSlider || typeof UI.DialSlider.mount !== 'function') return;
       const wrap = (deg) => ((deg % 360) + 360) % 360;
-      // CONVENTION MAPPING — fill params vs UI.AngleDial dial-space:
-      // Fill angles are stored screen-atan2 style: 0° = east (3 o'clock),
-      // growing clockwise. UI.AngleDial's dial-space is 0° = up (12 o'clock),
-      // also clockwise. The legacy hand-rolled dial rendered its needle at
-      // `--angle:(param+90)deg` in that same 0°-up space, so
-      //   dial-space = param + 90.
-      // Keeping this offset preserves BOTH the needle direction and the
-      // pointer→param mapping exactly as before — this is the recorded 90°
-      // fillAngle convention gotcha; do NOT "simplify" the offset away, or
+      // CONVENTION MAPPING — fill params vs the 0-up dial:
+      // Fill angles are stored screen-atan2 style: 0° = east (3 o'clock), growing clockwise. The dial's
+      // pin is 0° = up (12 o'clock), also clockwise. The legacy hand-rolled dial rendered its needle at
+      // `--angle:(param+90)deg`, so the pin is OFFSET by 90 (DialSlider `offset`): the slider, the value box and
+      // every write stay in PARAM degrees, only the pin and the pointer mapping carry the +90.
+      // Keeping this offset preserves BOTH the needle direction and the pointer→param mapping exactly as
+      // before — this is the recorded 90° fillAngle convention gotcha; do NOT "simplify" the offset away, or
       // every hatch rotates 90° out from under its needle.
-      const paramToDial = (v) => wrap(v + 90);
-      const dialToParam = (d) => wrap(d - 90);
       const stored = Number(get(ctrl.id));
       const paramVal = Number.isFinite(stored) ? wrap(stored) : 0;
       // dblclick resets to the HOST's default for this param (e.g. the paint
@@ -490,43 +483,30 @@
       let editing = false;
       const writeParam = (v, committed) => {
         set(ctrl.id, v);
-        if (chip) chip.value = `${Math.round(v)}°`;
         onChange(committed);
       };
-      const dial = UI.AngleDial(row, {
-        value: paramToDial(paramVal),
+      const dial = UI.DialSlider.mount(row, {
+        param: ctrl.id,
+        label: ctrl.label,
         ariaLabel: ctrl.label,
-        defaultValue: paramToDial(defaultParam),
-        onChange: (d) => {
+        value: paramVal,
+        min: 0, max: 360, step: 1, fmt: 'deg',
+        offset: 90,
+        defaultValue: defaultParam,
+        onChange: (v) => {
           if (!editing) { editing = true; onEdit(); }
-          writeParam(dialToParam(d), false);
+          writeParam(wrap(v), false);
         },
-        onCommit: (d) => {
+        onCommit: (v) => {
           if (!editing) onEdit();
           editing = false;
-          writeParam(dialToParam(d), true);
+          writeParam(wrap(v), true);
         },
       });
-      // The dial's own numeric input reads in dial-space (param + 90) — hide
-      // it and keep the host chip, which shows the param values users know
-      // from the fill engine (and which tests/labels key on).
-      const innerWrap = dial.el.querySelector('.angle-inp-wrap');
-      if (innerWrap) innerWrap.style.display = 'none';
-      if (chip) {
-        chip.addEventListener('change', () => {
-          const cleaned = `${chip.value}`.replace(/[^\d.\-]/g, '');
-          const num = Number(cleaned);
-          if (!Number.isFinite(num)) {
-            const cur = Number(get(ctrl.id));
-            chip.value = `${Math.round(Number.isFinite(cur) ? wrap(cur) : 0)}°`;
-            return;
-          }
-          onEdit();
-          const v = wrap(num);
-          dial.setValue(paramToDial(v), { silent: true });
-          writeParam(v, true);
-        });
-      }
+      // The host's chip id (tests and labels key on it) now belongs to the slider's own value box.
+      const chip = row.querySelector('.slider-val');
+      if (chip) chip.id = `${idPrefix}-${ctrl.id}-chip`;
+      void dial;
     }
 
     function refresh() { refreshVariantSelection(); renderControls(); }

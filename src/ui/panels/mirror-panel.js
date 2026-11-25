@@ -1108,7 +1108,10 @@
   // Effect mode (layer-effects 3A): opts = { modifier, stateKey, commit(fn, { rebuild }), edit(fn),
   // endEdit(), locked } edits a Mirror EFFECT's params through the effect command layer instead of a
   // legacy mirror container. modifier is the effect's params ({ mirrors, ... }); stateKey is an object that
-  // keys the panel state; commit/edit run fn against the live params (undo + regeneration happen there).
+  // keys the panel state. commit/edit call fn(params): every mutator edits the params object it is GIVEN and
+  // finds its axis by id there (never a captured live object), so the command layer can dry-run it on a copy
+  // to skip a no-op edit and then run it for real (undo + regeneration happen there). In legacy mode the
+  // params are the live modifier state.
   // Returns { destroy } in effect mode so the host can release the keyboard hooks.
   function build(uiCtx, layer, container, opts = null) {
     ensureSprite();
@@ -1150,13 +1153,16 @@
       pState.pickerState = pickerState;
     };
 
+    // The axis with this id inside the params a mutator was given (a dry-run copy or the live params).
+    const axisIn = (p, id) => (p && Array.isArray(p.mirrors) ? p.mirrors.find((x) => x.id === id) : undefined);
+
     const commit = (fn, { rebuild = true } = {}) => {
       if (opts) {
-        opts.commit(() => { fn(); persistPanelState(); }, { rebuild });
+        opts.commit((p) => { fn(p); persistPanelState(); }, { rebuild });
         return;
       }
       if (uiCtx.app?.pushHistory) uiCtx.app.pushHistory();
-      fn();
+      fn(modifier);
       persistPanelState();
       // Use the lightweight refresh that skips control rebuild for slider drags
       // (we'll DOM-patch the row text + sliders in place), and the full rebuild
@@ -1233,23 +1239,21 @@
           renderAll();
         },
         onToggle: (id) => {
-          const m = byId(id);
-          if (!m) return;
-          commit(() => { m.enabled = m.enabled === false; }, { rebuild: false });
+          if (!byId(id)) return;
+          commit((p) => { const m = axisIn(p, id); if (m) m.enabled = m.enabled === false; }, { rebuild: false });
           renderAll(); // local re-render swaps icon + class
         },
         onLock: (id) => {
-          const m = byId(id);
-          if (!m) return;
-          commit(() => { m.locked = !m.locked; }, { rebuild: false });
+          if (!byId(id)) return;
+          commit((p) => { const m = axisIn(p, id); if (m) m.locked = !m.locked; }, { rebuild: false });
           renderAll();
         },
         onDelete: (id) => {
           const idx = mirrors.findIndex((x) => x.id === id);
-          commit(() => {
-            modifier.mirrors = mirrors.filter((x) => x.id !== id);
-            if (modifier.mirrors.length === 0) {
-              modifier.mirrors.push(makeMirror('line', 0, uiCtx));
+          commit((p) => {
+            p.mirrors = (p.mirrors || []).filter((x) => x.id !== id);
+            if (p.mirrors.length === 0) {
+              p.mirrors.push(makeMirror('line', 0, uiCtx));
             }
           });
           // Selection: nearest neighbor or first
@@ -1260,11 +1264,12 @@
           renderAll();
         },
         onReorder: (id, newIndex) => {
-          commit(() => {
-            const order = mirrors.map((x) => x.id).filter((x) => x !== id);
+          commit((p) => {
+            const list = p.mirrors || [];
+            const order = list.map((x) => x.id).filter((x) => x !== id);
             order.splice(newIndex, 0, id);
-            const map = new Map(mirrors.map((x) => [x.id, x]));
-            modifier.mirrors = order.map((x) => map.get(x)).filter(Boolean);
+            const map = new Map(list.map((x) => [x.id, x]));
+            p.mirrors = order.map((x) => map.get(x)).filter(Boolean);
           });
           renderAll();
         },
@@ -1297,18 +1302,20 @@
               // commit saves 'closed', preventing the rebuild from re-showing
               // the picker.
               pickerState = 'closed';
-              commit(() => {
+              commit((p) => {
+                const idx = (p.mirrors || []).findIndex((x) => x.id === target.id);
+                if (idx < 0) return;
+                const cur = p.mirrors[idx];
                 // Replace params entirely so stale fields from the previous
                 // type (e.g. line.angle when switching to arc) don't linger.
-                const fresh = makeMirror(type, mirrors.indexOf(target), uiCtx);
+                const fresh = makeMirror(type, idx, uiCtx);
                 // Preserve the row's identity, color, and per-mirror flags.
-                fresh.id = target.id;
-                if (target.color) fresh.color = target.color;
-                fresh.enabled = target.enabled !== false;
-                fresh.locked = !!target.locked;
-                fresh.guideVisible = target.guideVisible !== false;
-                const idx = mirrors.indexOf(target);
-                modifier.mirrors[idx] = fresh;
+                fresh.id = cur.id;
+                if (cur.color) fresh.color = cur.color;
+                fresh.enabled = cur.enabled !== false;
+                fresh.locked = !!cur.locked;
+                fresh.guideVisible = cur.guideVisible !== false;
+                p.mirrors[idx] = fresh;
                 selectedId = fresh.id;
               });
             }
@@ -1318,7 +1325,7 @@
             // triggered by refreshModifierLayer sees the correct state.
             selectedId = m.id;
             pickerState = 'closed';
-            commit(() => { modifier.mirrors.push(m); });
+            commit((p) => { (p.mirrors || (p.mirrors = [])).push(m); });
           }
           persistPanelState();
           renderAll();
@@ -1379,7 +1386,12 @@
       return sec;
     }
 
+    // The mounted body's slider instances (per param), so a model change made elsewhere (a canvas handle drag)
+    // can move the inputs in place.
+    let bodySliders = null;
+
     function bindBodyControls(body, mirror) {
+      bodySliders = null;
       if (!mirror) return;
 
       // Sliders — each [data-mp-slider] host mounts the shared UI.Slider
@@ -1391,14 +1403,14 @@
       // exactly once per gesture. onCommit (release / chip commit / dblclick
       // reset) closes the gesture.
       const typeDefaults = defaultParamsFor(mirror.type);
-      UI.PairedSlider.hydrate(body, {
+      bodySliders = UI.PairedSlider.hydrate(body, {
         value: (param) => {
           const cur = Number(mirror[param]);
           return Number.isFinite(cur) ? cur : (typeDefaults[param] ?? undefined);
         },
         defaults: (param) => (param in typeDefaults ? typeDefaults[param] : undefined),
         onChange: (param, v, { first }) => {
-          if (opts) opts.edit(() => { mirror[param] = v; });
+          if (opts) opts.edit((p) => { const t = axisIn(p, mirror.id); if (t) t[param] = v; });
           else {
             if (first && uiCtx.app?.pushHistory) uiCtx.app.pushHistory();
             mirror[param] = v;
@@ -1418,7 +1430,7 @@
       UI.PictureToggle.bind(body, (param, parsed, raw) => {
         let v = parsed;
         if (param === 'count' || param === 'copies') v = parseInt(raw, 10);
-        commit(() => { mirror[param] = v; });
+        commit((p) => { const t = axisIn(p, mirror.id); if (t) t[param] = v; });
         // Tile state (active class, active-family header) is encoded in the
         // rendered HTML — re-render the panel so it reflects the new value.
         renderAll();
@@ -1451,9 +1463,11 @@
           if (snapped.length) {
             pState.pendingSnap = { axes: snapped, sym: { ...resolvedSym } };
           }
-          commit(() => {
-            mirror.group = groupId;
-            mirror.symmetry = { ...resolvedSym };
+          commit((p) => {
+            const t = axisIn(p, mirror.id);
+            if (!t) return;
+            t.group = groupId;
+            t.symmetry = { ...resolvedSym };
           });
           renderAll();
         });
@@ -1587,11 +1601,13 @@
           const gid = el.dataset.styleGroup;
           const resolvedSym = WG?.FEATURES?.[gid];
           const override = WALL_GROUP_CARD_OVERRIDES[gid] || {};
-          commit(() => {
-            Object.assign(mirror, geomDefaults());
-            mirror.group = gid;
-            if (resolvedSym) mirror.symmetry = { ...resolvedSym };
-            Object.assign(mirror, override);
+          commit((p) => {
+            const t = axisIn(p, mirror.id);
+            if (!t) return;
+            Object.assign(t, geomDefaults());
+            t.group = gid;
+            if (resolvedSym) t.symmetry = { ...resolvedSym };
+            Object.assign(t, override);
           });
           renderAll();
         });
@@ -1604,7 +1620,7 @@
           e.stopPropagation();
           const p = presets[parseInt(el.dataset.stylePreset, 10)];
           if (!p) return;
-          commit(() => { Object.assign(mirror, geomDefaults(), p.mirror); });
+          commit((params) => { const t = axisIn(params, mirror.id); if (t) Object.assign(t, geomDefaults(), p.mirror); });
           renderAll();
         });
       });
@@ -1622,7 +1638,7 @@
           // Same clean-base reset as the recipe path: randomize() omits
           // centerX/centerY, so without geomDefaults() a panned center would
           // survive a roll — making the same button depend on prior state.
-          commit(() => { Object.assign(mirror, geomDefaults(), override); });
+          commit((p) => { const t = axisIn(p, mirror.id); if (t) Object.assign(t, geomDefaults(), override); });
           renderAll();
         });
       });
@@ -1672,9 +1688,11 @@
       if (nextId === curId) return false;
       const nextSym = WG.FEATURES[nextId];
       if (!nextSym) return false;
-      commit(() => {
-        sel.group = nextId;
-        sel.symmetry = { ...nextSym };
+      commit((p) => {
+        const t = axisIn(p, sel.id);
+        if (!t) return;
+        t.group = nextId;
+        t.symmetry = { ...nextSym };
       });
       renderAll();
       return true;
@@ -1690,8 +1708,14 @@
         if (ev && ev.detail && ev.detail.reason && ev.detail.reason !== 'params') return;
         refreshRowText();
         const sel = selectedMirror();
+        // Move every numeric input and dial pin to the model in place (no rebuild, so a drag stays smooth).
         if (sel) Object.keys(defaultParamsFor(sel.type)).forEach((k) => {
-          if (typeof sel[k] === 'number') { try { UI.DialSlider.sync(root, k, sel[k]); } catch (_e) { /* ignore */ } }
+          if (typeof sel[k] !== 'number') return;
+          const inst = bodySliders && bodySliders[k];
+          if (inst && typeof inst.setValue === 'function' && inst.getValue && Number(inst.getValue()) !== sel[k]) {
+            try { inst.setValue(sel[k], { silent: true }); } catch (_e) { /* ignore */ }
+          }
+          try { UI.DialSlider.sync(root, k, sel[k]); } catch (_e) { /* ignore */ }
         });
       };
       window.addEventListener('vectura:effects-changed', onFxChanged);

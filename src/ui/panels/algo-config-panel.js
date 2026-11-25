@@ -1988,6 +1988,42 @@
       return span <= 180 ? 'range' : null;
     };
 
+    // layer-effects W5 (POL): a card control (Pendulum, Petalis shading) keeps its own label row (with the (i)
+    // button) and mounts the shared DialSlider under it, the same arrangement as the Noise rack's Angle. The
+    // dial row's own label is hidden (CSS, .fx-dial-slot) so the name is not printed twice. Commit contract is
+    // the old dial's: a drag only moves the pin; release / arrows / typed value / double-click reset call
+    // onCommit(displayValue) once, and the caller does history + write + regen.
+    const mountCardDial = (control, def, { value, defaultValue, enabled = true, onCommit }) => {
+      const { min, max, step } = getDisplayConfig(def);
+      const label = getDisplayLabel(def) || 'Angle';
+      const slot = document.createElement('div');
+      slot.className = 'fx-dial-slot vx-root';
+      control.appendChild(slot);
+      const dial = UI.DialSlider.mount(slot, {
+        param: def.key, label, ariaLabel: label, value, min, max, step,
+        fmt: step >= 1 ? 'deg' : undefined,
+        mode: dialModeFor(def) || 'compass',
+        defaultValue,
+        onCommit: (v) => onCommit(clamp(roundToStep(v, step), min, max)),
+      });
+      const face = slot.querySelector('.mp-dial');
+      if (!enabled) {
+        control.classList.add('angle-disabled', 'opacity-60');
+        if (face) { face.style.pointerEvents = 'none'; face.tabIndex = -1; face.setAttribute('aria-disabled', 'true'); }
+        slot.querySelectorAll('input, button').forEach((el) => { el.disabled = true; });
+      } else if (face) {
+        face.tabIndex = 0;
+      }
+      // touch-alt: TUX-038 via attachResetHold - the label long-press resets the angle, like the dial's dblclick
+      if (UI.attachResetHold && enabled && defaultValue !== undefined) {
+        UI.attachResetHold(control.querySelector('.control-label'), {
+          label,
+          reset: () => { dial.setValue(defaultValue); onCommit(defaultValue); },
+        });
+      }
+      return dial;
+    };
+
     const renderDefBase = (def, targetEl) => {
       const target = targetEl || container;
       if (def.showIf && !def.showIf(layer.params)) return;
@@ -3016,17 +3052,13 @@
             </div>
           `;
           const defaultVal = getPendulumDefault(idx, def.key);
-          // Drag ('mousemove') only moved the needle — the component owns that —
-          // while release/dblclick/text-entry committed: history + param + regen.
-          const dial = UI.AngleDial(control, {
+          // Drag only moves the pin (component-owned); release / arrows / typed value / dblclick reset commit:
+          // history + param + regen, then the card's linked views (mini trace, ratio, pads) refresh.
+          mountCardDial(control, def, {
             value: displayVal,
-            min,
-            max,
-            ariaLabel: getDisplayLabel(def),
             defaultValue: defaultVal === undefined ? undefined : toDisplayValue(def, defaultVal),
-            onCommit: (deg) => {
-              const clamped = clamp(roundToStep(deg, step), min, max);
-              if (clamped !== dial.getValue()) dial.setValue(clamped, { silent: true });
+            enabled: !!pendulum.enabled,
+            onCommit: (clamped) => {
               if (this.app.pushHistory) this.app.pushHistory();
               pendulum[def.key] = fromDisplayValue(def, clamped);
               this.storeLayerParams(layer);
@@ -3035,12 +3067,6 @@
               afterCommit();
             },
           });
-          if (!pendulum.enabled) {
-            dial.dialEl.classList.add('angle-disabled');
-            dial.dialEl.style.pointerEvents = 'none';
-            dial.dialEl.tabIndex = -1;
-            dial.inputEl.disabled = true;
-          }
           return control;
         };
 
@@ -3674,15 +3700,11 @@
           // contract as buildShadingRangeControl), falling back to def.min.
           const shadingDefaults = createPetalisShading(shade.type);
           const resetTarget = shadingDefaults[def.key] !== undefined ? shadingDefaults[def.key] : (def.min ?? 0);
-          const dial = UI.AngleDial(control, {
+          mountCardDial(control, def, {
             value: displayVal,
-            min,
-            max,
-            ariaLabel: getDisplayLabel(def) || 'Angle',
             defaultValue: toDisplayValue(def, resetTarget),
-            onCommit: (deg) => {
-              const clamped = clamp(roundToStep(deg, step), min, max);
-              if (clamped !== dial.getValue()) dial.setValue(clamped, { silent: true });
+            enabled: !!shade.enabled,
+            onCommit: (clamped) => {
               if (this.app.pushHistory) this.app.pushHistory();
               shade[def.key] = fromDisplayValue(def, clamped);
               this.storeLayerParams(layer);
@@ -3690,12 +3712,6 @@
               this.updateFormula();
             },
           });
-          if (!shade.enabled) {
-            dial.el.classList.add('angle-disabled', 'opacity-60');
-            dial.dialEl.style.pointerEvents = 'none';
-            dial.dialEl.tabIndex = -1;
-            if (dial.inputEl) dial.inputEl.disabled = true;
-          }
           return control;
         };
 
@@ -4823,22 +4839,43 @@
           },
         });
       }
-      // layer-effects 4C: Center-band presentation for Horizon's Noise Dampening. Same key, same math; the
-      // drawing shows noise calmed inside the centre band as the value rises.
+      // layer-effects 4C: Center-band presentation for Horizon's Noise Dampening. Same key, same math. The
+      // kernel calms noise ONLY inside the centre band, so the drawing keeps the full wave outside the band
+      // and flattens it inside as the value rises. The band is sized from the layer's Width (default 28) and its
+      // edges are softened by Edge Softness, so it tracks those two sliders (W5, review P2-5).
       if (def.presentation === 'centerBand' && def.type === 'range') {
         const pic = document.createElement('div');
         pic.className = 'algo-band-pic';
         pic.setAttribute('aria-hidden', 'true');
+        const num = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== undefined && v !== '' ? Number(v) : d);
         const draw = (v) => {
           const calm = Math.max(0, Math.min(1, v / 100));
-          const amp = 7 * (1 - calm * 0.9);
-          const wave = (a) => { let d = ''; for (let x = 0; x <= 120; x += 4) d += `${x ? 'L' : 'M'}${x} ${(10 + Math.sin(x / 5) * a).toFixed(1)}`; return d; };
-          pic.innerHTML = `<svg viewBox="0 0 120 20" preserveAspectRatio="none"><rect class="algo-band-zone" x="36" y="0" width="48" height="20"/><path d="${wave(7)}" class="algo-band-ghost"/><path d="${wave(amp)}" class="algo-band-line"/></svg>`;
+          const widthPct = Math.max(0, Math.min(100, num(layer.params.centerWidth, 28)));
+          const soft = Math.max(0, Math.min(100, num(layer.params.centerSoftness, 0))) / 100;
+          const half = (widthPct / 100) * 60; // half the band, in the 120-unit drawing
+          const inner = half * (1 - soft);   // full effect inside this
+          const outer = half;                // none beyond this (softness fades between)
+          const env = (x) => {
+            const d = Math.abs(x - 60);
+            if (d <= inner) return 1;
+            if (d >= outer) return 0;
+            return (outer - d) / Math.max(1e-6, outer - inner);
+          };
+          const wave = (ampAt) => { let d = ''; for (let x = 0; x <= 120; x += 2) d += `${x ? 'L' : 'M'}${x} ${(10 + Math.sin(x / 5) * ampAt(x)).toFixed(1)}`; return d; };
+          const rect = (cls, hw) => `<rect class="${cls}" x="${(60 - hw).toFixed(1)}" y="0" width="${(hw * 2).toFixed(1)}" height="20"/>`;
+          const zone = outer > 0
+            ? (soft > 0 ? rect('algo-band-zone algo-band-zone-soft', outer) : '') + (inner > 0 ? rect('algo-band-zone', inner) : '')
+            : '';
+          pic.innerHTML = `<svg viewBox="0 0 120 20" preserveAspectRatio="none">${zone}<path d="${wave(() => 7)}" class="algo-band-ghost"/><path d="${wave((x) => 7 * (1 - calm * 0.9 * env(x)))}" class="algo-band-line"/></svg>`;
         };
         draw(Number(val) || 0);
         div.appendChild(pic);
         const input = div.querySelector('input[type="range"]');
+        const redraw = () => setTimeout(() => draw(Number(input ? input.value : val) || 0), 0);
         if (input) input.addEventListener('input', () => draw(Number(input.value) || 0));
+        // Width and Edge Softness live in sibling rows; follow them when they change.
+        container.addEventListener('change', redraw);
+        container.addEventListener('input', redraw);
       }
       const inlineTarget = def.inlineGroup ? getInlineGroup(def.inlineGroup, target) : target;
       if (def.inlineGroup) div.classList.add('control-inline-item');

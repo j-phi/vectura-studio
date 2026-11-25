@@ -19010,6 +19010,37 @@ body:not(.touch-ui) .fx-tab .fx-mirror-panel .vx-row.mp-row { position: static; 
 body:not(.touch-ui) .fx-tab .fx-mirror-panel .mp-row-actions :is([data-act="delete"], [data-act="menu"], [data-act="lock"]:not(.active)) {
   position: static; opacity: 1; pointer-events: auto; background: none;
 }
+/* Type picker header (step label, title, Cancel) stays visible while the picker's grid scrolls under it: the
+   Noise type picker, an effect's Change type and Mirror's Change type. An editor box that holds an open picker
+   (and every editor box around it) clips with overflow:clip (same look as hidden, but not a scroll container),
+   so the header sticks to the panel's own scroller instead of to a box that never scrolls. Editors with no
+   picker open keep overflow:hidden, so Mirror's resting look is untouched. The gradient sits on an opaque panel color so the cards do not show
+   through; at rest the pixels are unchanged. */
+.vx-editor:has(.vx-editor-hdr.is-picker) { overflow: clip; }
+.mp-root .mp-editor-hdr.is-picker, .vx-root .vx-editor-hdr.is-picker {
+  position: sticky; top: var(--fx-sticky-top, 0px); z-index: 3;
+  background-color: var(--ui-panel-alt, var(--ui-ctrl));
+}
+/* The left pane's own Algorithm | Effects tab bar is sticky too: the picker header parks right below it. */
+#left-panel-content:has(#left-tabs:not([hidden])) { --fx-sticky-top: 36px; }
+body.touch-ui #left-panel-content:has(#left-tabs:not([hidden])) { --fx-sticky-top: var(--touch-target-min); }
+
+/* POL: the shared DialSlider inside a control that already prints its own label (Pendulum, Petalis shading,
+   Scene3D rows). The dial row's duplicate label is hidden; the dial keeps its 50 px (44 px touch) face. */
+.fx-dial-slot .vx-field-lbl { display: none; }
+.fx-dial-slot .vx-dial-row { padding: 0; }
+.vs3-ctl .fx-dial-slot { width: 100%; min-width: 0; }
+.petal-dial-row { grid-column: 1 / -1; }
+.algo-band-pic .algo-band-zone-soft { opacity: .08; }
+/* Noise type picker header: Cancel stays right-aligned on the first line and the title wraps beside it (review P3-9). */
+.fx-noise-picker.vx-root .vx-editor-hdr.is-picker { flex-wrap: nowrap; align-items: flex-start; }
+.fx-noise-picker.vx-root .vx-editor-hdr-left { flex: 1 1 0; min-width: 0; }
+.fx-noise-picker.vx-root .vx-type-chip { white-space: normal; overflow-wrap: anywhere; }
+.fx-noise-picker.vx-root .vx-change-cta { flex: none; margin-left: auto; }
+.vtp-angle-mount.fx-dial-slot { display: block; width: 100%; }
+.paint-bucket-row-angle > .fx-dial-slot { grid-column: 2 / -1; min-width: 0; }
+.ctxbar-fly-ctl .fx-dial-slot { min-width: 0; width: 100%; }
+.petal-dial-row .vx-dial-row { padding: 2px 0; }
 /* ==== FX-REGION FX-COMPONENTS END ==== */
 /* ---- end of FX-COMPONENTS region marker ---- */
 

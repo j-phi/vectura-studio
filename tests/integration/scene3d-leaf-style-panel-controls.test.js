@@ -131,13 +131,17 @@ describe('Scene3D panel style controls: angle dial / density domain / leaf borde
   };
 
   // ── Job 1 — leaf fill-angle dial ──────────────────────────────────────────
-  describe('leaf fill angle is a circular AngleDial (0-360)', () => {
-    test('the leaf Style tab Angle row is a 0-360 AngleDial', () => {
+  describe('leaf fill angle is the shared DialSlider (0-360)', () => {
+    const leafDial = (container) => container.querySelector('.mp-dial[data-dial-param="fillAngle"]');
+    const leafSlider = (container) => leafDial(container).closest('.mp-dial-row').querySelector('input[type="range"]');
+
+    test('the leaf Style tab Angle row is a 0-360 compass DialSlider, not the legacy AngleDial', () => {
       const { container } = mountLeaf('hatch');
       clickTab(container, 'style');
-      // RGR pin: the OLD leaf control was this exact slider.
+      // RGR pin: the OLD leaf control was this exact slider, then the legacy AngleDial.
       expect(container.querySelector('input.ctrl-slider[aria-label="Fill angle"]')).toBeFalsy();
-      const dial = container.querySelector('.angle-ctrl svg.angle-dial');
+      expect(container.querySelector('.angle-ctrl svg.angle-dial')).toBeFalsy();
+      const dial = leafDial(container);
       expect(dial).toBeTruthy();
       expect(dial.getAttribute('aria-valuemin')).toBe('0');
       expect(dial.getAttribute('aria-valuemax')).toBe('360');
@@ -148,19 +152,30 @@ describe('Scene3D panel style controls: angle dial / density domain / leaf borde
       // dial is 0=up/clockwise, so east reads as 90 on the dial face.
       const { container } = mountLeaf('hatch', { fillAngle: 0 });
       clickTab(container, 'style');
-      const dial = container.querySelector('.angle-ctrl svg.angle-dial');
-      expect(dial.getAttribute('aria-valuenow')).toBe('90');
+      expect(leafDial(container).getAttribute('aria-valuenow')).toBe('90');
+      expect(leafSlider(container).value).toBe('90');
     });
 
-    test('rotating the dial (keyboard nudge) writes style.params.fillAngle back through the same offset', () => {
+    test('moving the slider writes style.params.fillAngle back through the same offset', () => {
       const { container, layer } = mountLeaf('hatch', { fillAngle: 45 });
       clickTab(container, 'style');
-      const dial = container.querySelector('.angle-ctrl svg.angle-dial');
-      const ev = new window.Event('keydown', { bubbles: true, cancelable: true });
-      ev.key = 'ArrowRight';
-      dial.dispatchEvent(ev);
-      // ArrowRight = dial-space +1deg; dial-space 136 -> param 46.
+      const slider = leafSlider(container);
+      slider.value = '136';
+      fire(slider, 'input');
+      fire(slider, 'change');
+      // dial-space 136 -> param 46.
       expect(layer.params.style.params.fillAngle).toBe(46);
+      expect(leafDial(container).getAttribute('aria-valuenow')).toBe('136');
+    });
+
+    test('the scene/object style editor Angle (descriptor dial) is the same DialSlider', () => {
+      const { container } = mountGroupObjectScope();
+      clickTab(container, 'style');
+      setHatchMapper(container);
+      expect(container.querySelector('.angle-ctrl svg.angle-dial')).toBeFalsy();
+      const dial = container.querySelector('.mp-dial[data-dial-param="fillAngle"]');
+      expect(dial).toBeTruthy();
+      expect(dial.getAttribute('aria-valuemax')).toBe('360');
     });
   });
 
