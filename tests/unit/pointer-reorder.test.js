@@ -122,3 +122,50 @@ describe('Vectura.UI.PointerReorder', () => {
     expect(container.querySelector('.ind')).toBeNull();
   });
 });
+
+describe('PointerReorder onTap (drag-bar click)', () => {
+  let ctx; let window; let document; let PR;
+  beforeEach(() => {
+    ctx = loadUIComponent(['pointer-reorder']);
+    ({ window, document } = ctx);
+    PR = window.Vectura.UI.PointerReorder;
+    window.requestAnimationFrame = () => 0;
+    window.cancelAnimationFrame = () => {};
+    global.requestAnimationFrame = window.requestAnimationFrame;
+    global.cancelAnimationFrame = window.cancelAnimationFrame;
+  });
+  afterEach(() => ctx.cleanup());
+  const fire = (target, type, y) => {
+    const ev = new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: 10, clientY: y, button: 0 });
+    Object.defineProperty(ev, 'pointerId', { value: 1 });
+    Object.defineProperty(ev, 'pointerType', { value: 'mouse' });
+    target.dispatchEvent(ev);
+  };
+  const setup = () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const el = document.createElement('div'); el.className = 'item';
+    el.getBoundingClientRect = () => ({ top: 0, height: 100, bottom: 100, left: 0, right: 100, width: 100 });
+    const grip = document.createElement('button'); el.appendChild(grip); container.appendChild(el);
+    const calls = { tap: 0, commit: 0 };
+    PR.bind(grip, { container, itemSelector: '.item', dragEl: el, indicatorClass: 'ind', onCommit: () => { calls.commit += 1; }, onTap: () => { calls.tap += 1; } });
+    return { grip, calls };
+  };
+  it('a quick press and release is a tap', () => {
+    const { grip, calls } = setup();
+    fire(grip, 'pointerdown', 50); fire(window, 'pointerup', 50);
+    expect(calls).toEqual({ tap: 1, commit: 0 });
+  });
+  it('movement past the slop is a drag, never a tap', () => {
+    const { grip, calls } = setup();
+    fire(grip, 'pointerdown', 50); fire(window, 'pointermove', 50 + PR.SLOP + 4); fire(window, 'pointerup', 50 + PR.SLOP + 4);
+    expect(calls.tap).toBe(0);
+  });
+  it('a press held past TAP_MS is not a tap', async () => {
+    const { grip, calls } = setup();
+    fire(grip, 'pointerdown', 50);
+    await new Promise((r) => setTimeout(r, PR.TAP_MS + 60));
+    fire(window, 'pointerup', 50);
+    expect(calls.tap).toBe(0);
+  });
+});

@@ -19573,7 +19573,20 @@ body.touch-ui .fx-tab .vx-row-actions { flex-wrap: nowrap; }
   border-left: 3px solid color-mix(in srgb, var(--fx-cat-noise, var(--ui-accent)) 45%, var(--ui-border));
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
 }
-.noise-stack .noise-card.is-collapsed > .pendulum-controls { display: none; }
+/* Collapse (drag-bar click, or the effect rack's one-open row): grid-template-rows 1fr -> 0fr, no display swap.
+   The panel keeps its place in the grid; padding and border fold with it and visibility hides it from focus. */
+.noise-stack .noise-card { display: grid; grid-template-rows: auto 1fr; transition: grid-template-rows 0.2s ease; }
+.noise-stack .noise-card > .pendulum-controls { min-height: 0; transition: padding 0.2s ease, border-width 0.2s ease, visibility 0s; }
+.noise-stack .noise-card.is-animating > .pendulum-controls { overflow: hidden; }
+.noise-stack .noise-card.is-collapsed { grid-template-rows: auto 0fr; }
+.noise-stack .noise-card.is-collapsed > .pendulum-controls {
+  overflow: hidden; visibility: hidden; padding-top: 0; padding-bottom: 0; border-bottom-width: 0;
+  transition: padding 0.2s ease, border-width 0.2s ease, visibility 0s 0.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .noise-stack .noise-card, .noise-stack .noise-card > .pendulum-controls,
+  .noise-stack .noise-card.is-collapsed > .pendulum-controls { transition: none; }
+}
 [data-ui-skin] .noise-stack .noise-add.vx-stack-add {
   height: auto; padding: 8px; background: transparent; border: 1px dashed var(--ui-border);
   border-radius: var(--radius-sm); color: var(--ui-text-2); font-size: var(--font-size-sm); font-weight: 600;

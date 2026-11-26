@@ -226,7 +226,7 @@
           ${algoRow('SVG Distort',  'structural',  'Imports external SVG, converts fills to hatch/waveline/contour fills, then applies Noise Rack point displacement.')}
         </tbody>
       </table>
-      ${callout('<strong>Noise Rack</strong> — many algorithms share a universal noise stacking system. Open the Noise Rack panel to layer multiple algorithms (Perlin, Simplex, Voronoi, Curl…) and control exactly how they modulate the generation.')}
+      ${callout('<strong>Noise Rack</strong> — many algorithms share a universal noise stacking system. Open the Noise Rack panel to layer multiple algorithms (Perlin, Simplex, Voronoi, Curl…) and control exactly how they modulate the generation. Click the drag bar of a noise row (or focus it and press Enter or Space) to collapse or expand that noise; drag the bar to reorder.')}
       ${accordion('3D Scene', scene3dBody)}`;
 
     /* -- Tools -- */
