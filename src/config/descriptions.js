@@ -5,7 +5,7 @@
   const Vectura = (window.Vectura = window.Vectura || {});
   window.Vectura.DESCRIPTIONS = {
     flowfield:
-      'Particles traverse a vector field, with stacked Noise Rack layers driving angle or curl flow for organic, fluid-like textures. With no active noise layer, a built-in base flow (drift, waves or swirl) keeps Flow Force working.',
+      'Particles traverse a vector field, with stacked Noise Rack layers driving angle or curl flow for organic, fluid-like textures. An always-on base flow (drift, waves or swirl) is the foundation the noise layers add on top of, so Flow Force always has a field to act on.',
     lissajous:
       'Parametric curves created by the intersection of two sinusoidal waves. Produces elegant, looping harmonic figures often used in signal physics.',
     harmonograph:

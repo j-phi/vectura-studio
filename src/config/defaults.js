@@ -1010,7 +1010,10 @@
           polygonEdgeRadius: 0,
         },
       ],
-      baseFlow: 'drift',
+      // 'none' here is the legacy meaning of a missing key (presets / saved docs). A brand-new layer
+      // is born with drift via the NEW_LAYER_OVERRIDES in src/core/layer.js factoryParams.
+      baseFlow: 'none',
+      baseFlowWeight: 1,
       baseFlowScale: 1,
       noiseType: 'simplex',
       noiseScale: 0.01,

@@ -24,6 +24,10 @@
    * by every layer ever created, so handing a layer the preset's own `noises` array
    * would let the first edit rewrite the preset in memory for the rest of the session.
    */
+  // Born-with values that differ from ALGO_DEFAULTS because ALGO_DEFAULTS is also what legacy
+  // presets and saved documents merge onto (a missing key must keep its old meaning there).
+  const NEW_LAYER_OVERRIDES = { flowfield: { baseFlow: 'drift', baseFlowWeight: 1 } };
+
   const factoryParams = (type) => {
     const base = JSON.parse(JSON.stringify(ALGO_DEFAULTS[type] || ALGO_DEFAULTS.flowfield || {}));
     const defaultId = base.preset;
@@ -35,7 +39,7 @@
         Object.assign(base, JSON.parse(JSON.stringify(preset.params)));
       }
     }
-    return base;
+    return Object.assign(base, NEW_LAYER_OVERRIDES[type] || {});
   };
 
   class Layer {
