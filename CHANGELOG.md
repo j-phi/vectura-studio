@@ -6,7 +6,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Layer Effects (v1.5.44)
+### Layer Effects (v1.5.45)
 
 Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and a design-system pass over the algorithm panels. Saved files move to format v3.
 
@@ -37,6 +37,7 @@ Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and 
 - **Performance.** Displacement effects resample adaptively (0.25–2 mm), simplify and re-fit curves after the stack, reuse cached stage output when you edit the last effect, and draw a coarser preview while you drag. A dense flowfield with three effects went from about 2.1–4.3 s to 0.6–1.3 s cold, and from 650–900k to 80–177k points. Displaced paths always leave the stack as bezier anchors, even with Curves off. The 150 ms interactive target is not met on the densest layers. Effect regeneration is time-sliced (about 10 ms slices with an atomic swap) and the drag preview is thinner, so slider drag frames on a dense flowfield dropped from about 450 ms to 290 ms (p95) and the release pass no longer blocks for 1.5–2 s.
 
 #### Fixed
+- **Angle dials point where they used to.** Angle controls with a range of 180° or less (Rings Weave Angle, Halftone Screen Angle and others) had become half-circle gauges, so 30° pointed west-northwest and a click at the top stored 90. They are compass dials again, with 0° at the top, and a click stores the same value as before. Decimal angles keep their decimals in the value box (Phylla Angle 137.5 no longer rounds to 138 on Enter or Tab).
 - **Flowfield with every noise layer hidden** no longer runs in straight lines at the angle offset with Flow Force doing nothing; it flows with the base field. **Curl mode** on a flat field (no gradient, or a flat noise type such as Polygon) now runs at the angle offset instead of drifting off-angle with Flow Force.
 - Effects used to run on the raw, undersampled algorithm polyline; they now run on the drawn curve.
 - Undo restores effects; Mirror panel edits record one undo step per gesture; touch Effect submenus toggle on tap.
