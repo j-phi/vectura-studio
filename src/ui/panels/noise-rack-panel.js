@@ -27,6 +27,14 @@
   const UI = Vectura.UI = Vectura.UI || {};
 
   let DEPS = null;
+  // Collapse state of Source-rack noises: layer -> Map(noise id -> open). UI-only; never saved with the layer.
+  const SOURCE_COLLAPSE = new WeakMap();
+  const sourceCollapseMap = (layer) => {
+    if (!layer || (typeof layer !== 'object')) return new Map();
+    let m = SOURCE_COLLAPSE.get(layer);
+    if (!m) { m = new Map(); SOURCE_COLLAPSE.set(layer, m); }
+    return m;
+  };
   const requireDeps = (name) => {
     if (!DEPS) {
       throw new Error(`NoiseRackPanel.${name} invoked before NoiseRackPanel.bind(deps) — load order broken`);
@@ -1684,6 +1692,7 @@
         },
         set: (id) => { openNoiseId = id; },
         open: (id) => { openNoiseId = id; },
+        gripState: new Map(), // noise id -> open (true/false) set by a drag-bar click; UI-only, never saved
       };
 
       function build() {
@@ -2590,6 +2599,7 @@
       const bindNoiseReorderGrip = (grip, card, noise) => {
         if (!grip) return;
         window.Vectura.UI.PointerReorder.bind(grip, {
+          onTap: () => toggleNoiseCard(card, noise),
           container: rows,
           itemSelector: '.noise-card',
           dragEl: card,
@@ -2608,6 +2618,36 @@
         });
       };
 
+      // Drag-bar click collapses / expands one noise (UI-only; nothing is written to the noise objects).
+      // Source racks start expanded; a compact rack (Noise displace) starts with its one open layer. The state is
+      // kept per noise id, so it survives rebuilds and travels with a noise through a reorder. In a compact rack
+      // the bar toggles just the clicked noise and the other rows keep their state; clicking a row's thumbnail
+      // still opens that one and closes the rest (and clears the bar overrides).
+      const collapseMap = compact ? compact.gripState : sourceCollapseMap(layer);
+      const noiseOpen = (noise) => {
+        const v = collapseMap.get(noise.id);
+        if (v !== undefined) return v;
+        return !compact || compact.isOpen(noise.id, noises);
+      };
+      const applyCardOpen = (card, open) => {
+        card.classList.toggle('is-collapsed', !open);
+        const g = card.querySelector('.noise-grip');
+        if (g) g.setAttribute('aria-expanded', open ? 'true' : 'false');
+        const r = card.querySelector('.vx-row');
+        if (r && compact) r.classList.toggle('is-selected', open);
+        const h = card.querySelector('.noise-card-head');
+        if (h) h.setAttribute('aria-expanded', open ? 'true' : 'false');
+        card.classList.add('is-animating');
+        clearTimeout(card._animT);
+        card._animT = setTimeout(() => card.classList.remove('is-animating'), 260);
+      };
+      const toggleNoiseCard = (card, noise) => {
+        const open = card.classList.contains('is-collapsed');
+        collapseMap.set(noise.id, open);
+        applyCardOpen(card, open);
+        if (open && card.scrollIntoView) { try { card.scrollIntoView({ block: 'nearest', behavior: 'auto' }); } catch (_) {} }
+      };
+
       const RESET_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5"/><path d="M3 2.6v2.6h2.6"/></svg>';
       const DICE_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.5"/><g fill="currentColor" stroke="none"><circle cx="5.5" cy="5.5" r="1"/><circle cx="10.5" cy="10.5" r="1"/><circle cx="8" cy="8" r="1"/></g></svg>';
       const NOISE_COLOR = 'var(--fx-cat-noise, var(--ui-accent))';
@@ -2616,7 +2656,7 @@
       // eye, trash), same as the Mirror axes and the effect rows. Noise layers have no lock (there is no saved
       // key for it), so that button is dropped. Legacy hooks (noise-header, noise-grip, noise-actions,
       // noise-delete, noise-card-summary, noise-title, noise-card-head) stay as extra classes.
-      const buildNoiseRow = (noise, idx, compactOpen, bodyId) => {
+      const buildNoiseRow = (noise, idx, compactOpen, bodyId, open) => {
         const typeDef = noiseDefs.find((d) => d.key === 'type');
         const blendDef = noiseDefs.find((d) => d.key === 'blend');
         const optLabel = (d, v) => ((d && d.options && d.options.find((o) => o.value === v)) || {}).label || v || '';
@@ -2632,7 +2672,7 @@
           color: NOISE_COLOR,
           thumbSvg: UI.NoiseTypeThumbs.thumbSvg(noise.type),
           enabled: noise.enabled,
-          selected: !!(compact && compactOpen),
+          selected: !!(compact && open),
           draggable: false,
           noun: 'noise',
           labels: { enable: `Enable noise ${idx + 1}`, disable: `Disable noise ${idx + 1}`, delete: 'Delete noise', reorder: 'Reorder noise', select: `Open noise ${idx + 1}` },
@@ -2640,7 +2680,10 @@
         const row = tpl.firstElementChild;
         row.classList.remove('noise-card');
         row.classList.add('noise-header');
-        row.querySelector('.vx-row-grip').classList.add('noise-grip');
+        const gripBtn = row.querySelector('.vx-row-grip');
+        gripBtn.classList.add('noise-grip');
+        gripBtn.setAttribute('aria-expanded', noiseOpen(noise) ? 'true' : 'false');
+        gripBtn.setAttribute('aria-controls', bodyId);
         row.querySelector('.vx-row-actions').classList.add('noise-actions');
         row.querySelector('[data-act="delete"]').classList.add('noise-delete');
         const lock = row.querySelector('[data-act="lock"]');
@@ -2651,7 +2694,7 @@
         if (compact) {
           head.classList.add('noise-card-head');
           head.removeAttribute('tabindex');
-          head.setAttribute('aria-expanded', compactOpen ? 'true' : 'false');
+          head.setAttribute('aria-expanded', open ? 'true' : 'false');
           head.setAttribute('aria-controls', bodyId);
         }
         return row;
@@ -2660,16 +2703,26 @@
       noises.forEach((noise, idx) => {
         if (!noise.id) noise.id = `noise-${idx + 1}`;
         const card = document.createElement('div');
-        const compactOpen = !compact || compact.isOpen(noise.id, noises);
-        card.className = `noise-card${noise.enabled ? '' : ' noise-disabled'}${compact ? ' is-compact' : ''}${compact && !compactOpen ? ' is-collapsed' : ''}`;
+        const open = noiseOpen(noise);
+        card.className = `noise-card${noise.enabled ? '' : ' noise-disabled'}${compact ? ' is-compact' : ''}${open ? '' : ' is-collapsed'}`;
         card.dataset.noiseId = noise.id;
         const bodyId = `noise-body-${String(noise.id).replace(/[^a-z0-9_-]/gi, '_')}`;
         card.dataset.noiseBody = bodyId;
-        const headerRow = buildNoiseRow(noise, idx, compactOpen, bodyId);
+        const headerRow = buildNoiseRow(noise, idx, open, bodyId, open);
         const toggle = headerRow.querySelector('[data-act="toggle"]');
         const deleteBtn = headerRow.querySelector('.noise-delete');
         const grip = headerRow.querySelector('.noise-grip');
         bindNoiseReorderGrip(grip, card, noise);
+        // Enter / Space on the focused bar toggle (the global Space = hand-tool key must not take it); a pointer
+        // press is handled by onTap, so the synthesized click does nothing.
+        const isKeyToggle = (e) => e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar';
+        grip.addEventListener('keydown', (e) => {
+          if (!isKeyToggle(e) || e.altKey || e.ctrlKey || e.metaKey) return;
+          e.preventDefault(); e.stopPropagation();
+          if (!e.repeat) toggleNoiseCard(card, noise);
+        });
+        grip.addEventListener('keyup', (e) => { if (isKeyToggle(e)) { e.preventDefault(); e.stopPropagation(); } });
+        grip.addEventListener('click', (e) => { e.stopPropagation(); });
         headerRow.addEventListener('click', (e) => {
           if (e.target.closest('.noise-grip')) return;
           const act = e.target.closest('[data-act]');
@@ -2705,13 +2758,9 @@
           // Compact racks (the Noise displace effect): the row opens its layer, one open at a time.
           const willOpen = card.classList.contains('is-collapsed');
           if (compact.set) compact.set(willOpen ? noise.id : null);
+          collapseMap.clear();
           rows.querySelectorAll('.noise-card.is-compact').forEach((c) => {
-            const open = willOpen && c === card;
-            c.classList.toggle('is-collapsed', !open);
-            const r = c.querySelector('.vx-row');
-            if (r) r.classList.toggle('is-selected', open);
-            const h = c.querySelector('.noise-card-head');
-            if (h) h.setAttribute('aria-expanded', open ? 'true' : 'false');
+            applyCardOpen(c, willOpen && c === card);
           });
           if (willOpen && card.scrollIntoView) { try { card.scrollIntoView({ block: 'nearest', behavior: 'auto' }); } catch (_) {} }
         });
@@ -2778,7 +2827,7 @@
 
         const controls = document.createElement('div');
         controls.className = 'pendulum-controls';
-        if (compact && card.dataset.noiseBody) controls.id = card.dataset.noiseBody;
+        controls.id = card.dataset.noiseBody;
         // Lay the visible defs out in the Mirror grouping: related values share a two-column row
         // (Amplitude/Zoom, Frequency/Octaves, then Lacunarity/Gain right under, X/Y shift, image width/height,
         // cell scale/jitter), everything else keeps its def order. `after` hooks add the image blocks.
