@@ -73,7 +73,7 @@
     return f;
   }
 
-  const clone = (list) => list.map((f) => ({ ...f, noise: f.noise ? JSON.parse(JSON.stringify(f.noise)) : f.noise }));
+  const clone = (list) => list.map((f) => ({ ...f, noise: f.noise ? window.Vectura.Utils.clone(f.noise) : f.noise }));
 
   function cardHtml(f, o, index) {
     const modes = o.modes;

@@ -22,38 +22,8 @@
   const simplifyPath = GeometryUtils.simplifyPath || ((path) => path);
   const simplifyPathVisvalingam = GeometryUtils.simplifyPathVisvalingam || ((path) => path);
   const countPathPoints = GeometryUtils.countPathPoints || (() => ({ lines: 0, points: 0 }));
-  // Same contract as GeometryUtils.clonePaths (independent points and meta), but
-  // anchors are copied field by field instead of through JSON: a bezier-fitted
-  // layer carries tens of thousands of anchors and the display pipeline clones
-  // every layer several times per pass.
-  const cloneMetaFast = (meta) => {
-    const copy = {};
-    Object.keys(meta).forEach((k) => {
-      const v = meta[k];
-      if (k === 'anchors' && Array.isArray(v)) {
-        copy.anchors = v.map((a) => {
-          if (!a || typeof a !== 'object') return a;
-          const c = { ...a };
-          if (a.in) c.in = { ...a.in };
-          if (a.out) c.out = { ...a.out };
-          if (a.liveCorner && typeof a.liveCorner === 'object') c.liveCorner = JSON.parse(JSON.stringify(a.liveCorner));
-          return c;
-        });
-      } else if (v && typeof v === 'object') {
-        copy[k] = JSON.parse(JSON.stringify(v));
-      } else if (v !== undefined && typeof v !== 'function') {
-        copy[k] = v;
-      }
-    });
-    return copy;
-  };
-  const clonePaths = (paths) =>
-    (paths || []).map((path) => {
-      if (!Array.isArray(path)) return path;
-      const next = path.map((pt) => ({ ...pt }));
-      if (path.meta) next.meta = cloneMetaFast(path.meta);
-      return next;
-    });
+  const clonePaths = GeometryUtils.clonePaths || ((paths) => (paths || []).map((path) => (Array.isArray(path) ? path.map((pt) => ({ ...pt })) : path)));
+  const cloneMetaFast = GeometryUtils.cloneMetaFast || ((meta) => JSON.parse(JSON.stringify(meta)));
   const cloneAnchors = GeometryUtils.cloneAnchors || ((a) => (a || []).map((p) => ({ ...p })));
   const pointsToAnchors =
     GeometryUtils.pointsToAnchors ||

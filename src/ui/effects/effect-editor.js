@@ -26,7 +26,7 @@
   const UI = (Vectura.UI = Vectura.UI || {});
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const clone = (v) => Vectura.Utils.clone(v);
 
   const COPY = {
     editing: 'Editing',
