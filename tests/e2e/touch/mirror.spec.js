@@ -88,6 +88,29 @@ test.describe('TUX-027 mirror dial and row actions', () => {
     expect(await histLen(page)).toBe(h0 + 2);
   });
 
+  test('T9 dial: pointercancel restores the start angle with no history entry', async ({ page }) => {
+    await setMirror(page, { angle: 180 });
+    const h0 = await histLen(page);
+    const r = await dialRect(page);
+    await touch.touchPhase(page, 'start', [{ x: r.cx, y: r.cy - 12, id: 0 }]);
+    await touch.touchPhase(page, 'move', [{ x: r.cx + 6, y: r.cy - 10, id: 0 }]);
+    await touch.touchPhase(page, 'move', [{ x: r.cx - 12, y: r.cy, id: 0 }]);
+    expect(await getAngle(page)).not.toBe(180);
+    await touch.touchPhase(page, 'cancel', [{ x: r.cx - 12, y: r.cy, id: 0 }]);
+    await page.waitForTimeout(150);
+    expect(await getAngle(page)).toBe(180);
+    expect(await histLen(page)).toBe(h0);
+  });
+
+  test('T10 dial: a vertical finger drag beside the centre turns it', async ({ page }) => {
+    await setMirror(page, { angle: 180 });
+    const r = await dialRect(page);
+    await touch.touchPhase(page, 'start', [{ x: r.cx + 12, y: r.cy, id: 0 }]);
+    for (let i = 1; i <= 8; i += 1) await touch.touchPhase(page, 'move', [{ x: r.cx + 12, y: r.cy + i * 10, id: 0 }]);
+    await touch.touchPhase(page, 'end', [{ x: r.cx + 12, y: r.cy + 80, id: 0 }]);
+    expect(await getAngle(page)).not.toBe(180);
+  });
+
   test('T3 range-gauge dial (tileAngle) fine drag and clamp', async ({ page }) => {
     await page.evaluate(() => {
       const l = window.app.engine.getActiveLayer();
