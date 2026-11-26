@@ -6,7 +6,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Layer Effects
+### Layer Effects (v1.5.44)
 
 Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and a design-system pass over the algorithm panels. Saved files move to format v3.
 
@@ -38,6 +38,58 @@ Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and 
 - Effects used to run on the raw, undersampled algorithm polyline; they now run on the drawn curve.
 - Undo restores effects; Mirror panel edits record one undo step per gesture; touch Effect submenus toggle on tap.
 - Hide all effects now hides group effects too (a leaf under an effects group used to export and draw the grouped result).
+
+### Scene3D: surface-locked fills stay wrapped, Etf Kang wrap origin, smooth carved hatching (v1.5.43)
+
+One release that finishes the surface-locked fills, anchors Etf Kang to the object and makes carved shapes read as carved solids. Saved scenes and presets keep their old look unless noted; every new key is written only when it is off its default.
+
+#### Added
+- **Surface-locked fills no longer flatten on release.** Maze, Voronoi and Turing Stripe now follow the object at rest, in export and while dragging, the same drawing in all three (they used to swap to a flat screen pattern on release). A torus with a ground shadow stays wrapped too (non-convex shadow casters are supported). Turing Stripe reads as long smooth labyrinth stripes. Amendments A32-A35 in `docs/surface-lock-contract.md`.
+- **Faster turning for the heavy fills.** The surface texture is baked once at rest and kept (idle prewarm), and the first drag frame of a Voronoi uses a coarser texture when the full one is not ready yet (`sceneBakeLod`, on by default).
+- **Etf Kang rings are anchored to the object** ("Follows the object (Kang)"), with a **Wrap origin** XY pad that sets where the rings are centred (top pole by default). The rings close on themselves, spacing follows the surface, and a cylinder keeps its cap and side separate at the rim.
+- **Pen laws preview while dragging.** Pen Interleave / Reserve / Cross, Weight Modulated and Amplitude + Spacing show their look while you orbit or drag (the settled and exported drawing is unchanged for the pen laws; Amplitude + Spacing follows the light with no rebake). A28, A29.
+- **Multi-object gizmo and sun handle.** Several selected objects move, rotate and scale together on the selection centroid, the object inspector keeps a multi-object selection, and the directional-light sun handle follows the Scene group's transform.
+- **Raised ground occludes.** Geometry below a raised ground (Height Y) no longer draws.
+- **Tone-model v2 audits (U8)** for the mkTick spacing tone; mkTick continuation ticks no longer hook at the hub near the limb (U9).
+
+#### Fixed
+- **Carved dimples and holes follow the curve.** A curved carve (a sphere or cylinder cut out of a box) is hatched with smooth analytic rings and great-circle arcs instead of polygons, reads as a bowl or bore, shades each source face by its own light, and gets a crack-free rim crease (U7, U7b-U7e).
+- **Duty Cycle and Scribble (v2) retuned** (separation 1.0; Scribble key 0.92); surface-lock preparation skips provably dead runs and back-facing blocks (U1).
+
+#### Notes
+- Taper (`taperedEnds`) is not part of this release.
+- In-app help has a Wrap origin entry.
+
+### Fixed: flaky tests, and a group move-gizmo drag that could die silently
+- **Group move arrow (Scene 3D).** Grabbing the move arrow of a combined (boolean) shape creates its transform lazily, and an identity transform is dropped again on the next params normalize. If that happened between the grab and the first move, the drag was abandoned: nothing moved and no undo step was recorded. The drag now rebuilds the transform from its grab-time start (`src/render/renderer.js`), with a deterministic regression test.
+- **Deflaked tests.** Six tests that failed and passed on the same commit in CI now wait for the real condition or tolerate real variability, and each still fails when the feature breaks (mutation-checked):
+  - `target-audit-guards` clipping guard: the hack sets `transition:none` on the header, because under reduced motion its `max-width` cap started a 0.01 ms transition that WebKit sometimes measured mid-way (verified on real WebKit: 5/8 failing before, 25/25 passing after).
+  - Start Page "no idle rAF": polls until a full 2 s window is quiet instead of demanding a fixed window, so late settling passes and a never-ending rAF loop still fails.
+  - Start Page Developer Mode plates: waits for the plates reveal instead of a fixed 250 ms sleep.
+  - Scene3D boolean group gizmo e2e: waits for the arrow to hit-test and for the async compose to settle.
+  - Preset corpus `hyphae-sparse-roots`: the canary pins the hyphae seed; about 1.5% of random seeds start at the page edge and draw nothing (logged as PRH-141).
+
+### Send to Plotter (docs)
+
+#### Added
+- **Send to Plotter.** `File > Send to Plotter...` streams the document to a UUNATEK 3.0 (GRBL / DrawCore) pen plotter from Chrome or Edge over Web Serial, with a plotter profile and driver registry, per-pen speed, height, dwell, passes, brush re-dip and path order, jog and calibration wizards, a bounds-checked console, and a Simulator. User guide: `docs/plotter-send.md`; documented in the README (new Send to Plotter feature group), the in-app Help Guide and the shortcut list (Machine tab keys).
+- **Send to Plotter guided flow (v2).** Tabs now follow a session (1 Connect, 2 Machine, 3 Setup, 4 Plot, then Console as Advanced) with status glyphs and auto-advance; a persistent header carries the live WPos readout, Connect/Disconnect and an EMERGENCY STOP (Space or Escape); a Next-step banner and a start-corner confirmation card guide the session; rarely used controls sit in collapsed Advanced sections. While anything moves, the jog dial centre becomes a stop sign. Press-and-hold jogs use a deadman (keep-alive, ends on wheel, leave, blur, key, tab hidden) and key auto-repeat is ignored. Controller safety methods (`emergencyStop`, `confirmMachineCorner`, jog handles) are feature-detected.
+
+### Added: dense works get a sharp, animated Start Page plate
+- **Plate lines.** A work whose export SVG is too big to keep as its thumbnail (over 250 KB, e.g. an image-driven Wavetable such as statue.vectura) used to show a blurry 512 px PNG on its plate that could not draw in. Recents now also stores, for display only, a reduced-fidelity vector copy: flattened, simplified (Ramer-Douglas-Peucker at the finest of 0.25 / 0.35 / 0.5 / 0.75 / 1.0 px that fits a 600 KB budget), 1-decimal polylines, one `<path>` per line (new `Vectura.StartPagePlateLines`, `src/core/start-page/plate-lines.js`). The plates prefer it over the PNG, so the piece is crisp and plots, sweeps and cascades like any vector plate. If even the coarsest rung is over budget nothing is stored and the PNG stays. The Recents menu keeps the PNG.
+- **Existing works are backfilled once.** A few seconds after launch (idle, one work at a time, off under automation) Recents gives every saved work that has a stored document copy, a PNG thumbnail and no plate its plate lines, without changing its order, last-opened time, name or thumbnail. It runs once (marker `plate-backfill` version 1 in the Recents store; bump `PLATE_BACKFILL_VERSION` in `src/core/start-page/plate-backfill.js` to repeat), skips works with no stored copy (they gain a plate when reopened or saved), never retries a work that failed, and the page redraws its plates once at the end.
+- **Display only.** Plate lines are never an edit or export source; the stored document copy remains the real file. New optional `plate` field on a Recents entry (`{ kind: 'svg', data }`, `LIMITS.plateBytesMax` 640 KB, dropped with the thumbnail past `entriesMax`); entries saved before this have none and still load. Reopen or Save a dense work once to give it plate lines.
+
+### Fixed: Bottom pane tidy, and a Copy button for the Mathematical Model
+- **No more overlap in Document Overview.** The Distance / Lines / Est. Time grid and the Plot Physics table sat side by side in a row and ran into each other. They now stack in one right-aligned column, with the Plot Physics table capped at 420 px.
+- **Long values wrap.** A JSON value in the Values list (for example `N1.imageEffects`) no longer stretches the bottom pane sideways; it wraps inside its row.
+- **Copy the Mathematical Model.** A **Copy** button at the top right of the formula block copies the whole model as plain text: the formula lines, every Values row as `key: value`, and the seed. The button shows "Copied" for a moment (or "Copy failed" if the browser blocks the clipboard).
+
+### Fixed: big works get a Start Page plate; open several files at once
+- **Smaller .vectura files.** Noise-rack images were saved as one JSON number per pixel byte, so a Wavetable with two 2048×1143 photo images (statue.vectura) was 244 MB on disk and about 75 MB in memory. Images are now saved as lossless base64 RGBA (`encoding: 'rgba8-base64'`), and a byte-identical second image is written as `sameAs` (new `Vectura.ImageCodec`, `src/core/image-codec.js`). The same document is now about 13 MB. Old files still open; files saved in the new form do not open in older versions (an unknown `encoding` is skipped with a console warning).
+- **Large works keep a stored copy.** Recents compacts a document's images before measuring it against the 40 MB budget, so opening an old-format big file stores its copy and its plate draws. Save, Open, Recents and the Start Page art renderer all decode through the codec.
+- **A plate never collapses to a sliver.** A work with no stored copy but a raster thumbnail draws that thumbnail on its plate (`<image>` with an inline png/jpeg/webp data URL only; colorways do not recolor it and the stroke figures are left out). A work with nothing stored shows a visible plate: its name, "No preview stored for this work. Open the file again to refresh it." and Open.
+- **Open several projects at once.** File ▸ Open, the Start Page Open file… and drag and drop take several `.vectura` files. They open in order, each recorded as a work with its own thumbnail (one plate each); the last stays on the canvas. Unsaved changes are asked about once; unreadable files are skipped and named in one summary toast. In a mixed drop the projects open first, then the first `.svg` is imported.
 
 ### Touch: Shading row target fix (v1.5.30)
 

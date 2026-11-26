@@ -170,6 +170,10 @@
         the ground has an On / Off one. Off stops that surface receiving cast shadows. An object whose Cast shadow is Off
         casts none on the ground or on other objects. The Light panel's <em>Key light</em> line says whether the light is
         in front of or behind the subject.</p>
+        <p><strong>Wrap origin.</strong> With the Etf Kang fill (Direction field: "Follows the object (Kang)"), the rings are anchored
+        to the object and turn with it. The <strong>Wrap origin</strong> XY pad sets where they are centred: it is a
+        top-down view of the object, the middle is the top pole and the edge circle is the equator. Drag the knob or use
+        the arrow keys to move the ring centre, and double-click to recentre it on the top.</p>
         <p><strong>Shadow look</strong> is the Fill Style row in the Shadow section. It picks the texture drawn inside cast
         shadows. It offers the sub-controls of each family that look different on a flat footprint.</p>
         <p><strong>Artistic controls</strong> are all off until you move them:</p>
@@ -517,7 +521,7 @@
           ${section('File',
             row(CMD + SHF + k('H'), 'Start Page', 'Back to the Start Page; again to return to the canvas') +
             row(CMD + k('N'),       'New canvas', 'Asks first when the canvas has unsaved changes') +
-            row(CMD + k('O'),       'Open project') +
+            row(CMD + k('O'),       'Open project', 'Pick or drop several .vectura files to open them all; each becomes a Start Page plate') +
             row(CMD + OPT + k('1–8'), 'Open a recent project', 'File ▸ Open Recent lists them') +
             row(CMD + k('S'),       'Save project') +
             row(CMD + k('S'),       'Save preset (config panel focused, after editing a preset)') +
@@ -532,6 +536,11 @@
           )}
           ${section('Start Page · Arrange plates',
             row(OPT + k('↑ / ↓'),   'Move the focused plate up or down', 'While arranging the Plates section; Esc or Done returns focus to Arrange')
+          )}
+          ${section('Send to Plotter · Machine tab',
+            row(k('Arrow keys'),    'Jog the pen', 'Shift = 10x the step, Alt = 0.1x') +
+            row(k('PageUp') + ' / ' + k('PageDown'), 'Pen up / pen down') +
+            row(k('Esc'),           'Stop a running plot', 'Safe stop: feed hold, reset, pen raised')
           )}
           ${section('Help',
             row(k('F1'),            'Help Guide') +
@@ -550,7 +559,8 @@
         </ul>
         A live preview shows pen-order color coding before you download.
       `)}
-      ${callout('<strong>Export Animated SVG…</strong> is a separate File action for the harmonograph/Pendula family — it emits a self-contained, looping <em>draw-on</em> SVG (the strokes draw themselves on repeat) for sharing the figure drawing itself. The canonical Export SVG stays clean and static.')}`;
+      ${callout('<strong>Export Animated SVG…</strong> is a separate File action for the harmonograph/Pendula family — it emits a self-contained, looping <em>draw-on</em> SVG (the strokes draw themselves on repeat) for sharing the figure drawing itself. The canonical Export SVG stays clean and static.')}
+      ${callout('<strong>Send to Plotter…</strong> (File menu) streams the document to a UUNATEK 3.0 pen plotter from Chrome or Edge over USB (it needs <code>http://localhost</code> or <code>https</code>, and the vendor app must be closed). First run: Connect (the board restarts, so set the origin after every connect), Axis check, Pen height, Origin &amp; paper, Frame. The Setup tab sets placement and per-pen speed, height, dwell, passes, path order and brush re-dip; try Air plot or the Simulator first. Stop (or Esc) is a safe stop, and a Resume from path is offered afterward. Firmware settings are never written. Full guide: <code>docs/plotter-send.md</code>.')}`;
 
     /* -- Touch -- */
     const t = (name) => `<strong>${name}</strong>`;

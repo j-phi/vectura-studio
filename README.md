@@ -220,11 +220,27 @@ The SVG export modal offers a large preview pane with zoom/pan inspection, plott
 
 ---
 
+### Send to Plotter
+
+`File > Send to Plotter...` streams the document straight to a pen plotter from Chrome or Edge using the Web Serial API, with no local server. The first supported machine is the UUNATEK 3.0 (GRBL / DrawCore). It adds per-pen speed, pen-down height, dwell, passes, brush re-dips and path order, a jog pad with calibration wizards, a bounds-checked console, and a built-in Simulator. Full guide: [docs/plotter-send.md](docs/plotter-send.md).
+
+<details>
+<summary>Full Send to Plotter feature list</summary>
+
+- Requires Chrome or Edge (Windows or macOS) over `http://localhost` or `https`; Safari and Firefox are unsupported, though the Simulator still runs
+- Tabs: Connect, Setup, Machine, Plot, Console; profile registry with read-only built-in profiles (UUNATEK 3.0 A3 tested, A2/A1/A0 and a generic GRBL servo profile untested) and user profiles via Duplicate profile
+- Setup: placement (document, fit, center, offset, scale, rotation), optimization toggles, per-pen settings saved by pen id, path order (optimized, document, reverse, random), brush re-dip, registration marks, air plot, speed by height test swatches
+- Machine: jog pad (arrow keys, Shift = x10, Alt = x0.1, PageUp / PageDown pen up / down), Set origin, Go to origin, Frame, and Axis check, Pen height, Origin and paper, and Scale check wizards
+- Plot: Start, Pause, Resume, Stop (also Escape), pen-change prompts, resume from a path after a stop or alarm
+- Safety: never writes firmware settings by default (Advanced console needs a typed `ALLOW`, `$RST` always blocked), work-area bounds, feed and Z clamps, no `G0`, no homing unless the firmware reports switches
+
+</details>
+
 ### UI & Workflow
 
 Vectura's UI follows familiar desktop-editor conventions: a desktop menu bar with `File/View/Insert/Help` menus, a **Pen / Paper** tab with the pen palette (drag-to-assign) and a realistic paper selector, Document Setup (`Cmd/Ctrl+K`), and a multi-skin theme system (Classic Dark/Light, Lark, and the **Meridian Blue** family). Cookie-backed preference persistence keeps your settings between sessions.
 
-**Start Page.** Vectura opens on a Start Page over the editor, with a rail for a new blank canvas (`Cmd/Ctrl+N`), Open file, Resume and Recent files. Return to it from the wordmark or `File → Start Page…` (`Shift+Cmd/Ctrl+H`). The page can be turned off with **Show Start Page on launch**. The main column is a cover: your name set in ink from your own work, with a clean header. The gear opens **Start Page settings**: Cover (the cover word and style), Colorway (page-wide color schemes: Curated, Mono, Basic, Wildcard, Randomize), Plates (**Show example plates**), what shows under the cover, motion and hover, and Show Start Page on launch. Below the cover, your works run as an editorial **Plates** section (on a first run, ten example plates stand in, each with a small **(i)** after its name (hover, focus or tap) saying it is a placeholder and that **Show example plates** in the Start Page settings turns them off, with a note that your own plates appear automatically when you save or open a file; New canvas, export and autosave do not add one), then Studio picks and Community. Art animates in (page default or per plate), reacts to hover, and 3D pieces are live drag-to-rotate models; the **Still** toggle and the system reduced-motion setting stop all of it. The page opens in one step with no editor flash or wrong-theme flash (a boot guard reads the saved preferences before first paint, including the System theme), and cover letters draw in inside the glyphs.
+**Start Page.** Vectura opens on a Start Page over the editor, with a rail for a new blank canvas (`Cmd/Ctrl+N`), Open file, Resume and Recent files. Return to it from the wordmark or `File → Start Page…` (`Shift+Cmd/Ctrl+H`). The page can be turned off with **Show Start Page on launch**. The main column is a cover: your name set in ink from your own work, with a clean header. The gear opens **Start Page settings**: Cover (the cover word and style), Colorway (page-wide color schemes: Curated, Mono, Basic, Wildcard, Randomize), Plates (**Show example plates**), what shows under the cover, motion and hover, and Show Start Page on launch. Below the cover, your works run as an editorial **Plates** section (on a first run, ten example plates stand in, each with a small **(i)** after its name (hover, focus or tap) saying it is a placeholder and that **Show example plates** in the Start Page settings turns them off, with a note that your own plates appear automatically when you save or open a file; New canvas, export and autosave do not add one), then Studio picks and Community. A very dense work (too big for an SVG thumbnail) keeps a sharp, animated plate from a reduced-detail vector copy stored for display only, never used to edit or export. Art animates in (page default or per plate), reacts to hover, and 3D pieces are live drag-to-rotate models; the **Still** toggle and the system reduced-motion setting stop all of it. The page opens in one step with no editor flash or wrong-theme flash (a boot guard reads the saved preferences before first paint, including the System theme), and cover letters draw in inside the glyphs.
 
 <details>
 <summary>Full UI & workflow feature list</summary>
@@ -788,10 +804,29 @@ CI lives in `.github/workflows/test.yml`:
 
 ## Release Notes
 
-### Unreleased - Layer Effects
+### 1.5.44 - Layer Effects
 - **Effects on any layer or group.** Ripple, Noise displace, Jitter, Twist, Taper, Clip and Mirror stack non-destructively in a new Effects tab, with strength, falloff, canvas guides, an `fx` badge in Layers, an Effect menu, context menus and `Alt/Option`-drag copy.
 - **Mirror is an effect.** Old Mirror containers are migrated on open (a few stay as "legacy mirror" rows you can convert). Files are now format v3; older Vectura versions open them without effects or mirrors.
 - **New controls.** A noise type picker, dials for angles, paired sliders and a falloff block across algorithm panels. See the CHANGELOG for details and known limits.
+
+### 1.5.43 - Surface-locked fills stay wrapped, Etf Kang wrap origin, smooth carved hatching
+- **Maze, Voronoi and Turing Stripe no longer flatten on release.** They follow the object at rest, in export and while you drag, including a torus with a ground shadow; dragging is faster (baked once, idle prewarm, coarser first frame for Voronoi).
+- **Etf Kang rings are anchored to the object** ("Follows the object (Kang)") with a **Wrap origin** XY pad for where the rings are centred; a cylinder keeps cap and side apart at the rim.
+- **Carved dimples and holes follow the curve:** smooth analytic rings, a bowl or bore look, per-face tone and a clean rim.
+- **Pen laws preview while dragging.** Also: multi-object move / rotate / scale gizmo, sun handle follows Scene Transform, a raised ground hides what is below it. Taper is not included.
+
+### Unreleased - Flaky-test cleanup
+- **Scene 3D group move arrow is reliable.** Dragging a combined shape's move arrow right after grabbing it no longer occasionally does nothing.
+- **Steadier CI.** Six intermittently failing tests now wait for the real condition (or tolerate real timing variance) and still fail when the feature breaks.
+
+### Unreleased - Bottom pane tidy
+- **Document Overview no longer overlaps.** The stats and the Plot Physics table stack, and long values in the Mathematical Model wrap instead of widening the pane.
+- **Copy the Mathematical Model.** A Copy button at the top right of the formula block copies the formula, every value and the seed as plain text.
+
+### Unreleased - Big works get plates; open several files at once
+- **Much smaller project files.** Image noise is saved compactly (a 244 MB file with two photo images is now about 13 MB). Old files still open.
+- **Every work shows on the Start Page.** Large works keep their stored copy, a work without one shows its thumbnail, and a work with nothing stored shows a visible "open it again" plate instead of vanishing.
+- **Open several projects at once** from File ▸ Open, Open file… or by dropping them on the window; each becomes a plate.
 
 ### 1.5.30 - Touch fix for the Shading row
 - On phones and tablets the Scene3D **Shading** slider gets its own full-width line, and the Threshold 1 control is a full finger-sized target again.
