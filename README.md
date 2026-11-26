@@ -331,7 +331,7 @@ Vectura works by finger and Apple Pencil on iPad and iPhone. Panels open as draw
 
 | Algorithm | Description |
 |---|---|
-| **Flowfield** | Noise Rack-driven vector fields with stacked layers feeding angle or curl flow, plus density, step, and length controls |
+| **Flowfield** | Noise Rack-driven vector fields with stacked layers feeding angle or curl flow, a built-in base flow (drift, waves, swirl) that takes over when no noise layer is active, plus density, step, and length controls |
 | **Boids** | Emergent flocking paths with separation, alignment, and cohesion forces |
 | **Attractors** | Lorenz-like and chaotic strange attractor systems |
 | **Hyphae** | Branching, growth-like structures |

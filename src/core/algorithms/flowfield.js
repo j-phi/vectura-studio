@@ -57,16 +57,42 @@
           polygonOutline: 0,
           polygonEdgeRadius: 0,
         };
-        const noiseLayers = (Array.isArray(p.noises) && p.noises.length ? p.noises : [legacyNoise])
+        const activeNoiseLayers = (Array.isArray(p.noises) ? p.noises : [])
           .map((noiseLayer) => ({
             ...legacyNoise,
             ...(noiseLayer || {}),
             enabled: noiseLayer?.enabled !== false,
           }))
           .filter((noiseLayer) => noiseLayer.enabled !== false);
+        // Base flow: the field used whenever no noise layer is active (empty stack or every layer
+        // hidden), so Flow Force always has something to act on. `drift` is the legacy simplex.
+        const baseFlow = ['drift', 'waves', 'swirl', 'none'].includes(p.baseFlow) ? p.baseFlow : 'drift';
+        const useBase = activeNoiseLayers.length === 0;
+        const baseScale = Math.max(0.05, p.baseFlowScale ?? 1);
+        const baseZoom = (p.noiseScale ?? 0.01) * baseScale;
+        const noiseLayers = useBase
+          ? baseFlow === 'drift'
+            ? [{ ...legacyNoise, zoom: baseZoom }]
+            : []
+          : activeNoiseLayers;
         const maxAmp = noiseLayers.reduce((sum, noiseLayer) => sum + Math.abs(noiseLayer.amplitude ?? 0), 0) || 1;
 
+        const TAU = Math.PI * 2;
+        const sampleBase = (x, y) => {
+          if (baseFlow === 'waves') {
+            // Smooth diagonal bands with a slow cross-ripple so they never read as ruled lines.
+            const u = (x * 0.8 + y * 0.6) * baseZoom * TAU * 0.5 + (p.seed ?? 0) * 0.37;
+            const v = (y * 0.8 - x * 0.6) * baseZoom * TAU * 0.25;
+            return 0.14 * Math.sin(u + 0.6 * Math.sin(v));
+          }
+          if (baseFlow === 'swirl') {
+            return Math.atan2(y - height / 2, x - width / 2) / TAU;
+          }
+          return 0;
+        };
+
         const sampleField = (x, y) => {
+          if (useBase && baseFlow !== 'drift') return sampleBase(x, y);
           let combined;
           noiseLayers.forEach((noiseLayer) => {
             const sampleX = noiseLayer.type === 'polygon' ? x - width / 2 : x;
@@ -83,10 +109,12 @@
           return combined ?? 0;
         };
 
+        // Returns the curl angle (before Flow Force), or null where the gradient vanishes.
         const curlAngle = (x, y) => {
           const eps = 0.0005;
           const dx = sampleField(x + eps, y) - sampleField(x - eps, y);
           const dy = sampleField(x, y + eps) - sampleField(x, y - eps);
+          if (Math.hypot(dx, dy) < 1e-12) return null;
           return Math.atan2(dy, -dx);
         };
         for (let i = 0; i < count; i++) {
@@ -98,7 +126,8 @@
           for (let s = 0; s < maxSteps; s++) {
             let angle = 0;
             if (flowMode === 'curl') {
-              angle = curlAngle(x, y) * (p.force ?? 1) + angleOffset;
+              const curl = curlAngle(x, y);
+              angle = curl === null ? angleOffset : curl * (p.force ?? 1) + angleOffset;
             } else {
               const n = sampleField(x, y);
               angle = n * Math.PI * 2 * (p.force ?? 1) + angleOffset;
@@ -117,6 +146,6 @@
         return paths;
       },
       formula: (p) =>
-        `Flow angle = Noise Rack field (${p.flowMode || (p.noiseType === 'curl' ? 'curl' : 'angle')}) * ${p.force}\npos += [cos(θ), sin(θ)] * ${p.stepLen}`,
+        `Flow angle = field (${p.flowMode || (p.noiseType === 'curl' ? 'curl' : 'angle')}) * ${p.force} + offset\nfield = Noise Rack stack, or base flow (${p.baseFlow || 'drift'}) when no noise layer is active\npos += [cos(θ), sin(θ)] * ${p.stepLen}`,
     };
 })();
