@@ -1649,7 +1649,7 @@
             max: def.max,
             step: def.step || 1,
             fmt: 'deg',
-            mode: (def.max - def.min) <= 180 ? 'range' : 'compass',
+            mode: (def.max - def.min) <= 180 && def.min < 0 ? 'range' : 'compass',
             defaultValue: Number.isFinite(baseline) ? clamp(baseline, def.min, def.max) : undefined,
             onChange: (deg) => onAngle(deg, true),
             onCommit: (deg) => onAngle(deg, false),

@@ -36,6 +36,16 @@
     scale: { format: (v) => `${Number(v).toFixed(2)}×`, parse: (t) => parseFloat(t) },
   };
 
+  // A fractional step shows its decimals (137.5°, not 138°): the integer renderers above would round the
+  // chip text, and a focus + Enter/Tab commit parses that text back. Integer steps keep the whole-number chip.
+  const UNIT = { deg: '°', pct: '%' };
+  function chipFmtFor(name, step) {
+    const base = CHIP_FMT[name];
+    if (!base || !UNIT[name] || !Number.isFinite(step) || step <= 0 || Number.isInteger(step)) return base || null;
+    const dec = Math.min(6, (String(step).split('.')[1] || '').length);
+    return { format: (v) => `${Number(Number(v).toFixed(dec))}${UNIT[name]}`, parse: base.parse };
+  }
+
   function hostHtml(def) {
     const p = esc(def.param);
     const step = def.step != null ? ` data-step="${def.step}"` : '';
@@ -61,7 +71,7 @@
     const min = parseFloat(host.dataset.min);
     const max = parseFloat(host.dataset.max);
     const step = host.dataset.step != null ? parseFloat(host.dataset.step) : 1;
-    const fmt = CHIP_FMT[host.dataset.fmt] || null;
+    const fmt = chipFmtFor(host.dataset.fmt, step);
     const isLocked = host.dataset.locked === '1';
     const cur = Number(cfg.value);
     const def = cfg.defaultValue;
@@ -134,5 +144,5 @@
     };
   }
 
-  UI.PairedSlider = { CHIP_FMT, hostHtml, fieldHtml, pairHtml, mountSlider, hydrate, mount };
+  UI.PairedSlider = { CHIP_FMT, chipFmtFor, hostHtml, fieldHtml, pairHtml, mountSlider, hydrate, mount };
 })();

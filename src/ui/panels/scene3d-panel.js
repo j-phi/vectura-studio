@@ -1063,7 +1063,7 @@
     return UI.DialSlider.mount(slot, {
       param: o.param || 'angle', label, ariaLabel: label,
       value: o.value, min, max, step: o.step || 1, fmt: 'deg',
-      mode: span <= 180 ? 'range' : 'compass',
+      mode: span <= 180 && min < 0 ? 'range' : 'compass', // a 0..N span is a compass bearing, as AngleDial was
       defaultValue: o.defaultValue, onChange: o.onChange, onCommit: o.onCommit,
     });
   };

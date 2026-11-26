@@ -1976,15 +1976,19 @@
       label.addEventListener('click', (e) => { if (!e.target.closest('.control-modified')) e.preventDefault(); });
     };
 
-    // Which DialSlider mode (if any) a def gets: angle defs and degree ranges. Ranges wider than a half
-    // turn but not a full one (e.g. +-720 spin amounts) stay plain sliders.
+    // Which DialSlider mode (if any) a def gets. `angle` defs are compass dials (0 at the top, clockwise), as the
+    // old AngleDial was; the half-circle gauge ('range') is an explicit opt-in (`def.dialMode: 'range'`) or a
+    // degree-valued `range` def (a width or elevation, which never had a compass to match). Spans wider than a
+    // full turn (e.g. +-720 spin amounts) stay plain sliders.
     const dialModeFor = (def) => {
       if (!def || def.noDial || !UI.DialSlider) return null;
       const isDeg = def.type === 'range' && (def.displayUnit === '°' || /\(°\)\s*$/.test(def.label || ''));
       if (def.type !== 'angle' && !isDeg) return null;
       const { min, max } = getDisplayConfig(def);
       const span = max - min;
-      if (span >= 360) return span === 360 ? 'compass' : null;
+      if (span > 360) return null;
+      if (def.dialMode === 'range') return span <= 180 ? 'range' : null;
+      if (def.type === 'angle' || span === 360) return 'compass';
       return span <= 180 ? 'range' : null;
     };
 

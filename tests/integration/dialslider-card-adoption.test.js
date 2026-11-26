@@ -99,14 +99,14 @@ describe('pendulum and petalis shading angles are the shared DialSlider', () => 
   };
   const shading = (over = {}) => ({ id: 'shade-1', enabled: true, type: 'radial', lineType: 'solid', angle: 30, ...over });
 
-  test('petalis shading Hatch Angle is a range-gauge DialSlider and round-trips a negative value in one undo', async () => {
+  test('petalis shading Hatch Angle is a compass DialSlider (as the old AngleDial was) and round-trips a negative value in one undo', async () => {
     await setupPetalis({ shadings: [shading()] });
     const card = document.querySelector('#dynamic-controls [data-shading-id="shade-1"]');
     expect(card).toBeTruthy();
     expect(card.querySelector('svg.angle-dial')).toBeNull();
     const dial = card.querySelector('.mp-dial[data-dial-param="angle"]');
     expect(dial).toBeTruthy();
-    expect(dial.dataset.dialMode).toBe('range');
+    expect(dial.dataset.dialMode || 'compass').toBe('compass');
     expect(dial.getAttribute('aria-valuemin')).toBe('-90');
     expect(dial.getAttribute('aria-valuemax')).toBe('90');
     expect(dial.getAttribute('aria-valuenow')).toBe('30');
