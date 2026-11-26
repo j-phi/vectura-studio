@@ -331,7 +331,7 @@
       },
       { type: 'noiseList' },
       { type: 'section', label: 'Base flow' },
-      { type: 'sectionHint', text: 'Used when no noise layer is active' },
+      { type: 'sectionHint', text: 'Underlying flow; noise layers add on top' },
       {
         id: 'baseFlow',
         label: 'Type',
@@ -351,8 +351,18 @@
         min: 0.25,
         max: 4,
         step: 0.05,
-        showIf: (p) => (p.baseFlow || 'drift') !== 'none' && (p.baseFlow || 'drift') !== 'swirl',
+        showIf: (p) => (p.baseFlow || 'none') !== 'none' && (p.baseFlow || 'none') !== 'swirl',
         infoKey: 'flowfield.baseFlowScale',
+      },
+      {
+        id: 'baseFlowWeight',
+        label: 'Weight',
+        type: 'range',
+        min: 0,
+        max: 2,
+        step: 0.05,
+        showIf: (p) => (p.baseFlow || 'none') !== 'none',
+        infoKey: 'flowfield.baseFlowWeight',
       },
       { type: 'section', label: 'Flow' },
       {

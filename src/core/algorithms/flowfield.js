@@ -64,36 +64,43 @@
             enabled: noiseLayer?.enabled !== false,
           }))
           .filter((noiseLayer) => noiseLayer.enabled !== false);
-        // Base flow: the field used whenever no noise layer is active (empty stack or every layer
-        // hidden), so Flow Force always has something to act on. `drift` is the legacy simplex.
-        const baseFlow = ['drift', 'waves', 'swirl', 'none'].includes(p.baseFlow) ? p.baseFlow : 'drift';
-        const useBase = activeNoiseLayers.length === 0;
+        // Base flow: the always-on foundation of the field. field = base * weight, then the active
+        // noise stack is blended on top with each layer's own blend, base being the starting value
+        // (so "add" layers add to it, "multiply" scales it, "max"/"min" clamp against it, etc.).
+        // Field weight 0, hidden layers or an empty stack therefore leave just the base flow.
+        // A missing baseFlow means 'none' (legacy presets and saved documents), which keeps the old
+        // stack-only behaviour bit-identical; new layers are born with 'drift' (Vectura.factoryParams).
+        const baseFlow = ['drift', 'waves', 'swirl'].includes(p.baseFlow) ? p.baseFlow : 'none';
         const baseScale = Math.max(0.05, p.baseFlowScale ?? 1);
+        const baseWeight = Math.max(0, p.baseFlowWeight ?? 1);
         const baseZoom = (p.noiseScale ?? 0.01) * baseScale;
-        const noiseLayers = useBase
-          ? baseFlow === 'drift'
-            ? [{ ...legacyNoise, zoom: baseZoom }]
-            : []
-          : activeNoiseLayers;
+        const noiseLayers = activeNoiseLayers;
         const maxAmp = noiseLayers.reduce((sum, noiseLayer) => sum + Math.abs(noiseLayer.amplitude ?? 0), 0) || 1;
+        // Drift: the same simplex engine as Noise 01 but at 0.45x the frequency, far off in the plane
+        // (a different "seed") and slightly softened, so it never mirrors the default noise layer.
+        const DRIFT_OFFSET = 3719.3;
+        const driftLayer = { ...legacyNoise, zoom: baseZoom * 0.45, octaves: 1, gain: 0.5 };
 
         const TAU = Math.PI * 2;
         const sampleBase = (x, y) => {
+          if (baseFlow === 'drift') {
+            return 0.7 * rack.sampleScalar(x + DRIFT_OFFSET, y - DRIFT_OFFSET * 0.61, driftLayer, { worldX: x, worldY: y });
+          }
           if (baseFlow === 'waves') {
             // Smooth diagonal bands with a slow cross-ripple so they never read as ruled lines.
             const u = (x * 0.8 + y * 0.6) * baseZoom * TAU * 0.5 + (p.seed ?? 0) * 0.37;
             const v = (y * 0.8 - x * 0.6) * baseZoom * TAU * 0.25;
-            return 0.14 * Math.sin(u + 0.6 * Math.sin(v));
+            return 0.11 * Math.sin(u + 0.6 * Math.sin(v));
           }
           if (baseFlow === 'swirl') {
-            return Math.atan2(y - height / 2, x - width / 2) / TAU;
+            // Tangent to circles around the canvas center (a clean vortex at Force 1, Weight 1).
+            return Math.atan2(y - height / 2, x - width / 2) / TAU + 0.25;
           }
           return 0;
         };
 
         const sampleField = (x, y) => {
-          if (useBase && baseFlow !== 'drift') return sampleBase(x, y);
-          let combined;
+          let combined = baseFlow === 'none' ? undefined : sampleBase(x, y) * baseWeight;
           noiseLayers.forEach((noiseLayer) => {
             const sampleX = noiseLayer.type === 'polygon' ? x - width / 2 : x;
             const sampleY = noiseLayer.type === 'polygon' ? y - height / 2 : y;
@@ -146,6 +153,6 @@
         return paths;
       },
       formula: (p) =>
-        `Flow angle = field (${p.flowMode || (p.noiseType === 'curl' ? 'curl' : 'angle')}) * ${p.force} + offset\nfield = Noise Rack stack, or base flow (${p.baseFlow || 'drift'}) when no noise layer is active\npos += [cos(θ), sin(θ)] * ${p.stepLen}`,
+        `Flow angle = field (${p.flowMode || (p.noiseType === 'curl' ? 'curl' : 'angle')}) * ${p.force} + offset\nfield = base flow (${p.baseFlow || 'none'}) * ${p.baseFlowWeight ?? 1}, then the Noise Rack stack blended on top\npos += [cos(θ), sin(θ)] * ${p.stepLen}`,
     };
 })();

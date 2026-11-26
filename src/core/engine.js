@@ -497,6 +497,24 @@
     if (!params || typeof params !== 'object') return {};
     const defaults = (ALGO_DEFAULTS && ALGO_DEFAULTS[layerType]) || {};
     const sanitized = sanitizeParamTree(params, defaults, { key: null });
+    // Flowfield base flow (v1.5.45+): a document saved before it has no baseFlow, which means
+    // 'none' (the algorithm default). One older quirk is pinned here: an EMPTY/missing noise stack
+    // used to fall back to a built-in simplex layer, so materialise that layer to keep the look.
+    if (layerType === 'flowfield' && sanitized.baseFlow === undefined
+      && !(Array.isArray(sanitized.noises) && sanitized.noises.length)) {
+      sanitized.noises = [{
+        id: 'noise-1',
+        enabled: true,
+        type: sanitized.noiseType === 'curl' ? 'simplex' : sanitized.noiseType || 'simplex',
+        blend: 'add',
+        amplitude: 1,
+        zoom: sanitized.noiseScale ?? 0.01,
+        octaves: Math.max(1, Math.floor(sanitized.octaves ?? 2)),
+        lacunarity: Math.max(1.1, sanitized.lacunarity ?? 2),
+        gain: Math.min(1, Math.max(0.1, sanitized.gain ?? 0.5)),
+        fieldMode: sanitized.flowMode || (sanitized.noiseType === 'curl' ? 'curl' : 'angle'),
+      }];
+    }
     // CONTRACT E (3D Scene Studio): scene3d params carry a whole scene graph.
     // After the generic numeric pass, run the scene-aware sanitizer — clamps
     // scene numerics, restores objects/lights/camera/styleTable shapes, and
