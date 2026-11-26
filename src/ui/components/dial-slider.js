@@ -6,8 +6,8 @@
  *   - mouse: absolute (click or drag points the pin; Shift snaps 15 deg, or 5 on a range dial);
  *   - touch: relative fine drag, TOUCH_DIAL_DEG_PER_PX deg per px, a tap changes nothing (TUX-027);
  *   - double-click resets to the default; the slider row's own finger drag uses the same fine rule;
- *   - 'compass' dials span 0..360 with 0 at the top; 'range' dials map the top semicircle onto
- *     [min, max] (Mirror's tile-angle gauge).
+ *   - 'compass' dials (the default for every angle) show the value as a compass bearing, 0 at the top;
+ *     'range' dials map the top semicircle onto [min, max] (Mirror's tile-angle gauge) and are an explicit opt-in.
  *
  *   UI.DialSlider.html(def)              the dial + slider row markup
  *   UI.DialSlider.bind(root, cfg)        wire every .mp-dial in root to its (already hydrated) range input
@@ -26,14 +26,38 @@
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  function pointToAngleDeg(clientX, clientY, rect, shift) {
+  // step (optional): a fractional step rounds the pointer angle to that step instead of whole degrees, so a
+  // 0.01-step param stores what the pointer points at (the pre-DialSlider AngleDial committed to its step).
+  function pointToAngleDeg(clientX, clientY, rect, shift, step) {
     const dx = clientX - (rect.left + rect.width / 2);
     const dy = clientY - (rect.top + rect.height / 2);
     let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
     deg = ((deg % 360) + 360) % 360;
     if (shift) deg = Math.round(deg / 15) * 15;
-    else deg = Math.round(deg);
-    return deg % 360;
+    else if (Number.isFinite(step) && step > 0 && step < 1) {
+      const dec = (String(step).split('.')[1] || '').length;
+      deg = Number((Math.round(deg / step) * step).toFixed(dec));
+    } else deg = Math.round(deg);
+    return deg >= 360 ? deg - 360 : deg;
+  }
+
+  // Fold a compass angle into a param's own [min, max] domain (the AngleDial rule, kept so a click gives the
+  // value main gave). Full-circle domains fold modularly. Narrower ones (0..180, -90..90) take whichever of
+  // the 360-degree twins needs the smallest clamp, so a click on the far side saturates to the nearest edge.
+  const clampNum = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  function wrapToDomain(deg, min = 0, max = 360) {
+    const span = max - min;
+    if (!Number.isFinite(span) || span <= 0) return deg;
+    if (span >= 360) return ((((deg - min) % span) + span) % span) + min;
+    const folded = ((((deg - min) % 360) + 360) % 360) + min;
+    const candidates = [folded - 360, folded, folded + 360];
+    let best = candidates[0];
+    let bestAdj = Math.abs(clampNum(candidates[0], min, max) - candidates[0]);
+    for (let i = 1; i < candidates.length; i += 1) {
+      const adj = Math.abs(clampNum(candidates[i], min, max) - candidates[i]);
+      if (adj < bestAdj) { best = candidates[i]; bestAdj = adj; }
+    }
+    return clampNum(best, min, max);
   }
 
   // TUX-027: touch fine drag. A finger moves the value RELATIVE to where the drag started: exactly
@@ -43,6 +67,7 @@
   function touchDialValue(start, dx, mode, min, max) {
     const v = Math.round(start + dx * TOUCH_DIAL_DEG_PER_PX);
     if (mode === 'range') return Math.max(min, Math.min(max, v));
+    if (Number.isFinite(min) && Number.isFinite(max) && max - min < 360) return wrapToDomain(v, min, max);
     // A signed full-circle domain (-180..180) folds into [min, min + 360); 0..360 folds exactly as before.
     const lo = Number.isFinite(min) && min < 0 ? min : 0;
     return ((((v - lo) % 360) + 360) % 360) + lo;
@@ -195,10 +220,12 @@
           if (readMods(ev).shift) v = Math.round(v / 5) * 5;
         } else {
           const off = Number(dial.dataset.dialOffset) || 0;
-          v = pointToAngleDeg(ev.clientX, ev.clientY, r, readMods(ev).shift);
+          const sStep = parseFloat(slider.step);
+          v = pointToAngleDeg(ev.clientX, ev.clientY, r, readMods(ev).shift, sStep);
           if (off) v = ((v - off) % 360 + 360) % 360;
           const cm = compassMeta(dial);
-          if (cm.min < 0 && v > cm.max) v -= 360; // signed domain: 270 deg reads as -90
+          if (cm.max - cm.min < 360) v = wrapToDomain(v, cm.min, cm.max); // 0..180: the far side saturates to the nearest edge
+          else if (cm.min < 0 && v > cm.max) v -= 360; // signed domain: 270 deg reads as -90
         }
         if (+slider.value === v) return;
         slider.value = v;
@@ -349,7 +376,7 @@
 
   UI.DialSlider = {
     html, faceHtml, bind, sync, mount,
-    pointToAngleDeg, touchDialValue, TOUCH_DIAL_DEG_PER_PX,
+    pointToAngleDeg, wrapToDomain, touchDialValue, TOUCH_DIAL_DEG_PER_PX,
     dialRangeMeta, rangePinAngle, rangeValueFromCompass, fireDialBlip,
   };
 })();

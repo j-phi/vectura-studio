@@ -307,7 +307,7 @@
             max: hi,
             step: param.step || 1,
             fmt: 'deg',
-            mode: hi - lo <= 180 ? 'range' : 'compass',
+            mode: hi - lo <= 180 && lo < 0 ? 'range' : 'compass',
             defaultValue: undefined,
             onChange: (deg) => {
               config.params[param.id] = deg;
