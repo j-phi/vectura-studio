@@ -1010,6 +1010,8 @@
           polygonEdgeRadius: 0,
         },
       ],
+      baseFlow: 'drift',
+      baseFlowScale: 1,
       noiseType: 'simplex',
       noiseScale: 0.01,
       lacunarity: 2.0,
