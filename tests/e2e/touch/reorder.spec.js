@@ -254,6 +254,8 @@ test.describe('TUX-044 off-bridge swap, cancel, auto-scroll', () => {
   });
 });
 
+// The first .mp-dial here is the shared DialSlider (Noise Angle in the noise rack). The Mirror panel's
+// dial is the same component and is covered explicitly in mirror.spec.js (T9, T10).
 test.describe('TUX-044 angle dial', () => {
   const dialSetup = async (page) => {
     await setup(page, 'noise');

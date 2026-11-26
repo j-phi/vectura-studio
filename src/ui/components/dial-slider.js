@@ -233,6 +233,8 @@
       };
       // Touch fine drag state (per dial element; never keyed on the param name).
       let touchDrag = null;
+      let startHist = 0;
+      let startValue = null; // value at pointerdown, restored if the browser cancels the gesture
       const dialMode = () => (dial.dataset.dialMode || 'compass');
       const fineBounds = () => (dialMode() === 'range' ? dialRangeMeta(dial) : compassMeta(dial));
       dial.addEventListener('pointerdown', (e) => {
@@ -241,9 +243,11 @@
         activePointerId = e.pointerId;
         try { dial.setPointerCapture(e.pointerId); } catch (_) {}
         dial.classList.add('is-dragging');
+        startValue = +slider.value;
+        startHist = (Vectura.app || window.app)?.history?.length || 0;
         if (e.pointerType === 'touch') {
           // Relative drag: no apply() on pointerdown, so a pure tap changes nothing.
-          touchDrag = { x0: e.clientX, v0: +slider.value, moved: false };
+          touchDrag = { x: e.clientX, y: e.clientY, acc: 0, v0: startValue, moved: false };
           return;
         }
         touchDrag = null;
@@ -254,7 +258,14 @@
         if (!touchDrag) { apply(e); return; }
         if (slider.disabled) return;
         const { min, max } = fineBounds();
-        const v = touchDialValue(touchDrag.v0, e.clientX - touchDrag.x0, dialMode(), min, max);
+        // Fine drag, 0.5 deg per px of travel: horizontal travel counts as-is, vertical travel counts
+        // clockwise on the right half of the dial and counter-clockwise on the left, so a finger
+        // dragging up or down beside the centre turns it too.
+        const cr = dial.getBoundingClientRect();
+        const side = e.clientX >= cr.left + cr.width / 2 ? 1 : -1;
+        touchDrag.acc += (e.clientX - touchDrag.x) + (e.clientY - touchDrag.y) * side;
+        touchDrag.x = e.clientX; touchDrag.y = e.clientY;
+        const v = touchDialValue(touchDrag.v0, touchDrag.acc, dialMode(), min, max);
         if (+slider.value === v) return;
         touchDrag.moved = true;
         slider.value = v;
@@ -265,6 +276,20 @@
         activePointerId = null;
         dial.classList.remove('is-dragging');
         try { dial.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (e.type === 'pointercancel') {
+          // The browser took the gesture (scroll, system gesture): put the start value back, no history.
+          if (startValue != null && +slider.value !== startValue) {
+            slider.value = startValue;
+            slider.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+          // The panel pushes its pre-gesture snapshot on the first input; a cancelled gesture drops it.
+          const app = Vectura.app || window.app;
+          if (app && app.cancelLastHistory && (app.history?.length || 0) > startHist) app.cancelLastHistory();
+          touchDrag = null;
+          startValue = null;
+          return;
+        }
+        startValue = null;
         const wasTouch = !!touchDrag;
         const moved = !wasTouch || touchDrag.moved;
         touchDrag = null;
