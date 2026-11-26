@@ -24,7 +24,7 @@
   const Vectura = (window.Vectura = window.Vectura || {});
 
   const registry = () => Vectura.Effects || null;
-  const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+  const clone = (v) => (v === undefined ? v : Vectura.Utils.clone(v));
 
   // ---- ids -----------------------------------------------------------------
   let idCounter = 0;

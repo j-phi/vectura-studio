@@ -1,6 +1,6 @@
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
-const FILES = ['src/config/effects-ui.js', 'src/core/effects-ops.js'];
+const FILES = ['src/core/utils.js', 'src/config/effects-ui.js', 'src/core/effects-ops.js'];
 
 const mkEngine = (layers) => ({
   layers,

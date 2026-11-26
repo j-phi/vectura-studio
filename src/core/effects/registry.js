@@ -477,7 +477,7 @@
     return { c1: { x: c1x, y: c1y }, c2: { x: c2x, y: c2y } };
   };
 
-  const decimate = (paths, maxPts) => {
+  const strideThin = (paths, maxPts) => {
     let total = 0;
     paths.forEach((p) => { total += p.length; });
     if (total <= maxPts) return paths.map((p) => p.map((pt) => ({ x: pt.x, y: pt.y })));
@@ -734,7 +734,7 @@
         flat = Boolean(def.pointwise) && !def.keepMeta;
       }
       current = out;
-      const thumb = ctx.captureStages ? decimate(out, cfg.thumbPoints || 400) : null;
+      const thumb = ctx.captureStages ? strideThin(out, cfg.thumbPoints || 400) : null;
       if (thumb) stages.push({ effectId: effect.id, paths: thumb });
       if (cache) cache.stages[slot] = { key: chain, paths: out, thumb, total: countPts(out) };
       slot += 1;
