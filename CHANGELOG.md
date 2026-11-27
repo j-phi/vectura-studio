@@ -11,6 +11,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and a design-system pass over the algorithm panels. Saved files move to format v3.
 
 #### Added
+- **Noise Stack last.** In the Algorithm tab every algorithm's own controls (Flowfield: Presets, Flow Mode, Base flow, Flow) now come first and the Noise Stack sits at the bottom, just above Post-Processing Lab. Layout only.
 - **Layer Effects.** Ripple, Noise displace, Jitter, Twist, Taper, Clip · Circle and Mirror stack on a layer or group in a new `Algorithm | Effects` tab pair. Effects keep their own order, eye, lock and seed, run on the drawn curve before the layer transform, and survive an algorithm switch, a preset or the randomizer. Shape and text layers keep a first Path/Text tab but open on Effects; groups have a disabled Algorithm tab.
 - **Strength and falloff.** Point-wise effects (Ripple, Noise displace, Jitter, Twist, Taper) get an envelope Strength and a Falloff block (Edges, Vertical, Radial, Band, Noise) with on-canvas feather and noise-scale handles. Mirror keeps its per-axis Strength and Falloff on arc axes.
 - **Editors and canvas guides.** Mirror-style editors for every effect, guides and handles on the canvas (Ripple, Twist, Taper, Clip, falloffs, Mirror), a per-type illustrated picker, stack thumbnails and category colors (`--fx-cat-*` tokens in every skin).

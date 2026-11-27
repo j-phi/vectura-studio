@@ -74,6 +74,30 @@
     });
   }
 
+  /**
+   * Panel-order rule: an algorithm's primary Noise Stack renders LAST among its own controls (directly before
+   * the shared Post-Processing Lab, which is a separate section appended after this list). Layout only: the
+   * registry arrays, param keys, defaults and showIf predicates are untouched. The moved group is the
+   * `noiseList` plus the controls that exist only to introduce it: a directly preceding "...Noise..." section
+   * header (with any plain controls between, e.g. rainfall's Noise Apply) and a Noise Preview block.
+   * The Petalis drift rack (`source: 'petalisDrift'`) is a drift sub-control, not the layer's stack, so it
+   * stays beside Drift Strength.
+   */
+  function orderNoiseStackLast(defs) {
+    if (!Array.isArray(defs)) return defs;
+    const idx = defs.findIndex((d) => d && d.type === 'noiseList' && d.source !== 'petalisDrift');
+    if (idx < 0) return defs;
+    const isNoiseSection = (d) => d && d.type === 'section' && /noise/i.test(String(d.label || ''));
+    let start = idx;
+    let k = idx - 1;
+    while (k >= 0 && defs[k] && defs[k].type !== 'section' && defs[k].type !== 'noisePreview'
+      && defs[k].type !== 'collapsibleGroup' && defs[k].type !== 'collapsibleGroupEnd') k -= 1;
+    if (k >= 0 && isNoiseSection(defs[k])) start = k;
+    while (start > 0 && (defs[start - 1].type === 'noisePreview' || isNoiseSection(defs[start - 1]))) start -= 1;
+    if (!defs.slice(idx + 1).length) return defs;
+    return [...defs.slice(0, start), ...defs.slice(idx + 1), ...defs.slice(start, idx + 1)];
+  }
+
   function buildControls() {
     // Closure-captured legacy IIFE locals — destructured fresh each call so the
     // new file matches the original body's reference set 1:1. The deps bag is
@@ -1565,7 +1589,7 @@
       }
     }
 
-    const algoDefs = isModifier ? [] : this.controls[layer.type] || [];
+    const algoDefs = isModifier ? [] : orderNoiseStackLast(this.controls[layer.type] || []);
     const commonDefs = COMMON_CONTROLS;
     const hasConditionalDefs = algoDefs.some((def) => typeof def.showIf === 'function');
     const hasNoiseConditional = WAVE_NOISE_DEFS.some((def) => typeof def.showIf === 'function');
@@ -5235,6 +5259,7 @@
   }
 
   UI.AlgoConfigPanel = {
+    orderNoiseStackLast,
     /**
      * Inject closure-captured legacy ui.js IIFE locals.
      * Idempotent. Called once from the legacy ui.js IIFE.
