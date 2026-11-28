@@ -19,11 +19,14 @@
           }))
           .filter((noiseLayer) => noiseLayer.enabled !== false);
         const maxAmp = noiseLayers.reduce((sum, noiseLayer) => sum + Math.abs(noiseLayer.amplitude ?? 0), 0) || 1;
-        const sampleField = (x, y) => {
+        // The y displacement samples the field again at a large offset, so x and y get
+        // independent values (one shared sample pushed every dot along one 45 degree diagonal).
+        const Y_SAMPLE_OFFSET = 4000;
+        const sampleField = (x, y, offset = 0) => {
           let combined;
           noiseLayers.forEach((noiseLayer) => {
-            const sampleX = noiseLayer.type === 'polygon' ? x - width / 2 : x;
-            const sampleY = noiseLayer.type === 'polygon' ? y - height / 2 : y;
+            const sampleX = (noiseLayer.type === 'polygon' ? x - width / 2 : x) + offset;
+            const sampleY = (noiseLayer.type === 'polygon' ? y - height / 2 : y) + offset;
             const value =
               rack.sampleScalar(sampleX, sampleY, noiseLayer, { worldX: x, worldY: y }) * (noiseLayer.amplitude ?? 1);
             combined = window.Vectura.NoiseRack.combineBlend({
@@ -48,9 +51,10 @@
           const a = i * angleStep + angleOffset;
           let x = pcx + r * Math.cos(a);
           let y = pcy + r * Math.sin(a);
-          const n = sampleField(x, y);
-          x += n * p.noiseInf;
-          y += n * p.noiseInf;
+          const nx = sampleField(x, y);
+          const ny = sampleField(x, y, Y_SAMPLE_OFFSET);
+          x += nx * p.noiseInf;
+          y += ny * p.noiseInf;
           if (x > m && x < width - m && y > m && y < height - m) {
             if (shapeType === 'circle') {
               const circle = [];

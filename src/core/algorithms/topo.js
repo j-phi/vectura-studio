@@ -50,7 +50,21 @@
 
         const maxAmp = noiseLayers.reduce((sum, noiseLayer) => sum + Math.abs(noiseLayer.amplitude ?? 0), 0) || 1;
 
+        // Every noise layer hidden: contour a gentle built-in base field instead of a flat one (a flat
+        // field puts every level outside the field and draws nothing). Only used when no layer is active,
+        // so any layer stack with an active noise is untouched.
+        const baseFieldPhase = (p.seed ?? 0) * 0.37;
+        const sampleBaseField = (worldX, worldY) => {
+          const u = (worldX - left) / Math.max(1, w);
+          const v = (worldY - top) / Math.max(1, h);
+          return (
+            Math.sin(u * Math.PI * 1.7 + 0.6 + baseFieldPhase) * Math.cos(v * Math.PI * 1.3 + baseFieldPhase * 0.5) +
+            0.35 * Math.sin((u + v) * Math.PI * 2.3 - baseFieldPhase)
+          );
+        };
+
         const sampleFieldNoise = (worldX, worldY) => {
+          if (!noiseLayers.length) return sampleBaseField(worldX, worldY);
           let combined;
           noiseLayers.forEach((noiseLayer) => {
             const zoom = window.Vectura.NoiseRack.resolveEffectiveZoom(noiseLayer, 0.003);
@@ -111,6 +125,7 @@
             const wy = top + y * cellH;
             let v = sampleFieldNoise(wx, wy);
             v = Math.sign(v) * Math.pow(Math.abs(v), 1 / sensitivity);
+            if (!Number.isFinite(v)) v = 0;
             field[y][x] = v;
             minVal = Math.min(minVal, v);
             maxVal = Math.max(maxVal, v);
@@ -118,7 +133,8 @@
         }
 
         const thresholds = [];
-        const span = maxVal - minVal || 1;
+        // A (near) constant field has no contours; keep the thresholds finite instead of dividing by zero.
+        const span = maxVal - minVal > 1e-12 ? maxVal - minVal : 1;
         for (let i = 1; i <= levels; i++) {
           const t = minVal + (i / (levels + 1)) * span + thresholdOffset;
           thresholds.push(t);
