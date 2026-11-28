@@ -71,7 +71,9 @@ describe('Scene3D panel: object rows are shared by the leaf and the Inspector', 
     const sl = page.querySelector('input.ctrl-slider[aria-label="Scale X"]');
     sl.value = sl.max; fire(sl, 'input'); fire(sl, 'change');
     expect(layer.params.transform.sx).toBe(5);
-    sl.value = sl.min; fire(sl, 'input'); fire(sl, 'change');
+    // a commit re-renders the panel (so the sibling Scale rows show the new factors): take the fresh slider
+    const sl2 = page.querySelector('input.ctrl-slider[aria-label="Scale X"]');
+    sl2.value = sl2.min; fire(sl2, 'input'); fire(sl2, 'change');
     expect(layer.params.transform.sx).toBe(0.1);
   });
 

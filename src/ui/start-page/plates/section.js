@@ -6,7 +6,8 @@
  * A plate is built by StartPagePlateLayouts with the layout = the store's layout || a rhythm suggestion, colored by
  * StartPagePlateRhythm.place() in the page mode with the store's saved edits applied for that mode
  * (StartPagePlatesStore.effectiveFor): Curated owns pins + manual colors, Basic owns the ink, other modes own all color.
- * Plates mount lazily near the viewport (IntersectionObserver, 800 px margin) and far-off ones drop their canvases.
+ * Plates mount lazily near the viewport (IntersectionObserver, 800 px margin). A long list (START_PAGE.PLATE_DROP.minPlates or more)
+ * drops the canvases of plates that stay several screens away; a short list never drops (remount churn flashed bare page on a fast fling).
  *
  * Seams (other agents' modules, all optional until merged):
  *   StartPagePlateEditor.open(plateEl, { record, art, mode, index, colorway, placed, suggestedLayout, onChange(patch),
@@ -17,7 +18,7 @@
  *   StartPageFan.open(anchorEl, { art, index, alternates, onPick(colorway) }) -> { close() }
  *   cover.useAsCover(art, { colorway, frame, fill }) -> Promise     (setCoverApi)
  *   StartPagePlateFills.apply(article, { art, text, background })    painting for special fills (optional)
- *   StartPageMotion.modelFor(art) -> model id | null                a live 3D model (StartPageOrbit3D); the SVG is used otherwise
+ *   StartPageMotion.modelFor(art) -> model id | null                marks a 3D piece (Scene 3D / Object 3D / a 3D model): it is still drawn from its SVG
  * A manual color value is '#rrggbb' or { fill: 'iridescent' | ... }.
  *
  * Developer Mode (SETTINGS.devMode, the Document Setup switch): the section shows an editable DRAFT of the shipped example
@@ -72,6 +73,7 @@
     let placed = [];
     let wrappers = new Map();
     let io = null;
+    let ioFar = null; // the drop decision: plates far outside the scroller (PLATE_DROP.screens viewport heights)
     let unsub = null;
     let editor = null; // { id, handle, btn }
     let arrange = null;
@@ -93,6 +95,54 @@
     const svgCache = new Map();
     const statCache = new Map();
     const exitTimers = new Map();
+    const dropCfg = () => Object.assign({ minPlates: 24, screens: 3, idleMs: 10000 }, (Vectura.START_PAGE && Vectura.START_PAGE.PLATE_DROP) || {});
+    const premountCfg = () => Object.assign({ enabled: true, idleTimeoutMs: 2000, fallbackMs: 120 }, (Vectura.START_PAGE && Vectura.START_PAGE.PLATE_PREMOUNT) || {});
+    // A short list never drops, so every plate ends up mounted after one scroll anyway: mount the rest ahead of time, one at a
+    // time in idle, nearest first (below the viewport before above), so a first fast fling finds drawn plates, not unmounted ones.
+    // Long lists keep pure lazy mounting. A pre-mounted plate is off screen, so it mounts finished (offscreen()).
+    const pre = { timer: 0, idle: false, running: false, tried: new WeakSet() };
+    const visiblePlates = () => plateEls().filter((x) => !x.hasAttribute('data-off'));
+    const stopPremount = () => {
+      if (pre.timer) { if (pre.idle && typeof G.cancelIdleCallback === 'function') G.cancelIdleCallback(pre.timer); else clearTimeout(pre.timer); }
+      pre.timer = 0; pre.running = false;
+    };
+    const nextPremount = () => {
+      const sc = ctx.scroller();
+      const sr = sc ? sc.getBoundingClientRect() : { top: 0, bottom: G.innerHeight || 0 };
+      const cands = visiblePlates().filter((w) => w._sp && !w._sp.article && !w._sp.rendering && !pre.tried.has(w) && !(editor && editor.id === w.dataset.plateId))
+        .map((w, k) => { const r = w.getBoundingClientRect(); const below = r.top >= sr.top || r.bottom > sr.bottom; return { w, k, g: below ? 0 : 1, d: below ? Math.max(0, r.top - sr.bottom) : Math.max(0, sr.top - r.bottom) }; });
+      cands.sort((a, b) => a.g - b.g || a.d - b.d || a.k - b.k);
+      return cands.length ? cands[0].w : null;
+    };
+    const schedulePremount = () => {
+      const cfg = premountCfg();
+      if (destroyed || arrange || !cfg.enabled || pre.timer) return;
+      const run = () => {
+        pre.timer = 0;
+        if (destroyed || arrange || !premountCfg().enabled || visiblePlates().length >= dropCfg().minPlates) { pre.running = false; return; }
+        const w = nextPremount();
+        if (!w) { pre.running = false; return; }
+        pre.tried.add(w);
+        Promise.resolve(renderPlate(w)).catch(() => {}).then(() => schedulePremount());
+      };
+      if (typeof G.requestIdleCallback === 'function') { pre.idle = true; pre.timer = G.requestIdleCallback(run, { timeout: cfg.idleTimeoutMs }); } else { pre.idle = false; pre.timer = setTimeout(run, cfg.fallbackMs); }
+    };
+    const startPremount = () => { if (!pre.running) { pre.tried = new WeakSet(); pre.running = true; } schedulePremount(); };
+    const watch = (w) => { if (io) { io.unobserve(w); io.observe(w); } if (ioFar) { ioFar.unobserve(w); ioFar.observe(w); } };
+    const unwatch = (w) => { if (io) io.unobserve(w); if (ioFar) ioFar.unobserve(w); clearTimeout(exitTimers.get(w)); exitTimers.delete(w); };
+    // A mounted plate far from the viewport drops its canvases only on a long list, and only once it has stayed away idleMs.
+    const armDrop = (w) => {
+      const st = w._sp;
+      if (!st || !st.article || exitTimers.has(w) || (editor && editor.id === w.dataset.plateId)) return;
+      const cfg = dropCfg();
+      if (plateEls().filter((x) => !x.hasAttribute('data-off')).length < cfg.minPlates) return;
+      exitTimers.set(w, setTimeout(() => {
+        exitTimers.delete(w);
+        if (arrange || destroyed || !w.isConnected || !st.far || !st.article || (editor && editor.id === w.dataset.plateId)) return;
+        if (plateEls().filter((x) => !x.hasAttribute('data-off')).length < dropCfg().minPlates) return;
+        dropPlate(w);
+      }, cfg.idleMs));
+    };
 
     /* ------------------------------------------------------------------ DOM shell */
     const root = h('section', { class: 'sp-plates', id: 'sp-plates', 'aria-labelledby': 'sp-pl-h' });
@@ -338,6 +388,13 @@
     /* ------------------------------------------------------------------ plates */
     const Motion = () => Vectura.StartPageMotion;
     const art3d = (e) => { try { const M = Motion(); return M ? M.modelFor(e.art) : null; } catch (_) { return null; } };
+    // A 3D piece (Scene 3D / Object 3D / one of the 3D models) is a plain still drawing here, like every other plate: no live
+    // model, no drag-to-rotate, no sway. It only differs in its framing (the dense body of the drawing, with air; see layouts.js) and in the
+    // square '3d' plate aspect. It plots in with the same animate-in as the rest.
+    const is3dPiece = (e) => !!art3d(e);
+    // Non-scene 3D pieces (Topoform, Spiralizer, Terrain, Polyhedron) are live drag-to-rotate StartPageOrbit3D models; a 3D Scene is the still drawing.
+    const isSceneId = (m) => /^scene:/.test(String(m || ''));
+    const liveModel = (e) => { const m = art3d(e); return m && !isSceneId(m) ? m : null; };
     // The plate's own motion (set in its editor) wins over the page defaults in Settings.
     const entryNow = (id) => entries.find((x) => x.id === id) || null;
     const plateAnimateIn = (id) => { const e = entryNow(id); const m = e ? (effective(e).motion || {}) : {}; return m.animateIn || ctx.prefs().animateIn || 'plot'; };
@@ -438,6 +495,23 @@
     let headInfo = null;
     const tool = (act, label, icon, titleText) => h('button', { type: 'button', class: 'sp-pl-tool', 'data-act': act, title: titleText, 'aria-label': titleText, html: `${icon}<span>${label}</span>` });
 
+    // A work with neither a stored copy nor a thumbnail: a visible, honest plate (never a collapsed sliver); Open stays available.
+    const renderMissing = (w, e, i) => {
+      const st = w._sp;
+      const inner = w.querySelector('.sp-pl-in');
+      if (!inner) return;
+      if (st && st.article) { try { Layouts().destroy(st.article); } catch (_) { /* noop */ } st.article = null; }
+      if (st && st.bind) { try { st.bind.destroy(); } catch (_) { /* noop */ } st.bind = null; }
+      const btn = h('button', { type: 'button', class: 'sp-pl-lnk', text: 'Open' });
+      btn.addEventListener('click', () => open(entries.findIndex((x) => x.id === w.dataset.plateId), false));
+      inner.replaceChildren(h('div', { class: 'sp-pl-missing' },
+        h('b', { text: pretty(e.art.name) }),
+        h('span', { text: 'No preview stored for this work. Open the file again to refresh it.' }),
+        btn));
+      w.dataset.state = 'missing';
+      w.style.removeProperty('--sp-pl-h');
+    };
+
     const renderPlate = async (w) => {
       const st = w._sp;
       let e = entries.find((x) => x.id === w.dataset.plateId);
@@ -455,18 +529,19 @@
       e = entries.find((x) => x.id === w.dataset.plateId) || null;
       const i = e ? entries.indexOf(e) : -1;
       if (i < 0) return;
-      const model0 = svg ? art3d(e) : null;
-      const cw = setData(w, e, i, svg ? layoutFor(e, i, model0 ? '3d' : orientationOf(svg)) : undefined);
+      const cw = setData(w, e, i, svg ? layoutFor(e, i, is3dPiece(e) ? '3d' : orientationOf(svg)) : undefined);
+      if (cw && !svg) { renderMissing(w, e, i); return; }
       if (!cw || !svg) { w.dataset.state = 'error'; return; }
-      const model = art3d(e);
-      const orientation = model ? '3d' : orientationOf(svg);
+      const model = liveModel(e);
+      const is3d = is3dPiece(e);
+      const orientation = is3d ? '3d' : orientationOf(svg);
       const eff = effective(e);
       const layout = layoutFor(e, i, orientation);
       const frame = frameFor(e);
       let article;
       try {
         article = Layouts().render(layout, {
-          plate: { id: e.id, orientation, frame }, art: { id: e.art.id, svg, model }, colorway: cw, index: i, total: entries.length,
+          plate: { id: e.id, orientation, frame }, art: { id: e.art.id, svg, is3d, model, name: e.art.name, seen: st.seenArtId === e.art.id, plotted: false }, colorway: cw, index: i, total: entries.length,
           texts: textsFor(e, cw, svg, i), frame, autoMount: false,
         });
       } catch (err) {
@@ -475,8 +550,13 @@
         return;
       }
       const inner = w.querySelector('.sp-pl-in');
-      const fresh = !st.article || st.artId !== e.art.id;
+      // A plate whose art was already drawn once stays "seen" across a drop (st.seenArtId outlives dropPlate): it comes back
+      // finished, with no blank frame and no re-plot. Only a never-drawn plate, or one whose art changed, animates in.
+      // seenArtId is set when the animate-in has actually PLAYED (the plate was scrolled into view), not when it was mounted: a plate
+      // mounted ahead of the viewport (lazy margin, idle pre-mount) stays undrawn until the visitor reaches it.
+      const fresh = st.seenArtId !== e.art.id;
       st.artId = e.art.id;
+      if (st.visCancel) { st.visCancel(); st.visCancel = null; }
       if (st.bind) { try { st.bind.destroy(); } catch (_) { /* noop */ } st.bind = null; }
       if (st.article) { try { Layouts().destroy(st.article); } catch (_) { /* noop */ } }
       if (st.article && st.article.parentNode === inner) { st.article.replaceWith(article); } else inner.replaceChildren(article);
@@ -491,6 +571,7 @@
       w.dataset.layout = layout;
       w.dataset.state = 'ready';
       w.style.removeProperty('--sp-pl-h');
+      if (st.far) armDrop(w); // mounted while far from view (e.g. during the first pass): still eligible to drop
       syncTools(w);
       const main = article.querySelector('.spl-print');
       if (main) { main.classList.add('sp-pl-art'); onOpenClick(main, () => { if (!w.dataset.editing) open(entries.findIndex((x) => x.id === w.dataset.plateId), false); }); } // opens by plate id: a re-sync rebuilds the entry objects
@@ -498,20 +579,29 @@
       const M = Motion();
       const plays = !!(M && main && !model && !reduced() && !M.isStill() && M.styleId(plateAnimateIn(e.id)) !== 'none');
       if (plays && fresh) main.classList.add('sp-pre');
+      if (!(plays && fresh) && !(model && fresh)) st.seenArtId = e.art.id; // nothing to wait for: already played, or no animate-in
       const mounted = Layouts().mount(article);
       if (M && main) {
         if (st.bind) { try { st.bind.destroy(); } catch (_) { /* noop */ } }
         st.bind = M.bindArt(main, { handle: () => main._spInk || null, animateIn: () => plateAnimateIn(e.id), hover: () => plateHover(e.id), kind: 'plate' });
+        const artId = e.art.id;
         Promise.resolve(mounted).then(() => {
           if (st.bind) st.bind.sync();
+          if (my !== st.gen) return; // a newer render or a drop owns the plate now
           if (plays && fresh && main.isConnected && main._spInk) {
-            M.replay(main._spInk, plateAnimateIn(e.id));
-            let n = 0;
-            const reveal = () => { if (++n < 3) G.requestAnimationFrame(reveal); else main.classList.remove('sp-pre'); };
-            G.requestAnimationFrame(reveal);
+            // Hold the art blank until the plate is >= 30 % in view, then draw it in (once per page view).
+            st.visCancel = M.whenVisible(main, () => {
+              st.visCancel = null; st.seenArtId = artId;
+              if (!main.isConnected || !main._spInk) { main.classList.remove('sp-pre'); return; }
+              M.replay(main._spInk, plateAnimateIn(e.id));
+              let n = 0;
+              const reveal = () => { if (++n < 3) G.requestAnimationFrame(reveal); else main.classList.remove('sp-pre'); };
+              G.requestAnimationFrame(reveal);
+            }, { root: ctx.scroller() || null });
           } else main.classList.remove('sp-pre');
         });
-        setTimeout(() => main.classList.remove('sp-pre'), 2500); // never leave a plate hidden
+        // a live 3D model plots in by itself at 30 % visible; it counts as seen from then on
+        if (model && fresh) st.visCancel = M.whenVisible(main, () => { st.visCancel = null; st.seenArtId = artId; }, { root: ctx.scroller() || null });
       }
       paintFills(article, cw);
       try { w.dispatchEvent(new G.CustomEvent('sp-plate-rerender', { bubbles: true })); } catch (_) { /* noop */ }
@@ -572,10 +662,11 @@
       const st = w._sp;
       if (!st || !st.article) return;
       const hgt = w.getBoundingClientRect().height;
-      if (hgt > 40) w.style.setProperty('--sp-pl-h', `${Math.round(hgt)}px`);
+      if (hgt > 40) w.style.setProperty('--sp-pl-h', `${Math.round(hgt)}px`); // the plate's whole box: .sp-pl-in is border-box (see components.css)
       if (st.bind) { try { st.bind.destroy(); } catch (_) { /* noop */ } st.bind = null; }
       try { Layouts().destroy(st.article); } catch (_) { /* noop */ }
       w.querySelector('.sp-pl-in').replaceChildren(placeholder(w));
+      if (st.visCancel) { st.visCancel(); st.visCancel = null; }
       st.article = null; st.sig = null; st.artId = null;
       st.gen = (st.gen || 0) + 1;
       w.dataset.state = 'idle';
@@ -583,7 +674,11 @@
     const placeholder = (w) => {
       const e = entries.find((x) => x.id === w.dataset.plateId);
       const i = entries.indexOf(e);
-      return h('div', { class: 'sp-pl-ph', 'aria-hidden': 'true' }, h('span', { text: `Plate ${pad2(i + 1)} / ${pad2(entries.length)} · ${e ? pretty(e.art.name) : ''}` }));
+      const ph = h('div', { class: 'sp-pl-ph', 'aria-hidden': 'true' }, h('span', { text: `Plate ${pad2(i + 1)} / ${pad2(entries.length)} · ${e ? pretty(e.art.name) : ''}` }));
+      // Stand in as the plate's own paper, so a placeholder that is ever on screen never reads as bare page.
+      if (HEX.test(w.dataset.spPaper || '')) ph.style.setProperty('--sp-ph-paper', w.dataset.spPaper);
+      if (HEX.test(w.dataset.spInk || '')) ph.style.setProperty('--sp-ph-ink', w.dataset.spInk);
+      return ph;
     };
 
     // Refresh a mounted plate after a store / mode / theme change: rebuild only when its structure changed.
@@ -633,6 +728,7 @@
       return off;
     };
     const applyVisibility = (animate) => {
+      setupObserver(); // lazy-mount needs the observer before any plate is shown (refresh() can run before render())
       const k = visibleCount(worksShown);
       const lastK = list._k;
       list._k = k;
@@ -645,11 +741,11 @@
         if (!animate || reduced()) w.setAttribute('data-instant', ''); else w.removeAttribute('data-instant');
         if (off) {
           w.setAttribute('data-off', ''); w.setAttribute('inert', ''); w.setAttribute('aria-hidden', 'true');
-          if (io) io.unobserve(w);
+          unwatch(w);
           if (w._sp.article) { const wasEditing = editor && editor.id === w.dataset.plateId; if (wasEditing) closeEditor(false); setTimeout(() => { if (w.hasAttribute('data-off')) dropPlate(w); }, animate && !reduced() ? 420 : 0); }
         } else {
           w.removeAttribute('data-off'); w.removeAttribute('inert'); w.removeAttribute('aria-hidden');
-          if (io) { io.unobserve(w); io.observe(w); } else renderPlate(w);
+          if (io) watch(w); else renderPlate(w);
         }
         w.style.setProperty('--sp-pl-delay', `${Math.min(8, Math.abs(i - (lastK == null ? 0 : k))) * 25}ms`);
       });
@@ -676,18 +772,21 @@
 
     const setupObserver = () => {
       if (io || typeof G.IntersectionObserver !== 'function') return;
+      const root = ctx.scroller() || null;
       io = new G.IntersectionObserver((records) => {
         records.forEach((r) => {
           const w = r.target;
-          if (r.isIntersecting) {
-            clearTimeout(exitTimers.get(w)); exitTimers.delete(w);
-            if (!w._sp.article && !w._sp.rendering && !w.hasAttribute('data-off')) renderPlate(w);
-          } else if (w._sp.article && !(editor && editor.id === w.dataset.plateId)) {
-            clearTimeout(exitTimers.get(w));
-            exitTimers.set(w, setTimeout(() => { exitTimers.delete(w); if (!arrange && w.isConnected) dropPlate(w); }, 1500));
-          }
+          if (r.isIntersecting && !w._sp.article && !w._sp.rendering && !w.hasAttribute('data-off')) renderPlate(w);
         });
-      }, { root: ctx.scroller() || null, rootMargin: `${MARGIN} 0px` });
+      }, { root, rootMargin: `${MARGIN} 0px` });
+      // Percent margins are relative to the root, so this is `screens` viewport heights above and below the scroller.
+      ioFar = new G.IntersectionObserver((records) => {
+        records.forEach((r) => {
+          const w = r.target;
+          if (!w._sp) return;
+          if (r.isIntersecting) { w._sp.far = false; clearTimeout(exitTimers.get(w)); exitTimers.delete(w); } else { w._sp.far = true; armDrop(w); }
+        });
+      }, { root, rootMargin: `${dropCfg().screens * 100}% 0px` });
     };
 
     /* ------------------------------------------------------------------ sync / render */
@@ -777,7 +876,7 @@
       computeLayoutClasses();
       const keep = new Set(entries.map((e) => e.id));
       wrappers.forEach((w, id) => {
-        if (!keep.has(id)) { if (editor && editor.id === id) closeEditor(false); if (io) io.unobserve(w); if (w._sp.article) Layouts().destroy(w._sp.article); w.remove(); wrappers.delete(id); }
+        if (!keep.has(id)) { if (editor && editor.id === id) closeEditor(false); unwatch(w); if (w._sp.article) Layouts().destroy(w._sp.article); w.remove(); wrappers.delete(id); }
       });
       entries.forEach((e, i) => {
         let w = wrappers.get(e.id);
@@ -790,6 +889,7 @@
       applyVisibility(false);
       entries.forEach((e, i) => { const w = wrappers.get(e.id); setData(w, e, i); if (w._sp.article && !arrange) refreshPlate(w, e, i); });
       if (editor && !canEdit()) closeEditor(false);
+      startPremount();
     };
 
     const sync = () => {
@@ -842,7 +942,7 @@
       try { ed.handle && ed.handle.close && ed.handle.close(); } catch (_) { /* noop */ }
       if (refocus && ed.btn && ed.btn.isConnected) { try { ed.btn.focus({ preventScroll: true }); } catch (_) { /* noop */ } }
     };
-    // Replay: draw the plate's art in again with its own style (else the page default); a live 3D model re-plots; Still shows it finished.
+    // Replay: draw the plate's art in again with its own style (else the page default); Still shows it finished.
     const replayPlate = (id) => {
       const w = wrappers.get(id);
       const M = Motion();
@@ -861,7 +961,7 @@
       const svg = svgCache.get(e.art.id) || '';
       const handle = Ed.open(art, {
         record: Object.assign(e.rec ? JSON.parse(JSON.stringify(e.rec)) : { id: e.id, artId: e.artId }, shippedColors(e) ? { colors: fullColors(shippedColors(e)) } : {}),
-        art: { id: e.art.id, name: e.art.name, algorithm: e.art.algorithm, collection: e.art.collection, svg, model: art3d(e), ownColors: e.art.ownColors },
+        art: { id: e.art.id, name: e.art.name, algorithm: e.art.algorithm, collection: e.art.collection, svg, is3d: is3dPiece(e), model: liveModel(e), ownColors: e.art.ownColors },
         devExample: devActive, mode: mode(), index: i, colorway: placed[i] && placed[i].colorway, placed: placed.map((p, k) => { // neighbors count with the background they really show (a manual Curated background changes its class)
           const cwk = k === i ? null : resolveCw(entries[k], k);
           return cwk && p.colorway ? { id: p.id, colorway: Object.assign({}, p.colorway, { class: cwk.class || p.colorway.class, ground: cwk.ground || p.colorway.ground }) } : p;
@@ -943,7 +1043,8 @@
       header();
       if (focusBack !== false) { try { arrBtn.focus({ preventScroll: true }); } catch (_) { /* noop */ } } // the panel that held focus is gone
       applyVisibility(false);
-      plateEls().forEach((w) => { if (!w.hasAttribute('data-off') && io) { io.unobserve(w); io.observe(w); } else if (!w.hasAttribute('data-off')) renderPlate(w); });
+      plateEls().forEach((w) => { if (!w.hasAttribute('data-off') && io) { watch(w); } else if (!w.hasAttribute('data-off')) renderPlate(w); });
+      startPremount();
     };
 
     const openMenu = () => {
@@ -1042,7 +1143,9 @@
       closeTransient() { closeMenu(false); if (devTools) devTools.closeDialogs(); closeEditor(false); if (fanHandle) { try { fanHandle.close(); } catch (_) { /* noop */ } } if (arrange) exitArrange(true, false); },
       destroy() {
         destroyed = true;
+        stopPremount();
         if (io) io.disconnect();
+        if (ioFar) ioFar.disconnect();
         exitTimers.forEach((t) => clearTimeout(t));
         wrappers.forEach((w) => { if (w._sp.article) { try { Layouts().destroy(w._sp.article); } catch (_) { /* noop */ } } });
         if (unsub) unsub();

@@ -458,6 +458,17 @@
     options: [{ value: 'surface', label: 'Surface' }, { value: 'flat', label: 'Flat' }],
     readValue: (sp, ctx) => (isFlatWrap(sp, ctx && ctx.mapper) ? 'flat' : 'surface'),
   };
+  // W3-D — surface-locked marks (docs/surface-lock-contract.md). A toggle over the style key `markSpace`
+  // ('surface' | 'pose'). seed:false: the key's ABSENCE is a pose style (saved documents are stamped 'pose' by
+  // the v6 migration), and a Type swap must not write it. The row is gated by CONTROL_GATES.markSpace, which
+  // asks SurfaceLock.explainMarkSpace why the style cannot lock.
+  const D_MARKSPACE = {
+    key: 'markSpace', kind: 'toggle', label: 'Lock marks to surface', seed: false, default: false,
+    ariaLabel: 'Lock marks to surface: the marks stay on the object when the camera turns',
+    readValue: (sp) => (sp && sp.markSpace === 'surface'),
+    toStored: (on) => (on ? 'surface' : 'pose'),
+    help: 'On: the hatch lines are drawn on the object itself, so they stay put when you turn the camera and the scene drags faster. Off: the lines are re-drawn for each camera angle.',
+  };
   const D_LINKFILL = { key: 'linkFill', kind: 'toggle', label: 'Link fill', ariaLabel: 'Connect scanlines (boustrophedon)', default: false };
   // U9 — the FILL STYLE (tone law). `kind: 'lawpick'` is a Select grouped by
   // MARK CLASS plus a description block; the roster and the taxonomy both come
@@ -477,9 +488,9 @@
     help: 'The fewest rulings a facet may be given when Density asks for less. Lower (1-2) keeps the tone ladder\'s contrast but leaves facets nearly bare; higher (4-8) fills the lit facets at the cost of that contrast. No effect on smooth shapes, on contour/spiral/stipple fills, or on the ground.',
   };
   const MAPPER_CONTROLS = {
-    hatch: [D_ANGLE, D_DENSITY, D_TONELAW, D_WRAP, D_ANGLEREF, D_LINKFILL, D_FACETFLOOR],
+    hatch: [D_ANGLE, D_DENSITY, D_TONELAW, D_WRAP, D_MARKSPACE, D_ANGLEREF, D_LINKFILL, D_FACETFLOOR],
     crosshatch: [
-      D_ANGLE, D_DENSITY, D_TONELAW, D_WRAP, D_ANGLEREF, D_LINKFILL,
+      D_ANGLE, D_DENSITY, D_TONELAW, D_WRAP, D_MARKSPACE, D_ANGLEREF, D_LINKFILL,
       { key: 'crossAngleDelta', kind: 'dial', label: 'Cross angle', ariaLabel: 'Crosshatch angle delta', min: 10, max: 170, step: 1, default: 90 },
       { key: 'crossDensityRatio', kind: 'slider', label: 'Cross density', ariaLabel: 'Second family density ratio', min: 0.25, max: 2, step: 0.05, default: 1 },
       { key: 'tripleHatch', kind: 'toggle', label: 'Triple hatch', ariaLabel: 'Triple hatch in darkest band', default: false },
@@ -487,7 +498,7 @@
     ],
     contour: [
       D_DENSITY, D_TONELAW,
-      D_WRAP,
+      D_WRAP, D_MARKSPACE,
     ],
     spiral: [
       D_DENSITY, D_TONELAW,
@@ -495,13 +506,14 @@
       { key: 'spiralEccentricity', kind: 'slider', label: 'Eccentricity', ariaLabel: 'Spiral eccentricity', min: 0.3, max: 3, step: 0.05, default: 1, seed: false },
       { key: 'spiralCenter', kind: 'seg', label: 'Center', ariaLabel: 'Spiral center', default: 'centroid', options: [{ value: 'centroid', label: 'Centroid' }, { value: 'bboxCenter', label: 'Bounds' }, { value: 'highlight', label: 'Highlight' }] },
       { key: 'axisSnap', kind: 'toggle', label: 'Axis snap', ariaLabel: 'Squared spiral', default: false },
-      D_WRAP,
+      D_WRAP, D_MARKSPACE,
     ],
     stipple: [
       D_DENSITY, D_TONELAW,
       { key: 'dotShape', kind: 'select', label: 'Dot', ariaLabel: 'Dot shape', default: 'dot', options: DOT_SHAPE_OPTS },
       { key: 'dotSize', kind: 'slider', label: 'Dot size', ariaLabel: 'Dot size', min: 0.1, max: 3, step: 0.05, default: 0.7, seed: false },
       { key: 'stippleJitter', kind: 'slider', label: 'Jitter', ariaLabel: 'Stipple jitter', min: 0, max: 100, step: 1, default: 40 },
+      D_MARKSPACE,
       { key: 'dotAngle', kind: 'dial', label: 'Dot angle', ariaLabel: 'Dot mark angle', min: 0, max: 360, step: 1, default: 0 },
       // U5 (M9b): Stipple varies the dot COUNT with tone. The Dot Screen fill style (Type
       // Hatch) varies the dot SIZE on a hex lattice: a different engine, so it stays
@@ -570,7 +582,7 @@
   // bare test process; an absent/empty STYLE_PARAMS ({} in U0) yields exactly
   // the static 3-key list this replaces — a provable no-op today.
   const persistentStyleKeys = () => {
-    const base = ['fillDensity', 'fillAngle', 'toneLaw', 'facetMinRulings'];
+    const base = ['fillDensity', 'fillAngle', 'toneLaw', 'facetMinRulings', 'markSpace'];
     const R = Vectura.SCENE3D_TONE_LAWS;
     const SP = R && R.STYLE_PARAMS;
     if (!SP) return base;
@@ -848,6 +860,10 @@
     const writeLawKey = (key, v) => {
       if (typeof o.writeStyleParams === 'function') o.writeStyleParams({ [key]: v });
     };
+    // Several keys in ONE write (one undo step), for a two-axis control such as the Wrap origin pad.
+    writeLawKey.many = (patch) => {
+      if (typeof o.writeStyleParams === 'function') o.writeStyleParams(patch);
+    };
     // U6 — the artistic rows of this Fill Style (nib, taper, wave, Turing, maze, tier pens).
     renderLawArtRows(host, comps, o, styleParamBag, law, lawDialLaw, writeLawKey);
     if (lawDialLaw === 'mkDotScreen' && (o.mapper === 'hatch' || o.mapper === 'crosshatch' || o.mapper === 'contour')) {
@@ -983,7 +999,24 @@
     return { commit, liveSlider };
   };
 
+  // Whole-scene fast-path flag from the engine (undefined when the group has not composed yet).
+  const levelSOf = (group) => (group && typeof group._sceneLevelS === 'boolean' ? group._sceneLevelS : undefined);
+
   // Walk up to the owning scene GROUP (type 'scene3d' + isGroup) of a child.
+  // FX-J5: the scene/object flags that keep a fill in pose (the engine's exclusionCtx), read from the owning group
+  // and the leaf, so the Lock row never says On where the engine draws per camera angle.
+  const sceneExclusionsOf = (group, objParams) => {
+    const gp = (group && group.params) || {};
+    const op = objParams || {};
+    const byFace = gp.styleTable && gp.styleTable.byFace;
+    return {
+      receiveShadow: (op.shadow && op.shadow.receive === true) || (!(op.shadow && op.shadow.receive === false) && !!(gp.shadow && gp.shadow.shadowReceiveOnObjects)),
+      areaLight: (gp.lights || []).some((l) => l && l.type === 'area'),
+      emissiveCoreBlank: !!(op.emissive && op.emissive.enabled && op.emissive.coreBlank),
+      csgCarve: false,
+      faceStyles: !!(byFace && Object.keys(byFace).length),
+    };
+  };
   const sceneGroupOf = (ui, layer) => {
     const engine = ui.app && ui.app.engine;
     if (!engine || !engine.getLayerById) return null;
@@ -1006,6 +1039,10 @@
     const group = sceneGroupOf(ui, layer);
     if (!r || !group || typeof r.setSceneSelection !== 'function') return;
     try {
+      // Focusing one object of an existing multi-object selection must not collapse that selection.
+      const cur = objectId && typeof r.getSceneSelection === 'function' ? r.getSceneSelection() : null;
+      if (cur && cur.layerId === group.id && cur.mode === 'object' && Array.isArray(cur.objectIds)
+        && cur.objectIds.length >= 2 && cur.objectIds.includes(objectId)) return;
       if (objectId) r.setSceneSelection({ layerId: group.id, mode: 'object', objectIds: [objectId], faceKeys: [], edgeKeys: [] }, { silent: true });
       else r.setSceneSelection(null, { silent: true });
     } catch (_) { /* non-DOM */ }
@@ -1025,6 +1062,22 @@
     host.appendChild(row);
     return ctl;
   };
+
+  // Per-object / ground RECEIVE-shadow rows (objects plan C4). Help is one sentence, on the row's hover title.
+  const RECEIVE_OBJECT_HELP = 'Whether shadows from other objects land on this one. Follow scene uses the scene\'s "Shadows land on objects" setting; On or Off overrides it for this object.';
+  const RECEIVE_GROUND_HELP = 'Whether the ground takes the cast shadows of the objects above it; Off leaves the floor bare.';
+  const setRowHelp = (ctl, text) => { if (ctl && ctl.parentNode) ctl.parentNode.title = text; };
+  const receiveSegOptions = () => [{ value: 'inherit', label: 'Follow scene' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }];
+  const receiveValueOf = (obj) => (obj && obj.shadow && obj.shadow.receive === false ? 'off'
+    : (obj && obj.shadow && obj.shadow.receive === true ? 'on' : 'inherit'));
+  // key written only when non-null, so an untouched object stays byte-identical on disk
+  const writeObjectReceive = (obj, v) => {
+    if (!obj.shadow || typeof obj.shadow !== 'object') obj.shadow = { enabled: null };
+    if (v === 'on') obj.shadow.receive = true;
+    else if (v === 'off') obj.shadow.receive = false;
+    else delete obj.shadow.receive;
+  };
+  const writeGroundReceive = (g, v) => { if (v === 'off') g.receiveShadows = false; else delete g.receiveShadows; };
 
   // fs-m2 Job 1 — every Style-tab control commits through a full re-render
   // (CONTRACT C: a whole-style write always rebuilds the row list, since a
@@ -1209,6 +1262,26 @@
       paintLock();
     });
 
+    // Floor height (world mm). Outside the linked size block: it is not part of
+    // the width/depth proportion. Absent key = 0, so 0 deletes it (byte-identical files).
+    const yMin = Number.isFinite(Pm.GROUND_Y_MIN) ? Pm.GROUND_Y_MIN : -200;
+    const yMax = Number.isFinite(Pm.GROUND_Y_MAX) ? Pm.GROUND_Y_MAX : 200;
+    const yStep = Number.isFinite(Pm.GROUND_Y_STEP) ? Pm.GROUND_Y_STEP : 0.5;
+    const curY = Number.isFinite(Number(g.y)) ? Math.min(yMax, Math.max(yMin, Number(g.y))) : 0;
+    const yKit = kit.liveSlider((v) => { if (v) g.y = v; else delete g.y; });
+    const ySlider = UI.Slider(labeledRow(host, 'Height (Y)'), {
+      value: curY, min: yMin, max: yMax, step: yStep, defaultValue: 0,
+      ariaLabel: 'Ground height',
+      format: (v) => `${Math.round(v * 10) / 10} mm`,
+      onChange: yKit.onChange,
+      onCommit: yKit.onCommit,
+    });
+    comps.push(ySlider);
+    const yHelp = document.createElement('p');
+    yHelp.className = 'vs3-empty';
+    yHelp.textContent = 'Raise or lower the floor. Objects stay put \u2014 press D (Drop to ground) to rest them on it.';
+    host.appendChild(yHelp);
+
     const actions = document.createElement('div');
     actions.className = 'vs3-row vs3-size-actions';
     host.appendChild(actions);
@@ -1360,11 +1433,14 @@
       });
     }
     if (fillFidelityApplies(primitive, mapper, sp)) {
-      comps.push(UI.Slider(row('Line sampling'), {
+      const fidVerdict = gateVerdict('fillFidelity', styleGateCtx(primitive, mapper, sp, opts.gateExtra));
+      const fidCtl = row('Line sampling');
+      comps.push(UI.Slider(fidCtl, {
         value: num('fillFidelity'), min: 0.25, max: 3, step: 0.05, defaultValue: 1,
         ariaLabel: 'Line sampling (samples along each fill line)',
-        onCommit: (v) => write('fillFidelity', v),
+        onCommit: (v) => { if (typeof fidVerdict === 'string') return; write('fillFidelity', v); },
       }));
+      if (typeof fidVerdict === 'string' && fidCtl.parentNode) markRowDisabled(fidCtl.parentNode, fidVerdict);
     }
   };
 
@@ -1411,9 +1487,10 @@
     const law = FS.effectiveLaw ? FS.effectiveLaw(survivor, shown) : survivor;
     return { survivor, law };
   };
-  const styleGateCtx = (primitive, mapper, sp) => {
+  // `extra` (optional): { visibility, levelS } for the Lock marks row (W3-D).
+  const styleGateCtx = (primitive, mapper, sp, extra) => {
     const { survivor, law } = lawsOf(sp);
-    return { cls: primClassOf(primitive), primitive, mapper, sp: sp || {}, survivor, law, mono: isMonoLaw(law) };
+    return { cls: primClassOf(primitive), primitive, mapper, sp: sp || {}, survivor, law, mono: isMonoLaw(law), ...(extra || {}) };
   };
   const monoAngleDead = (c) => {
     const FS = Vectura.SCENE_FILL_STYLES;
@@ -1432,10 +1509,13 @@
     triple: 'Triple hatch adds a third family only to Fill Styles that draw rung families. Ladder, Continuous Field, Deep Fill and the field-driven styles ignore it.',
     eccentricity: 'Eccentricity has no effect on a curved shape under Ladder or Deep Fill.',
     curvedHL: '— no effect on curved shapes',
+    surfaceLocked: 'Not used while marks are locked to the surface.',
     glintSpiral: 'Center: Highlight draws the Origin Spiral law (a spiral wound from the specular point, spacing from tone). The Fill Style and the other spiral controls do not apply.',
   };
   const CONTROL_GATES = {
-    facetMinRulings: (c) => (c.cls === 'curved' ? false : (c.cls === 'faceted' && c.mono ? GATE_NOTES.mono : true)),
+    facetMinRulings: (c) => (c.cls === 'curved' ? false : (c.cls === 'faceted' && c.mono ? GATE_NOTES.mono : (surfaceEffective(c) ? GATE_NOTES.surfaceLocked : true))),
+    // Fill Fidelity scales the pose path's per-line sampling; a surface-locked fill is baked in object space.
+    fillFidelity: (c) => (surfaceEffective(c) ? GATE_NOTES.surfaceLocked : true),
     angleRef: (c) => (c.cls === 'curved' ? false : (c.mono ? GATE_NOTES.mono : true)),
     linkFill: (c) => (c.cls === 'curved' ? false : (c.mono ? GATE_NOTES.mono : true)),
     // U4b: Cross angle is wired into the monoline laws that have a direction;
@@ -1463,6 +1543,9 @@
     axisSnap: (c) => (c.sp.spiralCenter === 'highlight' ? GATE_NOTES.glintSpiral : true),
     toneLaw: (c) => ((c.mapper === 'spiral' && c.sp.spiralCenter === 'highlight') ? GATE_NOTES.glintSpiral : true),
     spiralEccentricity: (c) => (c.sp.spiralCenter === 'highlight' ? GATE_NOTES.glintSpiral : (c.cls === 'curved' && c.survivor === 'ladder' ? GATE_NOTES.eccentricity : true)),
+    // W3-D: Lock marks to surface. Ask the engine's own rule (SurfaceLock.explainMarkSpace) as if the style asked for
+    // 'surface'; a structural reason (an exclusion id, or no baker for this shape + Fill Style) disables the row.
+    markSpace: (c) => markSpaceVerdict(c),
     dotAngle: (c) => { const s = c.sp.dotShape || 'dot'; return s !== 'dot' && s !== 'ring'; },
     // Hidden-but-live keys exposed by U3 (r3 §5). Each is shown only where it
     // measurably changes output.
@@ -1471,6 +1554,49 @@
     toneQuantLevels: (c) => c.law === 'contFieldQuant' && c.cls !== 'faceted',
     wobbleScale: (c) => (Number(c.sp.wobble) > 0) && c.mapper !== 'spiral' && c.mapper !== 'stipple' && c.cls !== 'curved',
   };
+  // W3-D — plain-words reasons for SurfaceLock.explainMarkSpace().reason (an EXCLUSIONS id, or 'no baker').
+  const MARKSPACE_REASONS = {
+    xray: 'Lock marks to surface is off: an x-ray object shows its hidden side, which locked marks cannot draw.',
+    highlightTreatment: 'Lock marks to surface is off: this highlight treatment re-draws marks per camera angle. Set the highlight treatment to Blank or Keep to lock.',
+    highlightLightDriven: 'Lock marks to surface is off: a light-driven highlight moves with the camera.',
+    toneBands: 'Lock marks to surface is off: Tone bands split the fill per pen. Set Tone bands to Off to lock.',
+    tierPens: 'Lock marks to surface is off: Tier pens split the fill per pen.',
+    wrapFlat: 'Lock marks to surface is off: Wrap is Flat, which draws in screen space. Set Wrap to Surface to lock.',
+    contourRegion: 'Lock marks to surface is off: Region contours are drawn in screen space.',
+    spiralFlatClip: 'Lock marks to surface is off: a flat-clip spiral is drawn in screen space.',
+    emissiveCoreBlank: 'Lock marks to surface is off: this glowing object blanks its core per camera angle.',
+    csgCarve: 'Lock marks to surface is off: a carved (boolean) solid has no single surface to lock to.',
+    receiveShadow: 'Lock marks to surface is off: this object receives cast shadows, which are drawn per camera angle.',
+    areaLight: 'Lock marks to surface is off: an area light shades per camera angle.',
+    faceStyles: 'Lock marks to surface is off: this object has per-face styles, so one set of marks cannot cover it.',
+    depthFade: 'Lock marks to surface is off: Fade by depth depends on the camera. Turn it off to lock.',
+    'no baker': 'Lock marks to surface is not available for this shape and Fill Style yet.',
+  };
+  // True when this style's marks are effectively surface-locked (asked for AND the engine can honour it).
+  const surfaceEffective = (c) => Boolean(c && c.sp && c.sp.markSpace === 'surface' && markSpaceVerdict(c) === true);
+  const markSpaceReasonText = (reason) => MARKSPACE_REASONS[reason] || 'Lock marks to surface is not available for this style.';
+  // Returns true (row live) or the note string (row disabled). Fails open when the surface-lock module is absent
+  // or the primitive is unknown (scene scope), where only the engine can decide per object.
+  const markSpaceVerdict = (c) => {
+    const SL = Vectura.Scene3D && Vectura.Scene3D.SurfaceLock;
+    if (!c || !SL || typeof SL.explainMarkSpace !== 'function') return true;
+    const sp = c.sp || {};
+    const style = { ...sp, markSpace: 'surface' };
+    if (isFlatWrap(sp, c.mapper)) style.wrap = 'flat';
+    const spec = { mapper: c.mapper, toneLaw: c.law, primitive: c.primitive, style };
+    const ex = SL.explainMarkSpace(style, {
+      spec, mapper: c.mapper, visibility: c.visibility,
+      receiveShadow: c.receiveShadow === true, areaLight: c.areaLight === true,
+      emissiveCoreBlank: c.emissiveCoreBlank === true, csgCarve: c.csgCarve === true, faceStyles: c.faceStyles === true,
+    });
+    if (ex.mode === 'surface') return true;
+    if (ex.reason === 'no baker' && !c.primitive) return true;
+    return markSpaceReasonText(ex.reason);
+  };
+  // The Level S read-out under the row: whether the WHOLE scene takes the fast path (group._sceneLevelS).
+  const levelSHint = (levelS) => (levelS === true
+    ? 'Fast drag: every fill in this scene is surface-locked, so turning the camera is a cheap re-frame.'
+    : 'Not fast drag: at least one fill in this scene is not surface-locked, so turning the camera redraws it in full.');
   const gateVerdict = (key, ctx) => {
     const g = CONTROL_GATES[key];
     if (!g || !ctx) return true;
@@ -1640,6 +1766,30 @@
     const prim = o.primitiveMode;
     const cls = primClassOf(prim);
     const faceted = cls === 'faceted';
+    // etfKang: the Wrap origin pad. A top-down view of the object's upper hemisphere: the centre is the top pole,
+    // the rim the equator. The rings follow the object, not the light or the camera.
+    if (eff === 'etfKang' && Vectura.UI && Vectura.UI.XYPad) {
+      const ctl = labeledRow(host, 'Wrap origin');
+      const dx = FC.CONTROLS.wrapOriginX.default; const dy = FC.CONTROLS.wrapOriginY.default;
+      const pad = Vectura.UI.XYPad(ctl, {
+        value: { x: Number.isFinite(bag.wrapOriginX) ? bag.wrapOriginX : dx, y: Number.isFinite(bag.wrapOriginY) ? bag.wrapOriginY : dy },
+        ariaLabel: 'Wrap origin',
+        readout: (v) => (v.x || v.y ? `${Math.round(Math.asin(Math.min(1, Math.hypot(v.x, v.y))) * 180 / Math.PI)} deg off the top` : 'top pole'),
+        onCommit: (v) => { if (typeof write.many === 'function') write.many({ wrapOriginX: v.x, wrapOriginY: v.y }); else { write('wrapOriginX', v.x); write('wrapOriginY', v.y); } },
+      });
+      comps.push(pad);
+      // Touch path for the pad's double-click recentre: long-press the row label, then "Reset to default".
+      if (Vectura.UI.attachResetHold) {
+        Vectura.UI.attachResetHold(ctl.parentNode.querySelector('.vs3-lbl'), {
+          label: 'Wrap origin',
+          getDefault: () => ({ x: dx, y: dy }),
+          reset: () => { pad.set({ x: dx, y: dy }); if (typeof write.many === 'function') write.many({ wrapOriginX: dx, wrapOriginY: dy }); else { write('wrapOriginX', dx); write('wrapOriginY', dy); } },
+        });
+      }
+      ctl.parentNode.dataset.art = '1';
+      ctl.parentNode.dataset.wrapOrigin = '1';
+      ctl.parentNode.setAttribute('title', 'Where the rings are centred, seen from above: the middle is the top of the object, the rim its equator. Drag the knob or use the arrow keys. Double-click recentres.');
+    }
     // Turing stripes: alignment, maturity, scale (mono, any shape).
     if (eff === 'turingStripe') {
       artSliderRow(host, comps, bag, 'stripeAlign', write, '');
@@ -1856,7 +2006,8 @@
     } else if (d.kind === 'toggle') {
       o.comps.push(UI.SegCtrl(o.row(d.label), {
         options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }],
-        value: raw === true ? 'on' : 'off', ariaLabel: aria, onChange: (v) => write(v === 'on'),
+        value: raw === true ? 'on' : 'off', ariaLabel: aria,
+        onChange: (v) => write(typeof d.toStored === 'function' ? d.toStored(v === 'on') : v === 'on'),
       }));
     } else if (d.kind === 'action') {
       const host = o.row(d.label);
@@ -1885,8 +2036,18 @@
       const el = o.host.children[i];
       if (!el || !el.classList || !el.classList.contains('vs3-row')) continue;
       if (!firstRow) firstRow = el;
+      if (d.key === 'markSpace') el.classList.add('vs3-row-long-lbl');
       if (d.help && !disabledNote) el.setAttribute('title', d.help);
       if (disabledNote) markRowDisabled(el, disabledNote);
+    }
+    if (d.key === 'markSpace' && o.ctx && typeof o.ctx.levelS === 'boolean') {
+      const hint = document.createElement('div');
+      hint.className = 'vs3-markspace-hint';
+      hint.dataset.levelS = o.ctx.levelS ? '1' : '0';
+      hint.setAttribute('role', 'note');
+      hint.textContent = o.ctx.levelS ? 'Fast drag' : 'Full redraw while dragging';
+      hint.title = levelSHint(o.ctx.levelS);
+      o.host.appendChild(hint);
     }
     return firstRow;
   };
@@ -1914,11 +2075,37 @@
   };
   const specularLiveFor = (c) => Boolean(c && c.cls === 'faceted'
     && (c.mapper === 'hatch' || c.mapper === 'crosshatch') && c.law !== 'none' && !c.mono);
+  // A23 — the Shading slider (p.tone.darkness): which Fill Styles follow it. The v2 tone curve is shared by Ladder (Hatch,
+  // Crosshatch, Contour, Spiral, Stipple), Duty Cycle, End Shorten, Mezzotint Region and the mark laws (Tick, Dot Screen, Dash
+  // Ramp, Scribble, Bundle Count: mid-tones only past the default). Every other Fill Style draws its own tone and ignores it.
+  const SHADING_LAWS = new Set(['ladder', 'dutyConst', 'endShorten', 'mezzoRegion', 'mkTick', 'mkDotScreen', 'mkDashRamp', 'mkScribble', 'bundleCount']);
+  const shadingLiveFor = (c) => Boolean(c && FILL_MAPPERS.has(c.mapper) && c.law !== 'none'
+    && (c.survivor === 'ladder' || SHADING_LAWS.has(c.law)));
+  // Mezzotint Region and the mark laws follow Shading only in the mid-tones (past 50); the Ladder, Duty Cycle and End Shorten follow it fully.
+  const MIDTONE_SHADING_LAWS = new Set(['mezzoRegion', 'mkTick', 'mkDotScreen', 'mkDashRamp', 'mkScribble', 'bundleCount']);
   const TONE_NOTES = {
+    shadingMidtones: 'Past 50, this fill style follows Shading only in the mid-tones: the darkest tone and the highlights stay put.',
+    shading: 'How dark the shading gets: the darkest tone and the mid-tones, never the paper or the highlight. Density sets how many lines are drawn (plot time); Shading sets how much ink the shadows get. 50 is the standard look; 0 is light, 100 is as dark as lines can go without overlapping. Followed by Ladder (Hatch, Crosshatch, Contour, Spiral, Stipple), and, with marks locked to the surface, by Duty Cycle, End Shorten, Mezzotint Region and the mark Fill Styles (Tick, Dot Screen, Dash Ramp, Scribble, Bundle Count; past 50 Mezzotint and the marks darken only their mid-tones). Other Fill Styles set their own tone and ignore it.',
+    shadingLegacy: 'Shading needs the realistic light model. This scene uses the legacy model (an older document), so its shading is fixed.',
+    shadingFlat: 'Flat shading has no tone, so Shading changes nothing. Pick 2-4 bands.',
+    shadingNone: 'No object in this scene uses a Fill Style that follows Shading (Ladder, Duty Cycle, End Shorten, Mezzotint Region or a mark Fill Style).',
     bands: 'Bands, Thresholds and Coverage shape Ladder fills, Spiral and Stipple on curved shapes, and Hatch on faceted shapes. Other Fill Styles set their own tone. These rows also shape the ground and the cast shadows.',
     bandsNone: 'No object in this scene uses a Fill Style that reads these bands. They still shape the ground and the cast shadows.',
     specular: 'Specular is drawn only on faceted shapes (box, plane, solid) with Hatch or Crosshatch. Curved shapes do not draw it.',
   };
+
+  // H3 — is a directional key light in FRONT of or BEHIND the subject, as the camera sees it? Same convention as the
+  // specular hotspot (regions.js): rotate the toward-light vector into camera space, where +z points at the viewer.
+  const lightFacing = (light, camera) => {
+    const Lt = Vectura.Scene3D && Vectura.Scene3D.Lighting;
+    const G3 = Vectura.Geometry3D;
+    if (!Lt || !G3 || typeof G3.rotatePoint !== 'function' || !light) return null;
+    const cam = camera || {};
+    const num = (x, d) => (Number.isFinite(x) ? x : d);
+    const Lc = G3.rotatePoint(Lt.towardLight(light), { yaw: num(cam.yaw, -30), pitch: num(cam.pitch, 20), roll: num(cam.roll, 0) });
+    return Lc && Lc.z >= 0 ? 'front' : 'behind';
+  };
+  const LIGHT_FACING_TEXT = { front: 'Key light: in front of the subject', behind: 'Key light: behind the subject' };
 
   const sectionHeader = (host, text) => {
     const hdr = document.createElement('div');
@@ -2318,12 +2505,9 @@
         ...liveSlider((v) => { obj.transform[ax] = v; }),
       });
     });
-    // Uniform scale — writes the base `scale` and clears any per-axis
-    // divergence, so the object snaps back to uniform. Log slider (see above).
-    const scaleKit = liveSlider((v) => {
-      obj.transform.scale = Math.round(v * 1000) / 1000;
-      delete obj.transform.sx; delete obj.transform.sy; delete obj.transform.sz;
-    });
+    // Uniform scale — writes the base `scale` and multiplies any per-axis factors by the same ratio, so a non-uniform
+    // shape (a canvas-gizmo or Scale X/Y/Z stretch) survives; a uniform object stays uniform. Log slider (see above).
+    const scaleKit = withRefresh(liveSlider((v) => { applyUniformScale(obj.transform, Math.round(v * 1000) / 1000); }), rerender);
     comps.push(UI.Slider(labeledRow(host, 'Scale'), logFactorProps({
       min: OBJECT_SCALE.min, max: OBJECT_SCALE.max, defaultValue: OBJECT_SCALE.def,
       value: t.scale, ariaLabel: 'Uniform scale',
@@ -2336,13 +2520,14 @@
     ['x', 'y', 'z'].forEach((axis) => {
       const key = `s${axis}`;
       const base = Number.isFinite(t.scale) ? t.scale : 1;
-      const axisKit = liveSlider((v) => {
+      // After a commit the sibling Scale rows must show the new effective factors.
+      const axisKit = withRefresh(liveSlider((v) => {
         const b = Number.isFinite(obj.transform.scale) ? obj.transform.scale : 1;
         if (!Number.isFinite(obj.transform.sx)) obj.transform.sx = b;
         if (!Number.isFinite(obj.transform.sy)) obj.transform.sy = b;
         if (!Number.isFinite(obj.transform.sz)) obj.transform.sz = b;
         obj.transform[key] = Math.round(v * 1000) / 1000;
-      });
+      }), rerender);
       comps.push(UI.Slider(labeledRow(host, `Scale ${axis.toUpperCase()}`), logFactorProps({
         min: OBJECT_SCALE.min, max: OBJECT_SCALE.max, defaultValue: OBJECT_SCALE.def,
         value: Number.isFinite(t[key]) ? t[key] : base, ariaLabel: `Scale ${axis.toUpperCase()}`,
@@ -2495,7 +2680,7 @@
         if (typeof leafAngleVerdict === 'string') markRowDisabled(angleHost.parentNode, leafAngleVerdict);
         // W-38 — "minimum facet rulings" (docs/3d-audit/lane-reports/W-38-plan.md).
         // hatch/crosshatch only, matching D_FACETFLOOR's MAPPER_CONTROLS entry.
-        const minRulingsVerdict = gateVerdict('facetMinRulings', styleGateCtx(shape.primitive, style.mapper, style.params));
+        const minRulingsVerdict = gateVerdict('facetMinRulings', styleGateCtx(shape.primitive, style.mapper, style.params, c.gateExtra));
         if ((style.mapper === 'hatch' || style.mapper === 'crosshatch') && minRulingsVerdict !== false) {
           slider(host, 'Min rulings', {
             value: Number.isFinite(style.params.facetMinRulings) ? style.params.facetMinRulings : 3,
@@ -2549,7 +2734,7 @@
         comps,
         row: (lbl) => labeledRow(host, lbl),
         sp: style.params,
-        ctx: styleGateCtx(shape.primitive, style.mapper, style.params),
+        ctx: styleGateCtx(shape.primitive, style.mapper, style.params, { ...(c.gateExtra || {}), ...(c.levelS !== undefined ? { levelS: c.levelS } : {}) }),
         pens,
         header: true,
         write: (key, value) => { commit(() => { style.params[key] = value; }); rerender(); },
@@ -2572,6 +2757,7 @@
         primitive: shape.primitive,
         mapper: style.mapper,
         params: style.params,
+        gateExtra: c.gateExtra,
         write: (key, value) => { commit(() => { style.params[key] = value; }); },
       });
 
@@ -2579,6 +2765,43 @@
       renderLineRows(leafShared);
       renderHighlightRows(leafShared);
       if (c.withXray && params.visibility === 'xray') renderXrayRows(leafShared);
+  };
+  // Uniform Scale slider semantics (B2). `sx/sy/sz` are ABSOLUTE per-axis
+  // factors and `scale` is the uniform base they default to. Dragging the
+  // uniform slider multiplies any per-axis factors by v/oldScale so a canvas-
+  // gizmo or Scale X/Y/Z shape (e.g. 1:2:1) survives; a uniform object stays
+  // uniform (no per-axis keys written).
+  const applyUniformScale = (tr, v) => {
+    const old = Number.isFinite(tr.scale) && tr.scale > 0 ? tr.scale : 1;
+    const f = v / old;
+    ['sx', 'sy', 'sz'].forEach((k) => { if (Number.isFinite(tr[k])) tr[k] = Math.max(0.01, tr[k] * f); });
+    tr.scale = v;
+  };
+
+  // Per-axis (non-uniform) scale row props. Each row shows the effective factor
+  // for its local axis (falls back to the uniform `scale`). Editing one axis
+  // seeds the others from the uniform base so the object becomes non-uniform
+  // without resetting the untouched axes.
+  // After a commit the sibling Scale rows must show the new effective factors.
+  const withRefresh = (kit, rerender) => ({
+    onChange: kit.onChange,
+    onCommit: (v) => { kit.onCommit(v); rerender(); },
+  });
+
+  const axisScaleRowProps = (tr, axis, liveSlider) => {
+    const key = `s${axis}`; // sx / sy / sz
+    const base = Number.isFinite(tr.scale) ? tr.scale : 1;
+    return {
+      value: Number.isFinite(tr[key]) ? tr[key] : base,
+      min: 0.1, max: 5, step: 0.05,
+      defaultValue: 1,
+      ariaLabel: `Scale ${axis.toUpperCase()}`,
+      ...liveSlider((v) => {
+        const b = Number.isFinite(tr.scale) ? tr.scale : 1;
+        ['sx', 'sy', 'sz'].forEach((k) => { if (!Number.isFinite(tr[k])) tr[k] = b; });
+        tr[key] = v;
+      }),
+    };
   };
 
   const buildObjectPanel = (ui, layer, container) => {
@@ -2729,6 +2952,9 @@
         host, comps, params, style, commit, liveSlider, rerender: renderStyle, pens,
         shape: { primitive: params.primitive, params: params.params },
         withXray: true,
+        // FX-J5 / W3-D — the scene/object flags that keep a fill in pose, so the Lock marks row never says On where the engine draws per angle.
+        gateExtra: { visibility: params.visibility, ...sceneExclusionsOf(sceneGroupOf(ui, layer), params) },
+        levelS: levelSOf(sceneGroupOf(ui, layer)),
         // U3 — keep the Layers-panel pen pill in step with the pen that
         // actually routes this object's ink (style.penId). "Layer pen" falls
         // back to the owning scene group's pen, which is what the engine draws
@@ -3090,6 +3316,66 @@
     root.addEventListener('pointerenter', syncBoolStatus);
     root.addEventListener('focusin', syncBoolStatus);
 
+    // B4 — Transform: the combined shape moves / turns / stretches as ONE unit (about its operand centroid), after each operand's
+    // own transform. Same rows as an object. The bag is created on first edit and dropped again at identity (absent = identity).
+    const xfHost = document.createElement('div');
+    bHost.appendChild(xfHost);
+    const xfComps = [];
+    const ensureXf = () => {
+      if (!params.transform || typeof params.transform !== 'object') params.transform = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1 };
+      return params.transform;
+    };
+    const trimXf = () => {
+      const P = Vectura.Scene3D && Vectura.Scene3D.Params;
+      if (params.transform && P && typeof P.normalizeGroupTransform === 'function' && !P.normalizeGroupTransform(params.transform)) delete params.transform;
+    };
+    const renderXf = () => {
+      xfComps.forEach((c) => { try { c.destroy && c.destroy(); } catch (_) { /* */ } }); xfComps.length = 0;
+      xfHost.textContent = '';
+      const t = params.transform || {};
+      const xs = (label, props) => { xfComps.push(UI.Slider(labeledRow(xfHost, label), props)); };
+      // each edit writes the (lazily created) bag; release trims it back to absent when it is identity again
+      const kitFor = (fn, refresh) => {
+        const kit = liveSlider((v) => { fn(ensureXf(), v); });
+        return { onChange: kit.onChange, onCommit: (v) => { kit.onCommit(v); trimXf(); if (refresh) renderXf(); } };
+      };
+      subhead(xfHost, 'Transform');
+      ['x', 'y', 'z'].forEach((ax) => {
+        xs(`${ax.toUpperCase()} (mm)`, {
+          value: Number.isFinite(t[ax]) ? t[ax] : 0, min: -200, max: 200, step: 0.5, defaultValue: 0,
+          ariaLabel: `Position ${ax.toUpperCase()} (mm)`,
+          ...kitFor((tr, v) => { tr[ax] = v; }),
+        });
+      });
+      [['yaw', 'Yaw'], ['pitch', 'Pitch'], ['roll', 'Roll']].forEach(([ax, lbl]) => {
+        xs(lbl, {
+          value: Number.isFinite(t[ax]) ? t[ax] : 0, min: -180, max: 180, step: 1, defaultValue: 0,
+          ariaLabel: `${lbl} (degrees)`,
+          ...kitFor((tr, v) => { tr[ax] = v; }),
+        });
+      });
+      xs('Scale', {
+        value: Number.isFinite(t.scale) ? t.scale : 1, min: 0.1, max: 5, step: 0.05, defaultValue: 1,
+        ariaLabel: 'Uniform scale',
+        ...kitFor((tr, v) => { applyUniformScale(tr, v); }, true),
+      });
+      ['x', 'y', 'z'].forEach((ax) => {
+        const key = `s${ax}`;
+        const base = Number.isFinite(t.scale) ? t.scale : 1;
+        xs(`Scale ${ax.toUpperCase()}`, {
+          value: Number.isFinite(t[key]) ? t[key] : base, min: 0.1, max: 5, step: 0.05, defaultValue: 1,
+          ariaLabel: `Scale ${ax.toUpperCase()}`,
+          ...kitFor((tr, v) => {
+            const b = Number.isFinite(tr.scale) ? tr.scale : 1;
+            ['sx', 'sy', 'sz'].forEach((k) => { if (!Number.isFinite(tr[k])) tr[k] = b; });
+            tr[key] = v;
+          }, true),
+        });
+      });
+    };
+    renderXf();
+    comps.push({ destroy: () => { xfComps.forEach((c) => { try { c.destroy && c.destroy(); } catch (_) { /* */ } }); xfComps.length = 0; } });
+
     // Style tab. Rebuildable in place (U9): the Fill Style row appears/hides
     // with the fill type, and its note block + option list both depend on the
     // current law, so a discrete change has to re-render the tab.
@@ -3125,7 +3411,8 @@
     const renderBoolStyle = () => withSelectFocusKept(sHost, renderBoolStyleImpl);
     renderBoolStyle();
 
-    mirrorChildToCanvas(ui, layer, null);
+    // B4 — a combined shape now has a canvas gizmo, so selecting it selects it on the canvas too.
+    mirrorChildToCanvas(ui, layer, layer.id);
 
     let destroyed = false;
     const teardown = () => {
@@ -3193,10 +3480,40 @@
     host.appendChild(note);
 
     if (isDir) {
-      slider('Azimuth', { value: Number.isFinite(p.azimuth) ? p.azimuth : 135, min: 0, max: 360, step: 1, defaultValue: 135,
-        ariaLabel: 'Light azimuth (degrees)', ...liveSlider((v) => { p.azimuth = Math.round(v); }) });
-      slider('Elevation', { value: Number.isFinite(p.elevation) ? p.elevation : 45, min: 0, max: 90, step: 1, defaultValue: 45,
-        ariaLabel: 'Light elevation (degrees)', ...liveSlider((v) => { p.elevation = Math.round(v); }) });
+      // H3 — compact read-only front/behind readout (camera read live off the owning scene group).
+      const engine = ui.app && ui.app.engine;
+      const sceneCamera = () => {
+        let q = layer; const seen = new Set();
+        while (q && q.parentId && engine && engine.getLayerById && !seen.has(q.id)) {
+          seen.add(q.id); q = engine.getLayerById(q.parentId);
+          if (q && q.type === 'scene3d' && q.params) return q.params.camera;
+        }
+        return null;
+      };
+      const facingEl = document.createElement('p');
+      facingEl.className = 'vs3-lawnote is-info vs3-light-facing';
+      facingEl.dataset.control = 'lightFacing';
+      const refreshLightFacing = () => {
+        const f = lightFacing(p, sceneCamera());
+        if (!f) { facingEl.hidden = true; return; }
+        facingEl.hidden = false;
+        facingEl.dataset.facing = f;
+        facingEl.textContent = LIGHT_FACING_TEXT[f];
+        facingEl.setAttribute('aria-label', `${LIGHT_FACING_TEXT[f]} (relative to the camera)`);
+      };
+      refreshLightFacing();
+      host.appendChild(facingEl);
+      const onAnyEdit = () => {
+        if (!facingEl.isConnected) { document.removeEventListener('input', onAnyEdit, true); document.removeEventListener('pointerup', onAnyEdit, true); document.removeEventListener('pointercancel', onAnyEdit, true); return; }
+        refreshLightFacing();
+      };
+      document.addEventListener('input', onAnyEdit, true);
+      document.addEventListener('pointerup', onAnyEdit, true);
+      document.addEventListener('pointercancel', onAnyEdit, true); // a cancelled touch drag can still have moved the light gizmo
+      slider('Azimuth', { value: Number.isFinite(p.azimuth) ? p.azimuth : 330, min: 0, max: 360, step: 1, defaultValue: 330,
+        ariaLabel: 'Light azimuth (degrees)', ...liveSlider((v) => { p.azimuth = Math.round(v); refreshLightFacing(); }) });
+      slider('Elevation', { value: Number.isFinite(p.elevation) ? p.elevation : 40, min: 0, max: 90, step: 1, defaultValue: 40,
+        ariaLabel: 'Light elevation (degrees)', ...liveSlider((v) => { p.elevation = Math.round(v); refreshLightFacing(); }) });
     }
     if (isPoint || isSpot || isArea) vec3('position', 'Position', { x: 120, y: 200, z: 120 });
     if (isPoint || isSpot) {
@@ -3268,6 +3585,14 @@
       ariaLabel: 'Ground enabled',
       onChange: (v) => { commit(() => { p.enabled = v === 'on'; }); },
     }));
+    const gRecvCtl = labeledRow(host, 'Takes shadow');
+    setRowHelp(gRecvCtl, RECEIVE_GROUND_HELP);
+    comps.push(UI.SegCtrl(gRecvCtl, {
+      options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
+      value: p.receiveShadows === false ? 'off' : 'on',
+      ariaLabel: 'Ground receives shadows',
+      onChange: (v) => { commit(() => { writeGroundReceive(p, v); }); },
+    }));
     groundSizeControls(host, comps, p, { commit, liveSlider }, () => {
       const group = sceneGroupOf(ui, layer);
       const engine = ui.app && ui.app.engine;
@@ -3279,7 +3604,7 @@
       };
     });
 
-    mirrorChildToCanvas(ui, layer, null);
+    mirrorChildToCanvas(ui, layer, 'ground');
 
     let destroyed = false;
     const teardown = () => {
@@ -3323,12 +3648,17 @@
     // 2A's normalizeParams also guarantees lights[0], so this is a no-op once
     // the engine has run.
     const ensureLight = () => {
+      // Legacy-tone documents keep the pre-v7 sun (az 135, behind the subject);
+      // a new/v2 scene gets the front key (az 330 / el 40).
+      const legacyTone = params.tone && params.tone.model === 'legacy';
+      const sunAz = legacyTone ? 135 : 330;
+      const sunEl = legacyTone ? 45 : 40;
       if (!Array.isArray(params.lights) || !params.lights.length) {
-        params.lights = [{ id: 'sun', type: 'directional', azimuth: 135, elevation: 45, castShadows: true }];
+        params.lights = [{ id: 'sun', type: 'directional', azimuth: sunAz, elevation: sunEl, castShadows: true }];
       }
       const l = params.lights[0];
-      if (!Number.isFinite(l.azimuth)) l.azimuth = 135;
-      if (!Number.isFinite(l.elevation)) l.elevation = 45;
+      if (!Number.isFinite(l.azimuth)) l.azimuth = sunAz;
+      if (!Number.isFinite(l.elevation)) l.elevation = sunEl;
       if (typeof l.castShadows !== 'boolean') l.castShadows = true;
       return l;
     };
@@ -3370,7 +3700,7 @@
       if (type === 'area') {
         return { id, type: 'area', position: { x: 120, y: 200, z: 120 }, size: 120, samples: 6, intensity: 1, castShadows: true };
       }
-      return { id, type: 'directional', azimuth: 135, elevation: 45, intensity: 1, castShadows: true };
+      return { id, type: 'directional', azimuth: 330, elevation: 40, intensity: 1, castShadows: true };
     };
     // A scene TREE owns its lights as sceneLight3d LAYER children (the Layers
     // panel rows), so the strip below routes through the same engine call the
@@ -4651,7 +4981,7 @@
       commit(() => {
         const lt = lightById(lid);
         if (!lt) return;
-        if (lt.type === 'directional') { lt.azimuth = 135; lt.elevation = 45; }
+        if (lt.type === 'directional') { lt.azimuth = 330; lt.elevation = 40; }
         else if (lt.type === 'area') {
           lt.position = { x: 120, y: 200, z: 120 };
           lt.size = 120;
@@ -5052,17 +5382,39 @@
             : 'Positional light — drag the on-canvas 3-axis gizmo to move it, or use the controls below.'));
       inspectorHost.appendChild(note);
       if (isDir) {
+        // H3 — compact read-only front/behind readout, kept live by refreshLightFacing (slider apply + any panel input).
+        const facingEl = document.createElement('p');
+        facingEl.className = 'vs3-lawnote is-info vs3-light-facing';
+        facingEl.dataset.control = 'lightFacing';
+        const refreshLightFacing = () => {
+          const lt = lightById(lid) || light;
+          const f = lightFacing(lt, params.camera);
+          if (!f) { facingEl.hidden = true; return; }
+          facingEl.hidden = false;
+          facingEl.dataset.facing = f;
+          facingEl.textContent = LIGHT_FACING_TEXT[f];
+          facingEl.setAttribute('aria-label', `${LIGHT_FACING_TEXT[f]} (relative to the camera)`);
+        };
+        refreshLightFacing();
+        inspectorHost.appendChild(facingEl);
+        const onAnyEdit = () => {
+          if (!facingEl.isConnected) { document.removeEventListener('input', onAnyEdit, true); document.removeEventListener('pointerup', onAnyEdit, true); document.removeEventListener('pointercancel', onAnyEdit, true); return; }
+          refreshLightFacing();
+        };
+        document.addEventListener('input', onAnyEdit, true);
+        document.addEventListener('pointerup', onAnyEdit, true);
+        document.addEventListener('pointercancel', onAnyEdit, true); // a cancelled touch drag can still have moved the light gizmo
         sliderRow(inspectorHost, inspectorComps, 'Azimuth', {
-          value: Number.isFinite(light.azimuth) ? light.azimuth : 135,
-          min: 0, max: 360, step: 1, defaultValue: 135,
+          value: Number.isFinite(light.azimuth) ? light.azimuth : 330,
+          min: 0, max: 360, step: 1, defaultValue: 330,
           ariaLabel: 'Light azimuth (degrees)',
-          ...liveSlider((v) => { const lt = lightById(lid); if (lt) lt.azimuth = Math.round(v); }),
+          ...liveSlider((v) => { const lt = lightById(lid); if (lt) lt.azimuth = Math.round(v); refreshLightFacing(); }),
         });
         sliderRow(inspectorHost, inspectorComps, 'Elevation', {
-          value: Number.isFinite(light.elevation) ? light.elevation : 45,
-          min: 0, max: 90, step: 1, defaultValue: 45,
+          value: Number.isFinite(light.elevation) ? light.elevation : 40,
+          min: 0, max: 90, step: 1, defaultValue: 40,
           ariaLabel: 'Light elevation (degrees)',
-          ...liveSlider((v) => { const lt = lightById(lid); if (lt) lt.elevation = Math.round(v); }),
+          ...liveSlider((v) => { const lt = lightById(lid); if (lt) lt.elevation = Math.round(v); refreshLightFacing(); }),
         });
       }
       if (isPoint || isSpot || isArea) {
@@ -5148,7 +5500,7 @@
         resetBtn.type = 'button';
         resetBtn.className = 'vs3-light-reset';
         resetBtn.textContent = 'Reset light';
-        resetBtn.title = isDir ? 'Restore azimuth 135° / elevation 45°' : 'Restore default position';
+        resetBtn.title = isDir ? 'Restore azimuth 330° / elevation 40°' : 'Restore default position';
         resetBtn.addEventListener('click', () => resetLight(lid));
         resetRow.appendChild(resetBtn);
         inspectorHost.appendChild(resetRow);
@@ -5173,6 +5525,16 @@
         note.textContent = 'Ground plane — style it from the Style tab (pen, hatch, wireframe).';
         inspectorHost.appendChild(note);
         if (!params.ground || typeof params.ground !== 'object') params.ground = { enabled: true };
+        const gRecvHost = document.createElement('div');
+        inspectorHost.appendChild(gRecvHost);
+        const gRecvCtl = labeledRow(gRecvHost, 'Takes shadow');
+        setRowHelp(gRecvCtl, RECEIVE_GROUND_HELP);
+        inspectorComps.push(UI.SegCtrl(gRecvCtl, {
+          options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
+          value: params.ground.receiveShadows === false ? 'off' : 'on',
+          ariaLabel: 'Ground receives shadows',
+          onChange: (v) => { commit(() => { writeGroundReceive(params.ground, v); }); },
+        }));
         groundSizeControls(inspectorHost, inspectorComps, params.ground, { commit, liveSlider }, () => {
           const engine = ui.app && ui.app.engine;
           const Pm = P3();
@@ -5454,7 +5816,7 @@
       // by the Object 3D leaf panel), wired here to the whole-style commit at
       // the CURRENT scope (CONTRACT C, one undo per gesture). `gate` carries
       // the measured reachability rules (CONTROL_GATES).
-      const gate = styleGateCtx(scopePrimitiveMode(scope), resolved.mapper, resolved.params || {});
+      const gate = styleGateCtx(scopePrimitiveMode(scope), resolved.mapper, resolved.params || {}, { levelS: levelSOf(layer) });
       const shared = {
         host: styleHost,
         comps: styleComps,
@@ -5757,6 +6119,37 @@
           renderTone();
         },
       }));
+
+      // A23 — Shading (how dark), the scene-wide darkness of the v2 tone curve. Disabled with its reason under the legacy model
+      // (output stays byte-identical), under Flat, or when no object's Fill Style follows it.
+      {
+        const SH = (Vectura.SCENE3D_SURFACE_LOCK && Vectura.SCENE3D_SURFACE_LOCK.SHADE) || {};
+        const shDef = Number.isFinite(SH.DEFAULT) ? SH.DEFAULT : 50;
+        const shNote = tone.model !== 'v2' ? TONE_NOTES.shadingLegacy
+          : ((tone.enabled === false || tone.bands < 2) ? TONE_NOTES.shadingFlat
+            : (consumers.length && !consumers.some(shadingLiveFor) ? TONE_NOTES.shadingNone : ''));
+        const shRow = sliderRow(toneHost, toneComps, 'Shading', {
+          value: Number.isFinite(tone.darkness) ? tone.darkness : shDef,
+          min: Number.isFinite(SH.MIN) ? SH.MIN : 0, max: Number.isFinite(SH.MAX) ? SH.MAX : 100, step: 1,
+          defaultValue: shDef,
+          ariaLabel: 'Shading darkness',
+          ...liveSliderFull((v) => { if (!shNote) ensureTone().darkness = Math.round(v); }),
+        });
+        shRow.dataset.control = 'toneDarkness';
+        if (shNote) markRowDisabled(shRow, shNote);
+        else {
+          shRow.setAttribute('title', TONE_NOTES.shading);
+          buildLawInfoAffordance(shRow, [{ text: TONE_NOTES.shading }], 'What Shading does');
+          // H3 — purely informational (not a warning): some live Fill Styles follow Shading only in the mid-tones.
+          if (consumers.some((c) => shadingLiveFor(c) && MIDTONE_SHADING_LAWS.has(c.law))) {
+            const infoNote = document.createElement('p');
+            infoNote.className = 'vs3-lawnote is-info';
+            infoNote.dataset.control = 'toneDarknessMidtones';
+            infoNote.textContent = TONE_NOTES.shadingMidtones;
+            shRow.insertAdjacentElement('afterend', infoNote);
+          }
+        }
+      }
 
       if (tone.enabled === false || tone.bands < 2) {
         const note = document.createElement('p');

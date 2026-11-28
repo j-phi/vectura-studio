@@ -22,6 +22,20 @@ describe('START_PAGE config', () => {
   let SP;
   beforeAll(() => { SP = load(); });
 
+  it('carries the live-model sway rates (3D Scene orbit settings are gone), and orbit3d mirrors them', () => {
+    expect(SP.SCENE_ORBIT).toBeUndefined();
+    expect(Object.isFrozen(SP.ORBIT_SWAY)).toBe(true);
+    expect(SP.ORBIT_SWAY).toEqual({ fps: 15, crowdFps: 8, crowdAt: 2, overrunMs: 24 });
+    const ob = fs.readFileSync(path.join(ROOT, 'src/ui/start-page/orbit3d.js'), 'utf8');
+    const lit = (src, re) => Function(`return (${src.match(re)[1]})`)();
+    expect(lit(ob, /Object\.assign\((\{ fps[^}]*\}), \(Vectura\.START_PAGE/)).toEqual(SP.ORBIT_SWAY);
+  });
+
+  it('carries the 3D plate framing (a still piece framed on its dense body with air)', () => {
+    expect(Object.isFrozen(SP.PLATE_3D)).toBe(true);
+    expect(SP.PLATE_3D).toEqual({ pad: 0.1, padDisc: 0.2 });
+  });
+
   it('registers on window.Vectura and is frozen', () => {
     expect(SP).toBeTruthy();
     expect(Object.isFrozen(SP)).toBe(true);
@@ -49,7 +63,7 @@ describe('START_PAGE config', () => {
     expect(SP.ENUMS.coverWord).toContain('custom');
     expect(SP.ENUMS.hover).toEqual(expect.arrayContaining(['default', 'none', 'retrigger', 'lift', 'glare', 'replot', 'holo', 'ripple']));
     expect(SP.LIMITS).toEqual({
-      recentsShown: 8, entriesMax: 48, docsMaxBytes: 40 * 1024 * 1024,
+      recentsShown: 8, entriesMax: 48, docsMaxBytes: 40 * 1024 * 1024, plateLinesBytes: 600 * 1024, plateBytesMax: 640 * 1024, plateBackfillDelayMs: 4000,
       textMax: { name: 60, practiceLine: 120, customWord: 24 },
     });
     expect(SP.SHORTCUTS).toEqual({ startPage: 'Shift+Cmd+H', newCanvas: 'Cmd+N', openRecent: 'Alt+Cmd+1..8' });

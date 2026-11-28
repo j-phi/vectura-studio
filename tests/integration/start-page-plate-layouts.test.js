@@ -61,7 +61,7 @@ describe('StartPagePlateLayouts', () => {
   for (const orient of ['landscape', 'portrait', 'square', '3d']) {
     it(`renders every layout for ${orient} art`, () => {
       for (const id of L.LAYOUTS) {
-        const el = render(id, { plate: { id: 'p', orientation: orient }, art: { id: 'a', svg, model: orient === '3d' ? 'torus' : undefined } });
+        const el = render(id, { plate: { id: 'p', orientation: orient }, art: { id: 'a', svg, is3d: orient === '3d' } });
         expect(el.nodeType).toBe(1);
         expect(el.classList.contains('spl')).toBe(true);
         expect(el.classList.contains(`spl-lay-${id}`)).toBe(true);
@@ -166,6 +166,59 @@ describe('StartPagePlateLayouts', () => {
     expect(el.style.getPropertyValue('--spl-paper')).toBe('#1c1c1e');
     expect(el.dataset.cls).toBe('dark');
     expect(el.querySelector('.spl-print').style.getPropertyValue('--sp-ink')).toBe('#f8f8f4');
+  });
+
+  it('a 3D Scene piece is a still plate: no orbit or drag surface, no hint, framed whole through the normal ink path', async () => {
+    const o3 = []; const orbit = []; const rendered = [];
+    V.StartPageOrbit3D = { mount: (...a) => { o3.push(a); return null; } };
+    V.StartPageSceneOrbit = { attach: (...a) => { orbit.push(a); return null; } }; // a stale module would be a regression
+    V.StartPageArtRenderer = { renderDocument: (pl) => { rendered.push(pl); return Promise.resolve({ svg }); } };
+    const doc = { state: { engine: { layers: [{ id: 'g', type: 'scene3d', params: { camera: { yaw: -32, pitch: 22 } } }] }, settings: {} } };
+    // a model id and a scene payload are exactly what used to arm the orbit: they are now ignored
+    const el = render('diptych', { plate: { id: 'p', orientation: '3d' }, art: { id: 'a', svg, is3d: true, scene: { payload: () => doc } } });
+    document.body.appendChild(el);
+    await L.mount(el);
+    await new Promise((r) => setTimeout(r, 20));
+    const main = el.querySelector('.spl-print');
+    expect(o3).toHaveLength(0);          // never a live model
+    expect(orbit).toHaveLength(0);       // never a scene orbit
+    expect(rendered).toHaveLength(0);    // no per-pose re-render
+    expect(main.classList.contains('vorbit')).toBe(false);
+    expect(main._vorbit).toBeUndefined();
+    expect(main._spScene).toBeUndefined();
+    expect(el.querySelector('.sp-scene-orbit, .sp-scene-hint, .spl-3dhint')).toBeNull();
+    expect(main.dataset.hint).toBeUndefined();
+    expect(el.textContent).not.toMatch(/drag it to turn it|drag to rotate/i);
+    // the normal plate path: a StartPageInk tile of the plate's own drawing, framed whole with air (not cropped)
+    expect(main.classList.contains('sp-ink')).toBe(true);
+    expect(main._spInk.art.svg).toBe(svg);
+    expect(main._spInk.fit).toBe('focus');
+    expect(main._spInk.pad).toBeGreaterThan(0.05);
+    expect(main.dataset['3d']).toBe('1');
+    // a flat plate of the same art is cropped to cover (pad 0): only 3D pieces get the whole-object frame
+    const flat = render('diptych'); document.body.appendChild(flat); await L.mount(flat);
+    expect(flat.querySelector('.spl-print')._spInk.fit).toBe('cover');
+    L.destroy(el);
+  });
+
+  it('a live 3D model (Topoform / Spiralizer / Terrain / Polyhedron) mounts a drag-to-rotate orbit model with its hint; a Scene piece mounts none', async () => {
+    const o3 = [];
+    V.StartPageOrbit3D = { mount: (el, o) => { o3.push(o); el._vorbit = { destroy() {}, setColorway() {} }; el.classList.add('vorbit'); return el._vorbit; } };
+    const live = render('diptych', { plate: { id: 'p', orientation: '3d' }, art: { id: 'a', svg, is3d: true, model: 'coiled-sphere' } });
+    document.body.appendChild(live);
+    await L.mount(live);
+    const main = live.querySelector('.spl-print');
+    expect(o3).toHaveLength(1);
+    expect(o3[0].model).toBe('coiled-sphere');
+    expect(main._vorbit).toBeTruthy();
+    expect(main.dataset.hint).toBe('Drag to rotate');
+    expect(live.textContent).toMatch(/drag it to turn it/i);
+    const scene = render('diptych', { plate: { id: 'p', orientation: '3d' }, art: { id: 'a', svg, is3d: true } });
+    document.body.appendChild(scene);
+    await L.mount(scene);
+    expect(o3).toHaveLength(1);
+    expect(scene.querySelector('.spl-print')._vorbit).toBeUndefined();
+    expect(scene.textContent).not.toMatch(/drag it to turn it/i);
   });
 
   it('knockout fills the word with the art through fillWord', async () => {

@@ -1,15 +1,18 @@
 /* ===================== StartPageOrbit3D: live, drag-to-rotate 3D line art in plotter style =====================
- * window.Vectura.StartPageOrbit3D.mount(el, {type, presetId, model, colorway, hint, disc, label, duration, paper})
+ * window.Vectura.StartPageOrbit3D.mount(el, {type, presetId, model, colorway, hint, disc, label, duration, plotted, paper})  (plotted: show finished at once, no plot-in)
  *   -> {setModel, setColorway, destroy, model, info, matrix, plotted}
  * Port of the reference mockup's orbit3d.js. Models are chosen by Vectura algorithm type via modelFor(type, presetId):
  *   topoform -> torus, spiralizer -> coiled-sphere, terrain -> terrain (terrain-alpine when the preset id says alpine),
- *   polyhedron -> icosahedron, anything else -> null (no live model).
+ *   polyhedron -> icosahedron, scene3d / object3d -> 'scene:<presetId>', or 'scene:<key>' for a scene registered with
+ *   registerScene(key, sceneFromDoc(payload), name) (a saved work's own scene), anything else -> null (no live model).
+ *   A 'scene:' id is drawn by StartPageSceneOrbit (real renders), never by mount() here.
  * The models are drawn live in the manner of the piece, not the exports; labels say so.
  * Motion: Still (StartPageInk.isStill / the vectura:start-page-motion event) or prefers-reduced-motion means no plot-in,
  * no sway and no inertia. `colorway` is { paper, ink, ink2? } or a () => that object; recolor live with setColorway.
  * Off-screen models are PAUSED, not destroyed: the IntersectionObserver stops the frame loop when the model leaves the viewport and the
  * canvas, matrix and plot state stay as they were; scrolling back kicks it again (nothing is rebuilt or re-plotted).
- * Idle cost: the sway redraws at ~15 fps (not the display rate), stops after SWAY_MAX (~20 s) with no interaction, and
+ * Idle cost: the sway redraws at ~15 fps (not the display rate; ~8 fps each once 2 or more models sway on screen at once, or when a frame
+ * overruns its budget: START_PAGE.ORBIT_SWAY), stops after SWAY_MAX (~20 s) with no interaction, and
  * resumes on pointer enter, focus or scrolling back into view. The z-buffer is reused while the view matrix is unchanged.
  * `disc:true` gives the Plate 4 look: round, on a slightly lighter paper, with no ring, border or outline. */
 (function (W, D) {
@@ -22,6 +25,9 @@
   let stillEvt = false;
   const isStill = () => { try { const I = Vectura.StartPageInk; if (I && typeof I.isStill === 'function') return !!I.isStill(); } catch (e) { /* fall through */ } return stillEvt || reducedMQ(); };
   const motionOK = () => !isStill();
+  /* sway rate: START_PAGE.ORBIT_SWAY (src/config/start-page.js); the literals mirror it for a page without the config */
+  const swayCfg = () => Object.assign({ fps: 15, crowdFps: 8, crowdAt: 2, overrunMs: 24 }, (Vectura.START_PAGE && Vectura.START_PAGE.ORBIT_SWAY) || {});
+  const SWAYING = new Set(); /* models that are visible and in their idle sway right now: they share the frame budget */
 
   /* ---------- 3×3 row-major matrices ---------- */
   const mul = (A, B) => { const C = new Float64Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]; return C; };
@@ -105,15 +111,71 @@
     for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = j * NX + i, b = a + 1, c = a + NX + 1, d = a + NX; tris.push(a, b, c, a, c, d); }
     return { title: o.title, algo: 'Terrain', note: NY + ' ridgelines · hidden lines removed', file: o.file, rad: 1.45, home: mul(rx(-1.18), rz(-.08)), polys, mesh: { verts, tris: Uint32Array.from(tris) }, kind: 'zbuf', eps: .03, rx: 1.5, ry: .9 };
   }
+
+  /* ---------- 3D Scene pieces: recognised here, drawn elsewhere ----------
+   * A 3D Scene (a scene3d / object3d preset, or a saved work's scene registered with registerScene) gets the model id
+   * 'scene:<key>' so the Start Page knows the piece turns, but this module does NOT draw it: StartPageSceneOrbit turns
+   * the piece's own drawing with real renders from the app's scene pipeline, so its fills and shadow shapes match the app.
+   * mount() returns null for a scene id. */
+  const SCENE_TYPES = { scene3d: 1, object3d: 1 };
+  const presetById = id => { try { return (Vectura.PRESETS || []).find(p => p && p.id === id) || null; } catch (e) { return null; } };
+  const sceneOf = preset => {
+    const P = preset && preset.params; if (!P) return null;
+    if (preset.preset_system === 'object3d' || (P.primitive && !Array.isArray(P.objects))) return { objects: [P], camera: P.camera, ground: P.ground };
+    return Array.isArray(P.objects) ? P : null;
+  };
+  /* scenes registered at run time (a saved work's own scene, see registerScene / sceneFromDoc), by key */
+  const SCENES = {};
+  /* The first 3D Scene in a saved .vectura payload: a monolith scene3d layer's params, or a scene group's tree
+   * collected back into that shape (Scene3D.Params.collectSceneParams, as the engine's compositor does). Null if none. */
+  function sceneFromDoc(doc) {
+    const st = doc && (doc.state || doc), eng = st && (st.engine || st), layers = eng && Array.isArray(eng.layers) ? eng.layers : null;
+    if (!layers) return null;
+    const live = l => l && l.visible !== false && l.params;
+    const mono = layers.find(l => live(l) && l.type === 'scene3d' && !l.isGroup && Array.isArray(l.params.objects) && l.params.objects.length);
+    if (mono) return mono.params;
+    const g = layers.find(l => l && l.type === 'scene3d' && l.isGroup && l.containerRole === 'scene' && l.visible !== false);
+    if (!g) return null;
+    const kids = id => layers.filter(l => l && l.parentId === id), collected = [];
+    const walk = id => kids(id).forEach(l => { if (!live(l)) return;
+      if (l.type === 'object3d') collected.push({ kind: 'object', id: l.id, params: l.params });
+      else if (l.type === 'booleanGroup3d') collected.push({ kind: 'boolean', id: l.id, params: l.params, children: kids(l.id).filter(c => c && c.type === 'object3d').map(c => c.id) });
+      else if (l.type === 'sceneLight3d') collected.push({ kind: 'light', id: l.id, params: l.params });
+      else if (l.type === 'sceneGround3d') collected.push({ kind: 'ground', id: l.id, params: l.params });
+      if (l.isGroup) walk(l.id); });
+    walk(g.id);
+    const Params = Vectura.Scene3D && Vectura.Scene3D.Params, gp = g.params || {};
+    let scene = null; try { scene = Params && typeof Params.collectSceneParams === 'function' ? Params.collectSceneParams(gp, collected) : null; } catch (e) { scene = null; }
+    if (!scene) scene = Object.assign({}, gp, { objects: (gp.objects || []).concat(collected.filter(c => c.kind === 'object').map(c => c.params)), ground: { enabled: collected.some(c => c.kind === 'ground') } });
+    return Array.isArray(scene.objects) && scene.objects.length ? scene : null;
+  }
+  /* a scene worth turning: one with at least one object */
+  function sceneModel(id) {
+    const reg = SCENES[id] || null, scene = reg ? reg.scene : sceneOf(presetById(id));
+    return !!(scene && Array.isArray(scene.objects) && scene.objects.some(o => o && typeof o === 'object'));
+  }
   const CACHE = {};
   const ALIAS = { sphere: 'coiled-sphere', spiralizer: 'coiled-sphere', topoform: 'torus', polyhedron: 'icosahedron', 'high-sierra': 'terrain', alpine: 'terrain-alpine' };
+  const SCENE = /^scene:/;
+  /* a 'scene:<key>' id is a live 3D Scene only while its scene has an object */
+  const SCENE_OK = {};
+  const sceneOK = m => { if (!(m in SCENE_OK)) SCENE_OK[m] = sceneModel(m.slice(6)); return !!SCENE_OK[m]; };
+  /* register (or refresh) a scene under `key`; modelFor(type, key) then gives 'scene:<key>'. Returns that id, or null */
+  const registerScene = (key, scene, name) => {
+    key = String(key || ''); if (!key || !scene || typeof scene !== 'object') return null;
+    SCENES[key] = { scene, name: name || 'Scene' }; delete SCENE_OK['scene:' + key];
+    return sceneOK('scene:' + key) ? 'scene:' + key : null;
+  };
   const norm = m => { m = String(m || 'torus').toLowerCase(); m = ALIAS[m] || m; return BUILD[m] ? m : 'torus'; };
   const model = m => (CACHE[m = norm(m)] || (CACHE[m] = BUILD[m]()));
   const MAP = { topoform: 'torus', spiralizer: 'coiled-sphere', terrain: 'terrain', polyhedron: 'icosahedron' };
   const ALPINE = /alpine/i;
   /* Vectura algorithm type (+ optional preset id) -> model name, or null when the piece has no live model. */
   const modelFor = (type, presetId) => {
-    const t = String(type || '').toLowerCase(); const m = MAP[t] || null;
+    const t = String(type || '').toLowerCase();
+    if (presetId && SCENES[presetId]) return sceneOK('scene:' + presetId) ? 'scene:' + presetId : null; /* a registered scene, whatever its label */
+    if (SCENE_TYPES[t]) { const id = presetId ? 'scene:' + presetId : ''; return id && sceneOK(id) ? id : null; }
+    const m = MAP[t] || null;
     return m === 'terrain' && presetId && ALPINE.test(String(presetId)) ? 'terrain-alpine' : m;
   };
 
@@ -133,7 +195,8 @@
   function mount(el, opts) {
     if (typeof el === 'string') el = D.querySelector(el);
     if (!el) return null; if (el._vorbit) el._vorbit.destroy();
-    opts = Object.assign({ model: null, type: null, presetId: null, colorway: null, hint: true, duration: 1700, paper: true, disc: false }, opts || {});
+    if (opts && SCENE.test(String(opts.model || ''))) return null; /* a 3D Scene turns through StartPageSceneOrbit, not here */
+    opts = Object.assign({ model: null, type: null, presetId: null, colorway: null, hint: true, duration: 1700, plotted: false, paper: true, disc: false }, opts || {});
     css(); el.classList.add('vorbit');
     if (opts.disc) el.style.borderRadius = '50%'; /* Plate 4: a slightly lighter disc; deliberately no ring, border or outline */
     const cv = D.createElement('canvas'); cv.tabIndex = 0; cv.setAttribute('role', 'application'); cv.setAttribute('aria-roledescription', '3D viewer');
@@ -144,7 +207,8 @@
     let name = norm(opts.model || modelFor(opts.type, opts.presetId) || 'torus'), M0 = model(name), M = M0.home, cwOpt = opts.colorway;
     let vel = [0, 0], drag = null, lastAct = -1e9, swayT = 0, swayA = [0, 0], dirty = true, plot = 0, plotting = null, shown = false, running = 0, visible = false, alive = true;
     let Wd = 0, Hd = 0, dpr = 1, ink = '#000', ink2 = null, inkFrom = null, inkT0 = 0, tPrev = 0;
-    const SWAY = [.10, .04], SWAY_P = [8.5, 12.5], IDLE = 1800, SWAY_MAX = 20000, SWAY_MS = 1000 / 15;
+    const SWAY = [.10, .04], SWAY_P = [8.5, 12.5], IDLE = 1800, SWAY_MAX = 20000, tok = {}; let frameMs = 0;
+    const swayMs = () => { const c = swayCfg(); return 1000 / ((SWAYING.size >= c.crowdAt || frameMs > c.overrunMs) ? c.crowdFps : c.fps); };
     let timer = 0, lastR = -1e9;
     const dispM = () => (swayA[0] || swayA[1]) ? mul(mul(rx(swayA[1]), ry(swayA[0])), M) : M;
     const bake = () => { M = orthonorm(dispM()); swayA = [0, 0]; swayT = 0; };
@@ -257,15 +321,16 @@
         swayT += dt; const r = Math.min(1, swayT / 2.5), e = r * r * (3 - 2 * r);
         swayA = [SWAY[0] * e * Math.sin(T * swayT / SWAY_P[0]), SWAY[1] * e * Math.sin(T * swayT / SWAY_P[1])]; more = true; }
       if (inkFrom) more = true;
-      if (more || dirty) render(now); dirty = false;
+      if (more || dirty) { const r0 = performance.now(); render(now); frameMs = frameMs * .5 + (performance.now() - r0) * .5; } dirty = false;
       /* a sway that has run its course is parked in place (baked, so resuming is seamless) and the loop ends */
       if (ok && !plotting && !drag && swayT > 0 && now - lastAct >= IDLE + SWAY_MAX) bake();
       const waitSway = ok && shown && !drag && !plotting && now - lastAct < IDLE + SWAY_MAX;
+      if (waitSway && visible && shown) SWAYING.add(tok); else SWAYING.delete(tok);
       const busy = plotting || drag || inkFrom || dirty || Math.abs(vel[0]) > 1e-3 || Math.abs(vel[1]) > 1e-3;
       if ((more || waitSway) && visible) {
         if (!running) {
           /* sway alone redraws at ~15 fps; anything interactive keeps the display rate */
-          const delay = !busy ? SWAY_MS - (performance.now() - now) - 2 : 0;
+          const delay = !busy ? swayMs() - (performance.now() - now) - 2 : 0;
           if (delay > 3) { running = 1; timer = setTimeout(() => { timer = 0; running = requestAnimationFrame(frame); }, delay); } else running = requestAnimationFrame(frame);
         }
       } else tPrev = 0;
@@ -276,6 +341,7 @@
     function plotIn(dur) { shown = true; if (!motionOK() || !dur) { plot = 1; plotting = null; lastAct = performance.now(); } else { plot = 0; plotting = { t0: performance.now(), dur }; } kick(); }
     const io = 'IntersectionObserver' in W ? new IntersectionObserver(es => es.forEach(e => { visible = e.isIntersecting; if (visible && !shown && e.intersectionRatio >= .3) plotIn(opts.duration); if (visible) wake(); }), { threshold: [0, .3] }) : null;
     io ? io.observe(el) : (visible = true, plotIn(0));
+    if (opts.plotted) plotIn(0); /* a piece the visitor has already seen (a remounted plate) is shown finished at once, not blank until 30 % visible */
 
     /* input */
     const touch = now => { if (plotting) { plotting = null; plot = 1; } bake(); lastAct = now; };
@@ -305,12 +371,12 @@
       setModel(m, o) { o = o || {}; name = norm(m); M0 = model(name); M = M0.home; vel = [0, 0]; swayA = [0, 0]; swayT = 0; if (o.label !== undefined) opts.label = o.label;
         cv.setAttribute('aria-label', label()); color(false); if (shown) plotIn(o.replot === false ? 0 : 1100); return handle; },
       setColorway(cw) { cwOpt = cw || null; color(true); return handle; },
-      destroy() { alive = false; if (timer) { clearTimeout(timer); timer = 0; } else if (running) cancelAnimationFrame(running); io && io.disconnect(); ro && ro.disconnect(); W.removeEventListener('vectura:start-page-motion', onMotion); mq && mq.removeEventListener && mq.removeEventListener('change', onMotion);
+      destroy() { alive = false; SWAYING.delete(tok); if (timer) { clearTimeout(timer); timer = 0; } else if (running) cancelAnimationFrame(running); io && io.disconnect(); ro && ro.disconnect(); W.removeEventListener('vectura:start-page-motion', onMotion); mq && mq.removeEventListener && mq.removeEventListener('change', onMotion);
         cv.removeEventListener('pointerenter', wake); cv.removeEventListener('focus', wake); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); cv.removeEventListener('lostpointercapture', onUp); cv.removeEventListener('keydown', onKey);
         cv.remove(); hintEl && hintEl.remove(); el.classList.remove('vorbit'); if (opts.paper !== false) el.style.backgroundColor = ''; if (opts.disc) el.style.borderRadius = ''; el.style.removeProperty('--vorbit-ink'); delete el._vorbit; }
     };
     el._vorbit = handle; return handle;
   }
 
-  Vectura.StartPageOrbit3D = { mount, modelFor, MAP, models: Object.keys(BUILD), isStill, info: m => { const x = model(m); return { title: x.title, algo: x.algo, note: x.note, file: x.file }; } };
+  Vectura.StartPageOrbit3D = { mount, modelFor, registerScene, sceneFromDoc, isScene: m => SCENE.test(String(m || '')), MAP, models: Object.keys(BUILD), isStill, info: m => { const x = model(m); return { title: x.title, algo: x.algo, note: x.note, file: x.file }; } };
 })(window, document);

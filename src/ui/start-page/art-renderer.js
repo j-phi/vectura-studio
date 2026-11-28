@@ -171,6 +171,12 @@
   };
 
   // ---------------------------------------------------------------- the two renders
+  const loadDocumentImages = (payload) => {
+    if (!payload.images || typeof payload.images !== 'object') return;
+    const store = (Vectura.NOISE_IMAGES = Vectura.NOISE_IMAGES || {});
+    Object.assign(store, Vectura.ImageCodec.decodeAll(payload.images));
+  };
+
   const documentJob = (payload) => {
     const state = payload && (payload.state || payload);
     if (!state || !state.engine || !state.settings) throw new Error('Not a Vectura document');
@@ -178,13 +184,7 @@
     const restoreImages = snapshotNoiseImages();
     try {
       applyDocumentSettings(state.settings);
-      if (payload.images && typeof payload.images === 'object') {
-        const store = (Vectura.NOISE_IMAGES = Vectura.NOISE_IMAGES || {});
-        Object.entries(payload.images).forEach(([id, img]) => {
-          if (!img || !Array.isArray(img.data)) return;
-          store[id] = { width: img.width, height: img.height, data: new Uint8ClampedArray(img.data) };
-        });
-      }
+      loadDocumentImages(payload);
       const engine = new Vectura.VectorEngine();
       if (Vectura.SETTINGS.paperSize) engine.setProfile(Vectura.SETTINGS.paperSize);
       engine.importState(copyOf(state.engine));
@@ -300,7 +300,8 @@
       stat.count += 1;
       stat.lastMs = ms;
       if (ms > stat.slowestMs) { stat.slowestMs = ms; stat.slowestId = label; }
-      return Object.assign(out, { bytes: bytesOf(out.svg), ms });
+      const total = ms + (Number(out.workerMs) || 0); // a worker-composed pose also owns the compose time it took off this thread
+      return Object.assign(out, { bytes: typeof out.svg === 'string' ? bytesOf(out.svg) : 0, ms: total });
     }));
     tail = run.then(() => undefined, () => undefined);
     return run;

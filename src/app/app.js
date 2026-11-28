@@ -50,7 +50,7 @@
   // cookiePreferencesEnabled and startPage.showOnLaunch / motionStill are never dropped.
   const PREFERENCE_COOKIE_BUDGET = 3900;
   const COOKIE_TRIM_STARTPAGE_TEXT = ['name', 'practiceLine', 'customWord'];
-  const COOKIE_TRIM_KEYS = ['uiSections', 'autoColorization', 'contextBar', 'pens'];
+  const COOKIE_TRIM_KEYS = ['plotter', 'uiSections', 'autoColorization', 'contextBar', 'pens'];
   const buildPreferenceCookieValue = (snapshot) => {
     const wrap = (data) => encodePrefsCookie(JSON.stringify({ version: 1, data }));
     let value = wrap(snapshot);
@@ -383,6 +383,7 @@
         document.querySelector('#app-header h1')?.addEventListener('click', () => this.startPage?.show());
       }
       this.recents?.refresh();
+      this.recents?.scheduleBackfill?.(); // one-time plate lines for works saved before they existed (idle, off under automation)
 
       this.render();
       this.persistPreferencesDebounced(0);
@@ -633,6 +634,8 @@
         scissorMode: SETTINGS.scissorMode,
         penMode: SETTINGS.penMode,
         pens: Array.isArray(SETTINGS.pens) ? clone(SETTINGS.pens) : [],
+        // Send to Plotter plot settings (localStorage only: trimmed from the cookie mirror).
+        plotter: SETTINGS.plotter ? clone(SETTINGS.plotter) : null,
         paneLeftWidth: SETTINGS.paneLeftWidth,
         paneRightWidth: SETTINGS.paneRightWidth,
         showTourOnFirstLaunch: SETTINGS.showTourOnFirstLaunch === true,
@@ -825,6 +828,11 @@
       }
       if (snapshot.autoColorizationCollapsed !== undefined) {
         SETTINGS.autoColorizationCollapsed = snapshot.autoColorizationCollapsed === true;
+      }
+      // Send to Plotter settings: validated field by field by the panel module (unknown keys dropped).
+      if (snapshot.plotter && typeof snapshot.plotter === 'object') {
+        const stp = window.Vectura?.UI?.Modals?.SendToPlotter;
+        if (stp && typeof stp.sanitizeSettings === 'function') SETTINGS.plotter = stp.sanitizeSettings(snapshot.plotter);
       }
       if (snapshot.pensCollapsed !== undefined) {
         SETTINGS.pensCollapsed = snapshot.pensCollapsed === true;
@@ -1890,7 +1898,10 @@
     regen(options = {}) {
       const pushHistory = options && options.pushHistory === true;
       if (pushHistory) this.pushHistory();
-      this.engine.generate(this.engine.activeLayerId, options);
+      // FX-J2: every UI commit holds the previous scene ink while the worker bakes (never a main-thread bake); export/save/import
+      // do not go through regen and stay exact. Pass `holdBakes: false` to force a synchronous exact compose.
+      const genOptions = options && options.preview ? options : { ...options, holdBakes: options.holdBakes !== false };
+      this.engine.generate(this.engine.activeLayerId, genOptions);
       if (SETTINGS.autoColorization?.enabled && this.ui?.applyAutoColorization && !this.ui.isApplyingAutoColorization) {
         this.ui.applyAutoColorization({ commit: false, skipLayerRender: true, skipAppRender: true });
       }

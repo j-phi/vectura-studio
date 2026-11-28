@@ -52,6 +52,23 @@
   // Scene Seed (geometry3d.js): phase is 0 for a legacy layer ⇒ `x + 0` is exact.
   const SEED = (Vectura.Geometry3D && Vectura.Geometry3D.SEED) || { salt: 0, phase: 0, off: 0 };
 
+  /* LIGHT MODEL v2 (light-realism U8). The laws read the DIFFUSE luminance `s.L`
+   * (alias of `s.I` under the legacy model, where `s.L` is simply absent) and the
+   * view-dependent specular `s.S`, which REMOVES ink (the glint is paper). The model
+   * is selected per call by `o.toneModel === 'v2'` (or `o.light.model` / `o.tone.model`,
+   * the hub's toneCtx shape); absent everywhere = legacy, byte-identical. */
+  const lum = (s) => finite(s && s.L !== undefined ? s.L : (s && s.I), 0);
+  const isV2 = (o) => Boolean(o && (o.toneModel === 'v2' || (o.light && o.light.model === 'v2') || (o.tone && o.tone.model === 'v2')));
+  // v2 tone budget: the lightest PAPER_BAND of the tone range rolls off to paper (no lit floor),
+  // and a sample whose relative density falls under PAPER_DENS is bare paper (the gate in emit*).
+  const V2_PAPER_BAND = 0.15;
+  const V2_PAPER_DENS = 0.03;
+  const V2_PITCH_X = 2;          // the sparse end may run to 2x the legacy lit pitch before the paper gate takes over
+  // v2 streamline calibration: Jobard-Lefer places lines a little denser (etf, defectSplit: x0.93 clearance
+  // keeps the ink on target) or sparser (mezzoRegion's six-angle regions: x1.12) than the clearance asked
+  // for; measured against the L*-linear target on the synthetic sphere (tests/unit/scene3d-mono-laws-v2).
+  const smooth01 = (u) => { const t = clamp(u, 0, 1); return t * t * (3 - 2 * t); };
+
   /* THE WRAP TERM. `sampleAt` already publishes `nz` — the CAMERA-SPACE
    * normal's z component, 1 dead-on to the camera and exactly 0 ON the
    * silhouette — and `surface-fill.js` already reads it for the identical
@@ -132,10 +149,28 @@
     const wrapB = (b) => ((b % 1) + 1) % 1;
 
     const onS = (s) => Boolean(s && s.front === WF);
+    // The substrate sampler. Under v2 every sample carries L (diffuse luminance) and S (specular):
+    // the hub's sample objects bring them (`s.L` / `s.S`); a substrate that does not (the standalone
+    // callers) gets them computed here from Regions.shade when the call carries its light context.
+    // `s.I` is then L, so a law that still reads `I` follows the v2 luminance.
+    const V2 = isV2(o);
+    const sampleAt = !V2 ? (a, b) => o.sampleAt(a, b) : (a, b) => {
+      const s = o.sampleAt(a, b);
+      if (!s) return s;
+      if (!(Number.isFinite(s.L) && s.L >= 0)) {
+        const Rg = Scene3D.Regions; const lc = o.light;
+        if (Rg && Rg.shade && lc && Array.isArray(lc.lights) && s.wN) {
+          const r = Rg.shade(s.wN, s.world, lc.lights, { model: 'v2', eye: lc.eye || null, shininess: lc.shininess, ks: lc.ks, ambient: lc.ambient, bounce: lc.bounce, shadowFn: lc.shadowFn });
+          s.L = r.L; s.S = r.S;
+        } else { s.L = lum(s); s.S = finite(s.S, 0); }
+      }
+      s.I = s.L;
+      return s;
+    };
     // Chart sample, with `a` treated as a hard domain edge and `b` as the wind.
     const at = (a, b) => {
       if (!(a >= 0 && a <= 1)) return null;
-      const s = o.sampleAt(a, wrapB(b));
+      const s = sampleAt(a, wrapB(b));
       if (!onS(s)) return null;
       // Every sample carries the parameters it came from, so a law that walks in
       // screen space can hand the point straight back to the chart substrate.
@@ -148,8 +183,8 @@
     // laws never depend on a flag they do not own.
     const frame = (s, a, b) => {
       if (s.dA && s.dB) return { ax: s.dA.x, ay: s.dA.y, bx: s.dB.x, by: s.dB.y };
-      const sa = o.sampleAt(clamp(a + EPS, 0, 1), wrapB(b));
-      const sb = o.sampleAt(clamp(a, 0, 1), wrapB(b + EPS));
+      const sa = sampleAt(clamp(a + EPS, 0, 1), wrapB(b));
+      const sb = sampleAt(clamp(a, 0, 1), wrapB(b + EPS));
       if (!sa || !sb) return null;
       return {
         ax: (sa.x - s.x) / EPS, ay: (sa.y - s.y) / EPS,
@@ -203,11 +238,13 @@
     };
 
     // The crossing of the visible surface's edge, to seven bisections.
+    // v2: the paper gate (see `gateKeep`) also ends a mark, so the ink stops where the paper starts.
+    const atG = !V2 ? at : (a, b) => { const s = at(a, b); return s && gateKeep(s, s.x, s.y) ? s : null; };
     const edgeBetween = (p0, p1) => {
       let lo = p0; let hi = p1; let best = null;
       for (let i = 0; i < 7; i++) {
         const m = { a: (lo.a + hi.a) / 2, b: (lo.b + hi.b) / 2 };
-        const s = at(m.a, m.b);
+        const s = atG(m.a, m.b);
         if (s) { lo = m; best = s; } else hi = m;
       }
       return best ? { x: best.x, y: best.y, z: best.z } : null;
@@ -250,7 +287,7 @@
         run = []; len = 0;
       };
       for (let i = 0; i < pts.length; i++) {
-        const s = at(pts[i].a, pts[i].b);
+        const s = atG(pts[i].a, pts[i].b);
         if (!s) {
           if (prev) { const e = edgeBetween(prev, pts[i]); if (e) push(e); }
           flush(); prev = null; continue;
@@ -331,8 +368,14 @@
      * cut — and both the depth and the total are budgeted, so a chart with a
      * genuine singularity cannot run the sampler away.
      */
-    const LG = 96;
-    const LAT_MM = 0.75;
+    // DRAFT (`o.substrateDraft`, the 'law' drag tier only): a coarser base grid,
+    // a coarser on-paper refinement target and a wider fallback-seed stride. The
+    // settled compose and every export pass no draft, so they keep 96 / 0.75 / 2
+    // exactly. The scales come from scene3d.js (MONO_DRAFT_*).
+    const SD = o.substrateDraft || null;
+    const LG = SD ? Math.max(24, Math.round(96 * finite(SD.lgScale, 1))) : 96;
+    const LAT_MM = SD ? 0.75 * Math.max(1, finite(SD.latMMScale, 1)) : 0.75;
+    const SEED_STRIDE = SD ? Math.max(2, Math.round(2 * finite(SD.seedStrideScale, 1))) : 2;
     const LAT_MAX = 90000;
     const lat = [];
     let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
@@ -342,7 +385,7 @@
       lat.push({ a, b, x: s.x, y: s.y });
       if (s.x < minX) minX = s.x; if (s.x > maxX) maxX = s.x;
       if (s.y < minY) minY = s.y; if (s.y > maxY) maxY = s.y;
-      const ii = finite(s.I, 0);
+      const ii = lum(s);
       if (ii > hiI) { hiI = ii; hiA = a; hiB = b; hiX = s.x; hiY = s.y; }
       const nz = Math.abs(finite(s.nz, 0));
       if (nz > faceNz) { faceNz = nz; faceA = a; faceB = b; faceX = s.x; faceY = s.y; }
@@ -474,6 +517,7 @@
       return bestD < 0.30 ? bestS : null;
     };
 
+    const invG = !V2 ? inv : (x, y) => { const s = inv(x, y); return s && gateKeep(s, s.x, s.y) ? s : null; };
     const emitScr = (pts) => {
       if (!pts || pts.length < 2) return;
       let run = [];
@@ -491,13 +535,13 @@
         let lo = good; let hi = bad; let best = null;
         for (let i = 0; i < 6; i++) {
           const m = { x: (lo.x + hi.x) / 2, y: (lo.y + hi.y) / 2 };
-          const s = inv(m.x, m.y);
+          const s = invG(m.x, m.y);
           if (s) { lo = m; best = s; } else hi = m;
         }
         return best;
       };
       for (let i = 0; i < pts.length; i++) {
-        const s = inv(pts[i].x, pts[i].y);
+        const s = invG(pts[i].x, pts[i].y);
         if (!s) {
           if (prev) { const e = bis(prev, pts[i]); if (e) push({ x: e.x, y: e.y, z: e.z }); }
           flush(); prev = null; continue;
@@ -553,15 +597,59 @@
     // that they never crowd past legibility.
     const pitchLegible = (I) => Math.max(FLOOR, pitchFor(I));
     // Shade in 0..1, 1 = darkest.
-    const shadeAt = (x, y) => { const s = inv(x, y); return s ? clamp(1 - finite(s.I, 0), 0, 1) : null; };
+    const shadeAt = (x, y) => { const s = inv(x, y); return s ? clamp(1 - lum(s), 0, 1) : null; };
+
+    /* THE v2 TONE MAP (light-realism U8). ONE target for every law: the RELATIVE DENSITY
+     *   dens(s) = d(L*) . keep(S),   d(x) = (areaFor(x) - aL) / (aD - aL) . rolloff(x)
+     * is 1 at the darkest tone and 0 at paper. d is this file's own L*-linear span with the lit
+     * floor taken out (the lightest PAPER_BAND rolls off to paper), the same normalisation the
+     * locked dutyConst baker uses, so pose and surface agree. keep(S) = 1 - smoothstep(s0, s1, S)
+     * (Regions.specularKeep) turns the glint into paper. A law turns dens into ink its own way:
+     * area-driven laws via `areaOf` (the ink area fraction), spacing laws via `pitchOf`, duty laws
+     * via `dens` directly. The DARK END is the law-independent plot-floor legible area
+     * (`areaMax` = INK / (1.05 FLOOR), what the ruling laws have always topped out at), scaled by
+     * Density, so a mezzotint no longer runs at twice the ink of a dash law for the same tone. */
+    const SD2 = Scene3D.Regions || {};
+    const spKeep = (S) => (SD2.specularKeep ? SD2.specularKeep(finite(S, 0)) : 1);
+    // A lone face (o.loneFace: a plane) is lit evenly, so under v2 its tone is capped under the paper band (config
+    // FACETED.V2_LONE_FACE_MAX_I) and the glint takes no ink: a lit plane keeps the lightest law marks instead of vanishing.
+    const LONE = V2 && o.loneFace === true;
+    const loneMaxI = (() => { const c = Vectura.SCENE3D_SURFACE_LOCK && Vectura.SCENE3D_SURFACE_LOCK.FACETED; const v = c && c.V2_LONE_FACE_MAX_I; return Number.isFinite(v) ? clamp(v, 0, 1) : 1; })();
+    const dOf = (x) => {
+      const xx = LONE ? Math.min(clamp(finite(x, 0), 0, 1), loneMaxI) : clamp(finite(x, 0), 0, 1);
+      const aL = areaFor(1); const aD = areaFor(0);
+      const rel = clamp((areaFor(xx) - aL) / Math.max(1e-6, aD - aL), 0, 1);
+      return rel * smooth01((1 - xx) / V2_PAPER_BAND);
+    };
+    const dens = (s) => (V2 ? dOf(lum(s)) * (LONE ? 1 : spKeep(s && s.S)) : clamp(1 - lum(s), 0, 1));
+    const areaMax = clamp((INK / (FLOOR * 1.05)) * DS, 0.02, A_DARK);
+    const areaOf = V2 ? (s) => clamp(areaMax * dens(s), 0, A_DARK) : (s) => areaFor(clamp(lum(s), 0, 1));
+    const PMAX_V = PMAX * V2_PITCH_X;
+    const pitchOf = V2
+      ? (s) => clamp(INK / Math.max(1e-6, areaOf(s)), INK / A_DARK, PMAX_V)
+      : (s) => pitchFor(lum(s));
+    const pitchOfDens = (d) => clamp(INK / Math.max(1e-6, clamp(areaMax * d, 0, A_DARK)), INK / A_DARK, PMAX_V);
+    const pitchLegOf = V2 ? (s) => Math.max(FLOOR, pitchOf(s)) : (s) => pitchLegible(lum(s));
+    // The paper gate. `sparse` is the lowest relative density the CALLING law can draw on its own
+    // (a stripe field cannot space wider than its wavelength clamp): below it a mark survives with
+    // probability dens/sparse, in 1.2 mm screen cells, so the ramp stays graded instead of cliffing.
+    let sparse = 0;
+    const gateKeep = (s, x, y) => {
+      const d = dens(s);
+      if (d <= V2_PAPER_DENS) return false;
+      if (sparse > 0 && d < sparse) return hash(Math.floor(x / 1.2) + 4001, Math.floor(y / 1.2) + 9007) < d / sparse;
+      return true;
+    };
 
     return {
       WF, PEN, INK, FLOOR, PMAX, DS, SPARSE, MINMARK, hash, wrapB, at, solve, stepTo, frame,
       edgeBetween, emitPts, trace, gradOf, inv, emitScr, pitchFor, pitchLegible,
-      areaFor, shadeAt,
+      areaFor, shadeAt, V2, dens, areaOf, pitchOf, pitchLegOf, pitchOfDens, areaMax, PMAX_V,
+      paper: (s) => V2 && dens(s) <= V2_PAPER_DENS,
+      setSparse: (v) => { sparse = v; },
       emittedCount: () => famIdx,
       cutCount: () => cutSegs,
-      lat, ok, minX, minY, maxX, maxY, W, H: Hh, R,
+      lat, ok, minX, minY, maxX, maxY, W, H: Hh, R, SEED_STRIDE, draft: !!SD,
       hiA, hiB, hiX, hiY, faceA, faceB, faceX, faceY,
       targetArea: o.targetArea, back: o.back, mapper: o.mapper,
       stripeAlign: clamp(finite(o.stripeAlign, 0), 0, STRIPE_ALIGN_MAX),
@@ -583,7 +671,11 @@
    * the existing roster touches. Every step is integrated on the chart, so a
    * streamline follows the body and stops on the silhouette.
    */
-  const streamFamily = (C, dirAt, clearAt) => {
+  const streamFamily = (C, dirAt, clearAt, opts) => {
+    // opts.closeLoops (etfKang's wrap rings): a streamline that comes back to its own start ends there, as a closed ring, instead of
+    // lapping the ring again and again (the walk's own points are not in the spacing grid until the line is placed).
+    const closeLoops = Boolean(opts && opts.closeLoops);
+    const regionAt = (opts && opts.regionAt) || null;   // a streamline ends at a crease: it never turns a corner onto the next face
     // The spacing grid. A QUARTER-pitch cell with NUMERIC keys (fill-style
     // review NEW-1, U2): `tooClose` was the #1 mono hotspot (26 % self on
     // etfKang) because a PMAX-wide cell held dozens of 0.34 mm-spaced points and
@@ -653,7 +745,13 @@
         // field law measured a median paper gap of 0.3 mm against a requested
         // 0.9. 0.80 is the value that makes the placed spacing the requested
         // one; the free ends it costs are reported, split out, in the table.
+        if (regionAt) { const r0 = regionAt(cur); const r1 = regionAt(nx); if (r1 === -2 || (r0 >= 0 && r1 >= 0 && r0 !== r1)) break; }
+        if (closeLoops && i > 30 && Math.hypot(nx.x - s0.x, nx.y - s0.y) < STEP * 3) {
+          pts.push({ x: s0.x, y: s0.y, z: s0.z }); pts.closed = true;
+          break;
+        }
         if (i > 14 && tooClose(nx.x, nx.y, clearAt(nx) * 0.80)) break;
+        if (C.paper(nx)) break;   // v2: a streamline ends where the paper begins
         cur = nx;
       }
       return pts;
@@ -666,12 +764,12 @@
     // from one line) are backed by a FALLBACK list — the whole lattice, dark
     // first — and a seed whose walk dies is simply the next one's problem.
     const fallback = [];
-    for (let k = 0; k < C.lat.length; k += 2) {
+    for (let k = 0; k < C.lat.length; k += C.SEED_STRIDE) {
       const s = C.at(C.lat[k].a, C.lat[k].b);
       if (s) fallback.push(s);
     }
     if (!fallback.length) return;
-    fallback.sort((p, q) => finite(p.I, 0) - finite(q.I, 0));
+    fallback.sort((p, q) => lum(p) - lum(q));
     const grown = [];
     let fi = 0;
     let lines = 0;
@@ -681,10 +779,11 @@
       else if (fi < fallback.length) { s = fallback[fi]; fi += 1; }
       else break;
       if (!s) continue;
+      if (C.paper(s)) continue;
       const sep = clearAt(s);
       if (tooClose(s.x, s.y, sep * 0.95)) continue;
       const fwd = walk(s, 1);
-      const bwd = walk(s, -1);
+      const bwd = fwd.closed ? fwd.slice(0, 1) : walk(s, -1);
       bwd.reverse();
       const line = bwd.concat(fwd.slice(1));
       if (line.length < 3) continue;
@@ -716,30 +815,125 @@
   const attachFields = (C) => {
     // A coarse screen raster of camera depth and radiance, built from the chart
     // so it is exact on the surface and empty off it.
-    const N = 132;
+    // LAZY. The raster is ~17.7k `inv` calls and it is the single largest cost
+    // of `emit` (~36 %), yet only the four laws that read depth / occlusion /
+    // the light's direction (etfKang's `gradZ`, creviceAO's `aoAt`, the horizon
+    // law's `horizonAt` + `lightDir`) ever touch it. So it is built on the FIRST
+    // read of any accessor and never for the other laws. `inv` is a pure
+    // function of the chart (no RNG, no cache), so building later yields the
+    // same values; `C.fieldBuilds` counts the builds (0 or 1) for the tests.
+    // DRAFT: the depth raster is the single dearest term of etfKang's law tier
+    // (one `inv` + shade per cell), and the draft's 48-cell Kang grid cannot
+    // resolve a 132 raster anyway, so the law tier rasters at 66. Settled = 132.
+    const N = C.draft ? 66 : 132;
+    C.fieldCells = (N + 1) * (N + 1);
     const dx = C.W / N; const dy = C.H / N;
-    const Z = new Float32Array((N + 1) * (N + 1));
-    const Ii = new Float32Array((N + 1) * (N + 1));
-    const M = new Uint8Array((N + 1) * (N + 1));
-    for (let j = 0; j <= N; j++) {
-      for (let i = 0; i <= N; i++) {
-        const s = C.inv(C.minX + i * dx, C.minY + j * dy);
-        const k = j * (N + 1) + i;
-        if (!s) continue;
-        M[k] = 1; Z[k] = finite(s.z, 0); Ii[k] = finite(s.I, 0);
+    let Z = null; let Ii = null; let M = null;
+    // Object-locked fields (etfKang's wrap rings): the world position and world normal of every raster cell, read
+    // through C.gradOn / C.fieldWorld. Filled in the same loop as Z, so it costs no extra `inv`.
+    let WP = null; let WNm = null;
+    C.fieldBuilds = 0;
+    const raster = () => {
+      if (M) return;
+      C.fieldBuilds += 1;
+      Z = new Float32Array((N + 1) * (N + 1));
+      Ii = new Float32Array((N + 1) * (N + 1));
+      M = new Uint8Array((N + 1) * (N + 1));
+      WP = new Float32Array((N + 1) * (N + 1) * 3);
+      WNm = new Float32Array((N + 1) * (N + 1) * 3);
+      for (let j = 0; j <= N; j++) {
+        for (let i = 0; i <= N; i++) {
+          const s = C.inv(C.minX + i * dx, C.minY + j * dy);
+          const k = j * (N + 1) + i;
+          if (!s) continue;
+          M[k] = 1; Z[k] = finite(s.z, 0); Ii[k] = lum(s);
+          if (s.world && s.wN) {
+            WP[k * 3] = finite(s.world.x, 0); WP[k * 3 + 1] = finite(s.world.y, 0); WP[k * 3 + 2] = finite(s.world.z, 0);
+            WNm[k * 3] = finite(s.wN.x, 0); WNm[k * 3 + 1] = finite(s.wN.y, 0); WNm[k * 3 + 2] = finite(s.wN.z, 0);
+          }
+        }
       }
-    }
+    };
     const gi = (x) => clamp(Math.round((x - C.minX) / dx), 0, N);
     const gj = (y) => clamp(Math.round((y - C.minY) / dy), 0, N);
-    C.depthAt = (x, y) => { const k = gj(y) * (N + 1) + gi(x); return M[k] ? Z[k] : null; };
+    C.depthAt = (x, y) => { raster(); const k = gj(y) * (N + 1) + gi(x); return M[k] ? Z[k] : null; };
     // Screen gradient of depth — the steepest-descent direction of the body.
     C.gradZ = (x, y) => {
+      raster();
       const i = gi(x); const j = gj(y);
       if (i < 1 || j < 1 || i >= N || j >= N) return null;
       const k = j * (N + 1) + i;
       if (!M[k] || !M[k - 1] || !M[k + 1] || !M[k - (N + 1)] || !M[k + (N + 1)]) return null;
       return { x: (Z[k + 1] - Z[k - 1]) / (2 * dx), y: (Z[k + (N + 1)] - Z[k - (N + 1)]) / (2 * dy) };
     };
+    // Screen gradient of any per-cell scalar f(k) over the same raster (the same stencil as gradZ).
+    // With `edgeCos` (etfKang's wrap field) a stencil neighbour whose world normal is more than acos(edgeCos) from the
+    // centre's is across a crease (a cylinder's rim): the difference then runs one-sided, on the centre's own side, so a
+    // cell at a crease reads its own face's field and never a blend of the two faces.
+    C.gradOn = (x, y, f, edgeCos) => {
+      raster();
+      const i = gi(x); const j = gj(y);
+      if (i < 1 || j < 1 || i >= N || j >= N) return null;
+      const k = j * (N + 1) + i;
+      if (!M[k] || !M[k - 1] || !M[k + 1] || !M[k - (N + 1)] || !M[k + (N + 1)]) return null;
+      if (!(edgeCos > -1)) return { x: (f(k + 1) - f(k - 1)) / (2 * dx), y: (f(k + (N + 1)) - f(k - (N + 1))) / (2 * dy), k };
+      const same = (kn) => (WNm[kn * 3] * WNm[k * 3] + WNm[kn * 3 + 1] * WNm[k * 3 + 1] + WNm[kn * 3 + 2] * WNm[k * 3 + 2]) >= edgeCos;
+      const d1 = (kp, km, h) => {
+        const up = same(kp); const um = same(km);
+        if (up && um) return (f(kp) - f(km)) / (2 * h);
+        if (up) return (f(kp) - f(k)) / h;
+        if (um) return (f(k) - f(km)) / h;
+        return null;
+      };
+      const gx = d1(k + 1, k - 1, dx); const gy = d1(k + (N + 1), k - (N + 1), dy);
+      if (gx === null || gy === null) return null;
+      return { x: gx, y: gy, k };
+    };
+    // FACES (etfKang's wrap field): the raster cells grouped into connected sets whose neighbours' world normals stay
+    // within `deg` of each other. A smooth surface (sphere, torus, a cylinder's side) is one face; a crease (a cylinder's
+    // rim, a box edge) separates two. -1 off the surface. Lazy, one flood fill over the raster.
+    let FR = null; let FRN = 0;
+    C.faceAt = (x, y, deg, crease) => {
+      raster();
+      if (!FR) {
+        const LINK = Math.cos((Number.isFinite(deg) ? deg : 45) * Math.PI / 180);
+        FR = new Int32Array((N + 1) * (N + 1)).fill(-1);
+        // A crease is rarely razor sharp (the chart rounds a cylinder's rim over a few cells), so no single pair of
+        // neighbours turns far. A cell is ON a crease when its two stencil neighbours' normals, a cell either side, turn
+        // by more than `crease` degrees: label -2, a band that belongs to neither face and links nothing.
+        const CR = Math.cos((Number.isFinite(crease) ? crease : 30) * Math.PI / 180);
+        const turn = (k1, k2) => (WNm[k1 * 3] * WNm[k2 * 3] + WNm[k1 * 3 + 1] * WNm[k2 * 3 + 1] + WNm[k1 * 3 + 2] * WNm[k2 * 3 + 2]) < CR;
+        for (let j = 1; j < N; j++) {
+          for (let i = 1; i < N; i++) {
+            const k = j * (N + 1) + i;
+            if (!M[k] || !M[k - 1] || !M[k + 1] || !M[k - (N + 1)] || !M[k + (N + 1)]) continue;
+            if (turn(k - 1, k + 1) || turn(k - (N + 1), k + (N + 1))) FR[k] = -2;
+          }
+        }
+        const stack = [];
+        for (let k0 = 0; k0 < FR.length; k0++) {
+          if (!M[k0] || FR[k0] !== -1) continue;
+          FR[k0] = FRN; stack.push(k0);
+          while (stack.length) {
+            const k = stack.pop(); const ki = k % (N + 1); const kj = (k - ki) / (N + 1);
+            for (let q = -1; q <= 1; q++) {
+              for (let p = -1; p <= 1; p++) {
+                const ii = ki + p; const jj = kj + q;
+                if ((!p && !q) || ii < 0 || jj < 0 || ii > N || jj > N) continue;
+                const kk = jj * (N + 1) + ii;
+                if (!M[kk] || FR[kk] !== -1) continue;
+                if (WNm[k * 3] * WNm[kk * 3] + WNm[k * 3 + 1] * WNm[kk * 3 + 1] + WNm[k * 3 + 2] * WNm[kk * 3 + 2] < LINK) continue;
+                FR[kk] = FRN; stack.push(kk);
+              }
+            }
+          }
+          FRN++;
+        }
+      }
+      return FR[gj(y) * (N + 1) + gi(x)];
+    };
+    C.faceCount = () => FRN;
+    C.fieldWorld = () => { raster(); return { P: WP, N: WNm }; };
     // AMBIENT OCCLUSION, as its own term. Horizon sampling in twelve screen
     // directions over the depth raster: a direction is occluded when a nearby
     // sample stands NEARER the camera than the tangent plane predicts. On a
@@ -766,7 +960,9 @@
     };
     // The LIGHT'S OWN HORIZON — cast/contact shadow density as a field of its
     // own, marched along the light's screen direction over the same raster.
-    C.lightDir = (() => {
+    let lightDirV = null;
+    const computeLightDir = () => {
+      raster();
       // Recover the light's screen direction from the radiance gradient, which
       // is the one thing this file can read without reaching into the lighting.
       let gx = 0; let gy = 0;
@@ -779,7 +975,12 @@
       }
       const L = Math.hypot(gx, gy) || 1;
       return { x: gx / L, y: gy / L };
-    })();
+    };
+    Object.defineProperty(C, 'lightDir', {
+      configurable: true,
+      enumerable: true,
+      get() { if (!lightDirV) lightDirV = computeLightDir(); return lightDirV; },
+    });
     C.horizonAt = (x, y) => {
       const z0 = C.depthAt(x, y);
       if (z0 == null) return null;
@@ -811,24 +1012,83 @@
    * curvature is stated by the direction of the ink and not by its density.
    */
   const lawEtf = (C) => {
-    const NG = 96;
+    // DRAFT ('law' drag tier only, `C.draft`): the direction grid is 48 and Kang
+    // runs 2 passes instead of 96 / 4. The field is a smooth screen-space
+    // gradient, so a coarser grid + fewer smoothing passes keeps the flow's
+    // look while a drag keeps its tone. The settled compose and every export
+    // (no substrateDraft) keep 96 / 4 byte-for-byte.
+    const ETF0 = (Vectura.SCENE3D_SURFACE_LOCK && Vectura.SCENE3D_SURFACE_LOCK.ETF) || {};
+    const NG = C.draft ? 48 : 96;
+    const PASSES = C.draft ? 2 : 4;
+    C.etfWork = NG * NG * PASSES;     // grid cells x passes (test-visible)
     const dx = C.W / NG; const dy = C.H / NG;
     let TX = new Float32Array((NG + 1) * (NG + 1));
     let TY = new Float32Array((NG + 1) * (NG + 1));
     const CF = new Float32Array((NG + 1) * (NG + 1));
     const MK = new Uint8Array((NG + 1) * (NG + 1));
+    // THE WRAP RINGS (object-locked). With a wrap axis `a` (the object's own, rotated into world: C.wrap.a) the
+    // strokes are the level sets of the height h = P.a: the slices of the surface by planes perpendicular to `a`.
+    // On a sphere with `a` = the top pole those are the latitude rings; on a cylinder's side, horizontal rings; on
+    // a torus, contour rings. Where the surface faces along `a` (|a x n| -> 0: a cylinder cap, a box top, the pole
+    // itself) a slice degenerates, so the stroke blends over to the level sets of q = P.e, e a fixed axis
+    // perpendicular to `a`: straight parallel lines across the face. The field is a function of the surface and the
+    // object alone: it ignores the light and the camera, so it rotates with the object. The screen direction is the
+    // perpendicular of the screen gradient of h (and q) over the same depth raster, exactly as the old depth field
+    // was. Without a wrap axis (a direct harness call) the field stays the old depth isocontours.
+    const WRAPC = C.wrap || null;
+    const WLO = Number.isFinite(ETF0.WRAP_LO) ? ETF0.WRAP_LO : 0.015;
+    const WHI = Number.isFinite(ETF0.WRAP_HI) ? ETF0.WRAP_HI : 0.07;
+    const WF = WRAPC ? C.fieldWorld() : null;
+    // EDGE-AWARE. A crease (a cylinder's rim, a box edge) is where the surface normal turns by more than ~30 degrees
+    // between neighbouring cells. The two faces keep their own directions: the gradient differences are one-sided at
+    // a crease, the smoothing never mixes cells of different faces, and a streamline stops where it would step over one.
+    const EDGE_DEG = Number.isFinite(ETF0.EDGE_DEG) ? ETF0.EDGE_DEG : 30;   // 0 = edge-aware off (test witness)
+    const EDGE_COS = EDGE_DEG > 0 ? Math.cos(EDGE_DEG * Math.PI / 180) : -2;
+    let REG = null;
+    const hOf = WRAPC ? (k) => WF.P[k * 3] * WRAPC.a.x + WF.P[k * 3 + 1] * WRAPC.a.y + WF.P[k * 3 + 2] * WRAPC.a.z : null;
+    const qOf = WRAPC ? (k) => WF.P[k * 3] * WRAPC.e.x + WF.P[k * 3 + 1] * WRAPC.e.y + WF.P[k * 3 + 2] * WRAPC.e.z : null;
     for (let j = 0; j <= NG; j++) {
       for (let i = 0; i <= NG; i++) {
         const x = C.minX + i * dx; const y = C.minY + j * dy;
         const g = C.gradZ(x, y);
         const k = j * (NG + 1) + i;
         if (!g) continue;
+        if (WRAPC) {
+          const gh = C.gradOn(x, y, hOf, EDGE_COS); const gq = C.gradOn(x, y, qOf, EDGE_COS);
+          if (!gh || !gq) continue;
+          const nx = WF.N[gh.k * 3]; const ny = WF.N[gh.k * 3 + 1]; const nz = WF.N[gh.k * 3 + 2];
+          const ax = WRAPC.a;
+          const cx = ax.y * nz - ax.z * ny; const cy = ax.z * nx - ax.x * nz; const cz = ax.x * ny - ax.y * nx;
+          const w = smooth01((Math.hypot(cx, cy, cz) - WLO) / Math.max(1e-6, WHI - WLO));
+          const Lh = Math.hypot(gh.x, gh.y); const Lq = Math.hypot(gq.x, gq.y);
+          let t1x = 0; let t1y = 0; let t2x = 0; let t2y = 0;
+          if (Lh > 1e-9) { t1x = -gh.y / Lh; t1y = gh.x / Lh; }
+          if (Lq > 1e-9) { t2x = -gq.y / Lq; t2y = gq.x / Lq; }
+          if (!(Lh > 1e-9) && !(Lq > 1e-9)) continue;
+          if (!(Lh > 1e-9)) { t1x = t2x; t1y = t2y; }
+          if (!(Lq > 1e-9)) { t2x = t1x; t2y = t1y; }
+          const sg = (t1x * t2x + t1y * t2y) < 0 ? -1 : 1;
+          let bx = w * t1x + (1 - w) * sg * t2x; let by = w * t1y + (1 - w) * sg * t2y;
+          let Lb = Math.hypot(bx, by);
+          if (!(Lb > 1e-6)) { bx = w >= 0.5 ? t1x : sg * t2x; by = w >= 0.5 ? t1y : sg * t2y; Lb = Math.hypot(bx, by); }
+          if (!(Lb > 1e-9)) continue;
+          MK[k] = 1;
+          TX[k] = bx / Lb; TY[k] = by / Lb;
+          CF[k] = w * Lh + (1 - w) * Lq;
+          continue;
+        }
         const L = Math.hypot(g.x, g.y);
         if (!(L > 1e-9)) continue;
         MK[k] = 1;
         TX[k] = -g.y / L; TY[k] = g.x / L;
         CF[k] = L;                       // anisotropy = confidence
       }
+    }
+    if (WRAPC && EDGE_DEG > 0) {
+      const REGION_DEG = Number.isFinite(ETF0.REGION_DEG) ? ETF0.REGION_DEG : 45;
+      REG = new Int32Array((NG + 1) * (NG + 1)).fill(-1);
+      for (let j = 0; j <= NG; j++) for (let i = 0; i <= NG; i++) { const k = j * (NG + 1) + i; if (MK[k]) REG[k] = C.faceAt(C.minX + i * dx, C.minY + j * dy, REGION_DEG, EDGE_DEG); }
+      C.etfRegions = C.faceCount();
     }
     let mx = 0;
     for (let k = 0; k < CF.length; k++) if (CF[k] > mx) mx = CF[k];
@@ -858,7 +1118,8 @@
     // of this law's seed signal on non-simply-connected silhouettes; the cone
     // has its own instance of the same root cause (a 46.9 degree cross-axis
     // direction jump down its visible ridge, bar 15 degrees).
-    for (let it = 0; it < 4; it++) {
+    const RAWX = globalScope.__MONO_TRACE ? TX.slice() : null; const RAWY = globalScope.__MONO_TRACE ? TY.slice() : null;
+    for (let it = 0; it < PASSES; it++) {
       const NX = new Float32Array(TX.length);
       const NY = new Float32Array(TY.length);
       for (let j = 2; j < NG - 1; j++) {
@@ -870,6 +1131,7 @@
             for (let p = -2; p <= 2; p++) {
               const kk = (j + q) * (NG + 1) + (i + p);
               if (!MK[kk]) continue;
+              if (REG && REG[kk] !== REG[k] && REG[kk] !== -1 && REG[k] !== -1) continue;   // never mix across a crease (-1: a cell at the silhouette, no face of its own)
               const dot = TX[k] * TX[kk] + TY[k] * TY[kk];
               const phi = dot >= 0 ? 1 : -1;
               const wd = Math.abs(dot);
@@ -888,15 +1150,68 @@
     const gi = (x) => clamp(Math.round((x - C.minX) / dx), 0, NG);
     const gj = (y) => clamp(Math.round((y - C.minY) / dy), 0, NG);
     const dirAt = (s) => {
-      const k = gj(s.y) * (NG + 1) + gi(s.x);
+      const gx = gi(s.x); const gy = gj(s.y);
+      let k = gy * (NG + 1) + gx;
+      if (REG) {
+        // The query's own face owns the answer: the nearest Kang cell OF THAT FACE (a cell across a crease is another face).
+        const f = C.faceAt(s.x, s.y);
+        if (f === -2) return null;   // on a crease: no stroke runs along a rim
+        if (f >= 0 && REG[k] !== f && REG[k] !== -1) {
+          let best = -1; let bd = Infinity;
+          for (let q = -1; q <= 1; q++) {
+            for (let p = -1; p <= 1; p++) {
+              const ii = gx + p; const jj = gy + q;
+              if (ii < 0 || jj < 0 || ii > NG || jj > NG) continue;
+              const kk = jj * (NG + 1) + ii;
+              if (!MK[kk] || (REG[kk] !== f && REG[kk] !== -1)) continue;
+              const d2 = (C.minX + ii * dx - s.x) ** 2 + (C.minY + jj * dy - s.y) ** 2;
+              if (d2 < bd) { bd = d2; best = kk; }
+            }
+          }
+          if (best < 0) return null;
+          k = best;
+        }
+      }
       if (!MK[k]) return null;
       return { x: TX[k], y: TY[k] };
     };
     // TEST-ONLY (opt-in via the same `__MONO_TRACE` flag `emit()` gates
     // `__MONO_CTX` behind): publish the field itself so a harness can measure
     // its winding number directly rather than reconstructing this grid.
-    if (globalScope.__MONO_TRACE) C.__dirAt = dirAt;
-    streamFamily(C, dirAt, (s) => C.pitchFor(finite(s.I, 0)));
+    if (globalScope.__MONO_TRACE) {
+      C.__dirAt = dirAt;
+      C.__rawAt = (s) => { const k = gj(s.y) * (NG + 1) + gi(s.x); return MK[k] ? { x: RAWX[k], y: RAWY[k] } : null; };
+    }
+    // SURFACE-DISTANCE SPACING. The pitch is the gap ON the surface; on screen the gap across a
+    // ruling is that pitch times the surface's foreshortening in the direction perpendicular to
+    // the ruling. With z the camera depth, a screen step p moves the surface by (p, grad z . p),
+    // so one screen mm covers sqrt(1 + (g.p)^2) surface mm and the screen gap is the pitch over
+    // that. Rulings are depth isocontours, so p is the gradient direction and the gap shrinks as
+    // 1/sqrt(1+|g|^2) = |N.V| toward the limb, the way a printed pattern does in perspective.
+    // Floored so the limb (|g| -> inf) cannot run away into a flood.
+    const ETFC = (Vectura.SCENE3D_SURFACE_LOCK && Vectura.SCENE3D_SURFACE_LOCK.ETF) || {};
+    const ETF_K = Number.isFinite(ETFC.SURFACE_K) ? ETFC.SURFACE_K : 1;   // 1 = full foreshortening (variant A), 0.5 = partial (variant B)
+    const ETF_SURF_MIN = C.draft
+      ? (Number.isFinite(ETFC.GAP_MIN_DRAFT) ? ETFC.GAP_MIN_DRAFT : 0.5)
+      : (Number.isFinite(ETFC.GAP_MIN) ? ETFC.GAP_MIN : 0.3);
+    // Tabulated on the Kang grid (one gradZ per cell), so the per-step separation test is a lookup.
+    const SC = new Float32Array((NG + 1) * (NG + 1)).fill(1);
+    for (let j = 0; j <= NG; j++) {
+      for (let i = 0; i <= NG; i++) {
+        const k = j * (NG + 1) + i;
+        if (!MK[k]) continue;
+        const g = C.gradZ(C.minX + i * dx, C.minY + j * dy);
+        if (!g) continue;
+        const gp = -g.x * TY[k] + g.y * TX[k];   // g . p, p = the ruling's screen normal (-ty, tx)
+        SC[k] = Math.max(ETF_SURF_MIN, Math.pow(1 / Math.sqrt(1 + gp * gp), ETF_K));
+      }
+    }
+    const surfScale = (s) => SC[gj(s.y) * (NG + 1) + gi(s.x)];
+    // Ink floor: compression never takes the gap under ETF.GAP_FLOOR_X x the plot-floor pitch, unless the tone pitch itself is already finer.
+    const FLOOR_MM = (Number.isFinite(ETFC.GAP_FLOOR_X) ? ETFC.GAP_FLOOR_X : 0) * C.FLOOR;
+    streamFamily(C, dirAt, FLOOR_MM > 0
+      ? (s) => { const p = C.pitchOf(s); return Math.max(p * surfScale(s), Math.min(p, FLOOR_MM)); }
+      : (s) => C.pitchOf(s) * surfScale(s), WRAPC ? { closeLoops: true, regionAt: REG ? (s) => C.faceAt(s.x, s.y) : null } : null);
   };
 
   /* ── 02 · defectSplit ───────────────────────────────────────────────────────
@@ -920,7 +1235,7 @@
     C.lat.forEach((p) => {
       const s = C.at(p.a, p.b);
       if (!s) return;
-      if (finite(s.I, 0) < worst) { worst = finite(s.I, 0); dk = s; }
+      if (lum(s) < worst) { worst = lum(s); dk = s; }
     });
     if (!dk) return;
     const ux = dk.x - cx; const uy = dk.y - cy;
@@ -1000,7 +1315,7 @@
       C.__defects = defects;
       C.__defectCentre = { x: cx, y: cy };
     }
-    streamFamily(C, dirAt, (s) => C.pitchFor(finite(s.I, 0)));
+    streamFamily(C, dirAt, C.V2 ? (s) => C.pitchOf(s) * 0.93 : (s) => C.pitchOf(s));
   };
 
   /* ── 03 · mezzoRegion ───────────────────────────────────────────────────────
@@ -1044,7 +1359,7 @@
       }
       return { x: Math.cos(best.th), y: Math.sin(best.th) };
     };
-    streamFamily(C, dirAt, (s) => C.pitchFor(finite(s.I, 0)));
+    streamFamily(C, dirAt, C.V2 ? ((k) => (s) => C.pitchOf(s) * k)(1.12 + 0.23 * clamp((25 - C.R) / 11, 0, 1)) : (s) => C.pitchOf(s));
   };
 
   /* ── 04 · creviceAO ─────────────────────────────────────────────────────────
@@ -1078,7 +1393,7 @@
     const clearAt = (s) => {
       const raw = C.aoAt(s.x, s.y);
       const ao = raw == null ? 0 : clamp((raw - aoLo) / span, 0, 1);
-      const lam = clamp(finite(s.I, 0), 0, 1);
+      const lam = clamp(lum(s), 0, 1);
       // Two-thirds occlusion, one-third Lambert.
       const t = clamp(1 - (0.70 * ao + 0.30 * (1 - lam)), 0, 1);
       return C.pitchFor(t);
@@ -1124,7 +1439,7 @@
     const clearAt = (s) => {
       const raw = C.horizonAt(s.x, s.y);
       const hh = raw == null ? 0 : clamp((raw - hLo) / hSpan, 0, 1);
-      const lam = clamp(finite(s.I, 0), 0, 1);
+      const lam = clamp(lum(s), 0, 1);
       const t = clamp(lam * (1 - hh * 0.92), 0, 1);
       const p = C.pitchFor(t);
       // THE UMBRA'S OWN FLOOR, entered CONTINUOUSLY. A hard threshold here was
@@ -1180,7 +1495,7 @@
           continue;
         }
         // The white fraction the tone wants, cut as ONE bar per period.
-        const want = C.areaFor(clamp(finite(s.I, 0), 0, 1));
+        const want = C.areaOf(s);
         const white = clamp(1 - want, 0, 0.94);
         const BAR = barFor(want);
         // Phase-aligned across the family (the bar is a straight cross-grain),
@@ -1234,7 +1549,7 @@
       for (let k = 0; k <= NS; k += 3) {
         const t = -half + (2 * half) * (k / NS);
         const s = C.inv(cx + vx * off + ux * t, cy + vy * off + uy * t);
-        if (s) { sumP += C.pitchLegible(finite(s.I, 0)); cnt += 1; }
+        if (s) { sumP += C.pitchLegOf(s); cnt += 1; }
       }
       const pitch = cnt ? sumP / cnt : C.PMAX;
       for (let p = 0; p < PASSES; p++) {
@@ -1250,7 +1565,7 @@
           // THE CHANNEL. Zero while a single family can still deliver the tone
           // by clearance alone; opening to half the floor once it cannot, which
           // is the only place the extra darkness can come from at one width.
-          const want = C.pitchFor(finite(s.I, 0));
+          const want = C.pitchOf(s);
           const over = clamp((C.FLOOR - want) / Math.max(1e-6, C.FLOOR - C.INK), 0, 1);
           const amp = (C.FLOOR / 2) * over * over * (3 - 2 * over);
           if (p > 0 && amp < C.INK * 0.42) {
@@ -1305,7 +1620,7 @@
     // ramp (rulings closing) is continuous too.
     const mOf = (s) => {
       // targetArea over the area a full continuous family at the floor lays.
-      const want = C.areaFor(clamp(finite(s.I, 0), 0, 1));
+      const want = C.areaOf(s);
       const full = C.INK / C.FLOOR;                  // 0.509
       return clamp(want / full, 0.03, 1) + clamp((want - full) / Math.max(1e-6, 1 - full), 0, 1);
     };
@@ -1371,7 +1686,7 @@
     // the nominal ruling, carry it onto the chart, carry it back, and keep only
     // the part perpendicular to the ruling AS DRAWN.
     const clearAt = (s, a, b) => {
-      const want = C.pitchFor(finite(s.I, 0));
+      const want = C.pitchOf(s);
       const q = C.solve(s, a, b, vx * want, vy * want);
       if (!q) return want;
       const s2 = C.at(a + q.da, b + q.db);
@@ -1456,7 +1771,7 @@
       probe.forEach((p, k) => {
         if (k % 3) return;
         const s = C.inv(p.x, p.y);
-        if (s) { sum += C.pitchFor(finite(s.I, 0)); cnt += 1; }
+        if (s) { sum += C.pitchOf(s); cnt += 1; }
       });
       const clear = cnt ? sum / cnt : C.PMAX;
       // THE PHASE DITHER. Amplitude is a fifth of the local clearance, so the
@@ -1467,6 +1782,60 @@
       C.emitScr(pts);
       off += clear;
       li += 1;
+    }
+  };
+
+  /* v2 DASHED RULINGS (dutyConst, endShorten). One parallel family at pitch P; each ruling is cut into
+   * fixed cells of length PERIOD and a cell carries `dens` of its length as ink, centred, so the tone
+   * is the ink FRACTION and the lightest tones are paper (dens 0 = no mark, no `DUTY_MIN` floor). A mark
+   * shorter than the plot's minimum is not drawn short (that was the legacy cliff, where `emitScr`
+   * dropped every sub-MINMARK dash): it is drawn at the minimum length in a hashed fraction of the
+   * cells, which keeps the expected ink equal to the requested duty and the ramp graded. Marks that
+   * touch merge into one pen-down, so the shadow side is still a continuous ruling. */
+  const dashedRulings = (C, P, PERIOD) => {
+    const ang = (C.rot + 90) * Math.PI / 180;
+    const ux = Math.cos(ang); const uy = Math.sin(ang);
+    const vx = -uy; const vy = ux;
+    const cx = (C.minX + C.maxX) / 2; const cy = (C.minY + C.maxY) / 2;
+    const half = Math.hypot(C.W, C.H) / 2;
+    const nLines = Math.ceil((2 * half) / P);
+    const MINLEN = Math.min(PERIOD, C.MINMARK * 1.5);
+    const STEP = 0.25;
+    for (let li = 0; li <= nLines; li++) {
+      const off = -half + li * P;
+      const ph0 = ((li * GOLDEN + SEED.phase) % 1);
+      const nCells = Math.ceil((2 * half) / PERIOD) + 1;
+      const t0 = -half - ph0 * PERIOD;
+      const at = (t) => C.inv(cx + vx * off + ux * t, cy + vy * off + uy * t);
+      let cur = null;                       // the merged interval being built [a, b]
+      const emitIv = (iv) => {
+        const n = Math.max(2, Math.ceil((iv[1] - iv[0]) / STEP));
+        const pts = [];
+        for (let k = 0; k <= n; k++) {
+          const t = iv[0] + (iv[1] - iv[0]) * (k / n);
+          pts.push({ x: cx + vx * off + ux * t, y: cy + vy * off + uy * t });
+        }
+        C.emitScr(pts);
+      };
+      for (let c = 0; c < nCells; c++) {
+        const tc = t0 + (c + 0.5) * PERIOD;
+        // The tone of the cell is read at its centre, or just beside it where the centre is off the form.
+        const s = at(tc) || at(tc - PERIOD * 0.3) || at(tc + PERIOD * 0.3);
+        let iv = null;
+        if (s) {
+          const duty = clamp(C.dens(s), 0, 1);
+          let len = duty * PERIOD;
+          if (duty >= 0.97) len = PERIOD + STEP * 0.1;
+          else if (len < MINLEN) len = C.hash(li * 131 + 7, c + 100003) < len / MINLEN ? MINLEN : 0;
+          if (len > 0) iv = [tc - len / 2, tc + len / 2];
+        }
+        if (iv && cur && iv[0] <= cur[1] + 1e-6) cur[1] = iv[1];
+        else {
+          if (cur) emitIv(cur);
+          cur = iv;
+        }
+      }
+      if (cur) emitIv(cur);
     }
   };
 
@@ -1486,6 +1855,14 @@
    * surface texture would — a foreshortening cue delivered by a constant.
    */
   const lawDuty = (C) => {
+    if (C.V2) {
+      // v2: the same ruling pitch as below; the duty is the relative density (paper at the glint).
+      const P0 = C.FLOOR * 1.05 * C.SPARSE;
+      const tDense = clamp((1 - 1 / C.DS) / (1 - 1 / 4), 0, 1);
+      const cov0 = C.PEN / P0;
+      dashedRulings(C, tDense > 0 ? C.PEN / (cov0 + (1 - cov0) * tDense) : P0, C.FLOOR * 2.0);
+      return;
+    }
     const ang = (C.rot + 90) * Math.PI / 180;
     const ux = Math.cos(ang); const uy = Math.sin(ang);
     const vx = -uy; const vy = ux;
@@ -1530,7 +1907,7 @@
         const y = cy + vy * off + uy * t;
         const s = C.inv(x, y);
         if (!s) { if (pts.length) { C.emitScr(pts); pts = []; } continue; }
-        const want = C.areaFor(clamp(finite(s.I, 0), 0, 1));
+        const want = C.areaOf(s);
         const span = (want - aLight) / Math.max(1e-6, aDark - aLight);
         const duty = clamp(DUTY_MIN + (1 - DUTY_MIN) * span, DUTY_MIN, 1);
         const ph = (((t + half) / PERIOD) + ph0) % 1;
@@ -1561,6 +1938,13 @@
    * reserved highlight gives, but delivered by the ends of the ink.
    */
   const lawEndShorten = (C) => {
+    if (C.V2) {
+      // v2: the ends retract where the LOCAL tone is light (the legacy law read the tone at the ruling's
+      // ends, on the limb, so a front light left the lit centre solid: inverted). Long cells, so the
+      // result still reads as a ruling whose ends are pulled back; the lightest tones are paper.
+      dashedRulings(C, C.FLOOR * 1.15 * C.SPARSE, C.FLOOR * 6);
+      return;
+    }
     const ang = (C.rot + 90) * Math.PI / 180;
     const ux = Math.cos(ang); const uy = Math.sin(ang);
     const vx = -uy; const vy = ux;
@@ -1589,7 +1973,7 @@
       const retract = (t) => {
         const s = sAt(t);
         if (!s) return 0;
-        const lit = clamp(finite(s.I, 0), 0, 1);
+        const lit = clamp(lum(s), 0, 1);
         const e = lit * lit * (3 - 2 * lit);
         // Stagger the ends by a low-discrepancy offset per ruling.
         const st = (((li * GOLDEN + SEED.phase) % 1) - 0.5) * P * 2.2;
@@ -1680,9 +2064,13 @@
      * they are the owner's two legibility limits, not a taste setting.
      */
     const WEB_K = 2.31 * (C.PEN / C.INK);
-    const cellFor = (I) => clamp(
-      WEB_K * C.pitchFor(clamp(finite(I, 0), 0, 1)), CELL_MIN, CELL_MAX,
-    );
+    // v2: the cell may grow to twice the legibility cap (the sparse end of the tone map); past that the
+    // paper gate thins the web, so the lightest tones reach paper instead of a fixed airy lattice.
+    const CELL_TOP = C.V2 ? CELL_MAX * 2 : CELL_MAX;
+    if (C.V2) C.setSparse(clamp((2.31 * C.PEN / CELL_TOP) / (C.areaMax / 1.12), 0.05, 0.6));
+    // The relaxed seed set packs ~0.76 of the hexagonal-identity ink (measured), so v2 shrinks the cell by that.
+    const WEB_K2 = C.V2 ? WEB_K * 0.76 : WEB_K;
+    const cellFor = (s) => clamp(WEB_K2 * C.pitchOf(s), CELL_MIN, CELL_TOP);
 
     /* ── THE SEED SET ────────────────────────────────────────────────────────
      * A density-warped low-discrepancy sequence, rejected against a
@@ -1746,7 +2134,7 @@
       // the chart sample, not the dart that found it.
       const s = C.inv(x, y);
       if (!s) continue;
-      const r = cellFor(finite(s.I, 0));
+      const r = cellFor(s);
       let clash = false;
       for (let k = 0; k < nb.length; k++) {
         const q = nb[k];
@@ -1873,7 +2261,7 @@
         const s = C.inv(p.x + (c.x - p.x) * 0.45, p.y + (c.y - p.y) * 0.45);
         if (!s) { moved[i] = p; continue; }
         moved[i] = {
-          x: s.x, y: s.y, r: cellFor(finite(s.I, 0)), i,
+          x: s.x, y: s.y, r: cellFor(s), i,
         };
       }
       seeds = moved;
@@ -2073,7 +2461,7 @@
     }
     const sep = (x, y) => {
       const s = C.inv(x, y);
-      return C.pitchLegible(s ? finite(s.I, 0) : 0.9);
+      return C.pitchLegible(s ? lum(s) : 0.9);
     };
     const GRIDS = C.PMAX * 1.2;
     for (let it = 0; it < 340; it++) {
@@ -2109,7 +2497,7 @@
         fx[i] += ((pv.x + nx.x) / 2 - n.x) * 0.45;
         fy[i] += ((pv.y + nx.y) / 2 - n.y) * 0.45;
         const s = C.inv(n.x, n.y);
-        const grow = s ? clamp(1 - finite(s.I, 0), 0, 1) : 0;
+        const grow = s ? clamp(1 - lum(s), 0, 1) : 0;
         const rr = Math.max(1e-3, Math.hypot(n.x - C.faceX, n.y - C.faceY));
         fx[i] += ((n.x - C.faceX) / rr) * (0.25 + grow) * 0.55;
         fy[i] += ((n.y - C.faceY) / rr) * (0.25 + grow) * 0.55;
@@ -2134,7 +2522,7 @@
         // curve to make room for what has been inserted. That buckling is the
         // drawing.
         const sm0 = C.inv(mx0, my0);
-        const shade0 = sm0 ? clamp(1 - finite(sm0.I, 0), 0, 1) : 0;
+        const shade0 = sm0 ? clamp(1 - lum(sm0), 0, 1) : 0;
         const bud = C.hash(it * 7919 + i, 11) < (0.012 + shade0 * 0.075);
         if ((L > d || bud) && next.length < 12200) {
           const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -2167,7 +2555,7 @@
       const y = C.minY + C.hash(t * 5 + 92, 17) * C.H;
       const s = C.inv(x, y);
       if (!s) continue;
-      const shade = clamp(1 - finite(s.I, 0), 0, 1);
+      const shade = clamp(1 - lum(s), 0, 1);
       if (C.hash(t * 5 + 93, 19) > 0.12 + shade * 0.95) continue;
       attr.push({ x, y, dead: false });
     }
@@ -2335,7 +2723,7 @@
         const s = alongX
           ? C.inv(cx0, cy0 - LOCAL + (k / 10) * (2 * LOCAL))
           : C.inv(cx0 - LOCAL + (k / 10) * (2 * LOCAL), cy0);
-        if (s) { sum += finite(s.I, 0); n += 1; }
+        if (s) { sum += C.V2 ? C.dens(s) : lum(s); n += 1; }
       }
       return n ? sum / n : null;
     };
@@ -2400,10 +2788,10 @@
       xs.push(x);
       const t = xConst != null ? xConst : (() => {
         const avg = bandAvg(x, C.faceY, true);
-        return avg == null ? 0.5 : rankOf(xSamples, avg);
+        return avg == null ? 0.5 : (C.V2 ? avg : rankOf(xSamples, avg));
       })();
       const here = C.inv(x, C.faceY);
-      x += Math.max(C.FLOOR, wrapPitch(C.pitchLegible(t), here ? here.nz : 1)) * 1.05;
+      x += Math.max(C.FLOOR, wrapPitch(C.V2 ? C.pitchOfDens(t) * 0.6 : C.pitchLegible(t), here ? here.nz : 1)) * 1.05;
     }
     const ys = [];
     let y = C.minY;
@@ -2411,10 +2799,10 @@
       ys.push(y);
       const t = yConst != null ? yConst : (() => {
         const avg = bandAvg(C.faceX, y, false);
-        return avg == null ? 0.5 : rankOf(ySamples, avg);
+        return avg == null ? 0.5 : (C.V2 ? avg : rankOf(ySamples, avg));
       })();
       const here = C.inv(C.faceX, y);
-      y += Math.max(C.FLOOR, wrapPitch(C.pitchLegible(t), here ? here.nz : 1)) * 1.05;
+      y += Math.max(C.FLOOR, wrapPitch(C.V2 ? C.pitchOfDens(t) * 0.6 : C.pitchLegible(t), here ? here.nz : 1)) * 1.05;
     }
     const NX = xs.length - 1; const NY = ys.length - 1;
     if (NX < 3 || NY < 3) return;
@@ -2493,7 +2881,15 @@
    * and beyond it in the deepest zone, where the wavelength is halved and
    * alternate stripes merge.
    */
+  // v2: the settled RD pattern is denser than the wavelength asked for (TURING_V2_CAL, measured), and it
+  // bifurcates into a fixed sparse pattern when asked for a long one (the 26-cell wavelength clamp), so
+  // the wavelength follows the tone only down to TURING_V2_DMIN of the dark end; lighter tones keep that
+  // pattern and the paper gate thins it (dens / DMIN of the stripe cells survive), which is what makes the
+  // ramp graded. Calibrated against the constant-tone sweep in tests/unit/scene3d-mono-laws-v2.test.js.
+  const TURING_V2_CAL = 1.45;
+  const TURING_V2_DMIN = 0.9;
   const lawTuring = (C) => {
+    if (C.V2) C.setSparse(TURING_V2_DMIN);
     const CELL = Math.max(0.16, C.FLOOR / 3.2);
     const NX = Math.min(360, Math.max(24, Math.round(C.W / CELL) + 4));
     const NY = Math.min(360, Math.max(24, Math.round(C.H / CELL) + 4));
@@ -2523,7 +2919,9 @@
       const k = j * NX + i;
       if (!s) { rawI[k] = -1; continue; }
       mask[k] = 1;
-      const val = clamp(finite(s.I, 0), 0, 1);
+      // v2: the requested clearance comes straight from the cell's tone and specular (no rank
+      // normalisation, which equalised the histogram and made the tone a staircase of cliffs).
+      const val = C.V2 ? Math.max(C.FLOOR, C.pitchOfDens(Math.max(C.dens(s), TURING_V2_DMIN))) : clamp(lum(s), 0, 1);
       rawI[k] = val;
       sample.push(val);
     }
@@ -2539,7 +2937,9 @@
     };
     for (let k = 0; k < mask.length; k++) {
       if (!mask[k]) { lam[k] = C.PMAX * 2 * C.stripeScale; continue; }
-      lam[k] = C.pitchLegible(rankOf(rawI[k])) * 2 * C.stripeScale;   // full wavelength = 2 x clearance (U6 scale)
+      lam[k] = C.V2
+        ? rawI[k] * 2 * C.stripeScale * TURING_V2_CAL
+        : C.pitchLegible(rankOf(rawI[k])) * 2 * C.stripeScale;   // full wavelength = 2 x clearance (U6 scale)
     }
     // The direction the stripes should run: perpendicular to the tone gradient.
     for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) {
@@ -2798,7 +3198,7 @@
         const th = (i / NANG) * Math.PI * 2;
         const x = ox + r0 * Math.cos(th); const y = oy + r0 * Math.sin(th);
         const s = C.inv(x, y);
-        const p0 = C.pitchFor(s ? finite(s.I, 0) : 0.85);
+        const p0 = C.pitchFor(s ? lum(s) : 0.85);
         // WRAP: fold the turn tighter as it rides the limb (nz -> 0), so the
         // rings read as following the body's curvature and not as a flat
         // disc of concentric circles laid on top of it. `wrapPitch` is a
@@ -2905,7 +3305,7 @@
         const x = cx + vx * off + ux * t;
         const y = cy + vy * off + uy * t;
         pts.push({ x, y });
-        if (k % 4 === 0) { const s = C.inv(x, y); if (s) { sum += finite(s.I, 0); cnt += 1; } }
+        if (k % 4 === 0) { const s = C.inv(x, y); if (s) { sum += lum(s); cnt += 1; } }
       }
       C.emitScr(pts);
       const I = cnt ? sum / cnt : 0.6;
@@ -2981,7 +3381,7 @@
         // depth field, and the light thins it further where the form is bright.
         const g = C.gradOf(ring[k].a, ring[k].b, zOf);
         const slope = g ? clamp(Math.hypot(g.x, g.y) * C.R * 0.9, 0, 1) : 0.3;
-        const lit = clamp(finite(s.I, 0), 0, 1);
+        const lit = clamp(lum(s), 0, 1);
         const eff = clamp(0.18 + slope * 0.55 + (1 - lit) * 0.5, 0.04, 0.98);
         const pitch = clamp(C.INK / eff, C.FLOOR, C.PMAX);
         if (acc < pitch) continue;
@@ -3121,6 +3521,7 @@
     if (!fn) return false;
     const C = makeCtx(o);
     if (!C.ok) return true;
+    C.wrap = o.wrapAxis && o.wrapAxis.a && o.wrapAxis.e ? o.wrapAxis : null;
     attachFields(C);
     // The crosshatch mapper is a crossed pair by definition, so a law that owns
     // family A there owns family B too: the same construction, rotated by the
@@ -3137,7 +3538,7 @@
     // A law that throws must not take the whole fill with it, and the reason
     // has to survive to the harness — a silently empty cell is the one failure
     // mode this rig cannot tell apart from a law that draws nothing.
-    const diag = { algo: o.algo, lat: C.lat.length, ok: C.ok, R: C.R, emitted: 0, cut: 0, error: null, readsAngle: false };
+    const diag = { algo: o.algo, lat: C.lat.length, fieldBuilds: 0, ok: C.ok, R: C.R, emitted: 0, cut: 0, error: null, readsAngle: false };
     // U6 `chainMarks`: a maze is a graph of short wall segments that touch at
     // their ends. Collect the runs and join those that share an endpoint into
     // polylines. No point moves, so the ink is the same and only the pen-lifts
@@ -3168,12 +3569,14 @@
       diag.chained = { before: chain.runs.length, after: joined.length };
       joined.forEach((j) => realPush(j.run, j.back, j.idx));
     }
+    diag.fieldBuilds = C.fieldBuilds;
     diag.emitted = C.emittedCount();
     diag.cut = C.cutCount();
     // A law may publish its own numbers. `voronoiWeb`'s clamps are a claim
     // about its SEED SET, and the seed set is not recoverable from the emitted
     // ink — the ink is what survived the silhouette cut.
     if (C.voronoiDiag) diag.voronoi = C.voronoiDiag;
+    if (C.etfWork !== undefined) { diag.etfWork = C.etfWork; diag.fieldCells = C.fieldCells; }
     globalScope.__MONO_DIAG = diag;
     // A measuring harness must be able to ask THIS substrate whether a screen
     // point is on the visible surface — a harness that reimplements `inv` is
@@ -3190,5 +3593,26 @@
   const ANGLE_LAWS = ['mezzoRegion', 'dutyConst', 'endShorten', 'creviceAO', 'transReserveMono',
     'jitterOverdraw', 'mergeLadder', 'shearClear', 'phaseBlue', 'fiboQuasi'];
   const readsAngle = (algo) => ANGLE_LAWS.indexOf(String(algo)) !== -1;
-  Scene3D.SurfaceFillMono = { LAWS, isMono, emit, readsAngle, STRIPE_ALIGN_MAX };
+  /* The wrap axis of an object, in WORLD space. (px, py) is the Wrap-origin pad value: a point on the unit disk read as
+   * a top-down view of the object's upper hemisphere (centre = the top pole +Y, rim = the equator at that azimuth; the
+   * pad's down is toward the viewer, +Z). Returns { a, e }: `a` the unit axis whose level sets are the rings, `e` the
+   * fixed axis perpendicular to it that the straight-line fallback uses, both rotated by the object's own transform
+   * (`apply(pt, transform)` is Scene.applyObjectTransform), so the field is locked to the object. Null when the
+   * transform helper is missing. (0, 0) is the default and gives a = +Y, e = +Z. */
+  const wrapAxisWorld = (px, py, transform, apply) => {
+    if (typeof apply !== 'function') return null;
+    let x = finite(px, 0); let z = finite(py, 0);
+    const r = Math.hypot(x, z);
+    if (r > 1) { x /= r; z /= r; }
+    const y = Math.sqrt(Math.max(0, 1 - x * x - z * z));
+    const unit = (v) => { const L = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x / L, y: v.y / L, z: v.z / L }; };
+    const a = unit({ x, y, z });
+    const pick = Math.abs(a.z) > 0.95 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 };
+    const d = a.x * pick.x + a.y * pick.y + a.z * pick.z;
+    const e = unit({ x: pick.x - d * a.x, y: pick.y - d * a.y, z: pick.z - d * a.z });
+    const o0 = apply({ x: 0, y: 0, z: 0 }, transform);
+    const rot = (v) => { const w = apply(v, transform); return unit({ x: w.x - o0.x, y: w.y - o0.y, z: w.z - o0.z }); };
+    return { a: rot(a), e: rot(e) };
+  };
+  Scene3D.SurfaceFillMono = { LAWS, isMono, emit, readsAngle, STRIPE_ALIGN_MAX, wrapAxisWorld };
 }());

@@ -106,10 +106,33 @@
   // long-press and above a deliberate click (typically 80-250 ms); touch gets a looser radius for finger wobble.
   const CLICK = Object.freeze({ maxMovePx: 5, maxMoveTouchPx: 10, maxPressMs: 350, clickGapMs: 700 });
 
+  // When a mounted plate drops its canvases. Dropping then remounting churned at fling speed and flashed bare page, so a list
+  // shorter than `minPlates` never drops. A longer one drops only plates more than `screens` viewport heights from the scroller's
+  // viewport, and only after they have stayed away for `idleMs`. (Plates still mount lazily, 800 px ahead of the viewport.)
+  const PLATE_DROP = Object.freeze({ minPlates: 24, screens: 3, idleMs: 10000 });
+
+  // A list that never drops (shorter than PLATE_DROP.minPlates) mounts its not-yet-mounted plates ahead of time, one at a time,
+  // when the browser is idle (requestIdleCallback, at most idleTimeoutMs wait; setTimeout fallbackMs where it is missing).
+  const PLATE_PREMOUNT = Object.freeze({ enabled: true, idleTimeoutMs: 2000, fallbackMs: 120 });
+
+  // A 3D piece (Scene 3D / Object 3D / the 3D models) is a still drawing framed on its dense body ('focus' fit; see art-geometry.js).
+  // `pad` is the air around it on a plate (a fraction of each side); `padDisc` is the larger air on a round plate, whose corners are cut.
+  const PLATE_3D = Object.freeze({ pad: 0.1, padDisc: 0.2 });
+
+  // The idle sway of the live 3D models (orbit3d.js) redraws at `fps`; with `crowdAt` or more models swaying on screen at once,
+  // or when a frame costs more than `overrunMs` to draw, each model drops to `crowdFps`.
+  const ORBIT_SWAY = Object.freeze({ fps: 15, crowdFps: 8, crowdAt: 2, overrunMs: 24 });
+
   const LIMITS = Object.freeze({
     recentsShown: 8,
     entriesMax: 48,
     docsMaxBytes: 40 * 1024 * 1024,
+    // Display-only plate lines (core/start-page/plate-lines.js): a dense work whose export SVG is too big to keep as its thumbnail
+    // gets a flattened + simplified vector copy that fits `plateLinesBytes` (the builder's budget, ground rect included);
+    // the store refuses a plate over `plateBytesMax`.
+    plateLinesBytes: 600 * 1024,
+    plateBytesMax: 640 * 1024,
+    plateBackfillDelayMs: 4000, // the one-time plate backfill (core/start-page/plate-backfill.js) waits this long after launch, then runs idle
     textMax: Object.freeze({ name: 60, practiceLine: 120, customWord: 24 }),
   });
 
@@ -222,5 +245,5 @@
     return Object.assign({}, COVER_FONTS.find((f) => f.id === id), { scale });
   };
 
-  Vectura.START_PAGE = Object.freeze({ DEFAULTS, ENUMS, LIMITS, CLICK, SHORTCUTS, COVER_FONTS, COVER_SCALE, ADMIN, adminRegion, replaceAdminRegion, coverType, sanitize });
+  Vectura.START_PAGE = Object.freeze({ DEFAULTS, ENUMS, LIMITS, PLATE_DROP, PLATE_PREMOUNT, PLATE_3D, ORBIT_SWAY, CLICK, SHORTCUTS, COVER_FONTS, COVER_SCALE, ADMIN, adminRegion, replaceAdminRegion, coverType, sanitize });
 })();

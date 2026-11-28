@@ -2072,8 +2072,11 @@
       //   v4 — Buckyball radius: a fresh `solid` buckyball is built at its TRUE
       //        circumradius (it used to come out 13.1% small). Only OLD (pre-v4)
       //        saved scenes get their stored radius scaled back down to match.
+      //   v7 — Light model: a fresh scene gets tone.model 'v2' (ambient + bounce +
+      //        specular glint). Only OLD (pre-v7) saved scenes and presets are
+      //        stamped 'legacy' so they render byte-identically.
       // Keep in lockstep with Scene3D.Params.SCENE_VERSION.
-      sceneVersion: 5,
+      sceneVersion: 7,
       // sf-w4/C4 — Stroke Fill Style. A variable-width fill style draws its
       // ruling as a real ribbon OUTLINE stroked with the real pen, then fills
       // that outline with a pen-width-pitched continuous stroke; this picks the
@@ -2104,7 +2107,12 @@
       // Rendered Phase 2; schema present now (A-15: typed so point/spot extend
       // without a migration).
       lights: [
-        { id: 'sun', type: 'directional', azimuth: 135, elevation: 45, castShadows: true },
+        // v7: a NEW scene's key light is a classic illustration key, upper-left and
+        // in FRONT of the subject (az 330 / el 40: camera-space z ~ +0.58 at the default camera, so the cast
+        // shadow still lands clear of the subject on the ground),
+        // so the lit side, terminator and glint are visible. Pre-v7 documents and
+        // presets keep their saved lights (az 135 / el 45 was BEHIND the subject).
+        { id: 'sun', type: 'directional', azimuth: 330, elevation: 40, castShadows: true },
       ],
       // CONTRACT L3: light-driven tone banding. enabled:false ⇒ Phase 1 flat look.
       tone: {
@@ -2114,7 +2122,11 @@
         bands: 3,
         thresholds: [0.33, 0.66],
         ladder: [0.2, 0.5, 0.85],
-        specular: { enabled: true, size: 1 },
+        specular: { enabled: true, size: 0.4 }, // v2: a compact glint (shininess ~12); legacy scenes keep their stored size 1
+        model: 'v2',      // 'legacy' | 'v2' (see Scene3D.Params SCENE_MIGRATIONS[6])
+        ambient: 0.08,    // v2 only: constant fill light, never shadowed
+        bounce: 0.12,     // v2 only: reflected light lifting the attached-shadow side
+        darkness: 50,     // v2 only: the Shading slider (0 light .. 100 darkest; 50 = SCENE3D_SURFACE_LOCK.SHADE.DEFAULT, the A22 look)
       },
       // Phase 5 — scene-level cast-shadow controls. Every value here reproduces
       // the legacy hardcoded shadow (angle 45°, density 50 ⇔ coverage 0.5, solid,
@@ -2197,7 +2209,7 @@
       // sanitizeParamTree only walks keys the saved payload actually has, so an
       // old leaf still arrives without a sceneVersion and still migrates.
       // Keep in lockstep with Scene3D.Params.SCENE_VERSION.
-      sceneVersion: 5,
+      sceneVersion: 7,
       // sf-w4/C4 — kept in lockstep with ALGO_DEFAULTS.scene3d above: a
       // standalone object3d leaf delegates to the same scene3d pipeline, so it
       // must resolve the same Stroke Fill Style. Vocabulary + the bucket gate
@@ -2229,7 +2241,11 @@
       // looked like an empty cube outline. Hatch puts real ink on the surface
       // the moment the object appears. Every mapper (wireframe included) is
       // still one pick away in the object Style flyout.
-      style: { penId: null, mapper: 'hatch', params: {} },
+      // W3-E creation default (docs/surface-lock-contract.md §12): a NEW object is born markSpace 'surface', so a fresh
+      // scene's fills lock to the surface and the scene drags Level S. This is a creation default only: every saved file,
+      // preset and Start Page plate is stamped / read as 'pose' (SCENE_MIGRATIONS[5]; absent key = pose), and ground /
+      // scene-level styles are left alone (they inherit the scene style).
+      style: { penId: null, mapper: 'hatch', params: { markSpace: 'surface' } },
       faceStyles: {}, // faceId -> Style (per-face overrides)
     },
     // Scene-tree Increment A — booleanGroup3d: a CONTAINER stub for the fused
@@ -2277,8 +2293,8 @@
       is3d: true,
       preset: 'scenelight3d-default',
       type: 'directional', // 'directional' | 'point' | 'spot' | 'area' | 'ambient'
-      azimuth: 135,
-      elevation: 45,
+      azimuth: 330, // keep in lockstep with ALGO_DEFAULTS.scene3d.lights[0] (v7 front key)
+      elevation: 40,
       intensity: 1,
       castShadows: true,
     },
@@ -2298,7 +2314,8 @@
       preset: 'sceneground3d-default',
       enabled: true,
       // Floor size factors (1 = 1.5x the artboard's longer side). The plane
-      // has no thickness, so there is no Y factor. scaleLock links the two so
+      // has no thickness, so there is no Y scale factor (its height is the optional
+      // `y` offset, absent = 0). scaleLock links the two so
       // one slider resizes the floor proportionally (Scene3D.Params clamps).
       scaleX: 1,
       scaleZ: 1,
@@ -2597,6 +2614,29 @@
     // 'draft' = fastest/coarsest, 'high' = near-final. Consumed by the 3D
     // algorithms via bounds.preview3dQuality (see Geometry3D.previewDetailScale).
     preview3dQuality: 'draft',
+    // Scene3D spin ring (a pre-baked yaw turntable: Scene3D.SpinRing + the renderer's drag blit). Memory budgets PER SCENE LAYER, in MB:
+    // vector frames (a few exact Float64 frames that install byte for byte, every other angle as quarter-size playback ink; 72 angles take 11-22 MB
+    // for a sphere, a box and two mezzotint objects) + the sharp drag rasters (a window of a few frames) + the low-res raster of every angle.
+    // Desktop 24 + 8 + 8 = 40; a low-memory / touch device (deviceMemory <= 4 or a coarse pointer) takes the *Mobile values (12 + 5 + 5 = 22; the
+    // vector cap then bakes an even coarse ring when a scene does not fit). `sceneSpinRasterMaxDpr` caps the raster density (a drag frame is scaled to the screen).
+    sceneSpinMaxMB: 24,
+    sceneSpinMaxMBMobile: 12,
+    // The share of the vector cap (at most a third of it) kept as EXACT frames, which install on release with no recompose; every other angle is playback ink.
+    sceneSpinExactMB: 4,
+    sceneSpinExactMBMobile: 2,
+    sceneSpinRasterMaxMB: 8,
+    sceneSpinRasterMaxMBMobile: 5,
+    sceneSpinRasterMaxDpr: 2,
+    sceneSpinRasterMaxDprMobile: 1.5,
+    // The low-res tier: one small raster per baked angle (after the bake), so a drag always has the pose under the pointer even when the sharp
+    // rasters (a window of a few) are still being made. The tier holds what `sceneSpinTotalMB` has left after the drawings and the sharp window
+    // (between half and 2.5 times `sceneSpinLowResMB`), at a density chosen so that all of the ring fits, never below this share of the sharp one.
+    sceneSpinLowResMB: 8,
+    sceneSpinLowResMBMobile: 5,
+    sceneSpinLowResMinScale: 0.15,
+    // All of one Scene layer's spin memory: drawings + sharp window + low-res tier. The low-res tier takes what the drawings leave.
+    sceneSpinTotalMB: 40,
+    sceneSpinTotalMBMobile: 22,
     // CONTRACT L5: pen-true paper preview. When true the renderer paints the
     // canvas at true pen.color/width with no display-contrast substitution, so
     // dark-stock previews render honestly. 2B reads it in the draw loop and

@@ -146,9 +146,23 @@ Select an object and a **Contextual Task Bar** floats just below it with the act
 
 - 19+ algorithm families: flowfield, boids, attractors, hyphae, lissajous, harmonograph, pendula, wavetable, rings, topo, grid, rainfall, phylla, petalis, spiral, shapepack, terrain, horizon, pattern, svgdistort, plus a 3D family — spirograph, spiralizer, polyhedron, topoform, raster-plane, and the multi-object **3D Scene Studio**
 - **3D suite:** the mesh-rendering algorithms (Topoform, Polyhedron) import binary or ASCII **`.stl` meshes** and render them as wireframes, depth-plane contours, or face/edge/vertex art with hidden-line removal; Topoform ships 10 primitives (sphere, torus, cube, cone, ellipsoid, cylinder, capsule, pyramid, superellipsoid, torus knot) with detail up to 100. All four 3D algorithms support **orthographic or perspective projection**, full **Rotate X/Y/Z** view control via sliders or the on-canvas three-ring rotation gizmo (amber X, violet Y, cyan Z — drawn ring-only, with no backing disc over the artwork), and contour/line smoothing produces true bezier curves on screen and in export. The live preview fidelity while dragging a 3D shape is tunable in **Document Setup → Guides & Display → 3D move preview** (Draft / Balanced / High)
-- **3D Scene Studio:** a multi-object scene builder — assemble box · sphere · cylinder · cone · torus · torus-knot · capsule · superellipsoid · pyramid · plane · solids on a shared camera, select and move/rotate/scale objects (or push-pull box faces) with on-canvas gizmos, and light them with a **multi-light rig** (directional · ambient · point · spot, each draggable via a 3-axis gizmo). Surfaces render *light-made tone* through per-object/per-face **fill mappers** (hatch, crosshatch, contour, spiral, stipple, wireframe — each with its own control inventory), controllable **cast shadows** (angle / density / pen / line type / **Softness**, a **Layers** control — Off / 2 / 3 / 4 — that builds contact, umbra and penumbra zones in stages, and an **inverse** mode that thins a patterned ground for dark-paper plots), selectable **highlight treatments**, **x-ray** see-through back-face fills, a per-object **border** drawn as one contiguous silhouette outline, and a shared **stroke treatment** (line type, hand-drawn wobble, overstroke). Line output splits by role: the Object tab's **Border lines** (Curves / Smoothing / Simplify) govern the silhouette, creases and face outlines, while the Style tab's **Fill lines** (Curves / Smoothing / Simplify / Fidelity) govern the internal fill. Per-class **Edge Styles** give silhouette / crease / boundary / interior / hidden edges each their own pen, weight, and dash, with hidden edges drawn or dropped scene-wide. The Style tab's **Tone shaping** group (Gamma, Contrast, Depth fade) shapes the tone every Fill Style reads, and the Fill Style rows add law-specific dials (wave length and crest phase, nib angle and contrast, taper, Turing maturity and scale, light-relative hatch, tier pens, maze chaining). Slices gains **End overlap** — how far each depth-slice ring is carried past (or pulled back from) the silhouette, in pen widths; default 0 = unchanged. Per-object Style / Shadow / Highlight / X-ray flyouts live on the contextual task bar. The ground has **Width / Depth** size controls with a proportion lock and a one-click **Fill frame** that pushes its edges off the artboard. Each scene is a **layer tree** — one object per layer, with boolean (CSG) groups, lights, and the ground as their own rows — so you build it object-by-object, click the canvas or the tree to select and edit a single object, and older saved scenes upgrade to the tree automatically. Switching any layer to 3D Scene builds the same full tree (scene, Object, Sun, Ground) as Add Layer. Objects can **receive shadows** (Auto / On / Off per object; on flat faces they show with Hatch and Crosshatch), the Scene tab has a **Camera** section (projection, focal length or distance, zoom, yaw / pitch / roll, reset), the orbit control reads **Orbit view** or **Rotate object**, and the **Insert** menu adds 3D Scene, Object, Light, Boolean group and Import 3D Model. Boolean group **Union / Subtract / Intersect** and group Style redraw live (the larger shape is Solid by default, with a Swap button); objects are named by shape, face push-pull also works in Direct Selection, and the top menus are fully keyboard operable
+- **3D Scene Studio:** a multi-object scene builder — assemble box · sphere · cylinder · cone · torus · torus-knot · capsule · superellipsoid · pyramid · plane · solids on a shared camera, select and move/rotate/scale objects (or push-pull box faces) with on-canvas gizmos, and light them with a **multi-light rig** (directional · ambient · point · spot, each draggable via a 3-axis gizmo). Surfaces render *light-made tone* through per-object/per-face **fill mappers** (hatch, crosshatch, contour, spiral, stipple, wireframe — each with its own control inventory), controllable **cast shadows** (angle / density / pen / line type / **Softness**, a **Layers** control — Off / 2 / 3 / 4 — that builds contact, umbra and penumbra zones in stages, and an **inverse** mode that thins a patterned ground for dark-paper plots), selectable **highlight treatments**, **x-ray** see-through back-face fills, a per-object **border** drawn as one contiguous silhouette outline, and a shared **stroke treatment** (line type, hand-drawn wobble, overstroke). Line output splits by role: the Object tab's **Border lines** (Curves / Smoothing / Simplify) govern the silhouette, creases and face outlines, while the Style tab's **Fill lines** (Curves / Smoothing / Simplify / Fidelity) govern the internal fill. Per-class **Edge Styles** give silhouette / crease / boundary / interior / hidden edges each their own pen, weight, and dash, with hidden edges drawn or dropped scene-wide. The Style tab's **Tone shaping** group (Gamma, Contrast, Depth fade) shapes the tone every Fill Style reads, and the Fill Style rows add law-specific dials (wave length and crest phase, nib angle and contrast, taper, Turing maturity and scale, light-relative hatch, tier pens, maze chaining). Slices gains **End overlap** — how far each depth-slice ring is carried past (or pulled back from) the silhouette, in pen widths; default 0 = unchanged. Per-object Style / Shadow / Highlight / X-ray flyouts live on the contextual task bar. The ground has **Width / Depth** size controls with a proportion lock and a one-click **Fill frame** that pushes its edges off the artboard. A selected ground shows on-canvas handles (corners and edges resize it, a Y arrow and body drag raise or lower it, Escape cancels) and has a **Height (Y)** offset; Drop to ground rests objects on it. Each scene is a **layer tree** — one object per layer, with boolean (CSG) groups, lights, and the ground as their own rows — so you build it object-by-object, click the canvas or the tree to select and edit a single object, and older saved scenes upgrade to the tree automatically. Switching any layer to 3D Scene builds the same full tree (scene, Object, Sun, Ground) as Add Layer. Objects can **receive shadows** (Auto / On / Off per object; on flat faces they show with Hatch and Crosshatch), the Scene tab has a **Camera** section (projection, focal length or distance, zoom, yaw / pitch / roll, reset), the orbit control reads **Orbit view** or **Rotate object**, and the **Insert** menu adds 3D Scene, Object, Light, Boolean group and Import 3D Model. Boolean group **Union / Subtract / Intersect** and group Style redraw live (the larger shape is Solid by default, with a Swap button); objects are named by shape, face push-pull also works in Direct Selection, and the top menus are fully keyboard operable
 - Universal **Noise Rack** with per-layer engine selection, blend modes, offsets, octave shaping — shared across flowfield, grid, phylla, rings, topo, wavetable, and petalis
 - Polygon Noise Rack layers now use intuitive zoom semantics: larger `Noise Zoom` / `Noise Scale` values create a larger polygon footprint, and vertical line-displacement systems treat positive amplitudes as upward motion
+- **Shading (3D Scene Studio):** the scene **Tone** section has a **Shading** slider (0-100, default 50) that sets how dark the shading gets: the darkest tone and the mid-tones, never the paper or the highlight. It is separate from **Density** (how many lines, i.e. plot time). 0 is the earlier light look, 100 is as dark as lines can go without overlapping. Ladder fills follow it, and so do Duty Cycle, End Shorten, Mezzotint Region and the mark styles when marks are locked to the surface; other Fill Styles and legacy-light scenes ignore it (the row says why)
+- **Ground and shadows (3D Scene Studio):** the ground has a **Height (Y)** slider (-200 to 200 mm) and on-canvas handles when selected: corner squares resize in proportion (Shift = each axis alone), edge diamonds change width or depth, a Y arrow raises and lowers the floor (Alt = fine, snaps to 0) and dragging the body moves Y. Shadows follow the floor and **Drop to ground** (`D`) rests objects on it. Each object and the ground have a **Takes shadow** toggle, and an object with Cast shadow Off also stops shadowing other objects. The Light panel notes whether the key light is in front of or behind the subject. Objects have Scale X/Y/Z rows, and combined (boolean) shapes can be moved, rotated and scaled.
+- **Surface-locked fills (3D Scene Studio):** a Scene3D fill can be locked to the object's surface, so its marks are baked once and only re-framed per angle. New objects start locked; saved scenes and presets open unlocked and unchanged. The **Lock marks to surface** row in the Style tab turns it off per object and explains when it is unavailable.
+
+<details>
+<summary>How fast drag works (Level S and Level F)</summary>
+
+- **Level S (whole scene):** when every fill in the scene is locked (and lights, shadow and edges fit), the whole drawing is re-framed from cached marks, so the drag frame is the final export and the app shows a "Fast drag" hint under the row. About 10-12 ms a drag frame on a Mezzotint or Hatch sphere.
+- **Level F (per fill):** if any fill stays unlocked, each locked fill is still framed from its cached marks, but the scene keeps the earlier preview (warp and pre-baked spin) and the hint reads "Full redraw while dragging".
+- **Look differences from unlocked fills:** Mezzotint wraps with the form (about 40% of the unlocked ink, strokes about 5 mm, up to 4 levels) and locked fills skip curve smoothing. The locked ground shadow uses world-fixed lines with a spacing floor.
+- **Supported:** sphere and other curved primitives with Hatch, Crosshatch, Contour, Spiral, Stipple, Mezzotint, constant dash and shortened ends; box, plane and polyhedron with Hatch and Crosshatch. Receive shadow, area lights, Wrap Flat and similar styles stay unlocked, with the reason shown. Contract: `docs/surface-lock-contract.md`.
+
+</details>
+
 - Seeded, repeatable generation; the `Transform & Seed` sub-panel (collapsed by default) exposes seed, position, scale, and rotation. On 3D Scene layers the seed (and RANDOMIZE) now drives every stipple, jitter, dither and wobble site; documents saved before this load as *legacy* and keep their exact look until you edit the seed or press RANDOMIZE. The Seed and RANDOMIZE grey out with a "No effect for this style" note when no fill in the scene draws random marks (a plain Hatch or Ladder sphere, for example)
 - Parameter randomization with algorithm-aware bias profiles for Shape Pack, Petalis, Rainfall, and Lissajous (strong defaults with occasional outliers)
 - Live formula display and estimated pen distance/time
@@ -194,11 +208,27 @@ The SVG export modal offers a large preview pane with zoom/pan inspection, plott
 
 ---
 
+### Send to Plotter
+
+`File > Send to Plotter...` streams the document straight to a pen plotter from Chrome or Edge using the Web Serial API, with no local server. The first supported machine is the UUNATEK 3.0 (GRBL / DrawCore). It adds per-pen speed, pen-down height, dwell, passes, brush re-dips and path order, a jog pad with calibration wizards, a bounds-checked console, and a built-in Simulator. Full guide: [docs/plotter-send.md](docs/plotter-send.md).
+
+<details>
+<summary>Full Send to Plotter feature list</summary>
+
+- Requires Chrome or Edge (Windows or macOS) over `http://localhost` or `https`; Safari and Firefox are unsupported, though the Simulator still runs
+- Tabs: Connect, Setup, Machine, Plot, Console; profile registry with read-only built-in profiles (UUNATEK 3.0 A3 tested, A2/A1/A0 and a generic GRBL servo profile untested) and user profiles via Duplicate profile
+- Setup: placement (document, fit, center, offset, scale, rotation), optimization toggles, per-pen settings saved by pen id, path order (optimized, document, reverse, random), brush re-dip, registration marks, air plot, speed by height test swatches
+- Machine: jog pad (arrow keys, Shift = x10, Alt = x0.1, PageUp / PageDown pen up / down), Set origin, Go to origin, Frame, and Axis check, Pen height, Origin and paper, and Scale check wizards
+- Plot: Start, Pause, Resume, Stop (also Escape), pen-change prompts, resume from a path after a stop or alarm
+- Safety: never writes firmware settings by default (Advanced console needs a typed `ALLOW`, `$RST` always blocked), work-area bounds, feed and Z clamps, no `G0`, no homing unless the firmware reports switches
+
+</details>
+
 ### UI & Workflow
 
 Vectura's UI follows familiar desktop-editor conventions: a desktop menu bar with `File/View/Insert/Help` menus, a **Pen / Paper** tab with the pen palette (drag-to-assign) and a realistic paper selector, Document Setup (`Cmd/Ctrl+K`), and a multi-skin theme system (Classic Dark/Light, Lark, and the **Meridian Blue** family). Cookie-backed preference persistence keeps your settings between sessions.
 
-**Start Page.** Vectura opens on a Start Page over the editor, with a rail for a new blank canvas (`Cmd/Ctrl+N`), Open file, Resume and Recent files. Return to it from the wordmark or `File → Start Page…` (`Shift+Cmd/Ctrl+H`). The page can be turned off with **Show Start Page on launch**. The main column is a cover: your name set in ink from your own work, with a clean header. The gear opens **Start Page settings**: Cover (the cover word and style), Colorway (page-wide color schemes: Curated, Mono, Basic, Wildcard, Randomize), Plates (**Show example plates**), what shows under the cover, motion and hover, and Show Start Page on launch. Below the cover, your works run as an editorial **Plates** section (on a first run, ten example plates stand in, each with a small **(i)** after its name (hover, focus or tap) saying it is a placeholder and that **Show example plates** in the Start Page settings turns them off, with a note that your own plates appear automatically when you save or open a file; New canvas, export and autosave do not add one), then Studio picks and Community. Art animates in (page default or per plate), reacts to hover, and 3D pieces are live drag-to-rotate models; the **Still** toggle and the system reduced-motion setting stop all of it. The page opens in one step with no editor flash or wrong-theme flash (a boot guard reads the saved preferences before first paint, including the System theme), and cover letters draw in inside the glyphs.
+**Start Page.** Vectura opens on a Start Page over the editor, with a rail for a new blank canvas (`Cmd/Ctrl+N`), Open file, Resume and Recent files. Return to it from the wordmark or `File → Start Page…` (`Shift+Cmd/Ctrl+H`). The page can be turned off with **Show Start Page on launch**. The main column is a cover: your name set in ink from your own work, with a clean header. The gear opens **Start Page settings**: Cover (the cover word and style), Colorway (page-wide color schemes: Curated, Mono, Basic, Wildcard, Randomize), Plates (**Show example plates**), what shows under the cover, motion and hover, and Show Start Page on launch. Below the cover, your works run as an editorial **Plates** section (on a first run, ten example plates stand in, each with a small **(i)** after its name (hover, focus or tap) saying it is a placeholder and that **Show example plates** in the Start Page settings turns them off, with a note that your own plates appear automatically when you save or open a file; New canvas, export and autosave do not add one), then Studio picks and Community. A very dense work (too big for an SVG thumbnail) keeps a sharp, animated plate from a reduced-detail vector copy stored for display only, never used to edit or export. Art animates in (page default or per plate), reacts to hover, and 3D pieces are live drag-to-rotate models; the **Still** toggle and the system reduced-motion setting stop all of it. The page opens in one step with no editor flash or wrong-theme flash (a boot guard reads the saved preferences before first paint, including the System theme), and cover letters draw in inside the glyphs.
 
 <details>
 <summary>Full UI & workflow feature list</summary>
@@ -570,6 +600,13 @@ graphify update .
 - `npm run start-page:picks` pre-renders the Start Page studio picks to `assets/start-page/picks/<id>.svg` plus the `src/config/start-page-picks-art.js` manifest; run it after changing a pick's preset, `START_PAGE_PICKS` or the example plates (Developer Mode > Export defaults edits the marker-delimited `EXAMPLE_PLATES` region) (a unit test fails when the files are stale; `-- --check` reports without writing).
 - `npm run profiles:bundle` rebuilds `src/config/petal-profiles/library.js` from `index.json` + profile JSON files for `file://` local runs; run this after editing profile JSON files.
 
+### Deployment (Cloudflare)
+
+The site deploys as a static-assets Worker (`wrangler.jsonc`, assets directory `./dist`).
+
+- **Build command:** `npm run build` (`scripts/build-dist.sh` copies `index.html`, `src`, `assets`, `patterns`, `user-presets` and `examples` into `dist/`; any file over 25 MiB fails the build).
+- **Deploy command:** `npx wrangler deploy` · **Version command:** `npx wrangler versions upload` · **Root directory:** `/`.
+
 ### Deployment (GitHub Pages)
 
 1. Push this repo to GitHub.
@@ -626,6 +663,20 @@ flowchart LR
   Config[src/config/*.js] --> UI
   Config --> Engine
   Skin[src/ui/skin/*.css] --> HTML
+```
+
+```mermaid
+flowchart LR
+  Gen["scene3d generate"] --> Frm{"frameable?"}
+  Frm -- "yes (Level S)" --> SF["sceneFrame (cached MarkSets)"]
+  Frm -- "no" --> Pose["pose generate / warp preview"]
+  SF --> Asm["assembleScene"]
+  Asm --> LF["Level F frame per locked fill"]
+  LF --> Out["paths: drag frame = export"]
+  Pose --> LF
+  Job["ComposeJob (worker)"] --> Bakes["bakes (MarkSets)"]
+  Bakes --> Adopt["SurfaceLock.adopt"]
+  Adopt --> SF
 ```
 
 ```mermaid
@@ -729,9 +780,72 @@ CI lives in `.github/workflows/test.yml`:
 
 ## Release Notes
 
-### Unreleased - Scene 3D review (1.5.18)
+### 1.5.45 - Scene 3D review
 - **Receive shadow, Camera, Insert entries.** Each 3D object has Receive shadow (Auto / On / Off). The Scene tab has a Camera section. Insert adds 3D Scene, Object, Light, Boolean group and Import 3D Model. The orbit control says Orbit view or Rotate object.
 - **Fixes.** Switching a layer to 3D Scene builds a full scene tree. Boolean Union, Subtract and Intersect now differ, and group Style applies. The 3D gizmo follows the cursor. Contour fill on big meshes no longer hangs. Details: `CHANGELOG.md`.
+
+### 1.5.44 - Ready for Cloudflare
+- **Much smaller example files.** The three largest examples are re-encoded losslessly (the 81 MB rain example is now 0.7 MB) and look the same.
+- **`npm run build`** writes the deployable site to `dist/` for Cloudflare, and fails if any file is over Cloudflare's 25 MiB limit.
+
+### 1.5.43 - Surface-locked fills stay wrapped, Etf Kang wrap origin, smooth carved hatching
+- **Maze, Voronoi and Turing Stripe no longer flatten on release.** They follow the object at rest, in export and while you drag, including a torus with a ground shadow; dragging is faster (baked once, idle prewarm, coarser first frame for Voronoi).
+- **Etf Kang rings are anchored to the object** ("Follows the object (Kang)") with a **Wrap origin** XY pad for where the rings are centred; a cylinder keeps cap and side apart at the rim.
+- **Carved dimples and holes follow the curve:** smooth analytic rings, a bowl or bore look, per-face tone and a clean rim.
+- **Pen laws preview while dragging.** Also: multi-object move / rotate / scale gizmo, sun handle follows Scene Transform, a raised ground hides what is below it. Taper is not included.
+
+### Unreleased - Flaky-test cleanup
+- **Scene 3D group move arrow is reliable.** Dragging a combined shape's move arrow right after grabbing it no longer occasionally does nothing.
+- **Steadier CI.** Six intermittently failing tests now wait for the real condition (or tolerate real timing variance) and still fail when the feature breaks.
+
+### Unreleased - Bottom pane tidy
+- **Document Overview no longer overlaps.** The stats and the Plot Physics table stack, and long values in the Mathematical Model wrap instead of widening the pane.
+- **Copy the Mathematical Model.** A Copy button at the top right of the formula block copies the formula, every value and the seed as plain text.
+
+### Unreleased - Big works get plates; open several files at once
+- **Much smaller project files.** Image noise is saved compactly (a 244 MB file with two photo images is now about 13 MB). Old files still open.
+- **Every work shows on the Start Page.** Large works keep their stored copy, a work without one shows its thumbnail, and a work with nothing stored shows a visible "open it again" plate instead of vanishing.
+- **Open several projects at once** from File ▸ Open, Open file… or by dropping them on the window; each becomes a plate.
+
+### 1.5.30 - Touch fix for the Shading row
+- On phones and tablets the Scene3D **Shading** slider gets its own full-width line, and the Threshold 1 control is a full finger-sized target again.
+
+### 1.5.29 - Scene3D light realism
+- **Realistic light for new 3D Scenes.** Ambient and bounce light, no flat lit floor, a small bare-paper glint and a front key light. Surface-locked and pose fills share one model, so dragging matches the export. A darker, even shadow (Duty Cycle included). Saved scenes keep their old look.
+- **Shading slider.** The scene Tone section's **Shading** (0-100, default 50) sets how dark the shading gets; Density still sets how many lines are drawn. The light panel also tells you whether the key light is in front of or behind the subject.
+- **Movable ground.** A ground **Height (Y)** slider plus on-canvas handles (corners, edges, a Y arrow, body drag); shadows follow the floor and Drop to ground rests objects on it.
+- **Shadow and transform controls.** A per-object and ground **Takes shadow** toggle, Cast Off honoured between objects, Scale X/Y/Z on every object (uniform Scale keeps the shape), and move / rotate / scale for combined shapes. Lit and two-sided planes keep their fill.
+- **Faster turning.** Surface-locked drags are cheaper per frame (sphere about 31 to 19 ms, two objects 73 to about 46 ms per pose); Duty Cycle (about 61 ms) is still being tuned.
+
+### Unreleased - 3D Scene Transform and Seed work
+- **Transform moves the whole Scene.** Pos, Scale and Rotation on a 3D Scene now apply to the finished drawing about the page centre, including while you drag. Seed is live again on the default surface-locked scene. Single objects, lights and the ground hide the Transform rows (place them from the Scene panel).
+
+### Unreleased - 3D Scene marks lock to the surface
+- **Hatch, crosshatch, contour, spiral and stipple marks lock to the object.** New objects bake their marks once on the surface and re-frame them per angle, so a drag frame is the export and turns at frame rate (about 10-12 ms a drag frame on a Mezzotint or Hatch sphere; a whole-scene generate takes about 8-15 ms, against about 150-230 ms before).
+- **Saved files and presets look the same.** They open with **Lock marks to surface** off and render byte-identically; switch it on per object when you want it.
+- **Lock marks to surface** in the Style tab turns it off or on per object. When it cannot lock (receive shadow, an area light, Wrap set to Flat and a few others) the row is greyed with the reason.
+- **Mezzotint and the fixed-pitch fill styles lock too** (constant dash, shortened ends), and box, plane and polyhedron lock for Hatch and Crosshatch. Locked Mezzotint wraps with the form and draws about 40% of the ink of the unlocked fill, in strokes of about 5 mm; locked fills skip curve smoothing.
+- **Edits bake in the background.** The previous drawing stays until the new one is ready; export and save are always exact. Dragging a scale handle re-bakes on release instead of previewing live.
+- **Pose (unlocked) scenes** keep the earlier behavior: the drag preview carries the last settled drawing through the new angle, and the drawing re-renders exactly on release.
+
+### Unreleased - Start Page stays responsive with heavy 3D Scenes
+- **No more Start Page freezes from heavy 3D Scenes.** Slow scenes rock less and render only where you let go, background renders wait for a quiet page, each scene reuses one renderer, and several live 3D pieces share a lighter sway.
+
+### Unreleased - Plates stay painted on a fast fling
+- **No white or black flashes when flinging the Start Page.** Plates stay built (short pages) or are released only far away, the rest are built in idle time after load, and a 3D plate loaded off screen arrives drawn.
+
+### Unreleased - Plates keep their drawing on a fast scroll
+- **No more flicker on a fast scroll.** A plate you have already seen comes back drawn instead of fading in and re-plotting, and plates now load as they near the screen whether or not you have saved works.
+
+### Unreleased - Start Page: live 3D models turn, animate-in plays on scroll
+- **Live 3D models turn again; Scenes stay still.** Topoform, Spiralizer, Terrain and Polyhedron plates are drag-to-rotate again; only Scene 3D / Object 3D pieces are still plates. Every plate, the community lead and the studio picks now draw in when scrolled into view (30 % visible), once per page view, not at mount. The header no longer says "Start Page".
+
+### Earlier - 3D pieces are still plates on the Start Page
+- **3D pieces no longer rotate.** A Scene 3D, Object 3D or other 3D piece on a plate, the Portfolio band or the cover is a still drawing framed on the object with some air, drawn in with the same animate-in as every other plate. There is no drag, no sway and no hint.
+
+### Superseded - 3D Scenes rotate on the Start Page
+- **Drag to rotate a 3D Scene.** 3D Scene pieces on the Start Page (your saved scenes and the Studio Shadows pick) turn: drag or use the arrow keys to rotate them, and they rock gently when idle, like the other 3D pieces.
+- **Drawn exactly as the app draws them.** Every angle is a real render of the scene, so fills, shadow shapes, ground and line weights match the app; a drag steps to the exact angle a few times a second.
 
 ### Unreleased - Pen Studio
 - **Pen Studio.** Pens ⋯ ▸ **Pen Studio…** (or **Open Pen Studio** in the pen picker) opens boxes, a lab and a pair view: keep the pens you own in boxes, test any pen on every paper, tune its ink as a draft and save it (or save it as a new pen), pick a complementary ink and see both woven together. **Use in document** applies it in one undo step.
@@ -742,6 +856,13 @@ CI lives in `.github/workflows/test.yml`:
 
 ### Unreleased - Plot-order Play buttons
 - **Play the plot order.** The Draw Order pane has a Play/Pause button beside its % readout, and the Export SVG **Line Sort Print Order** legend has one that draws the preview path by path in print order.
+
+### Unreleased - every angle of a heavy 3D Scene, smooth plates
+- **All 72 angles fit.** A heavy 3D Scene (Mezzotint sphere, box, two objects) now bakes every 5 degrees in 11-23 MB (a few frames stay exact, the rest are compact playback drawings plus a low-res picture each, 40 MB total per scene), so a drag no longer steps 10-20 degrees. Letting go on a compact angle shows it at once and sharpens to the exact drawing a moment later.
+- **Start Page plates stay smooth while they bake.** Scene plates finish each pose in short slices that pause while you scroll or use the page.
+
+### Unreleased - 3D Scene pre-baked spin
+- **Spin a heavy 3D Scene smoothly.** The editor bakes a selected Scene's exact drawing for 72 angles in background workers and a drag shows the nearest baked frame (about 60 fps); release installs the baked frame nearest your pointer, byte-identical to a normal render (export and plot stats too). Memory per scene is capped (about 24 MB of exact drawings plus 16 MB of pictures; less on a phone, fewer angles under the cap), and baking never blocks editing. A free-orbit drag on a ready ring turns the scene around the vertical axis until you move the pointer vertically by more than 5 degrees of tilt, then the earlier preview takes over (pitch always follows the pointer; the drag snaps to the nearest baked 5 degrees). Paper swatch thumbnails wait for the bake, drag and release to be quiet and fill one swatch at a time. Start Page plates bake their angles ahead around where the piece is now and drag only through baked ones (Up / Down keys render the pitched pose live).
 
 ### Unreleased - Start Page tidy
 - **Cover typeface and size.** Start Page settings > Cover has a Typeface menu (Space Grotesk, JetBrains Mono, System sans, Serif) and a Size slider (50-100%), saved with your preferences. Administrators set the global defaults (and can lock them) in the `ADMIN` block of `src/config/start-page.js`.
@@ -754,7 +875,7 @@ CI lives in `.github/workflows/test.yml`:
 ### 1.5.0 - Start Page
 - **A Start Page on launch.** A cover in your own ink, Recent files, Studio picks and a Community note ("coming later", with a Notify toggle) sit over the editor. Open it with `Shift+Cmd/Ctrl+H`, the wordmark or `File → Start Page…`; `Cmd/Ctrl+N` starts a blank canvas and `Alt/Option+Cmd/Ctrl+1` to `8` reopen recents. Turn it off with **Show Start Page on launch** (Settings or Document Setup). The page opens without an editor flash or late layout.
 - **Plates.** Your work set as an editorial run: a plate editor with manual colors (now including Title and Band), Arrange (`Alt/Option+Up/Down`), a Colorways fan and **Use as cover**; Open always keeps the colors shown. Ten example plates fill the page on a first run; the **Show example plates** switch in Start Page settings hides them, and Developer Mode lets contributors edit them.
-- **Motion.** Seven animate-in styles, twelve hover effects, live drag-to-rotate 3D models, and a **Still** toggle that stops it all.
+- **Motion.** Seven animate-in styles, twelve hover effects, 3D pieces framed on the object, and a **Still** toggle that stops it all.
 - **File > Close** closes the current project (with a discard prompt when it has unsaved changes) and returns to the Start Page.
 - **Harmonograph curves stay on the figure** (no stray arc with Curves on), and a **Trinodal** preset joins Harmonograph (Geometric).
 - **Paper, pens and inks.** Eleven paper types with realistic scale and lighting, a Scale slider, My papers and photo papers; fifteen pen models with ink edge bleed; special inks (metallic, neon, glow-in-the-dark, glitter, opaque white), View ▸ Lights Off, pen files and My pens; a System theme.

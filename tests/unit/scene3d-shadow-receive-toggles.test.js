@@ -52,13 +52,14 @@ describe('shadow Receive / Cast toggles', () => {
     expect(recvSig({ receive: true, lights })).toBe(recvSig({ receive: false, lights }));
   });
 
-  test('defaults normalize to receive:null and survive a JSON round trip', () => {
+  test('defaults normalize to no receive key (inherit) and survive a JSON round trip', () => {
     const P = V.Scene3D.Params;
     const np = P.normalizeParams({ ...JSON.parse(JSON.stringify(V.ALGO_DEFAULTS.scene3d)), objects: base() });
-    expect(np.objects[0].shadow).toEqual({ enabled: null, receive: null });
+    // Main's saved-file contract (kept): an inherit receive is simply absent, so a default file is byte-identical.
+    expect(np.objects[0].shadow).toEqual({ enabled: null });
     const again = P.normalizeParams(JSON.parse(JSON.stringify(np)));
-    expect(again.objects[0].shadow).toEqual({ enabled: null, receive: null });
-    expect(P.normalizeParams({ ...np, objects: [withShadow(base()[0], { receive: 'yes' }), base()[1]] }).objects[0].shadow.receive).toBe(null);
+    expect(again.objects[0].shadow).toEqual({ enabled: null });
+    expect(P.normalizeParams({ ...np, objects: [withShadow(base()[0], { receive: 'yes' }), base()[1]] }).objects[0].shadow.receive ?? null).toBe(null);
   });
 
   describe('boolean groups', () => {
@@ -74,7 +75,7 @@ describe('shadow Receive / Cast toggles', () => {
       const mk = (shadow) => P.normalizeParams({
         ...JSON.parse(JSON.stringify(V.ALGO_DEFAULTS.scene3d)), objects: groupObjs(), groups: groups(shadow),
       }).groups[0];
-      expect(mk({ enabled: false, receive: null }).shadow).toEqual({ enabled: false, receive: null });
+      expect(mk({ enabled: false, receive: null }).shadow).toEqual({ enabled: false });
       expect('shadow' in mk(null)).toBe(false);
     });
 

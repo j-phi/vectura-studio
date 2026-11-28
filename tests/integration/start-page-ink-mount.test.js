@@ -111,6 +111,24 @@ describe('StartPageInk.mount', () => {
     window.visualViewport = undefined;
   });
 
+  // A replaced or destroyed raster tile must close its ImageBitmap (garbage collection is not prompt about their pixels).
+  test('a re-raster closes the replaced bitmap, and destroy closes the current one', async () => {
+    window.devicePixelRatio = 1;
+    const closed = [];
+    HTMLCanvasElement.prototype.close = function () { closed.push(this); };
+    const el = document.createElement('div'); document.body.appendChild(el); sizeBox(el, 200, 100);
+    const h = await Ink.mount(el, { id: 'bigC', svg: bigSvg() }, { colorway, pad: 0 });
+    expect(h.mode).toBe('canvas');
+    const first = h.bmp;
+    await h.raster();
+    expect(h.bmp).not.toBe(first);
+    expect(closed).toContain(first);
+    const cur = h.bmp;
+    Ink.unmount(el);
+    expect(closed).toContain(cur);
+    delete HTMLCanvasElement.prototype.close;
+  });
+
   test('unmount removes everything it added', async () => {
     const el = document.createElement('div'); document.body.appendChild(el); sizeBox(el, 100, 100);
     await Ink.mount(el, { id: 'tre', svg: fixture('lissajous-trefoil.svg') }, { colorway });
@@ -124,6 +142,28 @@ describe('StartPageInk.mount', () => {
     const evil = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="window.__x=1"><script>window.__x=2</script><g stroke-width="0.3"><path onclick="window.__x=3" d="M 0 0 L 5 5"/></g></svg>';
     await Ink.mount(el, { id: 'evil', svg: evil }, { colorway });
     expect(el.innerHTML).not.toMatch(/<script|onload|onclick/i);
+  });
+
+  // Plate lines (core/start-page/plate-lines.js) of a dense work can exceed RASTER_OVER: the tile mounts as a canvas, but the
+  // draw-in strokes the PARSED polylines onto its own overlay canvas, so the plot still runs (and ends) in canvas mode.
+  test('a piece over 250 KB (canvas mode) still plots: drawIn strokes its parsed polylines', async () => {
+    window.devicePixelRatio = 1;
+    const drawCtxs = [];
+    const orig = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function () { const c = orig.call(this); if (this.className === 'sp-ink-draw') drawCtxs.push(c); return c; };
+    try {
+      Ink.setMotion({ still: false });
+      const el = document.createElement('div'); document.body.appendChild(el); sizeBox(el, 320, 240);
+      const h = await Ink.mount(el, { id: 'bigPlot', svg: bigSvg() }, { colorway, pad: 0 });
+      expect(h.mode).toBe('canvas');
+      expect(h.parsed.strokes).toBeGreaterThan(1000);
+      await Ink.drawIn(el, { style: 'plot', duration: 30 });
+      expect(drawCtxs.length).toBe(1);
+      const names = drawCtxs[0].calls.map((c) => c[0]);
+      expect(names.filter((n) => n === 'lineTo').length).toBeGreaterThan(1000);
+      expect(names).toContain('stroke');
+      expect(el.classList.contains('sp-ink-drawing')).toBe(false);
+    } finally { HTMLCanvasElement.prototype.getContext = orig; }
   });
 
   test('drawIn(plot) with still motion finishes instantly and resolves', async () => {

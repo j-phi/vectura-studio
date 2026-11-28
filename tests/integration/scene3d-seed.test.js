@@ -1,5 +1,6 @@
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 const { goldenValues } = require('../helpers/golden-values');
+const { pinLegacySun } = require('../helpers/legacy-sun');
 
 /*
  * U4a item 2 — the Seed field drives every hash / dither site in scene3d fills.
@@ -27,12 +28,20 @@ describe('scene3d Seed', () => {
   const scene = (prim, mapper, params = {}) => {
     const engine = new V.VectorEngine();
     const gid = engine.addSceneTree();
+    pinLegacySun(engine, gid); // pre-v7 sun + legacy light model: this golden guards the pre-v7 look
     const oid = engine.addObjectToScene(gid, prim);
     const child = engine.getLayerById(oid);
     // Pin the pre-"spawn beside siblings" position so this file keeps testing
     // seeding only, not object placement.
     Object.assign(child.params.transform, { x: 0, y: 20, z: 0 });
     child.params.style = { penId: null, mapper, params };
+    // addSceneTree seeds a default sphere that is born surface-locked (W3-E). Its marks are salted by the layer's UUID, so
+    // left locked it would make this scene's ink nondeterministic and drift the pre-seed goldens. This file guards the POSE
+    // fill's seed behaviour, so every object the helper did not style is pinned to pose.
+    engine.layers.filter((l) => l.type === 'object3d' && l.id !== oid).forEach((l) => {
+      const st = l.params.style || {};
+      l.params.style = { ...st, params: { ...(st.params || {}), markSpace: 'pose' } };
+    });
     return { engine, gid, oid, child, group: engine.getLayerById(gid) };
   };
   const render = (s) => {

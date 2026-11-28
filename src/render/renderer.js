@@ -45,6 +45,7 @@
   // Canvas/SVG spell the extended "projecting" cap as "square". One map, used
   // by both the per-layer stroke context and the per-path cap batching.
   const CANVAS_CAP = { butt: 'butt', round: 'round', projecting: 'square', square: 'square' };
+  const SPIN_PITCH_EPS = 5; // degrees a free-orbit drag may change pitch and still be served by the (single-pitch) spin ring
   // Live Corners drag readout in document units (source units are mm), e.g.
   // "R: 12.50 mm" / "R: 0.49 in" — matches the dialog instead of hardcoding px.
   const cornerRadiusLabel = (valueMm) =>
@@ -148,7 +149,7 @@
         // Scene-tree Increment D — resolve the selected object through
         // _sceneObjectById (child-layer aware), not just inline params.objects.
         const obj = !(renderer && renderer._orbitForceCamera) && sel && sel.layerId === layer.id && sel.mode === 'object' && sel.objectIds.length === 1
-          ? (renderer && renderer._sceneObjectById ? renderer._sceneObjectById(layer, sel.objectIds[0]) : null)
+          ? (renderer && renderer._sceneXformTargetById ? renderer._sceneXformTargetById(layer, sel.objectIds[0]) : null)
           : null;
         if (obj) {
           const t = obj.transform || {};
@@ -168,13 +169,14 @@
         // Scene-tree Increment D — write to the selected object's transform via
         // _sceneObjectById (child-layer aware), not just inline params.objects.
         const obj = !(renderer && renderer._orbitForceCamera) && sel && sel.layerId === layer.id && sel.mode === 'object' && sel.objectIds.length === 1
-          ? (renderer && renderer._sceneObjectById ? renderer._sceneObjectById(layer, sel.objectIds[0]) : null)
+          ? (renderer && renderer._sceneXformTargetById ? renderer._sceneXformTargetById(layer, sel.objectIds[0]) : null)
           : null;
         if (obj) {
           const t = obj.transform || (obj.transform = {});
           if (next.yaw !== undefined) t.yaw = next.yaw;
           if (next.pitch !== undefined) t.pitch = next.pitch;
           if (next.roll !== undefined) t.roll = next.roll;
+          if (renderer._sceneTrimGroupTransform) renderer._sceneTrimGroupTransform(layer, sel.objectIds[0]);
           return;
         }
         const cam = params.camera || (params.camera = {});
@@ -691,6 +693,8 @@
       // null | { layerId, objectId, handle, center, startDist, startScale,
       // historyPushed, moved }.
       this._sceneResizeDrag = null;
+      // Ground gizmo drag (size / Y). null | { layerId, leafId, kind, start, grab, historyPushed, moved, ... }.
+      this._sceneGroundGizmoDrag = null;
       // Box face-pull drag state.
       // null | { layerId, objectId, axisKey, center, startDist, startDim,
       // historyPushed, moved }.
@@ -881,6 +885,14 @@
         // Escape mid light-translate gizmo drag restores the pre-drag light.
         if (this._sceneLightGizmoDrag) {
           if (this._cancelSceneLightGizmoDrag()) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+          return;
+        }
+        // Escape mid ground-gizmo drag restores the pre-drag size / height.
+        if (this._sceneGroundGizmoDrag) {
+          if (this._cancelSceneGroundGizmoDrag()) {
             e.preventDefault();
             e.stopPropagation();
           }
@@ -5677,6 +5689,28 @@
           // Children nested inside a compound (Pathfinder) group are consumed
           // by their parent's baked silhouette — don't draw them separately.
           if (this.engine.hasCompoundAncestor?.(l)) return;
+          // Spin ring drag: the layer's baked raster stands in for its vector ink (plain-pen layers only).
+          if (l._spinHold) this._spinHoldResolve(l);
+          if (l._spinBlit) {
+            if (!this.rotation3DDrag) l._spinBlit = null;
+            else if (!inkPlan && !revealActive && !layerDrawOptimized(l) && !this.groupEditMode && !this.paperPreviewActive()) {
+              flushBeforePlain();
+              if (this._spinBlit(l)) return;
+            }
+          } else if (l._spinHold) {
+            // Released on a playback frame: its raster stands in for the vector ink until the exact settle has installed the new pose.
+            const h = l._spinHold;
+            if (!inkPlan && !revealActive && !layerDrawOptimized(l) && !this.groupEditMode && !this.paperPreviewActive()) {
+              l._spinBlit = { frame: h.frame, lo: !!h.lo }; flushBeforePlain(); const ok = this._spinBlit(l); l._spinBlit = null;
+              if (ok) return;
+            }
+          } else if (l._spinShown && !this.rotation3DDrag && !inkPlan && !revealActive && !layerDrawOptimized(l) && !this.groupEditMode
+            && !this.paperPreviewActive() && !dedupe && !(this.tempTransform && this.selectedLayerIds?.has(l.id)) && !this.mirrorDragState?.has(l.id)) {
+            // A settled Scene whose ink IS a baked frame redraws from that frame's cached raster (hover, pan, selection and release redraws of a
+            // dense Scene would otherwise flush 100k+ vertices of canvas strokes: 60-140 ms).
+            const fr = this._spinIdleFrame(l);
+            if (fr) { l._spinBlit = { frame: fr }; flushBeforePlain(); const ok = this._spinBlit(l); l._spinBlit = null; if (ok) return; }
+          }
           // Plain-group isolation greys the rest of the document. Morph
           // isolation must NOT (its leaves are consumed, and unrelated layers
           // should stay normal); instead we dim only the morph blend so the
@@ -6519,6 +6553,8 @@
       // selection box so click targets are legible before clicking.
       if (this.hoverHighlight) this.drawHoverHighlight();
       if (this.hoverCenter) this.drawCenterMarker();
+      // Ground gizmo: drawn unclipped so a floor reaching past the artboard stays grabbable.
+      this.drawSceneGroundGizmo();
       const selectionLayersForBox = this.tempTransform
         ? selectedLayers.filter((l) =>
             !l.displayMaskActive &&
@@ -6590,6 +6626,8 @@
       this.drawTextCaret();
       this.ctx.restore();
       if (!showOptimizedOverlay || this.exportModalOpen) this.updateOptimizationOverlayLegend(false);
+      this._spinMaintain();
+      this._pickWarm();
     }
 
     // ── Type tool ────────────────────────────────────────────────────────────
@@ -7760,7 +7798,11 @@
           // The unified transform gizmo (move/rotate/scale) wins over an object
           // re-pick underneath it — runs after sun/shadow, before the legacy
           // corner-scale/face-pull (which it supersedes for a selected object).
-          const gizmoHit = this.hitSceneObjectGizmo(sx, sy, sceneLayer, e.pointerType);
+          // A Shift-down over a MULTI-object gizmo is a membership click (add / remove from the selection), so the
+          // gizmo, which sits on the centroid of the selection, cannot swallow the click that would deselect a member.
+          // Shift may still be held after the press to snap the drag.
+          const multiGizmoShiftClick = Boolean(this.getModifierState(e).shift && (this.getSceneObjectGizmo(sceneLayer) || {}).objIds);
+          const gizmoHit = multiGizmoShiftClick ? null : this.hitSceneObjectGizmo(sx, sy, sceneLayer, e.pointerType);
           if (gizmoHit && this.beginSceneObjectGizmoDrag(gizmoHit, e)) {
             if (e.cancelable) e.preventDefault();
             return;
@@ -7772,6 +7814,12 @@
           }
           const shadowHit = this._hitSceneShadow(world, sceneLayer);
           if (shadowHit && this.beginSceneShadowDrag(shadowHit, e)) {
+            if (e.cancelable) e.preventDefault();
+            return;
+          }
+          // The ground gizmo (corner / edge / centre boxes / Y arrow) wins over a ground re-pick.
+          const groundGizmoHit = this.hitSceneGroundGizmo(sx, sy, sceneLayer, e.pointerType);
+          if (groundGizmoHit && this.beginSceneGroundGizmoDrag(groundGizmoHit, e)) {
             if (e.cancelable) e.preventDefault();
             return;
           }
@@ -7812,7 +7860,7 @@
         // on the invisible handle geometry must not arm a 2D resize.
         const soleSceneSelected = selectedLayers.length === 1
           && (selectedLayers[0].type === 'scene3d' || selectedLayers[0].type === 'object3d'
-            || selectedLayers[0].type === 'booleanGroup3d');
+            || selectedLayers[0].type === 'booleanGroup3d' || selectedLayers[0].type === 'sceneGround3d');
         if (selectionBounds && !soleSceneSelected && !selectedLayers.some(l => this.isLayerLocked?.(l.id))) {
           const handle = this.hitHandle(sx, sy, selectionBounds, { pointerType: e.pointerType });
           if (handle) {
@@ -8438,6 +8486,12 @@
         return;
       }
 
+      // 3D Scene Studio: live ground gizmo drag (size / height).
+      if (this._sceneGroundGizmoDrag) {
+        this._applySceneGroundGizmoDrag(e);
+        return;
+      }
+
       // 3D Scene Studio: live uniform-scale gizmo drag.
       if (this._sceneResizeDrag) {
         this._applySceneResizeDrag(e);
@@ -9025,6 +9079,12 @@
       // 3D Scene Studio (Unit 1b): commit a selected-light translate drag.
       if (this._sceneLightGizmoDrag) {
         this._endSceneLightGizmoDrag();
+        this.draw();
+        clearActivePointer();
+        return;
+      }
+      if (this._sceneGroundGizmoDrag) {
+        this._endSceneGroundGizmoDrag();
         this.draw();
         clearActivePointer();
         return;
@@ -11622,6 +11682,51 @@
       return null;
     }
 
+    // B4 — the boolean group layer an id names inside a scene group (or null).
+    _sceneBooleanGroupLayer(layer, id) {
+      if (!layer || !layer.isGroup || !id || id === 'ground' || !this.engine.getLayerById) return null;
+      const child = this.engine.getLayerById(id);
+      if (!child || child.type !== 'booleanGroup3d' || !child.params) return null;
+      return this._sceneChildLayerFor(layer, id) === child ? child : null;
+    }
+
+    // B4 — ids whose paths belong to a scene selection id: a boolean group's carved ink is tagged with its PRIMARY operand's
+    // id, so the group id expands to itself + its operands. Any other id is just itself.
+    _sceneInkIds(layer, id) {
+      const out = new Set([id]);
+      const grp = this._sceneBooleanGroupLayer(layer, id);
+      if (grp && this.engine.getLayerChildren) {
+        this.engine.getLayerChildren(grp.id).forEach((c) => { if (c && c.type === 'object3d') out.add(c.id); });
+      }
+      return out;
+    }
+
+    // B4 — the record a transform tool (gizmo / orbit pad / ground drag) writes: the object's params, or a boolean group's
+    // params (its optional group `transform`, created lazily by the writers and dropped again when back at identity).
+    _sceneXformTargetById(layer, id) {
+      const obj = this._sceneObjectById(layer, id);
+      if (obj) return obj;
+      const grp = this._sceneBooleanGroupLayer(layer, id);
+      if (!grp) return null;
+      if (grp.params.id !== id) grp.params.id = id;
+      return grp.params;
+    }
+
+    // The group's params when `id` names a boolean group (a ground-drag target), else null.
+    _sceneBooleanGroupXform(layer, id) {
+      const grp = this._sceneBooleanGroupLayer(layer, id);
+      return grp ? grp.params : null;
+    }
+
+    // Remove a boolean group's transform bag once it is identity again (absent = identity on disk).
+    _sceneTrimGroupTransform(layer, id) {
+      const grp = this._sceneBooleanGroupLayer(layer, id);
+      const t = grp && grp.params.transform;
+      if (!t) return;
+      const P = window.Vectura && window.Vectura.Scene3D && window.Vectura.Scene3D.Params;
+      if (P && typeof P.normalizeGroupTransform === 'function' && !P.normalizeGroupTransform(t)) delete grp.params.transform;
+    }
+
     // Scene-tree Increment D — resolve the CHILD LAYER that an object pick maps
     // to inside a scene GROUP. sceneTarget.objectId === child layer id (identity
     // contract), so this is a direct id lookup restricted to descendants of the
@@ -11731,7 +11836,7 @@
         // I12: per-object projected points, so an object with no pickable face
         // covering the interior (a sphere/torus is drawn as edges + hatch fill)
         // is still selectable anywhere inside its projected silhouette (below).
-        const objPoints = mode === 'object' ? new Map() : null;
+        const silhouettes = mode === 'object' ? this._sceneSilhouettes(paths) : null;
         paths.forEach((path) => {
           const meta = path && path.meta;
           const target = meta && meta.sceneTarget;
@@ -11739,16 +11844,6 @@
           const kind = meta.kind;
           const depth = Number.isFinite(target.depth) ? target.depth : 0;
           const occluded = Boolean(target.occluded);
-          if (objPoints && target.objectId) {
-            let rec = objPoints.get(target.objectId);
-            if (!rec) { rec = { pts: [], depth: Infinity, occluded: true }; objPoints.set(target.objectId, rec); }
-            for (let pi = 0; pi < path.length; pi++) {
-              const pt = path[pi];
-              if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) rec.pts.push(pt);
-            }
-            if (depth < rec.depth) rec.depth = depth;
-            if (!occluded) rec.occluded = false;
-          }
           // Partially-occluded faces emit OPEN visible runs; 1A stamps the full
           // closed outline as target.pickPolygon so point-in-poly still hits the
           // whole face. Fully-visible faces are closed paths (poly === path).
@@ -11852,12 +11947,11 @@
         // already hit directly (the ground, any solid face) keep their true
         // per-face depth untouched — critical, since merging a large plane's
         // min depth would wrongly float it in front of everything.
-        if (objPoints) {
+        if (silhouettes) {
           const directHitIds = new Set(candidates.map((c) => c.objectId));
-          objPoints.forEach((rec, objectId) => {
-            if (directHitIds.has(objectId) || objectId === 'ground' || rec.pts.length < 3) return;
-            const hull = this._convexHull2D(rec.pts);
-            if (hull.length >= 3 && this.pointInPoly(world, hull)) {
+          silhouettes.forEach((rec, objectId) => {
+            if (directHitIds.has(objectId) || objectId === 'ground' || !rec.hull) return;
+            if (this.pointInPoly(world, rec.hull)) {
               push({
                 layer, kind: 'object', key: objectId, objectId, faceId: null,
                 depth: rec.depth === Infinity ? 0 : rec.depth, dist: 0, occluded: rec.occluded, rank: 0,
@@ -11875,6 +11969,65 @@
         }
       }
       return [];
+    }
+
+    // Per-object projected silhouette (convex hull of the object's path points, nearest depth, occluded flag) of one composed ink array.
+    // Cached by the array's identity (a recompose replaces it): the first hover over a dense Scene used to collect every vertex and sort
+    // them for the hull inside the pointermove (a 20-60 ms task), and every later hover repeated it.
+    _sceneSilhouettes(paths) {
+      if (!Array.isArray(paths)) return new Map();
+      const cache = this._sceneSilhouetteCache || (this._sceneSilhouetteCache = new WeakMap());
+      const hit = cache.get(paths);
+      if (hit) return hit;
+      const acc = new Map();
+      paths.forEach((path) => {
+        const target = path && path.meta && path.meta.sceneTarget;
+        if (!target || !Array.isArray(path) || path.length < 2 || !target.objectId) return;
+        const depth = Number.isFinite(target.depth) ? target.depth : 0;
+        let rec = acc.get(target.objectId);
+        if (!rec) { rec = { pts: [], depth: Infinity, occluded: true, hull: null }; acc.set(target.objectId, rec); }
+        for (let pi = 0; pi < path.length; pi++) {
+          const pt = path[pi];
+          if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) rec.pts.push(pt);
+        }
+        if (depth < rec.depth) rec.depth = depth;
+        if (!target.occluded) rec.occluded = false;
+      });
+      acc.forEach((rec) => {
+        if (rec.pts.length >= 3) { const hull = this._convexHull2D(rec.pts); rec.hull = hull.length >= 3 ? hull : null; }
+        rec.pts = null;
+      });
+      cache.set(paths, acc);
+      return acc;
+    }
+
+    // True while a Scene spin owns the main thread's frame budget: a rotation drag, a ring still baking, or a raster slice pending.
+    // Deferrable heavy work (paper swatch thumbnails) waits on it.
+    spinBusy() {
+      if (this.rotation3DDrag && this.rotation3DDrag.spin) return true;
+      const st = this._spin;
+      if (!st || !st.ring || st.ring.disposed) return false;
+      if (st.job || st.rasterTimer) return true;
+      return Boolean(st.ring.running && !st.ring.stats.doneAt);
+    }
+
+    // Warm the hover / pick caches of the selected, settled Scene while the app is idle, so the first pointer entry does not pay for
+    // them (assembleScene for the pick faces, the silhouette hulls). O(1) per draw; one idle task per cache.
+    _pickWarm() {
+      const g = this._spinGroup ? this._spinGroup() : null;
+      if (!g || !g.scenePaths || g._pathsFromDraft !== false) return;
+      const ref = g.scenePaths;
+      if (this._pickWarmRef === ref) return;
+      this._pickWarmRef = ref;
+      const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 600 }) : setTimeout(fn, 120));
+      idle(() => {
+        if (this._pickWarmRef !== ref || g.scenePaths !== ref) return;
+        try { this._scenePickFaces(g); } catch (err) { /* cold on first hover instead */ }
+        idle(() => {
+          if (this._pickWarmRef !== ref || g.scenePaths !== ref) return;
+          try { this._sceneSilhouettes(this.getInteractionPaths(g)); } catch (err) { /* cold on first hover instead */ }
+        });
+      });
     }
 
     // Monotone-chain convex hull of 2D points (screen space). Used as the
@@ -11956,6 +12109,11 @@
         }
       } catch (_e) {
         faces = [];
+      }
+      // The group's Transform moves the drawn ink, so the re-derived faces move with it.
+      const xf = faces.length && this.engine && typeof this.engine.sceneGroupPointMap === 'function' ? this.engine.sceneGroupPointMap(layer) : null;
+      if (xf) {
+        faces = faces.map((f) => ({ ...f, poly: f.poly.map((q) => { const t = xf.transform(q); return { ...q, x: t.x, y: t.y }; }) }));
       }
       this._scenePickFaceCache = { layerId: layer.id, pathsRef, faces };
       return faces;
@@ -12052,7 +12210,7 @@
         return false;
       }
       const layer = stack[0].layer;
-      const cand = this._scenePickCandidate(stack, world, 'object', modifiers.alt);
+      let cand = this._scenePickCandidate(stack, world, 'object', modifiers.alt);
       const now = performance.now();
       const prev = this._sceneLastClick;
       const isDbl = Boolean(prev && (now - prev.time) < 400
@@ -12062,15 +12220,29 @@
       // that object's CHILD LAYER in the tree (sceneTarget.objectId === child
       // layer id, no lookup table). A monolith's inline object has no child
       // layer → select the scene layer itself (legacy behavior).
-      const pickedChild = layer.isGroup ? this._sceneChildLayerFor(layer, cand.objectId) : null;
+      // B4 — a click on a combined shape's carved ink selects the combined shape (its operands stay selectable in the tree).
+      const rawPickId = cand.objectId;
+      const pickedOperand = layer.isGroup && cand.objectId !== 'ground' ? this._sceneChildLayerFor(layer, cand.objectId) : null;
+      const pickedBool = pickedOperand && pickedOperand.type === 'object3d' && pickedOperand.parentId
+        ? this._sceneBooleanGroupLayer(layer, pickedOperand.parentId) : null;
+      if (pickedBool && pickedBool.params.op && pickedBool.params.op !== 'none') cand = { ...cand, objectId: pickedBool.id };
+      const groundPick = cand.objectId === 'ground';
+      const groundLeaf = groundPick && layer.isGroup ? this._sceneGroundLeaf(layer) : null;
+      const pickedChild = layer.isGroup ? (this._sceneChildLayerFor(layer, cand.objectId) || groundLeaf) : null;
       const layerToSelect = pickedChild || layer;
+      // Ground already selected BEFORE this press (scene selection or its leaf): a body drag moves its Y.
+      const groundWasSelected = groundPick && Boolean(
+        (groundLeaf && this.selectedLayerIds.has(groundLeaf.id))
+        || (this.sceneSelection && this.sceneSelection.layerId === layer.id && this.sceneSelection.mode === 'object'
+          && Array.isArray(this.sceneSelection.objectIds) && this.sceneSelection.objectIds.length === 1
+          && this.sceneSelection.objectIds[0] === 'ground'));
       if (!this.selectedLayerIds.has(layerToSelect.id)) this.selectLayer(layerToSelect);
       const sel = this.sceneSelection && this.sceneSelection.layerId === layer.id ? this.sceneSelection : null;
       if (isDbl && !additive && !modifiers.alt) {
         // Double-click enters A / face mode on the clicked object (§5.1).
         this.sceneComponentMode = 'face';
         const faceStack = this._sceneCandidatesAtPoint(world, 'face');
-        const face = faceStack.find((c) => c.objectId === cand.objectId) || faceStack[0] || null;
+        const face = faceStack.find((c) => c.objectId === rawPickId) || faceStack[0] || null;
         this.setSceneSelection({
           layerId: layer.id,
           mode: 'face',
@@ -12094,6 +12266,11 @@
       const objectIds = already && !modifiers.alt ? sel.objectIds : [cand.objectId];
       this.setSceneSelection({ layerId: layer.id, mode: 'object', objectIds, faceKeys: [], edgeKeys: [] });
       if (modifiers.alt) return true; // alt-cycle is discrete
+      if (groundPick) {
+        // A ground press only selects; once it is selected a body drag moves the floor's Y.
+        if (groundWasSelected && !additive) this.beginSceneGroundBodyDrag(layer, e);
+        return true;
+      }
       this._beginSceneGroundDrag(layer, objectIds, world);
       return true;
     }
@@ -12207,7 +12384,7 @@
       const objects = this._allSceneObjectRecords(layer);
       const start = new Map();
       (objectIds || []).forEach((id) => {
-        const obj = objects.find((o) => o && o.id === id);
+        const obj = objects.find((o) => o && o.id === id) || this._sceneBooleanGroupXform(layer, id);
         if (!obj) return;
         const t = obj.transform || (obj.transform = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1 });
         start.set(id, {
@@ -12262,7 +12439,7 @@
       const objects = this._allSceneObjectRecords(layer);
       const inferTol = 6 / (this.scale || 1);
       drag.objectIds.forEach((id) => {
-        const obj = objects.find((o) => o && o.id === id);
+        const obj = objects.find((o) => o && o.id === id) || this._sceneBooleanGroupXform(layer, id);
         const s = drag.start.get(id);
         if (!obj || !s) return;
         const t = obj.transform || (obj.transform = {});
@@ -12321,7 +12498,7 @@
         token.raf = null;
         token.timer = setTimeout(() => {
           token.timer = null;
-          if (this._sceneSettle === token) this.flushSceneSettleRegen();
+          if (this._sceneSettle === token) this.flushSceneSettleRegen({ async: true });
         }, 0);
       });
       this._sceneSettle = token;
@@ -12329,6 +12506,7 @@
 
     // Cancel a pending settle (only for `layerId` when given). True if one was.
     _cancelSceneSettleRegen(layerId) {
+      if (layerId != null) this._cancelSceneSettleAsync(layerId);
       const token = this._sceneSettle;
       if (!token) return false;
       if (layerId != null && token.layerId !== layerId) return false;
@@ -12341,13 +12519,43 @@
       return true;
     }
 
+    // A worker settle still in flight for `layerId` (or any): drop it. The preview on screen stays.
+    _cancelSceneSettleAsync(layerId) {
+      const a = this._sceneSettleAsync;
+      if (!a || (layerId != null && a.layerId !== layerId)) return false;
+      this._sceneSettleAsync = null;
+      try { this.engine.cancelSceneAsync?.(a.layerId); } catch (err) { /* nothing in flight */ }
+      return true;
+    }
+
     // Run a pending settle now (export paths, tests). True if one ran.
-    flushSceneSettleRegen() {
+    // `{ async: true }` (the release timer) composes in a Web Worker and keeps the drag preview on
+    // screen until the exact ink is ready, so the main thread never blocks on the compose; every
+    // other caller (export, tests) still gets the synchronous settle.
+    flushSceneSettleRegen(opts) {
       const token = this._sceneSettle;
       if (!token) return false;
       this._cancelSceneSettleRegen();
       const layer = this.engine.layers.find((l) => l.id === token.layerId);
       if (!layer) return false;
+      if (opts && opts.async === true && typeof this.engine.generateAsync === 'function') {
+        const job = { layerId: layer.id };
+        this._sceneSettleAsync = job;
+        this.engine.generateAsync(layer.id).then((ok) => {
+          if (this._sceneSettleAsync !== job) return;
+          this._sceneSettleAsync = null;
+          if (!ok) this.engine.generate(layer.id);
+          if (typeof token.after === 'function') token.after(layer);
+          if (this.app?.render) this.app.render(); else this.draw();
+        }, () => {
+          if (this._sceneSettleAsync !== job) return;
+          this._sceneSettleAsync = null;
+          this.engine.generate(layer.id);
+          if (typeof token.after === 'function') token.after(layer);
+          if (this.app?.render) this.app.render(); else this.draw();
+        });
+        return true;
+      }
       this.engine.generate(layer.id);
       if (typeof token.after === 'function') token.after(layer);
       if (this.app?.render) this.app.render(); else this.draw();
@@ -12670,6 +12878,21 @@
           found = true;
         }
       });
+      // A surface-locked fill carries no per-face tag (one fill over the whole object), so fall back to the pickable face
+      // polygon: the knob must not depend on how the face is filled.
+      if (!found && typeof this._scenePickFaces === 'function') {
+        (this._scenePickFaces(layer) || []).forEach((pf) => {
+          if (!pf || pf.objectId !== objId || pf.faceId !== faceId || !Array.isArray(pf.poly)) return;
+          pf.poly.forEach((pt) => {
+            if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
+            if (pt.x < fMinX) fMinX = pt.x;
+            if (pt.x > fMaxX) fMaxX = pt.x;
+            if (pt.y < fMinY) fMinY = pt.y;
+            if (pt.y > fMaxY) fMaxY = pt.y;
+            found = true;
+          });
+        });
+      }
       if (!found) return null;
       const center = this._sceneObjectPathCenter(layer, objId);
       if (!center) return null;
@@ -12937,6 +13160,12 @@
         // light is armed on its owning scene — never let a stale light child linger.
         const owner = this._sceneGroupOfChild(s);
         if (owner) owner._selectedLightChildId = null;
+        // A selected sceneGround3d CHILD arms the ground gizmo on its owning scene GROUP.
+        if (s.type === 'sceneGround3d') {
+          const group = this._sceneGroupOfChild(s);
+          if (group && group.visible !== false && !this.isLayerLocked?.(group.id)) return group;
+          return null;
+        }
         if (s.type === 'scene3d' && s.visible !== false && !this.isLayerLocked?.(s.id)) {
           // A directly-selected scene layer uses its own _selectedLightId (the
           // legacy in-panel light tree); no light CHILD is armed.
@@ -12948,6 +13177,13 @@
       if (ss) {
         const l = this.engine.layers.find((x) => x.id === ss.layerId);
         if (l && l.type === 'scene3d' && l.visible !== false && !this.isLayerLocked?.(l.id)) return l;
+      }
+      // Two or more object / combined-shape CHILD layers selected together (layers panel) arm the transform gizmo on
+      // their shared scene GROUP.
+      if (sel.length >= 2) {
+        const group = this._sceneGroupOfChild(sel[0]);
+        if (group && group.containerRole === 'scene' && group.visible !== false && !this.isLayerLocked?.(group.id)
+          && sel.every((l) => l && (l.type === 'object3d' || l.type === 'booleanGroup3d') && this._sceneChildLayerFor(group, l.id) === l)) return group;
       }
       return null;
     }
@@ -12997,11 +13233,15 @@
     _sceneLight(layer, ensure = false) {
       const params = (layer && layer.params) || {};
       if (!Array.isArray(params.lights) || !params.lights.length) {
+        // Legacy-tone documents keep the pre-v7 sun (az 135); new/v2 scenes get the front key (az 330 / el 40).
+        const legacyTone = params.tone && params.tone.model === 'legacy';
+        const az = legacyTone ? 135 : 330;
+        const el = legacyTone ? 45 : 40;
         if (ensure) {
-          params.lights = [{ id: 'sun', type: 'directional', azimuth: 135, elevation: 45, castShadows: true }];
+          params.lights = [{ id: 'sun', type: 'directional', azimuth: az, elevation: el, castShadows: true }];
           return params.lights[0];
         }
-        return { id: 'sun', type: 'directional', azimuth: 135, elevation: 45, castShadows: true };
+        return { id: 'sun', type: 'directional', azimuth: az, elevation: el, castShadows: true };
       }
       return params.lights[0];
     }
@@ -13094,7 +13334,13 @@
       const d = this._lightWorldDir(light);
       const cam = (layer && layer.params && layer.params.camera) || {};
       const rot = this._rotateCam({ x: -d.x, y: -d.y, z: -d.z }, cam); // toward-sun, camera space
-      return { dx: rot.x * baseR, dy: -rot.y * baseR };
+      // dz is the camera-space depth of the toward-sun vector: > 0 the sun is on
+      // the viewer's side of the scene (in front), < 0 it is behind it.
+      // The Scene group's Transform turns (and scales) the drawn ink, so the sun handle follows it too.
+      const L = this._sceneXfLinear(layer);
+      const v = { x: rot.x * baseR, y: -rot.y * baseR };
+      const o = L ? L.fwd(v) : v;
+      return { dx: o.x, dy: o.y, dz: rot.z };
     }
 
     // Inverse of _lightHandleOffset: a screen handle offset → {azimuth,elevation}.
@@ -13104,7 +13350,10 @@
     // real is unrecoverable from 2D alone, so pick the branch nearest the current
     // elevation (hintEl) for smooth dragging — defaulting to the front hemisphere
     // (correct for the common mid/high-elevation sun). Un-rotate → az/el.
-    _lightFromHandleOffset(dx, dy, cam, baseR, hintEl) {
+    // `hintZ` (the camera-space depth sign of the current light) wins over the
+    // elevation hint: a light that is behind the scene stays behind while it is
+    // dragged, so the widget never flips between front and back mid-gesture.
+    _lightFromHandleOffset(dx, dy, cam, baseR, hintEl, hintZ) {
       const R = Math.max(baseR, 1e-6);
       let rx = clamp(dx / R, -1, 1);
       let ry = clamp(-dy / R, -1, 1);
@@ -13118,11 +13367,18 @@
         return {
           azimuth: (Math.atan2(w.x, w.z) * 180 / Math.PI + 360) % 360,
           elevation: Math.asin(ny) * 180 / Math.PI,
+          rawEl: Math.asin(ny) * 180 / Math.PI,
         };
       };
       const front = solve(rz); const back = solve(-rz);
       let best;
-      if (Number.isFinite(hintEl)) {
+      if (Number.isFinite(hintZ) && hintZ !== 0) {
+        const want = hintZ > 0 ? front : back;
+        const other = hintZ > 0 ? back : front;
+        // Elevation is clamped to [0, 90]: when the preferred hemisphere maps
+        // below the horizon but the other does not, the other is the real one.
+        best = (want.rawEl < 0 && other.rawEl >= 0) ? other : want;
+      } else if (Number.isFinite(hintEl)) {
         best = Math.abs(front.elevation - hintEl) <= Math.abs(back.elevation - hintEl) ? front : back;
       } else {
         best = front; // front hemisphere: correct for the common mid/high sun
@@ -13131,6 +13387,14 @@
         azimuth: Math.round(best.azimuth * 10) / 10,
         elevation: Math.round(clamp(best.elevation, 0, 90) * 10) / 10,
       };
+    }
+
+    // Camera-space depth sign of a light: > 0 in front of the scene (viewer's
+    // side), < 0 behind it. Drives the widget variant and the drag hemisphere.
+    _sceneLightDepth(layer, light) {
+      const cam = (layer && layer.params && layer.params.camera) || {};
+      const d = this._lightWorldDir(light);
+      return this._rotateCam({ x: -d.x, y: -d.y, z: -d.z }, cam).z;
     }
 
     // Handle geometry (world coords) for the current sun, or null when the
@@ -13171,6 +13435,8 @@
         baseR,
         unit,
         light,
+        z: off.dz,
+        behind: off.dz < -1e-4,
       };
     }
 
@@ -13294,41 +13560,92 @@
       };
     }
 
+    // Doc-space anchor of one object for the gizmo: the centre of its ink, else (a boolean operand fully carved away, or an
+    // empty combined shape) its projected transform origin. Null when it has neither.
+    _sceneGizmoAnchor3(target, objId) {
+      // The gizmo sits on the PROJECTED transform origin (what move / rotate / scale act on), never on the centre of the
+      // visible ink: that drifts with hidden-line removal and vanishes when the object is hidden or fully carved away.
+      const objDef = this._sceneObjectById(target, objId);
+      let xf = objDef && objDef.transform;
+      const grp = !objDef ? this._sceneBooleanGroupLayer(target, objId) : null;
+      if (grp) {
+        // A combined shape: its pivot (operand centroid) plus its own move.
+        const base = this._sceneGroupBase(target, objId);
+        const gt = grp.params.transform || {};
+        xf = { x: base.x + (Number(gt.x) || 0), y: base.y + (Number(gt.y) || 0), z: base.z + (Number(gt.z) || 0) };
+      }
+      const pt = xf ? this._sceneProjectWorld(target, { x: Number(xf.x) || 0, y: Number(xf.y) || 0, z: Number(xf.z) || 0 }) : null;
+      if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) return { x: pt.x, y: pt.y };
+      // Fallback for a target whose transform cannot be resolved: the centre of its ink.
+      return this._sceneObjectPathCenter(target, objId) || null;
+    }
+
+    // World position a boolean group's own move is relative to (its operands' pivot); zero for a plain object.
+    _sceneGroupBase(layer, id) {
+      const grp = this._sceneBooleanGroupLayer(layer, id);
+      if (!grp) return { x: 0, y: 0, z: 0 };
+      const B = window.Vectura && window.Vectura.Scene3D && window.Vectura.Scene3D.Boolean;
+      const ops = (this.engine.getLayerChildren ? this.engine.getLayerChildren(grp.id) : [])
+        .filter((c) => c && c.type === 'object3d' && c.params).map((c) => c.params.transform);
+      const pv = B && B.groupPivot ? B.groupPivot(ops) : null;
+      return pv ? { x: Number(pv.x) || 0, y: Number(pv.y) || 0, z: Number(pv.z) || 0 } : { x: 0, y: 0, z: 0 };
+    }
+
+    // The ids a multi-object gizmo drives, or null when the selection is not a multi-selection (the single-object
+    // path then runs unchanged). Sources: the scene selection (Shift+Click / marquee) with 2+ objects, else 2+ object /
+    // combined-shape child layers selected in the layers panel. The ground is never a member.
+    _sceneMultiGizmoIds(target, sel) {
+      let raw = null;
+      const ids = sel && sel.mode === 'object' && sel.layerId === target.id && Array.isArray(sel.objectIds) ? sel.objectIds : null;
+      if (ids && ids.length >= 2) raw = ids;
+      else if (!sel || (ids && ids.length === 1)) {
+        const layers = this.getSelectedLayers ? this.getSelectedLayers() : [];
+        if (layers.length < 2 || !target.isGroup) return null;
+        if (!layers.every((l) => l && this._sceneChildLayerFor(target, l.id) === l)) return null;
+        raw = layers.map((l) => l.id);
+      } else return null;
+      return raw.filter((id) => id && id !== 'ground' && this._sceneXformTargetById(target, id));
+    }
+
     getSceneObjectGizmo(layer) {
       if (!this._sceneHelpersVisible()) return null;
       const target = layer || this._sceneLightLayer();
       if (!target || target.type !== 'scene3d') return null;
+      const selLayers = this.getSelectedLayers ? this.getSelectedLayers() : [];
+      if (selLayers.length === 1 && selLayers[0] && selLayers[0].type === 'sceneGround3d') return null;
       const sel = this.getSceneSelection();
-      if (!sel || sel.mode !== 'object' || !Array.isArray(sel.objectIds) || sel.objectIds.length !== 1) return null;
-      const objId = sel.objectIds[0];
-      if (!objId || objId === 'ground') return null;
-      // Pivot = the PROJECTED object transform origin (what the move/rotate/scale
-      // actually act on), like the light gizmo — never the bbox of the visible,
-      // hidden-line-removed paths, which drifts and vanishes when the object is
-      // occluded or clipped. The path bbox is only a fallback for an object whose
-      // transform cannot be resolved (e.g. a boolean-group child).
-      const objForAnchor = this._sceneObjectById(target, objId);
-      const xfA = objForAnchor && objForAnchor.transform;
-      let center = null;
-      if (xfA) {
-        const proj = this._sceneProjectWorld(target, {
-          x: Number(xfA.x) || 0, y: Number(xfA.y) || 0, z: Number(xfA.z) || 0,
-        });
-        if (proj) center = { x: proj.x, y: proj.y };
+      const multiIds = this._sceneMultiGizmoIds(target, sel);
+      let objId;
+      let center;
+      if (multiIds) {
+        // Two or more objects: one gizmo on the centroid of their anchors.
+        const anchors = multiIds.map((id) => this._sceneGizmoAnchor3(target, id)).filter(Boolean);
+        if (multiIds.length < 2 || anchors.length < 2) return null;
+        objId = multiIds[0];
+        center = {
+          x: anchors.reduce((a, p) => a + p.x, 0) / anchors.length,
+          y: anchors.reduce((a, p) => a + p.y, 0) / anchors.length,
+        };
+      } else {
+        if (!sel || sel.mode !== 'object' || !Array.isArray(sel.objectIds) || sel.objectIds.length !== 1) return null;
+        objId = sel.objectIds[0];
+        if (!objId || objId === 'ground') return null;
+        center = this._sceneGizmoAnchor3(target, objId);
+        if (!center) return null;
       }
-      if (!center) center = this._sceneObjectPathCenter(target, objId);
-      if (!center) return null;
       const cam = (target.params && target.params.camera) || {};
       const unit = 1 / Math.max(this.scale || 1, 0.001);
       const R = 60 * unit;         // move-arrow length (doc units → constant on-screen)
       const ringR = R * 0.92;
-      const project = (w) => { const r = this._rotateCam(w, cam); return { x: r.x, y: -r.y, z: r.z }; };
+      const L = this._sceneXfLinear(target); // arrows and rings turn (and scale) with the Scene's Transform, like its ink
+      const project = (w) => { const r = this._rotateCam(w, cam); const v = L ? L.fwd({ x: r.x, y: -r.y }) : { x: r.x, y: -r.y }; return { x: v.x, y: v.y, z: r.z }; };
       const AX = [
         { key: 'x', world: { x: 1, y: 0, z: 0 }, perp: [{ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }] },
         { key: 'y', world: { x: 0, y: 1, z: 0 }, perp: [{ x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }] },
         { key: 'z', world: { x: 0, y: 0, z: 1 }, perp: [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }] },
       ];
-      const objXf = this._sceneObjectById(target, objId);
+      const objXf = this._sceneXformTargetById(target, objId);
+      const gizBase = this._sceneGroupBase(target, objId);
       // ROTATE RINGS ARE DRAWN IN THE EULER FRAME. The stored channels compose
       // yaw -> pitch -> roll (Geometry3D.rotatePoint), so changing ONE channel
       // turns the object about that channel's axis carried by the channels applied
@@ -13345,7 +13662,7 @@
         roll: key === 'z' ? 0 : (Number(xfT.roll) || 0),
       });
       const originW = {
-        x: Number(objXf?.transform?.x) || 0, y: Number(objXf?.transform?.y) || 0, z: Number(objXf?.transform?.z) || 0,
+        x: gizBase.x + (Number(objXf?.transform?.x) || 0), y: gizBase.y + (Number(objXf?.transform?.y) || 0), z: gizBase.z + (Number(objXf?.transform?.z) || 0),
       };
       const projector = this._sceneAxisProjector(target);
       const axes = AX.map((ax) => {
@@ -13416,7 +13733,7 @@
         });
         if (hides) { a.hidden = true; a.overlapped = true; }
       });
-      return { objId, center, R, ringR, unit, axes };
+      return multiIds ? { objId, objIds: multiIds, center, R, ringR, unit, axes } : { objId, center, R, ringR, unit, axes };
     }
 
     // Reconstructs the ring-local parameter angle (radians) for a world-space
@@ -13505,9 +13822,38 @@
       if (!layer || !hit) return false;
       const giz = this.getSceneObjectGizmo(layer);
       if (!giz) return false;
-      const obj = this._sceneObjectById(layer, giz.objId);
+      const obj = this._sceneXformTargetById(layer, giz.objId);
       if (!obj) return false;
       const t = obj.transform || (obj.transform = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1 });
+      // Multi-selection: snapshot every member (start transform + the world base its position is relative to).
+      let members = null;
+      let pivot = null;
+      if (giz.objIds) {
+        members = giz.objIds.map((id) => {
+          const o = this._sceneXformTargetById(layer, id);
+          if (!o) return null;
+          const mt = o.transform || (o.transform = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1 });
+          return {
+            id,
+            base: this._sceneGroupBase(layer, id),
+            start: {
+              x: Number(mt.x) || 0, y: Number(mt.y) || 0, z: Number(mt.z) || 0,
+              yaw: Number(mt.yaw) || 0, pitch: Number(mt.pitch) || 0, roll: Number(mt.roll) || 0,
+              scale: Number(mt.scale) || 1,
+              sx: Number.isFinite(mt.sx) ? mt.sx : (Number(mt.scale) || 1),
+              sy: Number.isFinite(mt.sy) ? mt.sy : (Number(mt.scale) || 1),
+              sz: Number.isFinite(mt.sz) ? mt.sz : (Number(mt.scale) || 1),
+            },
+            startHadAxis: Number.isFinite(mt.sx) || Number.isFinite(mt.sy) || Number.isFinite(mt.sz),
+          };
+        }).filter(Boolean);
+        members.forEach((m) => { m.pos = { x: m.base.x + m.start.x, y: m.base.y + m.start.y, z: m.base.z + m.start.z }; });
+        pivot = {
+          x: members.reduce((a, m) => a + m.pos.x, 0) / members.length,
+          y: members.reduce((a, m) => a + m.pos.y, 0) / members.length,
+          z: members.reduce((a, m) => a + m.pos.z, 0) / members.length,
+        };
+      }
       const rect = this.canvas.getBoundingClientRect();
       const world = this.screenToWorld((e.clientX ?? 0) - rect.left, (e.clientY ?? 0) - rect.top);
       // For a rotate grab, use the GRABBED ring's own local parameterization
@@ -13556,6 +13902,7 @@
         startHadAxis: Number.isFinite(t.sx) || Number.isFinite(t.sy) || Number.isFinite(t.sz),
         historyPushed: false,
         moved: false,
+        ...(members ? { members, pivot } : {}),
       };
       this.setCanvasCursor(hit.type === 'rotate' ? 'grabbing' : 'move');
       return true;
@@ -13594,12 +13941,19 @@
       if (!drag) return false;
       const layer = this.engine.layers.find((l) => l.id === drag.layerId);
       if (!layer || !layer.params) { this._sceneObjectGizmoDrag = null; return false; }
-      const obj = this._sceneObjectById(layer, drag.objectId);
-      if (!obj || !obj.transform) { this._sceneObjectGizmoDrag = null; return false; }
+      const obj = this._sceneXformTargetById(layer, drag.objectId);
+      if (!obj) { this._sceneObjectGizmoDrag = null; return false; }
+      // A combined shape's transform bag is created lazily at grab time and dropped again whenever it is identity, so a
+      // regen / params normalize landing between the grab and the first move removes it. Recreate it from the grab-time
+      // start instead of abandoning the drag (which left the shape untouched and the gesture silently dead).
+      if (!obj.transform) {
+        const st = drag.start;
+        obj.transform = { x: st.x, y: st.y, z: st.z, yaw: st.yaw, pitch: st.pitch, roll: st.roll, scale: st.scale };
+      }
       const rect = this.canvas.getBoundingClientRect();
       const world = this.screenToWorld((e.clientX ?? 0) - rect.left, (e.clientY ?? 0) - rect.top);
-      const dx = world.x - drag.startWorld.x;
-      const dy = world.y - drag.startWorld.y;
+      let dx = world.x - drag.startWorld.x;
+      let dy = world.y - drag.startWorld.y;
       if (!drag.moved && Math.hypot(dx, dy) < 1 / (this.scale || 1)) return true;
       if (!drag.historyPushed) {
         if (this.app?.pushHistory) this.app.pushHistory();
@@ -13607,15 +13961,22 @@
         drag.historyPushed = true;
       }
       drag.moved = true;
+      if (drag.members) {
+        const first = this._applySceneMultiGizmoDrag(layer, drag, e, world, dx, dy);
+        this._scheduleSceneDragRegen(layer.id);
+        this.showDragTooltip(`${drag.members.length} objects · ${this._gizmoTooltip(drag.type, first)}`, e.clientX ?? 0, e.clientY ?? 0);
+        return true;
+      }
       const t = obj.transform;
       const s = drag.start;
       const round2 = (val) => Math.round(val * 100) / 100;
       let clampNote = ''; // scale: ' (min)' / ' (max)' when the 0.1-5 clamp is active
       if (drag.type === 'move') {
-        // Solve the drag on the axis AS DRAWN: the origin follows the cursor
-        // along the projected axis line (ortho + perspective, any yaw/pitch).
+        // Solve the drag on the axis AS DRAWN: the origin follows the cursor along the projected axis line (ortho + perspective,
+        // any yaw/pitch; the projector already runs through the Scene's Transform). A combined shape's move is relative to its base.
+        const gb = this._sceneGroupBase(layer, drag.objectId);
         const d = this._solveGizmoAxisDrag(
-          this._sceneAxisProjector(layer), { x: s.x, y: s.y, z: s.z }, drag.axis, dx, dy
+          this._sceneAxisProjector(layer), { x: gb.x + s.x, y: gb.y + s.y, z: gb.z + s.z }, drag.axis, dx, dy
         );
         t[drag.axis] = round2(s[drag.axis] + d);
       } else if (drag.type === 'rotate') {
@@ -13683,6 +14044,69 @@
       return true;
     }
 
+    // Multi-object gizmo frame: every member's transform is recomputed from its START snapshot (so the gesture is
+    // exactly reversible by Escape). Move adds one delta; rotate orbits the member's position about the pivot (the mean
+    // of the members' world positions) and adds the angle to its matching Euler field (the single-object gizmo's
+    // approximation); scale scales the offset from the pivot and the member's own scale, per axis or uniformly (Alt).
+    // Returns the first member's transform for the readout.
+    _applySceneMultiGizmoDrag(layer, drag, e, world, dx, dy) {
+      const round2 = (val) => Math.round(val * 100) / 100;
+      const cs = (val) => Math.round(clamp(val, 0.1, 5) * 1000) / 1000;
+      const modifiers = this.getModifierState(e);
+      const targets = drag.members.map((m) => ({ m, t: (this._sceneXformTargetById(layer, m.id) || {}).transform })).filter((x) => x.t);
+      const setPos = (m, t, p) => { t.x = round2(p.x - m.base.x); t.y = round2(p.y - m.base.y); t.z = round2(p.z - m.base.z); };
+      if (drag.type === 'move') {
+        // The pivot follows the cursor along the axis AS DRAWN (same solve as the single-object gizmo).
+        const d = { x: 0, y: 0, z: 0 };
+        d[drag.axis] = this._solveGizmoAxisDrag(this._sceneAxisProjector(layer), drag.pivot, drag.axis, dx, dy);
+        targets.forEach(({ m, t }) => { t.x = round2(m.start.x + d.x); t.y = round2(m.start.y + d.y); t.z = round2(m.start.z + d.z); });
+      } else if (drag.type === 'rotate') {
+        const ang = drag.ringBasis
+          ? this._sceneGizmoRingAngle(drag.ringBasis, drag.ringR, world, drag.center)
+          : Math.atan2(world.y - drag.center.y, world.x - drag.center.x);
+        let step = (ang - drag.lastRingAngle) * 180 / Math.PI;
+        while (step > 180) step -= 360;
+        while (step <= -180) step += 360;
+        drag.accumDeg += step;
+        drag.lastRingAngle = ang;
+        let dDeg = drag.accumDeg;
+        if (modifiers.shift) dDeg = Math.round(dDeg / 15) * 15;
+        const th = dDeg * Math.PI / 180;
+        const c = Math.cos(th); const s = Math.sin(th);
+        const field = drag.axis === 'y' ? 'yaw' : (drag.axis === 'x' ? 'pitch' : 'roll');
+        targets.forEach(({ m, t }) => {
+          const o = { x: m.pos.x - drag.pivot.x, y: m.pos.y - drag.pivot.y, z: m.pos.z - drag.pivot.z };
+          // Same axis conventions as the engine's rotator (yaw about Y, pitch about X, roll about Z).
+          if (drag.axis === 'y') [o.x, o.z] = [o.x * c + o.z * s, -o.x * s + o.z * c];
+          else if (drag.axis === 'x') [o.y, o.z] = [o.y * c - o.z * s, o.y * s + o.z * c];
+          else [o.x, o.y] = [o.x * c - o.y * s, o.x * s + o.y * c];
+          setPos(m, t, { x: drag.pivot.x + o.x, y: drag.pivot.y + o.y, z: drag.pivot.z + o.z });
+          t[field] = Math.round((m.start[field] + dDeg) * 10) / 10;
+        });
+      } else {
+        const dist = Math.max(1e-3, Math.hypot(world.x - drag.center.x, world.y - drag.center.y));
+        const ratio = clamp(dist / drag.startDist, 0.1, 5);
+        const uniform = Boolean(modifiers.alt);
+        targets.forEach(({ m, t }) => {
+          const s = m.start;
+          const o = { x: m.pos.x - drag.pivot.x, y: m.pos.y - drag.pivot.y, z: m.pos.z - drag.pivot.z };
+          const wasNonUniform = !(s.sx === s.scale && s.sy === s.scale && s.sz === s.scale);
+          if (uniform) {
+            o.x *= ratio; o.y *= ratio; o.z *= ratio;
+            t.scale = cs(s.scale * ratio);
+            if (wasNonUniform) { t.sx = cs(s.sx * ratio); t.sy = cs(s.sy * ratio); t.sz = cs(s.sz * ratio); }
+          } else {
+            o[drag.axis] *= ratio;
+            t.sx = drag.axis === 'x' ? cs(s.sx * ratio) : cs(s.sx);
+            t.sy = drag.axis === 'y' ? cs(s.sy * ratio) : cs(s.sy);
+            t.sz = drag.axis === 'z' ? cs(s.sz * ratio) : cs(s.sz);
+          }
+          setPos(m, t, { x: drag.pivot.x + o.x, y: drag.pivot.y + o.y, z: drag.pivot.z + o.z });
+        });
+      }
+      return targets.length ? targets[0].t : {};
+    }
+
     _endSceneObjectGizmoDrag() {
       const drag = this._sceneObjectGizmoDrag;
       this._sceneObjectGizmoDrag = null;
@@ -13702,14 +14126,18 @@
           // fights the user; a stored 400°/-464° is otherwise indistinguishable
           // from 40° in a static plotter tool, so there is no reason to keep
           // an unbounded winding count once the gesture ends.
-          const obj = this._sceneObjectById(layer, drag.objectId);
-          if (obj?.transform) {
-            const wrap360 = (deg) => { const v = deg % 360; return v < 0 ? v + 360 : v; };
-            if (drag.axis === 'y') obj.transform.yaw = wrap360(obj.transform.yaw);
-            else if (drag.axis === 'x') obj.transform.pitch = wrap360(obj.transform.pitch);
-            else obj.transform.roll = wrap360(obj.transform.roll);
-          }
+          const ids = drag.members ? drag.members.map((m) => m.id) : [drag.objectId];
+          ids.forEach((id) => {
+            const obj = this._sceneXformTargetById(layer, id);
+            if (obj?.transform) {
+              const wrap360 = (deg) => { const v = deg % 360; return v < 0 ? v + 360 : v; };
+              if (drag.axis === 'y') obj.transform.yaw = wrap360(obj.transform.yaw);
+              else if (drag.axis === 'x') obj.transform.pitch = wrap360(obj.transform.pitch);
+              else obj.transform.roll = wrap360(obj.transform.roll);
+            }
+          });
         }
+        (drag.members ? drag.members.map((m) => m.id) : [drag.objectId]).forEach((id) => this._sceneTrimGroupTransform(layer, id));
         // B3 — the release render is the gesture's ONLY full-quality compose
         // (drag frames are draft tiers). Deferred past the release paint and
         // cancelled by the next drag on this scene, so rapid nudges do not
@@ -13734,17 +14162,22 @@
       }
       this._sceneDragRegenLayerId = null;
       const layer = this.engine.layers.find((l) => l.id === drag.layerId);
-      const obj = layer && this._sceneObjectById(layer, drag.objectId);
-      if (obj && obj.transform) {
-        Object.assign(obj.transform, drag.start);
-        // If the object was uniform when grabbed, a per-axis drag added sx/sy/sz;
-        // strip them so Escape restores the exact pre-drag (scale-only) shape.
-        if (!drag.startHadAxis) {
-          delete obj.transform.sx;
-          delete obj.transform.sy;
-          delete obj.transform.sz;
+      const restore = (id, start, hadAxis) => {
+        const obj = layer && this._sceneXformTargetById(layer, id);
+        if (obj && obj.transform) {
+          Object.assign(obj.transform, start);
+          // If the object was uniform when grabbed, a per-axis drag added sx/sy/sz;
+          // strip them so Escape restores the exact pre-drag (scale-only) shape.
+          if (!hadAxis) {
+            delete obj.transform.sx;
+            delete obj.transform.sy;
+            delete obj.transform.sz;
+          }
         }
-      }
+        if (layer) this._sceneTrimGroupTransform(layer, id);
+      };
+      if (drag.members) drag.members.forEach((m) => restore(m.id, m.start, m.startHadAxis));
+      else restore(drag.objectId, drag.start, drag.startHadAxis);
       if (drag.moved && this.app && Array.isArray(this.app.history) && this.app.history.length > 1) this.app.history.pop();
       if (layer) this.engine.generate(layer.id);
       this.updateCursor();
@@ -13817,6 +14250,488 @@
       ctx.restore();
     }
 
+    // ─── Ground gizmo (Scene3D floor: size + height) ────────────────────────────
+    // Shown while the ground is selected (scene selection {objectIds:['ground']}
+    // or the sceneGround3d leaf). Drawn UNCLIPPED so a floor reaching past the
+    // artboard stays grabbable: a dashed quad with corner (size, proportional)
+    // and edge-midpoint (size) squares, plus a CENTRE gizmo pinned inside the
+    // viewport with a Y arrow (floor height) and width/depth scale boxes, so every
+    // control stays reachable when the corners are off-screen. Drags write the
+    // ground bag (leaf params / params.ground) on the draft regen path — no engine
+    // rebake until release. Body-drag moves Y once the ground is already selected.
+
+    _sceneGroundLeaf(group) {
+      if (!group || !group.isGroup || !this.engine || !Array.isArray(this.engine.layers)) return null;
+      return this.engine.layers.find((l) => l && l.type === 'sceneGround3d' && l.params
+        && this._sceneGroupOfChild(l) === group) || null;
+    }
+
+    // { layer, leaf } for the selected ground, or null.
+    _sceneGroundTarget() {
+      const layer = this._sceneLightLayer();
+      if (!layer || layer.type !== 'scene3d') return null;
+      const sel = this.getSelectedLayers ? this.getSelectedLayers() : [];
+      const leafSel = sel.length === 1 && sel[0] && sel[0].type === 'sceneGround3d' ? sel[0] : null;
+      const ss = this.getSceneSelection();
+      const ssGround = !!(ss && ss.layerId === layer.id && ss.mode === 'object'
+        && Array.isArray(ss.objectIds) && ss.objectIds.length === 1 && ss.objectIds[0] === 'ground');
+      if (!leafSel && !ssGround) return null;
+      // Cheap per-frame check (draw + hover run this): a group's floor is its leaf, a monolith's is params.ground.
+      if (layer.isGroup) {
+        const leaf = leafSel || this._sceneGroundLeaf(layer);
+        return leaf && leaf.params && leaf.params.enabled !== false && leaf.visible !== false ? { layer, leaf } : null;
+      }
+      if (!layer.params || (layer.params.ground && layer.params.ground.enabled === false)) return null;
+      return { layer, leaf: null };
+    }
+
+    _groundBag(target, create) {
+      if (target.leaf) return target.leaf.params;
+      const p = target.layer.params;
+      if (!p.ground && create) p.ground = { enabled: true };
+      return p.ground || null;
+    }
+
+    _groundState(target) {
+      const b = this._groundBag(target, false) || {};
+      const Pm = (window.Vectura && window.Vectura.Scene3D && window.Vectura.Scene3D.Params) || {};
+      const sMin = Number.isFinite(Pm.GROUND_SCALE_MIN) ? Pm.GROUND_SCALE_MIN : 0.25;
+      const sMax = Number.isFinite(Pm.GROUND_SCALE_MAX) ? Pm.GROUND_SCALE_MAX : 256;
+      const yMin = Number.isFinite(Pm.GROUND_Y_MIN) ? Pm.GROUND_Y_MIN : -200;
+      const yMax = Number.isFinite(Pm.GROUND_Y_MAX) ? Pm.GROUND_Y_MAX : 200;
+      const sc = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? clamp(Number(v), sMin, sMax) : 1);
+      const y = Number.isFinite(Number(b.y)) ? clamp(Number(b.y), yMin, yMax) : 0;
+      return { y, sx: sc(b.scaleX), sz: sc(b.scaleZ), lock: b.scaleLock !== false, sMin, sMax, yMin, yMax };
+    }
+
+    // Ground height (world mm) of a scene layer, 0 when the floor is at its default.
+    _sceneGroundY(layer) {
+      if (!layer) return 0;
+      const S3 = window.Vectura && window.Vectura.Scene3D;
+      const Params = S3 && S3.Params;
+      const source = layer._sceneAssembled || layer.params;
+      const norm = (Params && typeof Params.normalizeParams === 'function')
+        ? Params.normalizeParams(source) : source;
+      const y = norm && norm.ground ? Number(norm.ground.y) : 0;
+      return Number.isFinite(y) ? y : 0;
+    }
+
+    // World → doc point, or null when non-finite / behind the camera.
+    _groundProject(layer, w) {
+      const cam = (layer.params && layer.params.camera) || {};
+      const pt = this._sceneProjectWorld(layer, w);
+      if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return null;
+      const Scene = window.Vectura.Scene3D.Scene;
+      let bounds = {};
+      try { bounds = this.engine.getBounds() || {}; } catch (_e) { bounds = {}; }
+      const po = Scene.buildProjOpts(cam, bounds);
+      if (Number.isFinite(po.focal) && po.focal > 0) {
+        const r = this._rotateCam(w, cam);
+        if (po.focal + (Number(po.cameraDist) || 0) - r.z <= po.focal * 0.1) return null;
+      }
+      return pt;
+    }
+
+    // The doc point's pre-image on the horizontal plane y = gy ({x, z}), or null
+    // when the plane is edge-on. Newton on the shared projection, so it is exact
+    // for orthographic AND perspective, with or without a scene Transform.
+    _groundPlanePoint(layer, gy, doc, guess) {
+      let X = guess ? guess.x : 0;
+      let Z = guess ? guess.z : 0;
+      const P = (x, z) => this._sceneProjectWorld(layer, { x, y: gy, z });
+      for (let i = 0; i < 14; i += 1) {
+        const p = P(X, Z);
+        if (!p) return null;
+        const ex = doc.x - p.x; const ey = doc.y - p.y;
+        if (Math.hypot(ex, ey) < 1e-5) break;
+        const h = 1;
+        const a = P(X + h, Z); const b = P(X, Z + h);
+        if (!a || !b) return null;
+        const ax = a.x - p.x; const ay = a.y - p.y; const bx = b.x - p.x; const by = b.y - p.y;
+        const det = ax * by - bx * ay;
+        if (!Number.isFinite(det) || Math.abs(det) < 1e-9) return null;
+        X += ((ex * by - bx * ey) / det) * h;
+        Z += ((ax * ey - ex * ay) / det) * h;
+        if (!Number.isFinite(X) || !Number.isFinite(Z)) return null;
+      }
+      return { x: X, z: Z };
+    }
+
+    getSceneGroundGizmo() {
+      if (!this._sceneHelpersVisible()) return null;
+      const target = this._sceneGroundTarget();
+      if (!target) return null;
+      const layer = target.layer;
+      const st = this._groundState(target);
+      let bounds = {};
+      try { bounds = this.engine.getBounds() || {}; } catch (_e) { bounds = {}; }
+      const span = Math.max(Number(bounds.width) || 200, Number(bounds.height) || 200) * 0.75;
+      const Sx = span * st.sx; const Sz = span * st.sz;
+      const gy = st.y;
+      const cfg = (window.Vectura.UI_CONSTANTS && window.Vectura.UI_CONSTANTS.SCENE_GROUND_GIZMO) || {};
+      const unit = 1 / Math.max(this.scale || 1, 0.001);
+      const proj = (x, y, z) => this._groundProject(layer, { x, y, z });
+      const corners = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([sgx, sgz]) => ({
+        kind: 'corner', sgx, sgz, pt: proj(sgx * Sx, gy, sgz * Sz), world: { x: sgx * Sx, z: sgz * Sz },
+      }));
+      const edges = [
+        { kind: 'edge', axis: 'x', sgx: 1, sgz: 0, w: { x: Sx, z: 0 } },
+        { kind: 'edge', axis: 'x', sgx: -1, sgz: 0, w: { x: -Sx, z: 0 } },
+        { kind: 'edge', axis: 'z', sgx: 0, sgz: 1, w: { x: 0, z: Sz } },
+        { kind: 'edge', axis: 'z', sgx: 0, sgz: -1, w: { x: 0, z: -Sz } },
+      ].map((e) => ({ ...e, pt: proj(e.w.x, gy, e.w.z), world: e.w }));
+      // Centre gizmo: the floor origin, pinned inside the viewport.
+      const c0 = proj(0, gy, 0);
+      const cw = this.canvas ? (this.canvas.clientWidth || 0) : 0;
+      const ch = this.canvas ? (this.canvas.clientHeight || 0) : 0;
+      const inset = (cfg.viewportInsetPx || 52);
+      let centre = c0;
+      let pinned = false;
+      if (cw > 0 && ch > 0) {
+        const sc = c0 ? this.worldToScreen(c0.x, c0.y) : { x: cw / 2, y: ch / 2 };
+        const cx = clamp(sc.x, inset, Math.max(inset, cw - inset));
+        const cy = clamp(sc.y, inset, Math.max(inset, ch - inset));
+        if (!c0 || cx !== sc.x || cy !== sc.y) {
+          centre = this.screenToWorld(cx, cy);
+          pinned = true;
+        }
+      }
+      if (!centre) return null;
+      const dirOf = (w, fb) => {
+        const a = proj(0, gy, 0); const b = proj(w.x, gy + w.y, w.z);
+        if (!a || !b) return { ...fb, perMm: 0 };
+        const dx = b.x - a.x; const dy = b.y - a.y; const l = Math.hypot(dx, dy);
+        return l > 1e-6 ? { x: dx / l, y: dy / l, perMm: l } : { ...fb, perMm: 0 };
+      };
+      const up = dirOf({ x: 0, y: 1, z: 0 }, { x: 0, y: -1 });
+      const dx = dirOf({ x: 1, y: 0, z: 0 }, { x: 1, y: 0 });
+      let dz = dirOf({ x: 0, y: 0, z: 1 }, { x: 0, y: 1 });
+      // Edge-on (pitch 0): depth has no screen extent; offer a perpendicular stub.
+      if (dz.perMm === 0) dz = { x: -dx.y, y: dx.x, perMm: 0 };
+      const arrowLen = (cfg.arrowPx || 68) * unit;
+      const boxLen = (cfg.boxPx || 48) * unit;
+      const at = (d, len) => ({ x: centre.x + d.x * len, y: centre.y + d.y * len });
+      return {
+        target, layer, st, Sx, Sz, gy, unit, corners, edges, centre, pinned, up, dx, dz,
+        arrow: { base: centre, tip: at(up, arrowLen) },
+        boxX: at(dx, boxLen), boxZ: at(dz, boxLen),
+        proj,
+      };
+    }
+
+    hitSceneGroundGizmo(sx, sy, _layer, pointerType) {
+      const giz = this.getSceneGroundGizmo();
+      if (!giz) return null;
+      const world = this.screenToWorld(sx, sy);
+      const tol = window.Vectura.hitTolerance('groundHandle', pointerType) * giz.unit;
+      const near = (p) => !!p && Math.hypot(world.x - p.x, world.y - p.y) <= tol;
+      if (near(giz.boxX)) return { kind: 'box', axis: 'x', giz };
+      if (near(giz.boxZ)) return { kind: 'box', axis: 'z', giz };
+      let best = null; let bestD = Infinity;
+      giz.corners.forEach((c) => {
+        if (!c.pt) return;
+        const d = Math.hypot(world.x - c.pt.x, world.y - c.pt.y);
+        if (d <= tol && d < bestD) { bestD = d; best = { kind: 'corner', sgx: c.sgx, sgz: c.sgz, giz }; }
+      });
+      if (best) return best;
+      giz.edges.forEach((e) => {
+        if (!e.pt) return;
+        const d = Math.hypot(world.x - e.pt.x, world.y - e.pt.y);
+        if (d <= tol && d < bestD) { bestD = d; best = { kind: 'edge', axis: e.axis, sgx: e.sgx, sgz: e.sgz, giz }; }
+      });
+      if (best) return best;
+      if (near(giz.arrow.tip)
+        || this._gizmoSegDist(world, giz.arrow.base, giz.arrow.tip) <= tol * 0.75) return { kind: 'y', giz };
+      return null;
+    }
+
+    _groundHitCursor(hit) {
+      if (!hit) return null;
+      if (hit.kind === 'y') return 'ns-resize';
+      const giz = hit.giz;
+      let v = null;
+      if (hit.kind === 'box') v = hit.axis === 'x' ? giz.dx : giz.dz;
+      else {
+        const p = hit.kind === 'corner'
+          ? giz.corners.find((c) => c.sgx === hit.sgx && c.sgz === hit.sgz)
+          : giz.edges.find((e) => e.sgx === hit.sgx && e.sgz === hit.sgz);
+        const c0 = giz.proj(0, giz.gy, 0);
+        if (p && p.pt && c0) v = { x: p.pt.x - c0.x, y: p.pt.y - c0.y };
+      }
+      if (!v) return 'move';
+      let a = Math.atan2(v.y, v.x) * 180 / Math.PI;
+      a = ((a % 180) + 180) % 180; // axis, not direction
+      if (a < 22.5 || a >= 157.5) return 'ew-resize';
+      if (a < 67.5) return 'nwse-resize';
+      if (a < 112.5) return 'ns-resize';
+      return 'nesw-resize';
+    }
+
+    // kind: 'corner' | 'edge' | 'box' | 'y' | 'body'. Returns true when armed.
+    beginSceneGroundGizmoDrag(hit, event = {}) {
+      const giz = (hit && hit.giz) || this.getSceneGroundGizmo();
+      if (!giz) return false;
+      const rect = this.canvas.getBoundingClientRect();
+      const grab = this.screenToWorld((event.clientX ?? 0) - rect.left, (event.clientY ?? 0) - rect.top);
+      const kind = hit && hit.kind ? hit.kind : 'body';
+      const drag = {
+        layerId: giz.layer.id,
+        leafId: giz.target.leaf ? giz.target.leaf.id : null,
+        kind,
+        axis: hit && hit.axis ? hit.axis : null,
+        sgx: hit && hit.sgx ? hit.sgx : 0,
+        sgz: hit && hit.sgz ? hit.sgz : 0,
+        grab,
+        start: { y: giz.st.y, sx: giz.st.sx, sz: giz.st.sz },
+        lock: giz.st.lock,
+        hadY: Object.prototype.hasOwnProperty.call(this._groundBag(giz.target, false) || {}, 'y'),
+        Sx: giz.Sx, Sz: giz.Sz, gy: giz.gy,
+        upPerMm: giz.up.perMm,
+        upVec: { x: giz.up.x * giz.up.perMm, y: giz.up.y * giz.up.perMm },
+        boxDir: kind === 'box' ? (hit.axis === 'x' ? { x: giz.dx.x, y: giz.dx.y } : { x: giz.dz.x, y: giz.dz.y }) : null,
+        grabPlane: null,
+        handleVec: null,
+        historyPushed: false,
+        moved: false,
+      };
+      if (kind === 'corner' || kind === 'edge') {
+        const h0 = { x: drag.sgx * giz.Sx, z: drag.sgz * giz.Sz };
+        drag.h0 = h0;
+        drag.grabPlane = this._groundPlanePoint(giz.layer, giz.gy, grab, h0);
+        const hp = giz.proj(h0.x, giz.gy, h0.z); const c0 = giz.proj(0, giz.gy, 0);
+        if (hp && c0) drag.handleVec = { x: hp.x - c0.x, y: hp.y - c0.y };
+      }
+      this._sceneGroundGizmoDrag = drag;
+      this.setCanvasCursor(kind === 'body' || kind === 'y' ? 'ns-resize' : (this._groundHitCursor(hit) || 'move'), 'scene-ground');
+      return true;
+    }
+
+    beginSceneGroundBodyDrag(layer, event = {}) {
+      return this.beginSceneGroundGizmoDrag({ kind: 'body', giz: this.getSceneGroundGizmo() }, event);
+    }
+
+    _groundWrite(drag, patch) {
+      const layer = this.engine.layers.find((l) => l.id === drag.layerId);
+      if (!layer) return null;
+      const target = { layer, leaf: drag.leafId ? this.engine.layers.find((l) => l.id === drag.leafId) : null };
+      if (drag.leafId && !target.leaf) return null;
+      const bag = this._groundBag(target, true);
+      if (!bag) return null;
+      if ('y' in patch) { if (patch.y) bag.y = patch.y; else delete bag.y; }
+      if ('sx' in patch) bag.scaleX = patch.sx;
+      if ('sz' in patch) bag.scaleZ = patch.sz;
+      return layer;
+    }
+
+    _applySceneGroundGizmoDrag(event = {}) {
+      const drag = this._sceneGroundGizmoDrag;
+      if (!drag) return false;
+      const layer = this.engine.layers.find((l) => l.id === drag.layerId);
+      if (!layer) { this._sceneGroundGizmoDrag = null; return false; }
+      const rect = this.canvas.getBoundingClientRect();
+      const cur = this.screenToWorld((event.clientX ?? 0) - rect.left, (event.clientY ?? 0) - rect.top);
+      const dxd = cur.x - drag.grab.x; const dyd = cur.y - drag.grab.y;
+      if (!drag.moved && Math.hypot(dxd, dyd) < 2 / (this.scale || 1)) return true;
+      const mods = this.getModifierState(event);
+      const cfg = (window.Vectura.UI_CONSTANTS && window.Vectura.UI_CONSTANTS.SCENE_GROUND_GIZMO) || {};
+      const Pm = (window.Vectura.Scene3D && window.Vectura.Scene3D.Params) || {};
+      const sMin = Number.isFinite(Pm.GROUND_SCALE_MIN) ? Pm.GROUND_SCALE_MIN : 0.25;
+      const sMax = Number.isFinite(Pm.GROUND_SCALE_MAX) ? Pm.GROUND_SCALE_MAX : 256;
+      const yMin = Number.isFinite(Pm.GROUND_Y_MIN) ? Pm.GROUND_Y_MIN : -200;
+      const yMax = Number.isFinite(Pm.GROUND_Y_MAX) ? Pm.GROUND_Y_MAX : 200;
+      let patch = null;
+      let tip = '';
+      if (drag.kind === 'y' || drag.kind === 'body') {
+        const u = drag.upVec;
+        const l2 = u.x * u.x + u.y * u.y;
+        // Doc units per world mm along world-up; top-down views (≈0) fall back to screen-vertical.
+        let dY = l2 > 1e-4 ? (dxd * u.x + dyd * u.y) / l2 : -dyd;
+        const fine = Boolean(mods.alt);
+        if (fine) dY *= 0.1;
+        let y = drag.start.y + dY;
+        y = fine ? Math.round(y * 10) / 10 : Math.round(y * 2) / 2;
+        if (!fine && Math.abs(y) < (cfg.zeroSnapMm || 0.75)) y = 0;
+        y = clamp(y, yMin, yMax);
+        patch = { y };
+        tip = `Y ${y}`;
+      } else {
+        const lockProp = drag.lock;
+        let rx = 1; let rz = 1; // ratios on scaleX / scaleZ
+        if (drag.kind === 'box') {
+          const dpx = (dxd * drag.boxDir.x + dyd * drag.boxDir.y) * (this.scale || 1);
+          const r = Math.pow(2, dpx / (cfg.boxOctavePx || 90));
+          const prop = lockProp !== Boolean(mods.shift);
+          if (prop) { rx = r; rz = r; } else if (drag.axis === 'x') rx = r; else rz = r;
+        } else {
+          let nx = null; let nz = null;
+          const gp = drag.grabPlane;
+          const here = gp ? this._groundPlanePoint(layer, drag.gy, cur, drag.h0) : null;
+          if (gp && here) {
+            // The handle follows the pointer on the floor plane.
+            const hx = drag.h0.x + (here.x - gp.x);
+            const hz = drag.h0.z + (here.z - gp.z);
+            nx = drag.sgx ? (hx * drag.sgx) / drag.Sx : 1;
+            nz = drag.sgz ? (hz * drag.sgz) / drag.Sz : 1;
+          } else if (drag.handleVec) {
+            // Edge-on plane: scale by the pointer's travel along the handle's screen direction.
+            const v = drag.handleVec; const l2 = v.x * v.x + v.y * v.y || 1;
+            const r = 1 + (dxd * v.x + dyd * v.y) / l2;
+            nx = drag.sgx ? r : 1; nz = drag.sgz ? r : 1;
+          }
+          if (nx == null) return true;
+          nx = Math.max(nx, 0.02); nz = Math.max(nz, 0.02);
+          if (drag.kind === 'corner') {
+            if (mods.shift) { rx = nx; rz = nz; } else { const r = (nx + nz) / 2; rx = r; rz = r; }
+          } else {
+            const prop = lockProp !== Boolean(mods.shift);
+            const r = drag.axis === 'x' ? nx : nz;
+            if (prop) { rx = r; rz = r; } else if (drag.axis === 'x') rx = r; else rz = r;
+          }
+        }
+        // One shared factor clamp keeps a proportional drag from pinning one axis only.
+        const fit = (s, r) => clamp(s * r, sMin, sMax);
+        let sx = fit(drag.start.sx, rx); let sz = fit(drag.start.sz, rz);
+        if (rx === rz) {
+          const f = clamp(rx, Math.max(sMin / drag.start.sx, sMin / drag.start.sz), Math.min(sMax / drag.start.sx, sMax / drag.start.sz));
+          sx = drag.start.sx * f; sz = drag.start.sz * f;
+        }
+        sx = Math.round(sx * 1000) / 1000; sz = Math.round(sz * 1000) / 1000;
+        patch = { sx, sz };
+        tip = `W ${sx.toFixed(2)}×  D ${sz.toFixed(2)}×`;
+      }
+      if (!drag.historyPushed) {
+        if (this.app?.pushHistory) this.app.pushHistory();
+        drag.historyPushed = true;
+      }
+      drag.moved = true;
+      if (!this._groundWrite(drag, patch)) return true;
+      this._scheduleSceneDragRegen(layer.id);
+      this.showDragTooltip(tip, event.clientX ?? 0, event.clientY ?? 0);
+      return true;
+    }
+
+    _clearSceneGroundGizmoRegen() {
+      this.hideDragTooltip();
+      if (this._sceneDragRegenRaf != null) {
+        const cancel = typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : clearTimeout;
+        cancel(this._sceneDragRegenRaf);
+        this._sceneDragRegenRaf = null;
+      }
+      this._sceneDragRegenLayerId = null;
+    }
+
+    _endSceneGroundGizmoDrag() {
+      const drag = this._sceneGroundGizmoDrag;
+      this._sceneGroundGizmoDrag = null;
+      this._clearSceneGroundGizmoRegen();
+      if (!drag) return;
+      const layer = this.engine.layers.find((l) => l.id === drag.layerId);
+      if (layer && drag.moved) {
+        this.engine.generate(layer.id);
+        this.app?.ui?.updateFormula?.();
+        // Rebuild the panel so its sliders reflect the dragged values.
+        this.app?.ui?.buildControls?.(this.getSelectedLayer?.() || layer);
+      }
+      this.updateCursor();
+    }
+
+    _cancelSceneGroundGizmoDrag() {
+      const drag = this._sceneGroundGizmoDrag;
+      if (!drag) return false;
+      this._sceneGroundGizmoDrag = null;
+      this._clearSceneGroundGizmoRegen();
+      const layer = this._groundWrite(drag, { y: drag.hadY ? drag.start.y : 0, sx: drag.start.sx, sz: drag.start.sz });
+      if (drag.moved && this.app && Array.isArray(this.app.history) && this.app.history.length > 1) {
+        this.app.history.pop();
+      }
+      if (layer && drag.moved) this.engine.generate(layer.id);
+      this.draw();
+      this.updateCursor();
+      return true;
+    }
+
+    drawSceneGroundGizmo() {
+      const giz = this.getSceneGroundGizmo();
+      if (!giz) return;
+      const ctx = this.ctx;
+      const unit = giz.unit;
+      const cfg = (window.Vectura.UI_CONSTANTS && window.Vectura.UI_CONSTANTS.SCENE_GROUND_GIZMO) || {};
+      const touch = this.lastPointerType === 'touch';
+      const grow = touch ? 1.5 : 1;
+      const stroke = getThemeToken('--render-selection-stroke', '#38bdf8');
+      const fillBg = getThemeToken('--render-selection-handle-fill', '#ffffff');
+      const colors = {
+        x: getThemeToken('--render-gizmo-x', '#fbbf24'),
+        y: getThemeToken('--render-gizmo-y', '#a78bfa'),
+        z: getThemeToken('--render-gizmo-z', '#22d3ee'),
+      };
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      // Floor outline (dashed), only when every corner is in front of the camera.
+      if (giz.corners.every((c) => c.pt)) {
+        ctx.globalAlpha = 0.7;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.25 * unit;
+        ctx.setLineDash([6 * unit, 4 * unit]);
+        ctx.beginPath();
+        giz.corners.forEach((c, i) => (i ? ctx.lineTo(c.pt.x, c.pt.y) : ctx.moveTo(c.pt.x, c.pt.y)));
+        ctx.closePath();
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.globalAlpha = 1;
+      const ch = (cfg.cornerHalfPx || 5) * grow * unit;
+      const eh = (cfg.edgeHalfPx || 4) * grow * unit;
+      giz.corners.forEach((c) => {
+        if (!c.pt) return;
+        ctx.fillStyle = fillBg; ctx.strokeStyle = stroke; ctx.lineWidth = 1.5 * unit;
+        ctx.beginPath(); ctx.rect(c.pt.x - ch, c.pt.y - ch, ch * 2, ch * 2); ctx.fill(); ctx.stroke();
+      });
+      giz.edges.forEach((e) => {
+        if (!e.pt) return;
+        ctx.fillStyle = fillBg; ctx.strokeStyle = e.axis === 'x' ? colors.x : colors.z; ctx.lineWidth = 1.5 * unit;
+        ctx.beginPath();
+        ctx.moveTo(e.pt.x, e.pt.y - eh * 1.2); ctx.lineTo(e.pt.x + eh * 1.2, e.pt.y);
+        ctx.lineTo(e.pt.x, e.pt.y + eh * 1.2); ctx.lineTo(e.pt.x - eh * 1.2, e.pt.y);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      });
+      // Centre gizmo: width/depth boxes and the Y arrow.
+      const c = giz.centre;
+      const boxes = [['x', giz.boxX], ['z', giz.boxZ]];
+      boxes.forEach(([key, p]) => {
+        ctx.strokeStyle = colors[key]; ctx.lineWidth = 1.6 * unit; ctx.globalAlpha = 0.85;
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        ctx.globalAlpha = 1;
+        const bs = 4.5 * grow * unit;
+        ctx.fillStyle = fillBg; ctx.lineWidth = 1.8 * unit;
+        ctx.beginPath(); ctx.rect(p.x - bs, p.y - bs, bs * 2, bs * 2); ctx.fill(); ctx.stroke();
+      });
+      const tip = giz.arrow.tip;
+      ctx.strokeStyle = colors.y; ctx.fillStyle = colors.y; ctx.lineWidth = 2.6 * unit;
+      ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+      const a = Math.atan2(tip.y - c.y, tip.x - c.x);
+      const ah = 11 * grow * unit;
+      ctx.beginPath();
+      ctx.moveTo(tip.x + Math.cos(a) * ah * 0.6, tip.y + Math.sin(a) * ah * 0.6);
+      ctx.lineTo(tip.x - Math.cos(a - 0.5) * ah * 0.6, tip.y - Math.sin(a - 0.5) * ah * 0.6);
+      ctx.lineTo(tip.x - Math.cos(a + 0.5) * ah * 0.6, tip.y - Math.sin(a + 0.5) * ah * 0.6);
+      ctx.closePath(); ctx.fill();
+      // Pivot + readout.
+      ctx.fillStyle = fillBg; ctx.strokeStyle = colors.y; ctx.lineWidth = 1.6 * unit;
+      ctx.beginPath(); ctx.arc(c.x, c.y, 4 * unit, 0, TAU); ctx.fill(); ctx.stroke();
+      const label = `Y ${Math.round(giz.gy * 10) / 10}`;
+      ctx.font = `${600} ${11 * unit}px system-ui, sans-serif`;
+      ctx.textBaseline = 'middle';
+      const lx = tip.x + (Math.cos(a) >= 0 ? 8 : -8) * unit;
+      ctx.textAlign = Math.cos(a) >= 0 ? 'left' : 'right';
+      ctx.lineWidth = 3 * unit; ctx.strokeStyle = getThemeToken('--render-gizmo-label-halo', 'rgba(17,24,39,0.85)');
+      ctx.strokeText(label, lx, tip.y + (Math.sin(a) > 0.5 ? 6 : 0) * unit);
+      ctx.fillStyle = getThemeToken('--render-selection-handle-stroke', '#f8fafc');
+      ctx.fillText(label, lx, tip.y + (Math.sin(a) > 0.5 ? 6 : 0) * unit);
+      ctx.restore();
+    }
+
     drawSceneLightOverlay() {
       const layer = this._sceneLightLayer();
       if (!layer) return;
@@ -13825,40 +14740,92 @@
       if (this.getSceneLightGizmo(layer)) return;
       const control = this.getSceneLightControl(layer);
       if (!control) return;
-      const { center, pos, unit } = control;
+      const { center, pos, unit, behind } = control;
       const accent = getThemeToken('--render-gizmo-x', '#fbbf24'); // amber sun
       const line = getThemeToken('--render-selection-handle-stroke', '#f8fafc');
-      this.ctx.save();
-      this.ctx.lineCap = 'round';
-      this.ctx.lineJoin = 'round';
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // Depth cue (front vs behind the subject). IN FRONT: a solid, bright sun
+      // with a continuous ray to it and full rays. BEHIND: a hollow dashed ring,
+      // dimmed, with a dotted ray, short ticks and a "behind" tag, so a light
+      // that sits just behind the subject can't be mistaken for one in front.
       // Ray from the anchor toward the sun.
-      this.ctx.globalAlpha = 0.55;
-      this.ctx.strokeStyle = line;
-      this.ctx.lineWidth = 1 * unit;
-      this.ctx.setLineDash([3 * unit, 3 * unit]);
-      this.ctx.beginPath();
-      this.ctx.moveTo(center.x, center.y);
-      this.ctx.lineTo(pos.x, pos.y);
-      this.ctx.stroke();
-      this.ctx.setLineDash([]);
-      // Sun disc.
-      this.ctx.globalAlpha = 0.95;
-      this.ctx.fillStyle = accent;
-      this.ctx.beginPath();
-      this.ctx.arc(pos.x, pos.y, 4.2 * unit, 0, TAU);
-      this.ctx.fill();
-      // Sun rays.
-      this.ctx.strokeStyle = accent;
-      this.ctx.lineWidth = 1.1 * unit;
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * TAU;
-        const rx = Math.cos(a); const ry = Math.sin(a);
-        this.ctx.beginPath();
-        this.ctx.moveTo(pos.x + rx * 6 * unit, pos.y + ry * 6 * unit);
-        this.ctx.lineTo(pos.x + rx * 9 * unit, pos.y + ry * 9 * unit);
-        this.ctx.stroke();
+      ctx.globalAlpha = behind ? 0.4 : 0.7;
+      ctx.strokeStyle = line;
+      ctx.lineWidth = 1 * unit;
+      ctx.setLineDash(behind ? [1 * unit, 4 * unit] : []);
+      ctx.beginPath();
+      ctx.moveTo(center.x, center.y);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      this._drawLightDepthGlyph(pos, unit, behind, accent, line);
+      ctx.restore();
+    }
+
+    // The shared front/behind light glyph (sun widget + selected-light gizmo).
+    // IN FRONT: solid disc + halo + full rays. BEHIND: hollow dashed ring on a
+    // paper backing, short ticks and a "behind" tag. Caller owns save/restore.
+    _drawLightDepthGlyph(pos, unit, behind, accent, line) {
+      const ctx = this.ctx;
+      if (behind) {
+        // Hollow ring, dashed, dimmed, on a paper-coloured backing so it still
+        // reads where it sits over the subject's ink.
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = getThemeToken('--render-canvas', '#121214');
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 7 * unit, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 0.95;
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.7 * unit;
+        ctx.setLineDash([2.6 * unit, 2.4 * unit]);
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 5.4 * unit, 0, TAU);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Short ticks only.
+        ctx.lineWidth = 1 * unit;
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * TAU;
+          const rx = Math.cos(a); const ry = Math.sin(a);
+          ctx.beginPath();
+          ctx.moveTo(pos.x + rx * 8.5 * unit, pos.y + ry * 8.5 * unit);
+          ctx.lineTo(pos.x + rx * 10.5 * unit, pos.y + ry * 10.5 * unit);
+          ctx.stroke();
+        }
+        // Tag.
+        if (typeof ctx.fillText === 'function') {
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = accent;
+          ctx.font = `${9 * unit}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText('behind', pos.x, pos.y + 13 * unit);
+        }
+      } else {
+        // Solid sun with a contrasting halo, full rays.
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = accent;
+        ctx.strokeStyle = line;
+        ctx.lineWidth = 1.4 * unit;
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 4.6 * unit, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.3 * unit;
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * TAU;
+          const rx = Math.cos(a); const ry = Math.sin(a);
+          ctx.beginPath();
+          ctx.moveTo(pos.x + rx * 7 * unit, pos.y + ry * 7 * unit);
+          ctx.lineTo(pos.x + rx * 11 * unit, pos.y + ry * 11 * unit);
+          ctx.stroke();
+        }
       }
-      this.ctx.restore();
     }
 
     hitSceneLight(sx, sy, layer = null) {
@@ -13877,7 +14844,7 @@
     beginSceneLightDrag(hit, event) {
       if (!hit || !hit.layer) return false;
       const layer = hit.layer;
-      const light = this._sceneLight(layer, true);
+      const light = this._sceneLight(layer); // read-only: begin must not write the document (a pinch can cancel it)
       const control = hit.control || this.getSceneLightControl(layer);
       if (!control) return false;
       this._sceneLightDrag = {
@@ -13893,6 +14860,7 @@
           roll: (layer.params && layer.params.camera && layer.params.camera.roll) || 0,
         },
         startLight: { azimuth: light.azimuth, elevation: light.elevation },
+        zSign: Number.isFinite(control.z) ? control.z : 0,
         historyPushed: false,
         moved: false,
       };
@@ -13924,7 +14892,7 @@
     beginSceneShadowDrag(hit, event) {
       if (!hit || !hit.layer) return false;
       const layer = hit.layer;
-      const light = this._sceneLight(layer, true);
+      const light = this._sceneLight(layer); // read-only: begin must not write the document (a pinch can cancel it)
       // Origin: the caster object's path-bbox center; falls back to the shadow
       // polygon centroid for a merged (casterId null) union shadow.
       let origin = null;
@@ -13947,11 +14915,12 @@
 
     _sceneObjectPathCenter(layer, objectId) {
       const paths = this.getInteractionPaths(layer) || [];
+      const inkIds = this._sceneInkIds(layer, objectId);
       let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
       let found = false;
       paths.forEach((path) => {
         const target = path && path.meta && path.meta.sceneTarget;
-        if (!target || target.objectId !== objectId || !Array.isArray(path)) return;
+        if (!target || !inkIds.has(target.objectId) || !Array.isArray(path)) return;
         for (let i = 0; i < path.length; i++) {
           const pt = path[i];
           if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
@@ -14005,6 +14974,11 @@
         drag.historyPushed = true;
       }
       drag.moved = true;
+      {
+        // Undo the Scene Transform's linear part so the solves below see camera-space offsets.
+        const Lx = this._sceneXfLinear(layer);
+        if (Lx) { const u = Lx.inv({ x: dx, y: dy }); dx = u.x; dy = u.y; }
+      }
       if (drag.mode === 'shadow') {
         // Screen shadow delta → ground direction (camera-yaw math, matching
         // _applySceneGroundDrag). Sun azimuth is opposite the shadow; elevation
@@ -14019,8 +14993,14 @@
         const el = clamp(Math.atan2(ref, Math.max(len, 1e-3)) * 180 / Math.PI, 2, 88);
         next = { azimuth: Math.round(az * 10) / 10, elevation: Math.round(el * 10) / 10 };
       } else {
+        // The depth side is kept for the whole gesture (a back light stays behind).
+        // Dragging the handle out past the rim and back sends it round the limb
+        // to the other side, so front/back can still be chosen deliberately.
+        const outside = Math.hypot(dx, dy) > drag.baseR * 1.08;
+        if (outside && !drag.outside && drag.zSign) drag.zSign = -drag.zSign;
+        drag.outside = outside;
         next = this._lightFromHandleOffset(dx, dy, drag.cam, drag.baseR,
-          (this._sceneLight(layer) || drag.startLight || {}).elevation);
+          (this._sceneLight(layer) || drag.startLight || {}).elevation, drag.zSign);
       }
       this._writeSceneLight(layer, next);
       this._scheduleSceneDragRegen(layer.id);
@@ -14067,7 +15047,8 @@
       this._sceneDragRegenLayerId = null;
       const layer = this.engine.layers.find((l) => l.id === drag.layerId);
       if (layer) {
-        this._writeSceneLight(layer, drag.startLight);
+        // Nothing was written until the first move, so an unmoved drag has nothing to restore.
+        if (drag.moved) this._writeSceneLight(layer, drag.startLight);
         if (drag.moved) {
           if (this.app && Array.isArray(this.app.history) && this.app.history.length > 1) {
             this.app.history.pop();
@@ -14125,7 +15106,35 @@
       const cam = (layer && layer.params && layer.params.camera) || {};
       let bounds = {};
       try { if (this.engine && this.engine.getBounds) bounds = this.engine.getBounds() || {}; } catch (_e) { bounds = {}; }
-      return Scene.projectWorldPoint(world, cam, bounds);
+      const pt = Scene.projectWorldPoint(world, cam, bounds);
+      const L = pt ? this._sceneXfLinear(layer) : null; // the Scene's own Transform moves the drawn ink: its helpers follow
+      return L ? L.map(pt) : pt;
+    }
+
+    // The scene group's Transform (Engine#sceneGroupPointMap) as an affine map on doc points (`map`), its linear part on
+    // doc vectors (`fwd`) and that part's inverse (`inv`), or null at the identity. `rigid`: no scale (a raster drawn
+    // through it keeps its stroke weight).
+    _sceneXfLinear(layer) {
+      const xf = layer && this.engine && typeof this.engine.sceneGroupPointMap === 'function' ? this.engine.sceneGroupPointMap(layer) : null;
+      if (!xf) return null;
+      const o = xf.transform({ x: 0, y: 0 }); const ex = xf.transform({ x: 1, y: 0 }); const ey = xf.transform({ x: 0, y: 1 });
+      const a = ex.x - o.x; const b = ex.y - o.y; const c = ey.x - o.x; const d = ey.y - o.y;
+      const det = a * d - b * c;
+      if (!Number.isFinite(det) || Math.abs(det) < 1e-12) return null;
+      const eps = 1e-9;
+      return {
+        a, b, c, d, t: o, map: xf.transform,
+        fwd: (v) => ({ x: a * v.x + c * v.y, y: b * v.x + d * v.y }),
+        inv: (v) => ({ x: (d * v.x - c * v.y) / det, y: (-b * v.x + a * v.y) / det }),
+        rigid: Math.abs(a * a + b * b - 1) < eps && Math.abs(c * c + d * d - 1) < eps && Math.abs(a * c + b * d) < eps,
+      };
+    }
+
+    // A Transform the spin ring cannot draw its rasters through exactly (a scale): the ring stands down.
+    _spinXfBlocks(group) {
+      if (!group || group._sceneXfActive !== true) return false;
+      const L = this._sceneXfLinear(group);
+      return !!L && !L.rigid;
     }
 
     // Gizmo geometry (doc coords) for the selected light, or null. Point/spot are
@@ -14141,15 +15150,18 @@
       const cam = (target.params && target.params.camera) || {};
       const unit = 1 / Math.max(this.scale || 1, 0.001);
       const R = 60 * unit;
-      const project = (w) => { const r = this._rotateCam(w, cam); return { x: r.x, y: -r.y, z: r.z }; };
+      const L = this._sceneXfLinear(target);
+      const project = (w) => { const r = this._rotateCam(w, cam); const v = L ? L.fwd({ x: r.x, y: -r.y }) : { x: r.x, y: -r.y }; return { x: v.x, y: v.y, z: r.z }; };
       let center = null;
       let coneTip = null;
       let baseR = null;
       let anchorCenter = null;
+      let depth = 0; // camera-space depth vs the scene centre: > 0 in front, < 0 behind
       if (light.type === 'point' || light.type === 'spot' || light.type === 'area') {
         center = this._sceneProjectWorld(target, light.position || { x: 120, y: 200, z: 120 });
         if (!center) return null;
         if (light.type === 'spot') coneTip = this._sceneProjectWorld(target, light.target || { x: 0, y: 0, z: 0 });
+        depth = this._rotateCam(light.position || { x: 120, y: 200, z: 120 }, cam).z;
       } else if (light.type === 'directional') {
         const anchor = this._sceneLightAnchor(target);
         if (!anchor) return null;
@@ -14157,6 +15169,7 @@
         anchorCenter = { ...anchor.center };
         const off = this._lightHandleOffset(target, light, baseR);
         center = { x: anchor.center.x + off.dx, y: anchor.center.y + off.dy };
+        depth = off.dz;
       } else {
         return null; // ambient — nothing to translate
       }
@@ -14184,7 +15197,7 @@
       // Restore dot: a small handle offset up-right of the gizmo (checked after
       // the axes, so an overlapping axis still wins the drag).
       const restore = { x: center.x + R * 1.28, y: center.y - R * 1.28 };
-      return { lightId: light.id, lightType: light.type, center, coneTip, R, unit, axes, restore, baseR, anchorCenter };
+      return { lightId: light.id, lightType: light.type, center, coneTip, R, unit, axes, restore, baseR, anchorCenter, depth, behind: depth < -1e-4 };
     }
 
     // True when the armed object/light transform gizmo has a handle under the
@@ -14255,8 +15268,8 @@
       if (!light) { this._sceneLightGizmoDrag = null; return false; }
       const rect = this.canvas.getBoundingClientRect();
       const world = this.screenToWorld((e.clientX ?? 0) - rect.left, (e.clientY ?? 0) - rect.top);
-      const dx = world.x - drag.startWorld.x;
-      const dy = world.y - drag.startWorld.y;
+      let dx = world.x - drag.startWorld.x;
+      let dy = world.y - drag.startWorld.y;
       if (!drag.moved && Math.hypot(dx, dy) < 1 / (this.scale || 1)) return true;
       if (!drag.historyPushed) { this._scenePushHistory(); drag.historyPushed = true; }
       drag.moved = true;
@@ -14265,7 +15278,10 @@
       const cam = (layer.params && layer.params.camera) || {};
       let dWorld = 0;
       if (drag.lightType === 'directional' && drag.startToward) {
-        dWorld = this._solveGizmoAxisDrag(this._linearAxisProjector(cam), drag.startToward, drag.axis, dx, dy);
+        // The sun handle is placed with the orientation-only map (not through the Scene's Transform): take the delta back through it.
+        const Lx = this._sceneXfLinear(layer);
+        const v = Lx ? Lx.inv({ x: dx, y: dy }) : { x: dx, y: dy };
+        dWorld = this._solveGizmoAxisDrag(this._linearAxisProjector(cam), drag.startToward, drag.axis, v.x, v.y);
       } else if (drag.startPos || light.position) {
         dWorld = this._solveGizmoAxisDrag(
           this._sceneAxisProjector(layer), drag.startPos || light.position, drag.axis, dx, dy
@@ -14343,7 +15359,7 @@
       return true;
     }
 
-    // Restore the selected light to its factory default (sun → az135/el45;
+    // Restore the selected light to its factory default (sun → az330/el40;
     // point/spot → position {120,200,120}, range 400, spot target/cone/penumbra).
     // Used by the on-canvas restore handle AND the panel "Reset light" button.
     restoreSceneLight(layer, lightId) {
@@ -14353,8 +15369,8 @@
       if (!light) return false;
       this._scenePushHistory();
       if (light.type === 'directional') {
-        light.azimuth = 135;
-        light.elevation = 45;
+        light.azimuth = 330;
+        light.elevation = 40;
       } else if (light.type === 'point' || light.type === 'spot' || light.type === 'area') {
         light.position = { x: 120, y: 200, z: 120 };
         if (light.type === 'area') {
@@ -14428,12 +15444,21 @@
         ctx.closePath();
         ctx.fill();
       });
-      // Center pivot.
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = stroke;
-      ctx.beginPath();
-      ctx.arc(giz.center.x, giz.center.y, 2.6 * unit, 0, TAU);
-      ctx.fill();
+      // Depth cue: the light's glyph at the gizmo centre (solid in front, hollow
+      // dashed + "behind" when behind the scene), and for a sun a ray from the
+      // scene anchor (dotted when behind).
+      if (giz.anchorCenter) {
+        ctx.globalAlpha = giz.behind ? 0.4 : 0.7;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1 * unit;
+        ctx.setLineDash(giz.behind ? [1 * unit, 4 * unit] : []);
+        ctx.beginPath();
+        ctx.moveTo(giz.anchorCenter.x, giz.anchorCenter.y);
+        ctx.lineTo(giz.center.x, giz.center.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      this._drawLightDepthGlyph(giz.center, unit, giz.behind, colors.x, stroke);
       // Restore handle: a small ringed dot with a curved arrow feel (a plain
       // circle keeps it cheap; the tooltip/cursor explains it).
       ctx.globalAlpha = 0.95;
@@ -14494,13 +15519,6 @@
       return !!(norm && norm.ground && norm.ground.enabled !== false);
     }
 
-    // The ground quad's world height. scene.js's buildGroundRecord hardcodes
-    // it at world y = 0 (see "The ground plane: a large world quad at y = 0")
-    // — there is no ground height/offset param today, so this always returns
-    // 0. Centralized here (rather than a literal 0 inline below) so the one
-    // call site that needs updating is obvious if a configurable ground
-    // height/offset is ever added.
-    _sceneGroundY(_layer) { return 0; }
 
     // The TRUE lowest world-space Y of one object's rendered geometry — its
     // full transform (per-axis scale, then yaw/pitch/roll, then translate)
@@ -14512,7 +15530,7 @@
     // detailScale 1 = full published fidelity (the live-drag preview throttle
     // does not apply to a discrete Drop click). Returns null on any failure
     // (missing Scene3D.Scene, malformed params) so callers can skip safely.
-    _sceneObjectWorldMinY(obj) {
+    _sceneObjectWorldMinY(obj, grp = null) {
       if (!obj) return null;
       const S3 = window.Vectura && window.Vectura.Scene3D;
       const Scene = S3 && S3.Scene;
@@ -14524,7 +15542,8 @@
       const t = obj.transform || {};
       let minY = Infinity;
       meshData.vertices.forEach((pt) => {
-        const w = Scene.applyObjectTransform(pt, t);
+        let w = Scene.applyObjectTransform(pt, t);
+        if (grp && w) w = grp.apply(w);
         if (w && Number.isFinite(w.y) && w.y < minY) minY = w.y;
       });
       return Number.isFinite(minY) ? minY : null;
@@ -14567,7 +15586,17 @@
         if (childLayer && childLayer.type === 'booleanGroup3d') {
           const operands = (this.engine.getLayerChildren ? this.engine.getLayerChildren(id) : [])
             .filter((c) => c && c.type === 'object3d' && c.params);
-          if (operands.length) units.push(operands.map((o) => o.params));
+          if (!operands.length) return;
+          const list = operands.map((o) => o.params);
+          // B4 — the group transform is applied after each operand's own, so the lowest point is measured through it.
+          const B = window.Vectura?.Scene3D?.Boolean;
+          const Sc = window.Vectura?.Scene3D?.Scene;
+          const gt = childLayer.params.transform;
+          if (gt && B && Sc && B.groupPivot && B.applyGroupToPoint) {
+            const pivot = B.groupPivot(list.map((o) => o.transform));
+            list.groupXf = { apply: (pt) => B.applyGroupToPoint(Sc, pt, gt, pivot) };
+          }
+          units.push(list);
           return;
         }
         const rec = this._sceneObjectById(layer, id);
@@ -14579,7 +15608,7 @@
       units.forEach((objs) => {
         let minY = Infinity;
         objs.forEach((obj) => {
-          const y = this._sceneObjectWorldMinY(obj);
+          const y = this._sceneObjectWorldMinY(obj, objs.groupXf || null);
           if (Number.isFinite(y) && y < minY) minY = y;
         });
         if (!Number.isFinite(minY)) return; // no readable geometry — skip this unit safely
@@ -15113,7 +16142,8 @@
       const paths = this.getInteractionPaths(layer);
       if (!paths.length) return;
       const edgeOrdinals = this._sceneEdgeOrdinals(paths);
-      const objSet = new Set(sel.objectIds);
+      const objSet = new Set();
+      sel.objectIds.forEach((oid) => this._sceneInkIds(layer, oid).forEach((x) => objSet.add(x)));
       const faceSet = new Set(sel.faceKeys);
       const edgeSet = new Set(sel.edgeKeys);
       const color = sel.mode === 'face'
@@ -17790,6 +18820,626 @@
       return null;
     }
 
+    // ── Spin ring: a pre-baked turntable for a 3D Scene ──────────────────────────
+    // While a Scene is selected and settled, Scene3D.SpinRing composes its exact frames over yaw in Web
+    // Workers (72 at 5 degrees, outward from the current yaw). A free-orbit / yaw drag then does no compose
+    // at all: each move snaps the swept yaw to the nearest baked frame and DRAWS ITS RASTER (drawImage of a
+    // canvas rendered from that frame's vector ink at the current zoom). Release installs the baked frame as
+    // the settled ink (Engine.installSpinFrame: byte-identical to a normal full render at that yaw). Release
+    // installs the frame nearest the POINTER's yaw from the ring's vector frames, rastered or not (a raster still
+    // being made is stood in for by the nearest rastered frame until it lands).
+    // PITCH RULE (one rule, ring ready or not): pitch always follows the pointer. A free-orbit drag that starts on a
+    // ready ring turns yaw only while its pitch stays within SPIN_PITCH_EPS degrees of where the gesture began (the
+    // ring is baked at one pitch); the first move past that leaves ring mode for the rest of the gesture and the
+    // warp / draft tiers carry it, exactly as when no ring was ready. A pitch / roll handle, a scene the ring cannot
+    // cover, or a yaw beyond the ready arc fall back to the warp / draft tiers as before.
+    // A raster is valid only for the view it was made in: scale, density, pan offset, canvas size and the pen /
+    // stroke / theme signature (`_spinViewNow`); any change makes it stale and the vectors are stroked until it is redone.
+    _spinTarget(group) {
+      const spec = this.get3DRotationSpec(group);
+      if (!spec || !spec.nested) return null;
+      const cur = spec.get(group, this) || {};
+      let id = 'camera';
+      if (cur.target === 'object') {
+        const sel = this.getSceneSelection ? this.getSceneSelection() : null;
+        id = `object:${sel && sel.objectIds ? sel.objectIds[0] : ''}`;
+      }
+      return {
+        id, spec,
+        get: () => normalizeDegrees(this._read3DRotation(group, spec).yaw),
+        set: (y) => this._write3DRotation(group, spec, { yaw: y }),
+      };
+    }
+
+    // Everything a raster's pixels depend on besides the ink: pens (colour, width), the layer's own stroke state, dash and theme.
+    _spinStyleSig(l) {
+      const pens = (SETTINGS.pens || []).map((p) => `${p && p.id}:${p && p.color}:${p && p.width}`).join(',');
+      const dash = this._layerDashPattern(l);
+      let theme = String(SETTINGS.uiTheme || '');
+      try { const root = window.document.documentElement; theme += '/' + (root.getAttribute('data-theme') || '') + '/' + (root.getAttribute('data-skin') || ''); } catch (err) { /* no document */ }
+      return [pens, l.penId, l.color, l.strokeWidth, l.lineCap, l.lineJoin, l.miterLimit, dash ? dash.join(' ') : '', SETTINGS.strokeWidth, SETTINGS.documentUnits, theme].join('|');
+    }
+
+    // The view a raster made NOW would be valid for.
+    _spinViewNow(l, dpr) {
+      return { scale: this.scale, dpr: dpr || this._spinRasterDpr(), offsetX: this.offsetX, offsetY: this.offsetY, cw: this.canvas.width, ch: this.canvas.height, sig: this._spinStyleSig(l) };
+    }
+
+    _spinViewSame(a, b) {
+      return !!a && !!b && a.scale === b.scale && a.dpr === b.dpr && a.offsetX === b.offsetX && a.offsetY === b.offsetY && a.cw === b.cw && a.ch === b.ch && a.sig === b.sig;
+    }
+
+    // A frame's raster is drawable in place of its ink only in the very view it was made for.
+    _spinFresh(frame, now) {
+      return !!(frame && frame.raster && this._spinViewSame(frame.raster.view, now));
+    }
+
+    // LOW-RES TIER. The full-density rasters are few (a memory window of 4-7 frames), so a drag faster than they are made would show a far
+    // frame's pose. Every frame therefore also gets a small raster (`frame.rasterLo`, `sceneSpinLowResMB` for the whole ring, density chosen
+    // so that all of the ring fits): the pose under the pointer is always one drawImage away, a little soft until its sharp raster lands.
+    // The bytes the low-res tier may hold: what the layer's total budget (`sceneSpinTotalMB`) has left once the baked drawings and the sharp
+    // window are paid for - a sphere that bakes in 11 MB leaves 20 MB, two heavy objects 10 MB - between half and 2.5 times the nominal
+    // `sceneSpinLowResMB`. Fixed once the bake is over (the density must not move under rasters already made).
+    _spinLoBudget(st) {
+      if (st && st.loBudget) return st.loBudget;
+      const Ring = window.Vectura.Scene3D.SpinRing;
+      const nominal = Ring.budgetMB('sceneSpinLowResMB', 8, 5) * 1048576;
+      const ring = st && st.ring;
+      if (!ring || (!ring.stats.doneAt && !ring.stats.capped)) return nominal;
+      const total = Ring.budgetMB('sceneSpinTotalMB', 40, 22) * 1048576;
+      const sharp = Ring.budgetMB('sceneSpinRasterMaxMB', 8, 5) * 1048576;
+      st.loBudget = Math.max(nominal * 0.5, Math.min(total - ring.stats.vectorBytes - sharp, nominal * 2.5));
+      return st.loBudget;
+    }
+
+    _spinLoDpr() {
+      const mb = this._spinLoBudget(this._spin);
+      const minScale = Number.isFinite(SETTINGS.sceneSpinLowResMinScale) ? SETTINGS.sceneSpinLowResMinScale : 0.15;
+      const dpr = this._spinRasterDpr();
+      const kd = dpr / this.getBackingDpr();
+      const px = Math.max(1, this.canvas.width * kd) * Math.max(1, this.canvas.height * kd);
+      const count = this._spin && this._spin.ring ? this._spin.ring.count : 72;
+      return dpr * Math.max(minScale, Math.min(0.6, Math.sqrt(mb / (count * px * 4))));
+    }
+
+    _spinFreshLo(frame, nowLo) {
+      return !!(frame && frame.rasterLo && this._spinViewSame(frame.rasterLo.view, nowLo));
+    }
+
+    _spinGroup() {
+      const layer = this.getSelectedLayer ? this.getSelectedLayer() : null;
+      const g = layer ? this._sceneRotationOwner(layer) : null;
+      return g && g.isGroup && g.type === 'scene3d' && g.containerRole === 'scene' ? g : null;
+    }
+
+    _spinDrop() {
+      const st = this._spin;
+      if (st && st.timer) clearTimeout(st.timer);
+      if (st && st.rasterTimer) clearTimeout(st.rasterTimer);
+      if (st) st.job = null;
+      if (st && st.ring) st.ring.dispose();
+      this._spin = null;
+      if (this.engine && this.engine.layers) this.engine.layers.forEach((l) => { if (l && l._spinBlit) l._spinBlit = null; if (l && l._spinShown) l._spinShown = null; if (l && l._spinHold) l._spinHold = null; });
+    }
+
+    // O(1) per draw: notices that the selected Scene settled, changed or was left, and (re)starts the bake.
+    _spinMaintain() {
+      if (SETTINGS.sceneSpinRing === false || this.rotation3DDrag) return;
+      const Ring = window.Vectura && window.Vectura.Scene3D && window.Vectura.Scene3D.SpinRing;
+      if (!Ring) return;
+      const group = this._spinGroup();
+      const st = this._spin;
+      if (!group) { if (st) this._spinDrop(); return; }
+      // Level S (surface-lock contract §13): a drag frame is the export and a cold compose is the bake, not a slow scene, so
+      // no ring is ever started, whatever the last full compose cost.
+      if (group._sceneLevelS === true || this._spinXfBlocks(group)) {
+        // (A ring frame is untransformed ink drawn through the Scene's Transform: exact for a move / turn, not for a scale.)
+        if (st) this._spinDrop();
+        if (this._spinPending) { if (this._spinPending.timer) clearTimeout(this._spinPending.timer); this._spinPending = null; }
+        return;
+      }
+      const key = group._sceneSettledKey;
+      if (group._pathsFromDraft !== false || !key) return;
+      const target = this._spinTarget(group);
+      if (!target) { if (st) this._spinDrop(); return; }
+      if (st && st.groupId === group.id && st.targetId === target.id) {
+        if (st.seenKey === key) { this._spinView(st); this._spinAdopt(st, group); return; }
+        if (st.ring && st.ring.valid()) { st.seenKey = key; this._spinView(st); this._spinAdopt(st, group); return; }
+        this._spinDrop();
+      } else if (st) this._spinDrop();
+      if (this._spinPending && this._spinPending.groupId === group.id && this._spinPending.key === key && this._spinPending.targetId === target.id) return;
+      const Client = window.Vectura.Scene3D.ComposeClient;
+      if (!SETTINGS.sceneSpinRunner && !(Client && Client.available())) return;
+      // a scene that composes inside a frame budget needs no ring
+      if (this.engine._sceneDraftTier(group) === 'full') return;
+      if (this._spinPending && this._spinPending.timer) clearTimeout(this._spinPending.timer);
+      const pending = { groupId: group.id, key, targetId: target.id, timer: 0 };
+      pending.timer = setTimeout(() => { if (this._spinPending === pending) this._spinPending = null; this._spinStart(pending); }, SETTINGS.sceneSpinDelayMs ?? 500);
+      this._spinPending = pending;
+    }
+
+    _spinStart(pending) {
+      if (this.rotation3DDrag) return;
+      const group = this._spinGroup();
+      if (!group || group.id !== pending.groupId || group._sceneSettledKey !== pending.key || group._pathsFromDraft !== false || group._sceneLevelS === true) return;
+      const target = this._spinTarget(group);
+      if (!target || target.id !== pending.targetId) return;
+      const Ring = window.Vectura.Scene3D.SpinRing;
+      let ring = null;
+      try {
+        ring = Ring.create({
+          engine: this.engine, group, target, step: SETTINGS.sceneSpinStep || 5,
+          runnerFactory: SETTINGS.sceneSpinRunner || undefined,
+          poolSize: SETTINGS.sceneSpinPool,
+          onFrame: () => this._spinKickRaster(),
+        });
+      } catch (err) { ring = null; }
+      if (!ring) return;
+      const st = { ring, groupId: group.id, targetId: target.id, seenKey: pending.key, baseKey: pending.key, timer: 0, rasterTimer: 0, view: null, viewChangedAt: 0 };
+      this._spin = st;
+      if (!ring.start()) { this._spinDrop(); return; }
+    }
+
+    // View changes (zoom) leave the rasters stale; they are redone, debounced, nearest the current yaw first.
+    _spinView(st) {
+      const group = this.engine.layers.find((l) => l.id === st.groupId);
+      if (!group) return;
+      const now = this._spinViewNow(group);
+      if (!st.view) { st.view = now; return; }
+      if (!this._spinViewSame(st.view, now)) {
+        st.view = now;
+        st.viewChangedAt = performance.now();
+        this._spinKickRaster();
+      }
+    }
+
+    // Density the drag rasters are made at: the backing DPR, capped (config) so a 3x phone screen does not pay 9x the pixels. A blit scales it up.
+    _spinRasterDpr() {
+      const Ring = window.Vectura.Scene3D.SpinRing;
+      const cap = Ring.budgetMB('sceneSpinRasterMaxDpr', 2, 1.5);
+      return Math.min(this.getBackingDpr(), cap > 0 ? cap : Infinity);
+    }
+
+    _spinKickRaster() {
+      const st = this._spin;
+      if (!st || st.rasterTimer || !st.ring) return;
+      const wait = st.viewChangedAt ? Math.max(0, (SETTINGS.sceneSpinRezoomMs ?? 150) - (performance.now() - st.viewChangedAt)) : 0;
+      st.rasterTimer = setTimeout(() => { st.rasterTimer = 0; this._spinRasterTick(st); }, Math.max(wait, 4));
+    }
+
+    _spinRasterTick(st) {
+      if (this._spin !== st || !st.ring || st.ring.disposed) return;
+      const group = this.engine.layers.find((l) => l.id === st.groupId);
+      const target = this._spinTarget(group);
+      if (!group || !target) return;
+      const sinceView = performance.now() - st.viewChangedAt;
+      if (st.viewChangedAt && sinceView < (SETTINGS.sceneSpinRezoomMs ?? 150)) { this._spinKickRaster(); return; }
+      const yaw = target.get();
+      const dpr = this._spinRasterDpr();
+      const viewNow = this._spinViewNow(group);
+      const cap = window.Vectura.Scene3D.SpinRing.budgetMB('sceneSpinRasterMaxMB', 8, 5) * 1048576;
+      const rs = (this.spinStats = this.spinStats || { blits: 0, drags: 0, fallbacks: 0 });
+      // a live drag only rasters a frame it is about to need; the ring is topped up when it ends
+      const dragging = !!(this.rotation3DDrag && this.rotation3DDrag.spin);
+      let want = null;
+      if (dragging) {
+        // the frame on screen first, then the ones the drag is heading for (the raster window is only a few frames wide)
+        const dir = this.rotation3DDrag.spin.dir || 0;
+        const step = st.ring.spacing();
+        const cands = [st.ring.frameAt(yaw)];
+        if (dir) cands.push(st.ring.frameAt(yaw + dir * step), st.ring.frameAt(yaw + dir * step * 2));
+        want = cands.find((f) => f && !this._spinFresh(f, viewNow) && !f.rasterFailed) || null;
+        if (!want) { if (!st.job) this._spinLoTick(st, group, yaw); return; }
+        if (st.job && st.job.frame !== want && cands.indexOf(st.job.frame) < 0) st.job = null;
+      }
+      if (st.job) {
+        const j = st.job;
+        if (st.ring.disposed || !this._spinViewSame(j.view, j.lo ? this._spinViewNow(group, this._spinLoDpr()) : viewNow)) st.job = null; // the view moved: start over
+        else {
+          const t0 = performance.now();
+          let done = false;
+          const maxPts = SETTINGS.sceneSpinSlicePts ?? 2500;
+          st.sliceBudget = st.sliceBudget || maxPts;
+          try { done = this._spinRasterStep(j, st.sliceBudget); } catch (err) { j.frame[j.lo ? 'rasterLoFailed' : 'rasterFailed'] = true; done = true; }
+          const ms = performance.now() - t0;
+          // a slice's cost is mostly the flush of its strokes: keep each one well under a frame by fitting the budget to the last
+          if (ms > 8) st.sliceBudget = Math.max(250, Math.floor(st.sliceBudget * 0.6));
+          else if (ms < 3) st.sliceBudget = Math.min(maxPts, Math.ceil(st.sliceBudget * 1.25));
+          rs.sliceMs = (rs.sliceMs || 0) + ms; rs.sliceMaxMs = Math.max(rs.sliceMaxMs || 0, ms);
+          if (done) { st.job = null; rs.rasters = (rs.rasters || 0) + 1; st.rasterGen = (st.rasterGen || 0) + 1; st.ring.trimRasters(cap, j.frame, yaw); if (j.frame.yaw === yaw) { this._spinAdopt(st, group); this._scheduleSpinDraw(); } }
+          this._spinKickRaster();
+          return;
+        }
+      }
+      let best = want; let bd = want ? 0 : Infinity;
+      if (!want) st.ring.frames.forEach((f) => {
+        if (this._spinFresh(f, viewNow) || f.rasterFailed) return;
+        const d = window.Vectura.Scene3D.SpinRing.circDist(f.yaw, yaw);
+        if (d < bd) { bd = d; best = f; }
+      });
+      if (!best) { this._spinLoTick(st, group, yaw); return; }
+      // At the cap a raster is only worth making if it is nearer the viewed yaw than the farthest one held (that one goes).
+      let held = 0; let heldN = 0;
+      st.ring.frames.forEach((f) => { if (f.raster) { held += f.raster.bytes; heldN += 1; } });
+      if (!this._spinFresh(best, viewNow) && held + (heldN ? held / heldN : 0) > cap) {
+        const far = st.ring.farthestRaster(yaw, null);
+        if (!far || far.dist <= bd) { this._spinLoTick(st, group, yaw); return; }
+      }
+      let job = null;
+      try { job = this._spinRasterBegin(group, best); } catch (err) { best.rasterFailed = true; }
+      if (job) st.job = job; else if (best.raster) st.ring.trimRasters(cap, best, yaw);
+      this._spinKickRaster();
+    }
+
+    // The next frame without a fresh low-res raster (nearest the viewed yaw first), as a time-sliced job like any other.
+    _spinLoTick(st, group, yaw) {
+      if (st.job || !st.ring || st.ring.disposed) return;
+      if (!st.ring.stats.doneAt && !st.ring.stats.capped) return; // the density is chosen once the bake is over
+      const Ring = window.Vectura.Scene3D.SpinRing;
+      const nowLo = this._spinViewNow(group, this._spinLoDpr());
+      let held = 0;
+      st.ring.frames.forEach((f) => { if (f.rasterLo) held += f.rasterLo.bytes; });
+      if (held > this._spinLoBudget(st) * 1.25) return;
+      let best = null; let bd = Infinity;
+      st.ring.frames.forEach((f) => {
+        if (f.rasterLoFailed || this._spinFreshLo(f, nowLo)) return;
+        const d = Ring.circDist(f.yaw, yaw);
+        if (d < bd) { bd = d; best = f; }
+      });
+      if (!best) return;
+      let job = null;
+      try { job = this._spinRasterBegin(group, best, true); } catch (err) { best.rasterLoFailed = true; }
+      if (job) st.job = job;
+      this._spinKickRaster();
+    }
+
+    // Draw one baked frame's ink into an offscreen canvas at the CURRENT view (device pixels), the way the
+    // layer loop in draw() strokes a plain-pen layer: same pen resolution, per-path pen / weight / dash / cap.
+    // Time-sliced: `_spinRasterBegin` sizes the canvas and returns a job, `_spinRasterStep` strokes the next
+    // slice of paths (about SLICE_PTS vertices) and flushes it, so no single task holds the main thread for a
+    // whole dense frame. The raster is published on the frame only when the last slice is in.
+    _spinRasterBegin(group, frame, lo) {
+      // Stream the frame from its packed form (a slice of paths per task) unless a stroke division needs the whole run: unpacking a
+      // dense frame to point objects in one go is a 30-60 ms task.
+      const Job = window.Vectura.Scene3D.ComposeJob;
+      const packed = frame && frame.finishedPacked && !this.engine.spinHasDivisions(group) ? frame.finishedPacked : null;
+      const paths = packed ? null : this.engine.spinFramePaths(group, frame);
+      if (!packed && !paths) return null;
+      const dpr = lo ? this._spinLoDpr() : this._spinRasterDpr();
+      const sc = this.scale;
+      const kd = dpr / this.getBackingDpr();
+      const cw = Math.round(this.canvas.width * kd); const ch = Math.round(this.canvas.height * kd);
+      let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+      const widest = (SETTINGS.pens || []).reduce((m, pn) => Math.max(m, Number(pn && pn.width) || 0), Number(group.strokeWidth) || SETTINGS.strokeWidth || 0.3);
+      const circle = (m) => {
+        const cx = m.cx ?? m.x ?? 0; const cy = m.cy ?? m.y ?? 0; const rx = m.r ?? m.rx ?? 0; const ry = m.r ?? m.ry ?? rx;
+        minX = Math.min(minX, cx - rx); maxX = Math.max(maxX, cx + rx); minY = Math.min(minY, cy - ry); maxY = Math.max(maxY, cy + ry);
+      };
+      if (packed) {
+        // bounds straight off the packed coordinates: no point objects
+        packed.paths.forEach((e) => {
+          if (e.metaJson && e.metaJson.indexOf('"circle"') >= 0) { try { const m = JSON.parse(e.metaJson); if (m && m.kind === 'circle') { circle(m); return; } } catch (err) { /* plain path */ } }
+          if (e.flat) {
+            const f = e.flat;
+            for (let i = 0; i < f.length; i += 2) {
+              const x = f[i]; const y = f[i + 1];
+              if (x < minX) minX = x; if (x > maxX) maxX = x;
+              if (y < minY) minY = y; if (y > maxY) maxY = y;
+            }
+          } else if (e.q) {
+            // a playback (quantized) entry: its corner and extent, from the Uint16 steps
+            const qa = e.q;
+            let lx = Infinity; let hx = -Infinity; let ly = Infinity; let hy = -Infinity;
+            for (let i = 0; i < qa.length; i += 2) {
+              const x = qa[i]; const y = qa[i + 1];
+              if (x < lx) lx = x; if (x > hx) hx = x;
+              if (y < ly) ly = y; if (y > hy) hy = y;
+            }
+            if (lx <= hx) {
+              const x0 = e.ox + lx * e.st; const x1 = e.ox + hx * e.st; const y0 = e.oy + ly * e.st; const y1 = e.oy + hy * e.st;
+              if (x0 < minX) minX = x0; if (x1 > maxX) maxX = x1;
+              if (y0 < minY) minY = y0; if (y1 > maxY) maxY = y1;
+            }
+          } else if (e.pts) {
+            for (let i = 0; i < e.pts.length; i++) {
+              const q = e.pts[i];
+              if (q.x < minX) minX = q.x; if (q.x > maxX) maxX = q.x;
+              if (q.y < minY) minY = q.y; if (q.y > maxY) maxY = q.y;
+            }
+          }
+        });
+      } else paths.forEach((path) => {
+        if (path && path.meta && path.meta.kind === 'circle') { circle(path.meta); return; }
+        if (!Array.isArray(path)) return;
+        for (let i = 0; i < path.length; i++) {
+          const q = path[i];
+          if (q.x < minX) minX = q.x; if (q.x > maxX) maxX = q.x;
+          if (q.y < minY) minY = q.y; if (q.y > maxY) maxY = q.y;
+        }
+      });
+      const view = this._spinViewNow(group, dpr);
+      const slot = lo ? 'rasterLo' : 'raster';
+      if (!(maxX >= minX) || !(maxY >= minY)) { frame[slot] = { empty: true, bytes: 0, view }; return null; }
+      const pad = Math.ceil(widest * 3 * sc * dpr) + 2;
+      const x0 = Math.max(0, Math.floor((minX * sc + this.offsetX) * dpr) - pad);
+      const y0 = Math.max(0, Math.floor((minY * sc + this.offsetY) * dpr) - pad);
+      const x1 = Math.min(cw, Math.ceil((maxX * sc + this.offsetX) * dpr) + pad);
+      const y1 = Math.min(ch, Math.ceil((maxY * sc + this.offsetY) * dpr) + pad);
+      const w = x1 - x0; const h = y1 - y0;
+      if (w < 1 || h < 1) { frame[slot] = { empty: true, bytes: 0, view }; return null; }
+      const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+      return { frame, group, lo: !!lo, paths, packed, count: packed ? packed.paths.length : paths.length, Job, i: 0, canvas, octx: canvas.getContext('2d'), x0, y0, w, h, view };
+    }
+
+    // One slice of a raster job. True when the job is complete (the raster is then on the frame).
+    _spinRasterStep(job, budgetPts) {
+      const { octx, view } = job;
+      let n = 0; let end = job.i;
+      let paths;
+      if (job.packed) {
+        const es = job.packed.paths;
+        while (end < es.length && (n === 0 || n < budgetPts)) n += job.Job.entryPoints(es[end++]);
+        paths = job.Job.unpackRange(job.packed, job.i, end); // only this slice becomes point objects
+      } else {
+        paths = job.paths;
+        while (end < paths.length && (n === 0 || n < budgetPts)) { const p = paths[end++]; n += Array.isArray(p) ? p.length : 8; }
+        paths = paths.slice(job.i, end);
+      }
+      const mainCtx = this.ctx;
+      this.ctx = octx;
+      try {
+        octx.setTransform(view.scale * view.dpr, 0, 0, view.scale * view.dpr, view.offsetX * view.dpr - job.x0, view.offsetY * view.dpr - job.y0);
+        octx.lineJoin = 'round';
+        this._spinStroke(job.group, paths);
+      } finally { this.ctx = mainCtx; }
+      job.i = end;
+      // A canvas 2D context records its strokes and rasterizes them at the first read: read one pixel now so the work
+      // happens in this slice (off the interaction path) and a drag frame's drawImage is only a copy.
+      try { octx.getImageData(0, 0, 1, 1); } catch (err) { /* an unreadable canvas still draws */ }
+      if (job.i < job.count) return false;
+      job.frame[job.lo ? 'rasterLo' : 'raster'] = { canvas: job.canvas, x0: job.x0, y0: job.y0, w: job.w, h: job.h, bytes: job.w * job.h * 4, view };
+      return true;
+    }
+
+    // Whole-frame convenience (tests, tools): every slice back to back.
+    _spinRasterize(group, frame) {
+      const job = this._spinRasterBegin(group, frame);
+      if (!job) return !!frame.raster;
+      while (!this._spinRasterStep(job, Infinity)) { /* next slice */ }
+      return true;
+    }
+
+    // The plain-pen stroke loop of draw(), on whatever this.ctx currently is.
+    _spinStroke(l, paths) {
+      const ctx = this.ctx;
+      const layerPen = SETTINGS.pens?.find((p) => p.id === l.penId) || null;
+      const defaultPenId = l.penId || layerPen?.id || 'default';
+      let currentPenId = defaultPenId;
+      let width = layerPen?.width ?? l.strokeWidth ?? SETTINGS.strokeWidth;
+      let style = layerPen?.color || l.color;
+      const layerCap = l.lineCap || 'round';
+      let currentCap = layerCap;
+      const useCurves = Boolean(l.params && l.params.curves);
+      ctx.lineWidth = width;
+      this._applyLayerStrokeCtx(l);
+      const layerDash = this._layerDashPattern(l);
+      ctx.setLineDash(layerDash || []);
+      ctx.beginPath();
+      ctx.strokeStyle = style;
+      const restate = () => {
+        ctx.beginPath(); ctx.lineWidth = width; ctx.strokeStyle = style; this._applyLayerStrokeCtx(l);
+        ctx.lineCap = CANVAS_CAP[currentCap] || currentCap || 'round';
+      };
+      (paths || []).forEach((path) => {
+        const pathPenId = (path.meta && path.meta.penId) || defaultPenId;
+        if (pathPenId !== currentPenId) {
+          ctx.stroke();
+          currentPenId = pathPenId;
+          const pPen = SETTINGS.pens?.find((p) => p.id === pathPenId) || null;
+          width = pPen?.width ?? l.strokeWidth ?? SETTINGS.strokeWidth;
+          style = pPen?.color || l.color;
+          ctx.lineWidth = width; ctx.strokeStyle = style; ctx.beginPath();
+        }
+        const dash = this.getPathStrokeDash(path);
+        const weightScale = Renderer.resolvePathWeightScale(path);
+        const pathCap = Renderer.resolvePathLineCap(path, layerCap);
+        if (path?.meta?.fill) {
+          ctx.stroke(); ctx.save(); ctx.beginPath();
+          this.traceLayerPath(path, l, null, useCurves);
+          ctx.fillStyle = style; ctx.fill(); ctx.restore();
+          restate();
+          return;
+        }
+        if (pathCap !== currentCap) {
+          ctx.stroke(); currentCap = pathCap; ctx.beginPath(); ctx.lineCap = CANVAS_CAP[currentCap] || currentCap || 'round';
+        }
+        if (dash || weightScale !== 1) {
+          ctx.stroke(); ctx.save();
+          if (dash) ctx.setLineDash(dash);
+          if (weightScale !== 1) ctx.lineWidth = width * weightScale;
+          ctx.beginPath();
+          this.traceLayerPath(path, l, null, useCurves);
+          ctx.stroke(); ctx.restore();
+          restate();
+          return;
+        }
+        this.traceLayerPath(path, l, null, useCurves);
+      });
+      ctx.stroke();
+      if (layerDash) ctx.setLineDash([]);
+    }
+
+    // The baked frame whose raster may stand in for a SETTLED Scene's vector ink right now, else null: the ink is still the very array
+    // the frame was adopted with (any recompose replaces it), the scene is settled at the key the frame was baked for, and the raster is
+    // at the current zoom and density (a stale zoom strokes the vectors until the raster is redone).
+    _spinIdleFrame(l) {
+      const sh = l._spinShown;
+      if (!sh) return null;
+      if (l._pathsFromDraft !== false || l.scenePaths !== sh.paths || l._sceneSettledKey !== sh.key) { l._spinShown = null; return null; }
+      const now = this._spinViewNow(l);
+      if (this._spinFresh(sh.frame, now)) return sh.frame;
+      // just released onto a frame whose raster is still being made: the neighbour that was on screen stands in until it lands
+      if (sh.hold && this._spinFresh(sh.hold, now)) return sh.hold;
+      return null;
+    }
+
+    // Adopt the baked frame that equals the Scene's current settled ink (same yaw, same compose key, a fresh raster): called from the
+    // O(1) per-draw maintenance and when a raster lands. Cheap when there is nothing to adopt.
+    _spinAdopt(st, group) {
+      if (!st.ring || st.ring.disposed || group._pathsFromDraft !== false || !group.scenePaths) return;
+      const cur = group._spinShown;
+      const same = !!(cur && cur.paths === group.scenePaths && cur.key === group._sceneSettledKey);
+      if (same && !cur.hold) return; // already drawing from its own frame's raster
+      const tried = st.adoptTried;
+      if (tried && tried.paths === group.scenePaths && tried.raster === st.rasterGen) return;
+      st.adoptTried = { paths: group.scenePaths, raster: st.rasterGen };
+      const target = this._spinTarget(group);
+      if (!target) return;
+      const yaw = target.get();
+      const key = group._sceneSettledKey;
+      let hit = null;
+      // The ring's starting frame is the scene as it was settled when the ring began (its compose key can differ only by defaults the
+      // first compose filled into the shared params in place), so it stands in for that state without a key match.
+      st.ring.frames.forEach((f) => { if (!hit && f.raster && f.yaw === yaw && (f.key === key || (f.idx === 0 && st.baseKey === key))) hit = f; });
+      if (hit) group._spinShown = { frame: hit, key, paths: group.scenePaths };
+      else if (!same) group._spinShown = null;
+    }
+
+    // The exact settle that follows a release on a playback frame: while it is in flight the frame's raster stays up (`_spinHold`); once the
+    // scene is settled on the pose the release aimed at, the installed ink IS that frame (same compose key), so the layer goes on
+    // drawing from the frame's raster (`_spinShown`) rather than stroking every vertex of the new ink.
+    _spinHoldResolve(l) {
+      const h = l._spinHold;
+      if (!h) return;
+      const settledAway = l._pathsFromDraft === false && l._sceneSettledKey !== h.fromKey;
+      if (this.rotation3DDrag || performance.now() - h.at > 20000 || !(h.lo ? h.frame.rasterLo : h.frame.raster)) { l._spinHold = null; return; }
+      if (!settledAway) return;
+      l._spinHold = null;
+      const t = h.target;
+      if (t && t.key === l._sceneSettledKey && (t.raster || (!h.lo && h.frame.raster))) {
+        l._spinShown = { frame: t, hold: h.frame !== t ? h.frame : null, key: l._sceneSettledKey, paths: l.scenePaths };
+        if (this._spin && this._spin.groupId === l.id) this._spin.seenKey = t.key;
+        this._spinKickRaster();
+      }
+    }
+
+    // drawImage of a frame's raster in place of the layer's vector ink. False = nothing drawn (caller strokes).
+    _spinBlit(l) {
+      const b = l._spinBlit;
+      const r = b && b.frame && (b.lo ? b.frame.rasterLo : b.frame.raster);
+      if (!r) return false;
+      if (r.empty) return true;
+      const dpr = this.getBackingDpr();
+      const ctx = this.ctx;
+      const s = this.scale / r.view.scale;
+      ctx.save();
+      // The raster is the frame's untransformed ink: draw it through backing(Transform(backing^-1(px))) so it lands where the
+      // transformed vector ink is drawn. Only a rigid Transform reaches here (_spinXfBlocks), so stroke weights are kept.
+      const L = l._sceneXfActive === true ? this._sceneXfLinear(l) : null;
+      if (L) {
+        const lo = L.fwd({ x: this.offsetX, y: this.offsetY });
+        ctx.setTransform(L.a, L.b, L.c, L.d, dpr * (this.offsetX - lo.x + this.scale * L.t.x), dpr * (this.offsetY - lo.y + this.scale * L.t.y));
+      } else ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (s === 1 && r.view.dpr === dpr) {
+        ctx.drawImage(r.canvas, r.x0 + Math.round((this.offsetX - r.view.offsetX) * dpr), r.y0 + Math.round((this.offsetY - r.view.offsetY) * dpr));
+      } else {
+        const k = dpr / r.view.dpr;
+        ctx.drawImage(r.canvas, (r.x0 * k - r.view.offsetX * dpr) * s + this.offsetX * dpr, (r.y0 * k - r.view.offsetY * dpr) * s + this.offsetY * dpr, r.w * k * s, r.h * k * s);
+      }
+      ctx.restore();
+      (this.spinStats = this.spinStats || { blits: 0, drags: 0, fallbacks: 0 }).blits += 1;
+      return true;
+    }
+
+    _spinBeginDrag(layer, drag) {
+      this.spinStats = this.spinStats || { blits: 0, drags: 0, fallbacks: 0 };
+      if (drag.type === 'pitch' || drag.type === 'roll') return;
+      if (layer._sceneLevelS === true) return; // Level S: the frame is the export, no raster ring
+      if (this._spinXfBlocks(layer)) return; // a scaled Transform would change the raster's stroke weight
+      const st = this._spin;
+      if (!st || !st.ring || st.ring.disposed || st.groupId !== layer.id) return;
+      const target = this._spinTarget(layer);
+      // Cheap proof the ring is still this scene's (no hashing on the gesture path): the scene is settled at the very key the ring
+      // was last confirmed against. Any edit recomposes and moves `_sceneSettledKey`; `_spinMaintain` re-validates (hashing, off the gesture).
+      if (!target || target.id !== st.targetId || layer._pathsFromDraft !== false || layer._sceneSettledKey !== st.seenKey) return;
+      const viewNow = this._spinViewNow(layer);
+      const viewLo = this._spinViewNow(layer, this._spinLoDpr());
+      let rastered = 0;
+      st.ring.frames.forEach((f) => { if (this._spinFresh(f, viewNow) || this._spinFreshLo(f, viewLo)) rastered += 1; });
+      if (rastered < Math.min(3, st.ring.count)) return; // the window is small (memory budget); the rest is made as the drag moves
+      drag.spin = { ring: st.ring, target, pitch: drag.startPitch, view: viewNow, viewLo };
+      this.spinStats.drags += 1;
+    }
+
+    // One drag move in ring mode. True = handled (a raster is on screen); false = use the legacy preview.
+    _spinDragFrame(layer, drag) {
+      const sp = drag.spin;
+      if (!sp || sp.ring.disposed) return false;
+      const yaw = sp.target.get(); // the pointer's yaw (just written by the drag)
+      if (sp.lastYaw != null && yaw !== sp.lastYaw) sp.dir = Math.sign(window.Vectura.Scene3D.SpinRing.normYaw(yaw - sp.lastYaw)) || sp.dir || 0;
+      sp.lastYaw = yaw;
+      const f = sp.ring.frameAt(yaw);
+      const warpable = layer._scenePose && SETTINGS.scenePoseWarp !== false;
+      if (!f || (f.dist > sp.ring.spacing() * 0.75 && warpable)) { layer._spinBlit = null; this.spinStats.fallbacks += 1; return false; }
+      const now = this._spinViewNow(layer);
+      // the pose under the pointer: its sharp raster, else its low-res one, else the nearest sharp raster of another pose
+      let g = this._spinFresh(f, now) ? f : null;
+      let lo = false;
+      if (!g && sp.viewLo && this._spinFreshLo(f, sp.viewLo)) { g = f; lo = true; this.spinStats.loBlits = (this.spinStats.loBlits || 0) + 1; }
+      if (!g) g = sp.ring.rasterAt(yaw, (fr) => this._spinFresh(fr, now));
+      if (!g) { layer._spinBlit = null; this.spinStats.fallbacks += 1; return false; }
+      if (g !== f || lo) this._spinKickRaster();
+      sp.target.set(f.yaw); // the camera is at the frame nearest the pointer: that is what release installs
+      sp.frame = f;
+      layer._spinBlit = { frame: g, lo };
+      sp.shown = g; sp.shownLo = lo;
+      this._scheduleSpinDraw();
+      return true;
+    }
+
+    _scheduleSpinDraw() {
+      if (this._spinDrawRaf != null) return;
+      const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
+      this._spinDrawRaf = raf(() => { this._spinDrawRaf = null; this.draw(); });
+    }
+
+    // Release: the shown baked frame becomes the settled ink. True = installed (no settle compose needed).
+    _spinEndDrag(layer, drag) {
+      const sp = drag && drag.spin;
+      if (!sp) return false;
+      this._spinKickRaster();
+      if (this._spinDrawRaf != null) {
+        (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : clearTimeout)(this._spinDrawRaf);
+        this._spinDrawRaf = null;
+      }
+      const g = sp.frame; // the vector frame nearest the pointer's last yaw, rastered or not
+      layer._spinBlit = null;
+      if (!g || sp.ring.disposed || !drag.moved) return false;
+      sp.target.set(g.yaw);
+      if (g.exact === false) {
+        // A PLAYBACK frame (quantized ink, drawn only): the exact ink is composed by the ordinary settle (a worker compose, nothing on this
+        // thread), and the frame's raster stays on screen until it lands, so release shows the pose at once and sharpens in place.
+        if (g.key === layer._sceneSettledKey) return true; // the scene is already settled on exactly this pose
+        const shown = sp.shown && (sp.shownLo ? sp.shown.rasterLo : sp.shown.raster) ? sp.shown : null;
+        const holdFrame = shown || (g.raster || g.rasterLo ? g : null);
+        const holdLo = holdFrame ? (holdFrame === shown ? !!sp.shownLo : !g.raster) : false;
+        if (holdFrame) layer._spinHold = { frame: holdFrame, lo: holdLo, target: g, fromKey: layer._sceneSettledKey, at: performance.now() };
+        (this.spinStats = this.spinStats || { blits: 0, drags: 0, fallbacks: 0 }).settles = (this.spinStats.settles || 0) + 1;
+        return false;
+      }
+      const ok = this.engine.installSpinFrame(layer, g, { trusted: true });
+      if (ok && this._spin && this._spin.groupId === layer.id) {
+        this._spin.seenKey = g.key; // the ring is still this scene's: no re-hash on the next draw
+        // the installed ink IS this frame: keep drawing from its raster after release (no vector re-stroke of the whole scene); a frame
+        // whose raster is not made yet is stood in for by the one that was on screen until it lands
+        const shown = sp.shown && sp.shown !== g ? sp.shown : null;
+        layer._spinShown = g.raster || shown ? { frame: g, hold: shown, key: layer._sceneSettledKey, paths: layer.scenePaths } : null;
+        this._spinKickRaster();
+      }
+      return ok;
+    }
+
+
     begin3DRotationDrag(hit, event) {
       if (!hit?.layer || !hit.spec) return false;
       const { layer, spec, control } = hit;
@@ -17834,6 +19484,7 @@
         d.fingerYaw0 = this._fingerYawDeg(d, startWorld);
         d.fingerPitchT0 = this._fingerPitchT(d, startWorld);
       }
+      if (layer.type === 'scene3d') this._spinBeginDrag(layer, this.rotation3DDrag);
       this.setCanvasCursor('grabbing', 'rotate-3d');
       return true;
     }
@@ -17905,9 +19556,10 @@
           nextYaw = Math.round(nextYaw / 15) * 15;
           nextPitch = Math.round(nextPitch / 15) * 15;
         }
+        drag.freePitch = tidyDegrees(clamp(nextPitch, drag.spec.pitchMin, drag.spec.pitchMax)); // the pitch the pointer asks for (the spin ring's pitch rule)
         this._write3DRotation(layer, drag.spec, {
           yaw: tidyDegrees(normalizeDegrees(nextYaw)),
-          pitch: tidyDegrees(clamp(nextPitch, drag.spec.pitchMin, drag.spec.pitchMax)),
+          pitch: drag.freePitch,
         });
       }
 
@@ -17917,7 +19569,16 @@
       // Other 3D layers (polyhedron/topoform/…) keep the cheap synchronous
       // preview regen — their meshes are light enough not to stall.
       if (layer.type === 'scene3d') {
-        this._scheduleSceneDragRegen(layer.id);
+        if (drag.spin && drag.type !== 'yaw' && drag.freePitch != null && Math.abs(drag.freePitch - drag.spin.pitch) > SPIN_PITCH_EPS) {
+          // the pointer asked for a different pitch: the ring (baked at one pitch) cannot follow, so the rest of the gesture runs on the warp / draft tiers
+          drag.spin = null; layer._spinBlit = null;
+          (this.spinStats = this.spinStats || { blits: 0, drags: 0, fallbacks: 0 }).fallbacks += 1;
+          this._scheduleSceneDragRegen(layer.id);
+        } else if (drag.spin) {
+          // ring mode: pitch stays at the baked pitch (within SPIN_PITCH_EPS of the pointer's); the frame is a baked raster, nothing composes
+          this._write3DRotation(layer, drag.spec, { pitch: drag.spin.pitch });
+          if (!this._spinDragFrame(layer, drag)) this._scheduleSceneDragRegen(layer.id);
+        } else this._scheduleSceneDragRegen(layer.id);
       } else {
         this.engine.generate(layer.id, { preview: true });
         this.draw();
@@ -17971,7 +19632,14 @@
           this.app?.ui?.updateFormula?.();
           this.app?.ui?._activePresetGalleryRefresh?.();
         };
-        if (layer.type === 'scene3d') {
+        if (layer.type === 'scene3d' && drag.spin && this._spinEndDrag(layer, drag)) {
+          // the shown baked frame IS the exact ink for this pose: no settle compose, no recompute flash. The panel rebuild (18-25 ms of
+          // DOM) waits a frame so the release task stays short.
+          this._cancelSceneSettleRegen(layer.id);
+          const later = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
+          later(() => setTimeout(settle, 0));
+        } else if (layer.type === 'scene3d') {
+          if (drag.spin) layer._spinBlit = null;
           // B3 — a scene's orbit drew draft tiers; settle once, deferred.
           this._scheduleSceneSettleRegen(layer.id, settle);
         } else {
@@ -18335,6 +20003,13 @@
             (hitGuide.type === 'latticeA' || hitGuide.type === 'latticeB' || hitGuide.type === 'wallpaperRotate') ? 'crosshair' :
             'move'
           );
+          return;
+        }
+      }
+      if (this.activeTool === 'select' && !this._sceneGroundGizmoDrag) {
+        const groundHover = this.hitSceneGroundGizmo(sx, sy, null, e && e.pointerType);
+        if (groundHover) {
+          this.setCanvasCursor(this._groundHitCursor(groundHover) || 'move', 'scene-ground');
           return;
         }
       }

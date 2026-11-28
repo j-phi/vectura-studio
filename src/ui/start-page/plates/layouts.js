@@ -7,7 +7,7 @@
  *
  *   render(layoutId, { plate, art, colorway, index, total, texts, frame?, autoMount? }) -> HTMLElement
  *     plate    { id, orientation: 'landscape' | 'portrait' | 'square' | '3d', frame?: { fit, z, cx, cy } }
- *     art      { id, svg, model? }   (model marks a live 3D piece: its print carries data-3d and a drag hint)
+ *     art      { id, svg, is3d?, model?, seen? }   (model marks a live 3D model (Topoform / Spiralizer / Terrain / Polyhedron): drag-to-rotate, its print carries data-3d and a drag hint; is3d marks any 3D piece: a 3D Scene is a still drawing, its print carries data-3d and is framed whole (fit 'focus'), no drag; seen = drawn before, plotted = mounted off screen; either way a live model mounts already plotted)
  *     colorway a placed plate colorway ({ ground, ink, accent, class } or { paper, ink })
  *     texts    { word, title, description, algorithm?, summary?, specs: [[label, value]] | [{ label, value }],
  *                actions?: [{ id, label, primary?, onClick? }] }
@@ -31,6 +31,8 @@
   if (!T) throw new Error('StartPagePlateLayouts requires StartPagePlateType (src/core/start-page/plate-type.js)');
   const SVGNS = 'http://www.w3.org/2000/svg';
   const ink = () => Vectura.StartPageInk;
+  // Air around a 3D piece framed whole on its plate (START_PAGE.PLATE_3D; a disc keeps more, its corners are cut).
+  const frame3d = (disc) => { const C = (Vectura.START_PAGE && Vectura.START_PAGE.PLATE_3D) || {}; return (disc ? C.padDisc : C.pad) ?? (disc ? 0.2 : 0.1); };
 
   /* ------------------------------------------------------------------ DOM helpers */
   const el = (tag, cls, o) => {
@@ -148,7 +150,7 @@
     const orientation = plate.orientation || 'landscape';
     const c = {
       id, plate, art: o.art, cw: o.colorway, index: o.index | 0, total: o.total | 0, orientation,
-      is3d: orientation === '3d' || !!(o.art && o.art.model),
+      is3d: orientation === '3d' || !!(o.art && (o.art.is3d || o.art.model)), // a 3D Scene is a still drawing framed whole (fit 'focus'); a live model turns
       live3d: !!(o.art && o.art.model),
       vars: T.plateVars(o.colorway || {}),
       word: String(texts.word == null ? '' : texts.word), title: String(texts.title == null ? '' : texts.title),
@@ -167,7 +169,8 @@
   const mkPrint = (c, shape, cls, o) => {
     const p = el('span', `spl-print${cls ? ` ${cls}` : ''}`, { attrs: { role: 'img', 'aria-label': `${c.title}, ${c.algo}`.replace(/^, |, $/g, '') } });
     p.dataset.shape = shape; p.style.setProperty('--ar', c.ar);
-    if (c.is3d) { p.dataset['3d'] = '1'; if (c.art && c.art.model) p.dataset.model = c.art.model; p.dataset.hint = 'Drag to rotate'; }
+    if (c.is3d) p.dataset['3d'] = '1';
+    if (c.live3d) { if (c.art.model) p.dataset.model = c.art.model; p.dataset.hint = 'Drag to rotate'; }
     c.prints.push({ el: p, shape, disc: !!(o && o.disc), main: !!(o && o.main) });
     return p;
   };
@@ -214,7 +217,7 @@
     'spec-sheet': (c) => [mkV(c, c.word, false), mkPrint(c, 'rect', '', { main: true }), mkCap(c)],
     'text-wrap': (c) => {
       const disc = el('div', 'spl-disc', { kids: [mkPrint(c, 'circle', '', { main: true, disc: true })] });
-      if (c.is3d) disc.appendChild(el('span', 'spl-3dhint', { text: 'Drag to rotate', attrs: { 'aria-hidden': 'true' } }));
+      if (c.live3d) disc.appendChild(el('span', 'spl-3dhint', { text: 'Drag to rotate', attrs: { 'aria-hidden': 'true' } }));
       const p = el('p', 'spl-wrap-txt');
       p.appendChild(el('b', null, { text: c.title }));
       p.appendChild(el('span', 'al', { text: c.algoBase }));
@@ -369,17 +372,30 @@
     const O3 = Vectura.StartPageOrbit3D;
     if (Ink) {
       c.prints.forEach((p) => {
-        // A 3D piece is a live, drag-to-rotate model (idle sway, plot-in at 30 % visible), drawn in the plate's colors.
+        // A live 3D model (not a 3D Scene) is drag-to-rotate (idle sway, plot-in at 30 % visible), drawn in the plate's colors.
         if (c.art && c.art.model && O3 && p.main) {
           try {
-            O3.mount(p.el, { model: c.art.model, colorway: () => artColorway(c, p.disc), hint: false, label: `${c.title}, ${c.algo}`.replace(/^, |, $/g, '') });
+            O3.mount(p.el, { model: c.art.model, colorway: () => artColorway(c, p.disc), hint: false, plotted: !!(c.art.seen || c.art.plotted), label: `${c.title}, ${c.algo}`.replace(/^, |, $/g, '') });
             p.el.classList.add('sp-print-3d');
             return;
           } catch (err) { if (W.console) W.console.warn('[PlateLayouts] 3D model failed, using the drawing', err); if (p.el._vorbit) p.el._vorbit.destroy(); }
         }
         const user = p.main ? c.frameOverride : null;
-        const fit = user && user.fit === 'contain' ? 'contain' : 'cover';
-        jobs.push(Ink.mount(p.el, c.art, { label: false, pad: 0, fit, frame: T.frameFor(p.shape, user), colorway: artColorway(c, p.disc) }));
+        // A 3D piece (Scene 3D / Object 3D / the 3D models) is a still drawing like every other plate, framed whole: 'object'
+        // fit scales the ink box to the plate with a little air, so it reads at a glance, neither tiny nor cropped. An author's
+        // own fit choice (the editor's Frame art) still wins.
+        const is3d = !!(c.art && c.art.is3d && !c.art.model);
+        const fit = user && user.fit === 'contain' ? 'contain' : (is3d && p.main ? 'focus' : 'cover');
+        const pad = fit === 'focus' ? frame3d(p.disc) : 0;
+        const frame = fit === 'focus' ? Object.assign(T.frameFor(p.shape, user), user && Number.isFinite(+user.z) ? {} : { z: 1 }) : T.frameFor(p.shape, user);
+        // 3D body framing also drops strokes that lie mostly outside the frame (a ground edge would poke in at the plate edge); cached per art.
+        let art = c.art;
+        if (fit === 'focus' && Geo && typeof Geo.focusSvg === 'function') {
+          if (c.art._svg3d == null) { try { c.art._svg3d = Geo.focusSvg(c.art.svg); } catch (_) { c.art._svg3d = c.art.svg; } }
+          if (c.art._svg3d !== c.art.svg) art = Object.assign({}, c.art, { id: `${c.art.id}#focus`, svg: c.art._svg3d });
+        }
+        const job = Ink.mount(p.el, art, { label: false, pad, fit, frame, colorway: artColorway(c, p.disc) });
+        jobs.push(job);
       });
       c.crops.forEach((k) => {
         jobs.push(Ink.mount(k.el, c.art, { label: false, pad: 0, fit: 'cover', frame: { z: k.z, cx: k.x, cy: k.y }, colorway: artColorway(c, false) }));

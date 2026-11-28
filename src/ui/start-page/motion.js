@@ -13,7 +13,8 @@
  *   plan(pref, kind)                -> { type: 'none' | 'retrigger' | 'lift-card' | 'fx', id? }
  *                                      kind 'plate': default/retrigger re-trigger the animate-in; 'card': default/lift lift the card.
  *   artType(art)                    -> the Vectura algorithm type of a piece ('topoform', 'terrain', ...), '' when unknown
- *   modelFor(art)                   -> a live 3D model id for the piece, or null
+ *   modelFor(art)                   -> a 3D model id for the piece, or null (a 3D Scene work: by art.sceneId). It only MARKS the piece as 3D
+ *                                      (framed whole, square plate); nothing turns it any more
  *   bindArt(artEl, { handle(), animateIn(), hover(), kind }) -> { sync(), destroy() }
  *       Hover on ONE art element. 'retrigger' installs the draw-in re-trigger controller; an effect id lazy-loads that
  *       effect (StartPageHoverFx.attach) on first pointer entry, on this element only. Still / reduced motion: nothing.
@@ -64,7 +65,7 @@
     try {
       const O = Vectura.StartPageOrbit3D;
       if (!O || typeof O.modelFor !== 'function') return null;
-      return O.modelFor(artType(art), art && art.presetId) || null;
+      return O.modelFor(artType(art), art && (art.sceneId || art.presetId)) || null;
     } catch (_) { return null; }
   };
 
@@ -151,5 +152,26 @@
     return D && typeof D.play === 'function' ? D.play(handle, style) : I.drawIn(handle, { style });
   };
 
-  Vectura.StartPageMotion = { STYLES, FX, isStill, styleId, hoverId, plan, artType, modelFor, bindArt, replay, changed };
+  /* whenVisible(el, cb, { threshold = 0.3, root }) -> cancel()
+   * Calls cb() ONCE, when el is at least `threshold` visible in `root` (the scroller; null = the viewport). Animate-in plays
+   * from here, not at mount time: a panel mounted ahead of the viewport (lazy margin, idle pre-mount) must still be undrawn when
+   * the visitor scrolls to it. No IntersectionObserver (or no element): cb runs at once, so nothing is left blank. */
+  const whenVisible = (el, cb, o) => {
+    const opts = Object.assign({ threshold: 0.3, root: null }, o || {});
+    const IO = W.IntersectionObserver;
+    if (!el || typeof IO !== 'function') { cb(); return () => {}; }
+    let io = null, done = false;
+    const stop = () => { if (io) { try { io.disconnect(); } catch (_) { /* noop */ } io = null; } };
+    io = new IO((records) => {
+      // 30 % of the element, or (for one taller than the scroller) 30 % of the scroller's own height
+      const seen = (r) => r.isIntersecting && (r.intersectionRatio == null || r.intersectionRatio >= opts.threshold - 0.001
+        || (r.rootBounds && r.rootBounds.height > 0 && r.intersectionRect && r.intersectionRect.height >= opts.threshold * r.rootBounds.height));
+      if (done || !records.some(seen)) return;
+      done = true; stop(); cb();
+    }, { root: opts.root, threshold: [opts.threshold] });
+    io.observe(el);
+    return () => { done = true; stop(); };
+  };
+
+  Vectura.StartPageMotion = { whenVisible, STYLES, FX, isStill, styleId, hoverId, plan, artType, modelFor, bindArt, replay, changed };
 })();

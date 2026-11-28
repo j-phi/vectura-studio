@@ -791,7 +791,8 @@
   // freshly added light child is valid before the next compose. The `id` is set
   // to the child LAYER id at compose time (identity contract) — omitted here.
   const SCENE_LIGHT_SEED = {
-    directional: { type: 'directional', azimuth: 135, elevation: 45, intensity: 1, castShadows: true },
+    // v7: the front illustration key (lockstep with ALGO_DEFAULTS.sceneLight3d).
+    directional: { type: 'directional', azimuth: 330, elevation: 40, intensity: 1, castShadows: true },
     point: { type: 'point', position: { x: 120, y: 200, z: 120 }, range: 400, intensity: 1, castShadows: true },
     spot: {
       type: 'spot', position: { x: 120, y: 200, z: 120 }, target: { x: 0, y: 0, z: 0 },
@@ -940,11 +941,13 @@
       this.profileKey = SETTINGS.paperSize || 'a4';
       this.currentProfile = this.resolveProfile();
       this.onLayerRemoved = null;
+      this.onSceneInkReady = null; // (group) => void: a worker bake settle installed ink (the app redraws)
+      this.sceneBakeClient = null; // the worker client of the preview bake settles (lazy ComposeClient.create(); tests inject)
       // NEW-3 — per scene group: { key, fn, paths } of the last FULL compose.
       // A WeakMap so a removed group (or an undo-restored copy) drops its entry.
       this._sceneComposeMemo = new WeakMap();
       // Diagnostics for tests / perf harnesses: real composes vs memo hits.
-      this.sceneComposeStats = { composes: 0, hits: 0, lastTier: null };
+      this.sceneComposeStats = { composes: 0, hits: 0, warps: 0, lastTier: null, spinInstalls: 0, bakeHolds: 0, bakeSettles: 0 };
     }
 
     // Announce every removed layer id to the host (e.g. the on-canvas text
@@ -1594,6 +1597,8 @@
         // republishes byObject[boolean layer id] from bl.params.style too.
         const grpStyle = resolveObjectStyle(grp.id);
         if (grpStyle) bl.params.style = grpStyle;
+        // B4 — the group transform rides along (normalizeGroups keeps it only when non-identity).
+        if (grp.transform && typeof grp.transform === 'object') bl.params.transform = { ...grp.transform };
         this.layers.splice(insertAt, 0, bl);
         insertAt += 1;
         // Reparent this group's operand object3d children (they were inserted as
@@ -1638,6 +1643,13 @@
         const gl = new Layer(gcid, 'sceneGround3d', 'Ground');
         gl.parentId = group.id;
         gl.params.enabled = true;
+        // Receive toggle rides along (absent = receives; written only when switched off).
+        if (group.params.ground && group.params.ground.receiveShadows === false) gl.params.receiveShadows = false;
+        // The floor's size and height ride along too (the normalized ground carries scaleX / scaleZ / y).
+        const mg = (src.ground && typeof src.ground === 'object') ? src.ground : {};
+        if (Number.isFinite(mg.scaleX)) gl.params.scaleX = mg.scaleX;
+        if (Number.isFinite(mg.scaleZ)) gl.params.scaleZ = mg.scaleZ;
+        if (Number.isFinite(mg.y) && mg.y !== 0) gl.params.y = mg.y;
         this.layers.splice(insertAt, 0, gl);
         insertAt += 1;
       }
@@ -2892,7 +2904,9 @@
         if (layer._morphConsumed) delete layer._morphConsumed;
         // Scene-tree Increment B: clear last pass's scene compose flags so the
         // consumed markers + composed paths are re-derived deterministically.
-        if (layer.scenePaths) delete layer.scenePaths;
+        // FX-J2: a held commit (app.regen) keeps this pass's ink so a bake the worker has not delivered yet shows the previous ink.
+        if (layer._sceneInkPrev) layer._sceneInkPrev = null;
+        if (layer.scenePaths) { if (this._holdBakesActive && layer.scenePaths.length) layer._sceneInkPrev = layer.scenePaths; delete layer.scenePaths; }
         if (layer._sceneConsumed) delete layer._sceneConsumed;
         if (layer._sceneAssembled) delete layer._sceneAssembled;
         // Morph groups borrow the first child's pen/style as a render/export
@@ -3085,7 +3099,8 @@
       this.layers.forEach((group) => {
         if (!group || !group.isGroup) return;
         if (group.type !== 'scene3d' || group.containerRole !== 'scene') return;
-        this._composeSceneGroup(group);
+        // FX-J2: an interactive commit (app.regen) holds the previous ink while the worker bakes; every other caller composes exactly.
+        this._composeSceneGroup(group, this._holdBakesActive ? { holdBakes: true } : {});
       });
     }
 
@@ -3097,6 +3112,58 @@
     // getRenderablePaths serves for the group (mirrors group.morphedPaths). The
     // compositor math is untouched — collection only reconstructs its input.
     _composeSceneGroup(group, options = {}) {
+      this._composeSceneGroupInk(group, options);
+      this._applySceneGroupTransform(group);
+    }
+
+    // The scene group's own Transform (Pos X/Y, Scale X/Y, Rotation) as a point mapper, or null when it is the identity.
+    // Like every other layer it acts on the FINISHED ink (scale, rotate, then translate), but it pivots on the centre of
+    // the document, not the ink's bbox: a scene's bbox moves as the camera orbits, which would make a rotated or scaled
+    // scene swim under a drag. The compose, its memo, the surface-lock caches and the pose snapshot never see it.
+    sceneGroupPointMap(group) {
+      const p = group && group.params;
+      if (!p) return null;
+      const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+      const posX = num(p.posX, 0); const posY = num(p.posY, 0);
+      const sx = num(p.scaleX, 1); const sy = num(p.scaleY, 1); const rot = num(p.rotation, 0);
+      if (posX === 0 && posY === 0 && sx === 1 && sy === 1 && rot === 0) return null;
+      const { width, height } = this.currentProfile;
+      const origin = { x: width / 2, y: height / 2 };
+      return buildParamPostTransform({ posX, posY, scaleX: sx, scaleY: sy, rotation: rot }, origin);
+    }
+
+    // Publishes the transformed ink on `group.scenePaths` and keeps the untransformed compose on `_sceneInkRaw` (the source
+    // of truth every compose path hands back). When the compose left our own transformed array in place (a job-only or
+    // captured compose, or a held ink), the raw ink is re-read, so a changed transform is never applied twice or skipped.
+    _applySceneGroupTransform(group) {
+      if (!group || !Array.isArray(group.scenePaths)) return;
+      const cur = group.scenePaths;
+      const raw = (cur === group._sceneXfOut && Array.isArray(group._sceneInkRaw)) ? group._sceneInkRaw : cur;
+      const map = this.sceneGroupPointMap(group);
+      group._sceneXfActive = !!map;
+      group._sceneInkRaw = raw;
+      if (!map) { group._sceneXfOut = null; group.scenePaths = raw; return; }
+      const { transform, transformMeta } = map;
+      const tpt = (pt) => { const t = transform(pt); return Object.assign({}, pt, { x: t.x, y: t.y }); };
+      const out = raw.map((path) => {
+        if (!Array.isArray(path)) return path;
+        const next = path.map(tpt);
+        const meta = path.meta;
+        if (meta) {
+          const deep = meta.kind === 'circle' || meta.anchors || meta.shape;
+          const m = deep ? transformMeta(meta) : Object.assign({}, meta);
+          const tgt = meta.sceneTarget;
+          if (tgt && Array.isArray(tgt.pickPolygon)) m.sceneTarget = Object.assign({}, m.sceneTarget || tgt, { pickPolygon: tgt.pickPolygon.map(tpt) });
+          next.meta = m;
+        }
+        return next;
+      });
+      group._sceneXfOut = out;
+      group.scenePaths = out;
+      this._invalidateGroupOptimization(group);
+    }
+
+    _composeSceneGroupInk(group, options = {}) {
       const Params = window.Vectura?.Scene3D?.Params;
       const algo = Algorithms && Algorithms.scene3d;
       if (!group || !Params || typeof Params.collectSceneParams !== 'function'
@@ -3136,6 +3203,7 @@
         }
       });
 
+      const prevAssembled = group._sceneAssembled;
       const assembled = Params.collectSceneParams(group.params, collected);
       // Scene-tree — publish the COLLECTED input so consumers that need to
       // re-derive the scene (the renderer's per-pixel pick-face pass) use the
@@ -3156,49 +3224,169 @@
       // 'full' = the settled compose, 'law' = full compose with ribbons drawn
       // as weighted centrelines and mono laws at a coarser lattice (the Fill
       // Style stays visible), 'flat' = the legacy fastPreview silhouette hatch.
-      const tier = options && options.preview === true ? this._sceneDraftTier(group) : 'full';
-      const bounds = {
+      const isPreview = options && options.preview === true;
+      // FX-J2: an interactive commit holds like a preview frame (never for a captured/precomputed/job compose: those are exact).
+      const holdCommit = !isPreview && options && options.holdBakes === true;
+      const baseBounds = {
         width, height, m, dW: width - m * 2, dH: height - m * 2, penWidth,
-        truncate: SETTINGS.truncate, fastPreview: tier === 'flat', preview3dQuality: SETTINGS.preview3dQuality,
+        truncate: SETTINGS.truncate, fastPreview: false, preview3dQuality: SETTINGS.preview3dQuality,
       };
+      // LEVEL S (surface-lock contract §13): a scene whose every fill is a surface-locked MarkSet composes from cached data
+      // and ignores the draft tier, so a drag frame IS the export. Such a frame runs the full tier with no pose warp (it
+      // would only approximate ink that is already exact) and keeps no pose snapshot. The gate is pose-invariant. A scene
+      // whose Level S compose fell back (below) is not Level S until its next settled compose. Partly frameable scenes
+      // (levelS false) keep today's warp / draft tiers.
+      let levelS = false;
+      if (typeof algo.levelS === 'function') {
+        if (!isPreview) group._sceneLevelSFell = false;
+        if (!isPreview && !(options && (options.captureJob || options.jobOnly))) group._sceneBakeOffFailed = false;
+        try { levelS = !group._sceneLevelSFell && algo.levelS(assembled, baseBounds) === true; } catch (err) { levelS = false; }
+        // dragPreviewOnly laws (contract A28 / A29): a scene frameable only through them is Level S WHILE DRAGGING (the light-following
+        // bake); the settled compose / export (not a preview) stays the pose compose. `bounds.dragPreview` is set only then, so every
+        // other scene keeps its compose key (and its release memo hit).
+        if (!levelS && isPreview && !group._sceneLevelSFell) {
+          try {
+            const dragBounds = Object.assign({}, baseBounds, { dragPreview: true });
+            if (algo.levelS(assembled, dragBounds) === true) { levelS = true; baseBounds.dragPreview = true; }
+          } catch (err) { /* stays pose */ }
+        }
+      }
+      group._sceneLevelS = levelS;
+      // A Level S drag frame composes at the SETTLED quality: the renderer's draft drag quality would change the ink and give
+      // the frame a different memo key than the release settle (which could then not be a memo hit).
+      if (!isPreview) group._sceneExportQuality = baseBounds.preview3dQuality;
+      else if (levelS && baseBounds.preview3dQuality === 'draft' && group._sceneExportQuality) baseBounds.preview3dQuality = group._sceneExportQuality;
+      const tier = isPreview && !levelS ? this._sceneDraftTier(group) : 'full';
+      const bounds = tier === 'full' ? baseBounds : Object.assign(baseBounds, { fastPreview: tier === 'flat' });
       if (tier === 'law') bounds.lawDraft = true;
+
+      // POSE WARP — a preview frame whose scene differs from the last settled
+      // compose only by pose (object transform, camera angles / zoom) is served
+      // by carrying the settled ink through the new pose (Scene3D.PosePreview):
+      // O(vertices), no generator run. The settled compose is never touched, so
+      // the release / idle render stays byte-identical.
+      const PosePreview = window.Vectura && window.Vectura.Scene3D && window.Vectura.Scene3D.PosePreview;
+      if (isPreview && !levelS && PosePreview && group._scenePose && SETTINGS.scenePoseWarp !== false) {
+        let warped = null;
+        try {
+          const now = PosePreview.compatible(group._scenePose, assembled, bounds);
+          if (now) warped = PosePreview.warp(group._scenePose, now);
+        } catch (err) {
+          warped = null;
+        }
+        if (warped) {
+          this.sceneComposeStats.warps += 1;
+          this.sceneComposeStats.lastTier = 'warp';
+          group._pathsFromDraft = true;
+          group.scenePaths = warped;
+          this._invalidateGroupOptimization(group);
+          return;
+        }
+      }
 
       // NEW-3 — compose memo. Twenty-odd callers recompose every scene group
       // through computeAllDisplayGeometry (export, layer reorder, pens panel,
       // mirror-guide drags...) without touching the scene. A FULL compose whose
       // complete input signature matches the last one reuses its output; draft
       // tiers are never cached, so a draft frame can never be served as final.
-      const memoKey = tier === 'full' ? this._sceneComposeKey(algo, assembled, bounds, group) : null;
+      // `knownKey`: the caller already holds this exact state's compose key (a trusted spin-frame install), so the scene is not hashed again.
+      const memoKey = tier === 'full' ? ((options && options.knownKey) || this._sceneComposeKey(algo, assembled, bounds, group)) : null;
+      // SPIN BAKE — hand the compose input of THIS state to the caller without touching the group at all
+      // (no memo read, no installed ink, `_sceneAssembled` put back): the baker aims it at poses the scene is not in.
+      if (options && options.jobOnly === true) {
+        group._sceneAssembled = prevAssembled;
+        group._sceneJob = memoKey ? { assembled, bounds, seed: group.params.seed, memoKey, tier, objects: Array.from(objectLayers).map(([id, l]) => [id, l.params]) } : null;
+        return;
+      }
       const memo = memoKey ? this._sceneComposeMemo.get(group) : null;
+      const modules = memoKey ? sceneModuleFingerprint(algo) : null;
+      const memoHit = !!(memo && memo.key === memoKey && sameFingerprint(memo.modules, modules));
+      // OFF-THREAD BAKE (W2-B2). A Level S preview frame whose MarkSets are not cached would bake on the main thread (0.1-0.65 s
+      // for a mezzo sphere): it composes nothing, keeps the previous ink on screen (owner Q4: no look flip) and has the worker
+      // bake and compose this state; the bakes are adopted and the ink installed when it lands. A slider scrub therefore never
+      // holds the main thread for a bake, and every tick after the first coalesces into one follow-up job.
+      // LOD (surface-lock contract A33): a Level S DRAG frame whose full bake is missing, for a law with a coarse form (voronoiWeb), is composed
+      // from the COARSE bake (built in a fraction of the time, so the drag stays live and follows the pose) while the full bake is built in the
+      // background (worker settle, else idle slices) and replaces it. The coarse ink is never memoised and never the settled / export frame.
+      let lodFrame = false;
+      if (isPreview && levelS && !memoHit && memoKey && !(options && (options.precomputed || options.captureJob || options.jobOnly)) && SETTINGS.sceneBakeLod !== false) {
+        const SLk = window.Vectura?.Scene3D?.SurfaceLock;
+        const missing = SLk && typeof SLk.canCoarse === 'function' ? this._sceneBakeMissing(group, assembled, baseBounds) : [];
+        if (missing.length && missing.some((sp) => SLk.canCoarse(sp))) {
+          lodFrame = true; bounds.lodDrag = true;
+          this._sceneLodFullBake(group, missing);
+        }
+      }
+      const heldInk = group.scenePaths && group.scenePaths.length ? group.scenePaths : (holdCommit ? group._sceneInkPrev : null);
+      if ((isPreview || holdCommit) && levelS && !memoHit && memoKey && !(options && (options.precomputed || options.captureJob || options.jobOnly))
+        && !lodFrame && heldInk && heldInk.length && !group._sceneBakeOffFailed && !baseBounds.dragPreview && this._sceneBakeHold(group, algo, assembled, baseBounds)) {
+        group.scenePaths = heldInk;
+        this.sceneComposeStats.bakeHolds += 1;
+        this.sceneComposeStats.lastTier = 'hold';
+        return;
+      }
+      // A worker settle still in flight was posted for a DIFFERENT state than the one composing now (an edit landed after it
+      // was posted): its ink would be a stale pose, so it is cancelled here, at the moment the newer state is composed or
+      // served from the memo. `finishSceneAsync` re-checks the key as well (the belt for a result that is already on its way).
+      if (memoKey && !(options && (options.precomputed || options.captureJob)) && group._sceneAsyncHandle && group._sceneAsyncKey !== memoKey) {
+        this._cancelStaleSettle(group);
+      }
+
       let paths = [];
       let statusSource = null;
       this.sceneComposeStats.lastTier = tier;
-      const modules = memoKey ? sceneModuleFingerprint(algo) : null;
-      if (memo && memo.key === memoKey && sameFingerprint(memo.modules, modules)) {
+      if (memoHit) {
+        // A worker-composed memo keeps its ink packed until a hit actually needs it.
+        if (memo.lazy && !memo.paths) {
+          memo.paths = window.Vectura.Scene3D.ComposeJob.unpack(memo.lazy);
+          memo.lazy = null;
+        }
         paths = cloneScenePaths(memo.paths);
         statusSource = { booleanStatus: memo.booleanStatus };
         this.sceneComposeStats.hits += 1;
       } else {
+        // Async settle (generateAsync): hand the compose input to the caller instead of running it.
+        if (options && options.captureJob === true) {
+          group._sceneJob = { assembled, bounds, seed: group.params.seed, memoKey, tier, objects: Array.from(objectLayers).map(([id, l]) => [id, l.params]) };
+          return;
+        }
         const rng = new SeededRNG(group.params.seed);
         const noise = new SimpleNoise(group.params.seed);
         const t0 = nowMs();
         let failed = false;
+        const pre = options && options.precomputed;
+        const SLStats = levelS && !pre ? (window.Vectura?.Scene3D?.SurfaceLock?.stats || null) : null;
+        const fallbacks0 = SLStats ? SLStats.sceneFallbacks : 0;
         try {
-          paths = algo.generate(assembled, rng, noise, bounds) || [];
-          statusSource = paths;
+          paths = pre ? pre.paths : (algo.generate(assembled, rng, noise, bounds) || []);
+          // booleanStatus rides on the generate result (non-enumerable) or, for a worker compose, beside the packed ink.
+          // A baked spin frame is a pose of the same scene: it keeps the status the settled compose reported.
+          statusSource = pre ? { booleanStatus: pre.spin ? group.booleanStatus : pre.booleanStatus } : paths;
+          // Level S generate fell back to the pose compose (a missing bake): the next frames use the pose machinery.
+          if (SLStats && SLStats.sceneFallbacks !== fallbacks0) { group._sceneLevelS = false; group._sceneLevelSFell = true; }
         } catch (err) {
           console.error('[Engine] Scene group compose failed:', err);
           paths = [];
           failed = true;
         }
-        const ms = nowMs() - t0;
-        this.sceneComposeStats.composes += 1;
+        const ms = pre ? pre.ms : nowMs() - t0;
+        // a baked spin frame is a compose that already happened (in the worker): counted apart
+        if (pre && pre.spin) this.sceneComposeStats.spinInstalls += 1; else this.sceneComposeStats.composes += 1;
         if (tier === 'full') {
           group._sceneLastFullMs = ms;
+          // A scene this slow will settle through the worker after its next drag: start it now, off
+          // the interaction path, so the modules are loaded by the time they are needed.
+          if (ms > 100 && !pre) {
+            const Client = window.Vectura && window.Vectura.Scene3D && window.Vectura.Scene3D.ComposeClient;
+            if (Client && Client.available()) Client.warm().catch(() => {});
+          }
           // A fresh settled measurement re-arms the law tier for the next drag.
           group._sceneLastLawDraftMs = null;
-          if (memoKey && !failed) {
-            this._sceneComposeMemo.set(group, { key: memoKey, modules, paths: cloneScenePaths(paths), booleanStatus: statusSource && statusSource.booleanStatus });
+          if (memoKey && !failed && !lodFrame) {
+            const bStatus = statusSource && statusSource.booleanStatus;
+            this._sceneComposeMemo.set(group, pre && pre.packed
+              ? { key: memoKey, modules, paths: null, lazy: pre.packed, booleanStatus: bStatus }
+              : { key: memoKey, modules, paths: cloneScenePaths(paths), booleanStatus: bStatus });
           }
         } else if (tier === 'law') {
           group._sceneLastLawDraftMs = ms;
@@ -3223,8 +3411,32 @@
       // BEFORE divisions, so a dashed object dashes along the true curve rather
       // than along the chords it was fitted from (divideChain flattens via the
       // layer's own `curves` flag, which _applyObjectDivisions already reads).
-      const finished = this._applySceneCurveFinish(paths, assembled, objectLayers, group);
+      const finished = options && options.precomputed && options.precomputed.finished
+        ? options.precomputed.finished
+        : this._applySceneCurveFinish(paths, assembled, objectLayers, group);
       group.scenePaths = this._applyObjectDivisions(finished, objectLayers);
+      group._sceneInkPrev = null;
+      group._sceneLodFrame = lodFrame;
+      if (tier === 'full') group._sceneSettledKey = lodFrame ? null : memoKey;
+      // Lift the settled ink for the drag preview (null when the scene is not
+      // warpable; never throws into the compose).
+      if (tier === 'full') {
+        group._scenePose = null;
+        if (group._scenePoseLift) { group._scenePoseLift.cancel(); group._scenePoseLift = null; }
+        if (PosePreview && SETTINGS.scenePoseWarp !== false && !group._sceneLevelS) {
+          try {
+            if (options && options.precomputed) {
+              // after a worker settle the lift is time-sliced so it never holds the main thread
+              const settledPaths = group.scenePaths;
+              const seq = (group._sceneSeq = (group._sceneSeq || 0) + 1);
+              group._scenePoseLift = PosePreview.snapshotSliced(assembled, bounds, settledPaths, (snap) => {
+                group._scenePoseLift = null;
+                if (group._sceneSeq === seq) group._scenePose = snap;
+              });
+            } else { group._sceneSeq = (group._sceneSeq || 0) + 1; group._scenePose = PosePreview.snapshot(assembled, bounds, group.scenePaths); }
+          } catch (err) { group._scenePose = null; }
+        }
+      }
       // The composed ink is the source of truth; anything derived from the
       // PREVIOUS compose is now stale. generate() recomposes a scene group
       // outside the optimize pass (Increment D — scene-object drags), so
@@ -3233,6 +3445,244 @@
       // computeAllDisplayGeometry re-runs optimizeLayers immediately after its
       // own compose pass, so nothing is lost there.
       this._invalidateGroupOptimization(group);
+    }
+
+    // The Level S MarkSets of this scene state that are not in the SurfaceLock cache (the BakeSpecs). Read-only.
+    _sceneBakeMissing(group, assembled, bounds) {
+      const algo = Algorithms && Algorithms.scene3d;
+      const SLock = window.Vectura?.Scene3D?.SurfaceLock;
+      if (!algo || typeof algo.levelSBakeSpecs !== 'function' || !SLock || typeof SLock.missingBakes !== 'function') return [];
+      try { return SLock.missingBakes(algo.levelSBakeSpecs(assembled, bounds)); } catch (err) { return []; }
+    }
+
+    // The full bake behind a coarse LOD drag frame. Off-thread when a worker is available (the existing bake settle: its bakes are adopted into
+    // this cache), else one bake per idle slice (SurfaceLock.prewarm). When it lands the group is recomposed at the current pose, which now hits.
+    _sceneLodFullBake(group, missing) {
+      if (group._sceneLodBaking) return;
+      const SLk = window.Vectura?.Scene3D?.SurfaceLock;
+      const client = SETTINGS.sceneBakeOffThread === false ? null : this._sceneBakeClient();
+      const noiseImages = window.Vectura?.NOISE_IMAGES;
+      if (client && client.available() && !(noiseImages && Object.keys(noiseImages).length)) { this._scheduleBakeSettle(group); return; }
+      if (!SLk || typeof SLk.prewarm !== 'function') return;
+      group._sceneLodBaking = SLk.prewarm(missing, { done: () => {
+        group._sceneLodBaking = null;
+        if (!group._sceneLodFrame) return;
+        try { this._composeSceneGroup(group, { preview: true }); } catch (err) { /* the next frame recomposes */ }
+        this._notifySceneInk(group);
+      } });
+    }
+
+    // The worker client the preview bake settles run on: its own worker (never the release settle's, whose single in-flight job a
+    // second `run` would orphan). Tests may set `engine.sceneBakeClient`.
+    _sceneBakeClient() {
+      if (this.sceneBakeClient) return this.sceneBakeClient;
+      const Client = window.Vectura?.Scene3D?.ComposeClient;
+      if (!Client || typeof Client.create !== 'function' || !Client.available()) return null;
+      this.sceneBakeClient = Client.create();
+      return this.sceneBakeClient;
+    }
+
+    // True when this Level S preview frame must wait for a worker bake (the caller then keeps the previous ink). Also schedules it.
+    _sceneBakeHold(group, algo, assembled, bounds) {
+      if (SETTINGS.sceneBakeOffThread === false) return false;
+      const noiseImages = window.Vectura?.NOISE_IMAGES;
+      if (noiseImages && Object.keys(noiseImages).length) return false;
+      const client = this._sceneBakeClient();
+      if (!client || !client.available()) return false;
+      if (!this._sceneBakeMissing(group, assembled, bounds).length) return false;
+      this._scheduleBakeSettle(group);
+      return true;
+    }
+
+    // One worker bake+compose at a time per group; every preview state that lands while it runs only flags a follow-up for the
+    // LATEST state (a worker is never cancelled mid-scrub: terminating it would reload every module).
+    _scheduleBakeSettle(group) {
+      const st = group._sceneBakeSettle || (group._sceneBakeSettle = { running: false, again: false });
+      if (st.running) { st.again = true; return; }
+      st.running = true; st.again = false;
+      const finish = (installed, failed) => {
+        st.running = false;
+        if (failed) group._sceneBakeOffFailed = true;
+        if (installed) this._notifySceneInk(group);
+        if (st.again && !failed) this._scheduleBakeSettle(group);
+      };
+      let ctx = null;
+      try { ctx = this.beginSceneAsync(group.id, { client: this._sceneBakeClient(), lazy: true }); } catch (err) { ctx = null; }
+      if (!ctx) { finish(false, true); return; }
+      this.sceneComposeStats.bakeSettles += 1;
+      if (ctx.done) { finish(true, false); return; }
+      ctx.promise.then((res) => this._unpackFinishedSliced(res)).then((res) => this.finishSceneAsync(ctx, res))
+        .then((ok) => finish(!!ok, false), () => finish(false, true));
+    }
+
+    _notifySceneInk(group) {
+      try {
+        if (typeof this.onSceneInkReady === 'function') this.onSceneInkReady(group);
+        else if (window.app && typeof window.app.render === 'function') window.app.render();
+      } catch (err) { /* a redraw failure must not break the engine */ }
+    }
+
+    // Non-blocking settle. Composes the scene group that owns `layerId` in a Web Worker
+    // (Scene3D.ComposeClient) and installs the result exactly as a synchronous full compose would:
+    // the same prefix runs here, the generator runs there, so the ink is byte-identical.
+    // Resolves true when the group now holds the settled ink, false when the caller must fall back
+    // to the synchronous `generate` (no worker, not a scene, result stale or cancelled).
+    // Split in two so a caller that must hold document settings (the Start Page scene session) can
+    // do each half under them: beginSceneAsync posts the job, finishSceneAsync installs the result.
+    beginSceneAsync(layerId, opts) {
+      const layer = this.layers.find((l) => l.id === layerId);
+      const group = layer && (layer.isGroup ? layer : this._sceneOwnerGroup(layer));
+      const Client = (opts && opts.client) || (window.Vectura && window.Vectura.Scene3D && window.Vectura.Scene3D.ComposeClient);
+      if (!group || group.type !== 'scene3d' || group.containerRole !== 'scene' || !Client || !Client.available()) return null;
+      const noiseImages = window.Vectura.NOISE_IMAGES;
+      if (noiseImages && Object.keys(noiseImages).length) return null;
+      group._sceneJob = null;
+      this._composeSceneGroup(group, { captureJob: true });
+      const job = group._sceneJob;
+      group._sceneJob = null;
+      if (!job) return { done: true, group };  // a memo hit: already composed
+      // A Level S compose whose MarkSets are all cached (a worker bake was adopted) is one cheap frame (~10-25 ms): the worker
+      // would only bake them again in its own cold cache, so it is composed here.
+      if (job.tier === 'full' && job.memoKey && group._sceneLevelS && !this._sceneBakeMissing(group, job.assembled, job.bounds)) {
+        this._composeSceneGroup(group, {});
+        return { done: true, group };
+      }
+      if (!job.memoKey || job.tier !== 'full') return null;
+      const V = window.Vectura || {};
+      const token = (group._sceneAsyncToken = (group._sceneAsyncToken || 0) + 1);
+      let handle;
+      try {
+        handle = Client.run({
+          assembled: job.assembled, bounds: job.bounds, seed: job.seed,
+          finish: {
+            objectParams: job.objects,
+            groupParams: group.params,
+          },
+          globals: { silProtoOff: window.__SIL_PROTO_OFF, silProtoTorusOn: window.__SIL_PROTO_TORUS_ON, strokeFillDefault: V.SCENE3D_STROKE_FILL_DEFAULT },
+        }, opts && opts.lazy ? { lazy: true } : undefined);
+      } catch (err) {
+        return null;
+      }
+      group._sceneAsyncHandle = handle;
+      group._sceneAsyncKey = job.memoKey;
+      return { group, job, token, promise: handle.promise };
+    }
+
+    finishSceneAsync(ctx, res) {
+      const { group, job, token } = ctx;
+      // The worker's bakes are content-addressed, so they are valid whatever became of the state they were baked for.
+      const SLock = window.Vectura?.Scene3D?.SurfaceLock;
+      if (res && res.bakes && res.bakes.length && SLock && typeof SLock.adopt === 'function') SLock.adopt(res.bakes);
+      if (group._sceneAsyncToken !== token) return false;
+      group._sceneAsyncHandle = null;
+      // The scene must still be the one that was posted. The current state's key is derived WITHOUT consulting the compose memo:
+      // when the newer state is already memoized (an edit followed by a generate while this settle was in flight) a captured
+      // job comes back empty and cannot tell the two apart, so the old pose's ink was installed under the new key.
+      const now = this.sceneJobOnly(group);
+      if (!now || now.memoKey !== job.memoKey) return false;
+      this._composeSceneGroup(group, { precomputed: res, knownKey: job.memoKey });
+      return true;
+    }
+
+    // Drop the worker settle in flight for `group` (an edit made it stale). Its promise rejects; callers fall back to a generate.
+    _cancelStaleSettle(group) {
+      group._sceneAsyncToken = (group._sceneAsyncToken || 0) + 1;
+      const h = group._sceneAsyncHandle;
+      group._sceneAsyncHandle = null;
+      group._sceneAsyncKey = null;
+      if (h && typeof h.cancel === 'function') { try { h.cancel(); } catch (err) { /* already gone */ } }
+    }
+
+    // The worker's finished ink arrives packed (one Float64Array per path). Turning it into point objects is 50-110 ms for a dense Scene,
+    // so it is done a few milliseconds of paths at a time, one slice per task; a result that is not packed (a client without `lazy`)
+    // is used as it stands. Resolves the result `finishSceneAsync` takes.
+    _unpackFinishedSliced(res) {
+      const Job = window.Vectura && window.Vectura.Scene3D && window.Vectura.Scene3D.ComposeJob;
+      if (!res || !res.finishedPacked || !Job) return Promise.resolve(res);
+      const entries = res.finishedPacked.paths || [];
+      const out = [];
+      let i = 0;
+      const now = () => (window.performance || Date).now();
+      return new Promise((resolve) => {
+        const step = () => {
+          const t0 = now();
+          while (i < entries.length && now() - t0 < 4) out.push(Job.unpackEntry(entries[i++]));
+          if (i < entries.length) setTimeout(step, 0);
+          else resolve({ paths: [], finished: out, packed: res.packed, bakes: res.bakes || [], ms: res.ms, booleanStatus: res.booleanStatus });
+        };
+        setTimeout(step, 0);
+      });
+    }
+
+    generateAsync(layerId) {
+      const ctx = this.beginSceneAsync(layerId, { lazy: true });
+      if (!ctx) return Promise.resolve(false);
+      if (ctx.done) return Promise.resolve(true);
+      return ctx.promise.then((res) => this._unpackFinishedSliced(res)).then((res) => this.finishSceneAsync(ctx, res), () => false);
+    }
+
+    // ── Spin ring support (Scene3D.SpinRing) ─────────────────────────────────────
+    // The compose input of the scene in its CURRENT state, touching nothing (null when memo is off).
+    sceneJobOnly(group) {
+      group._sceneJob = null;
+      this._composeSceneGroup(group, { jobOnly: true });
+      const job = group._sceneJob;
+      group._sceneJob = null;
+      return job;
+    }
+
+    // The ink a baked frame draws: its packed worker output through the same tail the settle runs
+    // (output finish, then per-object divisions), WITHOUT installing it. Null when the frame has no finished ink.
+    spinFramePaths(group, frame) {
+      const Job = window.Vectura.Scene3D.ComposeJob;
+      if (!frame || !frame.finishedPacked) return null;
+      const objectLayers = new Map();
+      this.getLayerDescendants(group.id).forEach((l) => { if (l && l.type === 'object3d' && l.visible !== false) objectLayers.set(l.id, l); });
+      return this._applyObjectDivisions(Job.unpack(frame.finishedPacked), objectLayers);
+    }
+
+    // True when some object of the scene has an enabled, non-degenerate stroke division (then a frame's ink must go through
+    // _applyObjectDivisions as a whole run; otherwise it passes through unchanged and may be materialized in slices).
+    spinHasDivisions(group) {
+      const StrokeDivide = window.Vectura?.StrokeDivide;
+      if (!StrokeDivide) return false;
+      let any = false;
+      this.getLayerDescendants(group.id).forEach((l) => {
+        if (!l || l.type !== 'object3d' || l.visible === false) return;
+        const d = this.ensureLayerDivisions(l);
+        if (!d || !d.enabled) return;
+        const len = typeof StrokeDivide.cycleLengthMm === 'function' ? StrokeDivide.cycleLengthMm(d) : 0;
+        if (len > 1e-6) any = true;
+      });
+      return any;
+    }
+
+    // Install a baked frame as the group's settled ink. The scene must be exactly the one the frame was
+    // composed for (same compose key, camera/object yaw already at the frame's); then the result is the
+    // ink a normal full compose would have produced, byte for byte. False = not installed, caller composes.
+    // `opts.trusted`: the caller has already proved the scene unchanged since the ring was baked (the renderer checks the settled key at
+    // gesture start and nothing edits during a drag), so the compose key is not re-derived: hashing a dense scene costs 50-130 ms.
+    installSpinFrame(group, frame, opts) {
+      if (!group || !frame || !frame.finishedPacked || !frame.key || frame.exact === false) return false; // a playback frame is not the exact ink
+      const trusted = !!(opts && opts.trusted);
+      if (!trusted) {
+        const job = this.sceneJobOnly(group);
+        if (!job || job.memoKey !== frame.key) return false;
+      }
+      const Job = window.Vectura.Scene3D.ComposeJob;
+      this._composeSceneGroup(group, { knownKey: trusted ? frame.key : undefined, precomputed: { paths: [], finished: Job.unpack(frame.finishedPacked), packed: frame.packed, ms: frame.ms, spin: true } });
+      return group._sceneSettledKey === frame.key;
+    }
+
+    cancelSceneAsync(layerId) {
+      const layer = this.layers.find((l) => l.id === layerId);
+      const group = layer && (layer.isGroup ? layer : this._sceneOwnerGroup(layer));
+      if (!group) return false;
+      group._sceneAsyncToken = (group._sceneAsyncToken || 0) + 1;
+      const h = group._sceneAsyncHandle;
+      group._sceneAsyncHandle = null;
+      if (h && typeof h.cancel === 'function') { h.cancel(); return true; }
+      return false;
     }
 
     // "Expand into group" fidelity for a scene-tree CHILD (object3d /
@@ -3516,6 +3966,9 @@
         const oid = ownerOf(path);
         const s = oid ? active.get(oid) : null;
         if (!s) return path;
+        // Surface-locked marks (Level S / Level F) are the surface's own: a refit would move ink the lock already placed
+        // exactly, and costs 6-19 ms a frame on the default sphere. Border and edge curves are unchanged.
+        if (isFill(path) && path.meta.surfaceLocked === true) return path;
         const set = isFill(path) ? s.fill : s.border;
         if (!wants(set)) return path;
         return simplifyOne(fitOne(path, set), set);
@@ -3825,7 +4278,15 @@
       this.currentProfile = this.resolveProfile();
     }
 
+    // FX-J2: `holdBakes: true` (app.regen on every UI commit) keeps the previous Level S ink while a worker bakes the new one, so a
+    // commit never bakes on the main thread. Export, save and import never pass it and stay synchronous and exact.
     generate(layerId, options = {}) {
+      const prevHold = this._holdBakesActive;
+      this._holdBakesActive = !!(options && options.holdBakes === true && !isPreviewRequest(options));
+      try { return this._generateImpl(layerId, options); } finally { this._holdBakesActive = prevHold; }
+    }
+
+    _generateImpl(layerId, options = {}) {
       const layer = this.layers.find((l) => l.id === layerId);
       if (!layer) return;
       if (layer.isGroup) {
@@ -3837,7 +4298,7 @@
         // orbits, touch drags and panel slider drags get a draft tier instead
         // of a full-quality compose per pointer move.
         if (layer.type === 'scene3d' && layer.containerRole === 'scene') {
-          this._composeSceneGroup(layer, { preview: isPreviewRequest(options) });
+          this._composeSceneGroup(layer, { preview: isPreviewRequest(options), holdBakes: options && options.holdBakes === true });
           return;
         }
         // A scene-tree container child (booleanGroup3d) owns no ink of its own,

@@ -2,7 +2,7 @@
  * Start Page art source — window.Vectura.StartPageArtSource.
  *
  * One list of pieces for the cover, the plate grid and the rail:
- *   Art = { id, kind: 'work'|'pick', name, algorithm, collection, workId?, presetId?, recentId?,
+ *   Art = { id, kind: 'work'|'pick', name, algorithm, collection, workId?, presetId?, recentId?, sceneId?,
  *           getSvg(): Promise<string>, ownColors: {paper, ink, penName, paperName} }
  *
  *   list()            -> Promise<Art[]>   works in addedAt order (plates), then studio picks
@@ -14,7 +14,8 @@
  *   create({ store, renderer, cache, picks, presets, version }) -> a private source (tests)
  *
  * A work shows its stored thumbnail when that is an SVG (its paper-colored ground rect is removed so the
- * art recolors); otherwise its saved document is rendered once by StartPageArtRenderer. Picks are always
+ * art recolors); else its stored display-only `plate` (reduced-fidelity vector lines of a dense work, see
+ * core/start-page/plate-lines.js); otherwise its saved document is rendered once by StartPageArtRenderer. Picks are always
  * rendered. Every render is cached in IndexedDB, database `vectura-start-art`, store `thumbs`, keyed by
  * piece id + a hash of the piece's CONTENT (picks) or its last-opened stamp (works) + RENDER_VERSION (a sibling of
  * the recents database, so its schema is untouched). The key does not carry the app version, so a patch release
@@ -26,6 +27,9 @@
  * version equals RENDER_VERSION; a mismatch, a failed fetch (file://, offline) or a non-SVG body falls back to the
  * live render, so an edited preset never shows stale art.
  * Entries from another RENDER_VERSION are pruned on first open. Without IndexedDB the cache lives in memory.
+ * A 3D Scene work also turns on the Start Page: its stored document's scene is registered with StartPageOrbit3D
+ * (registerScene / sceneFromDoc) under `work:<id>`, and the art carries that key as `sceneId`. The plates draw such a piece as a still
+ * drawing, framed on the dense body of the drawing (nothing turns it).
  */
 (() => {
   const G = (typeof window !== 'undefined' ? window : globalThis);
@@ -179,12 +183,31 @@
       return p;
     };
 
+    // An <svg> wrapping a stored raster thumbnail (data:image/png|jpeg|webp only), at the image's own aspect (PNG header),
+    // or null when the entry has no usable raster. The ink engine draws this <image> as is (it cannot recolor it).
+    const RASTER_URL = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+    const pngSize = (url) => {
+      try {
+        const bin = G.atob(url.slice(url.indexOf(',') + 1, url.indexOf(',') + 1 + 44));
+        if (bin.charCodeAt(1) !== 0x50) return null;
+        const u32 = (o) => ((bin.charCodeAt(o) << 24) | (bin.charCodeAt(o + 1) << 16) | (bin.charCodeAt(o + 2) << 8) | bin.charCodeAt(o + 3)) >>> 0;
+        const w = u32(16); const h = u32(20);
+        return w > 0 && h > 0 ? [w, h] : null;
+      } catch (_e) { return null; }
+    };
+    const rasterSvg = (thumb) => {
+      const url = thumb && typeof thumb.data === 'string' ? thumb.data : '';
+      if (!thumb || thumb.kind === 'svg' || !RASTER_URL.test(url)) return null;
+      const [w, h] = pngSize(url) || [1, 1];
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><image x="0" y="0" width="${w}" height="${h}" href="${url}"/></svg>`;
+    };
+
     const workArt = (entry) => {
       const type = typeFromLabel(entry.algorithm);
       const pen = Array.isArray(entry.pens) && entry.pens[0] ? entry.pens[0] : null;
       const ownColors = {
         // the document's own colors stored at record time; the SVG thumbnail's ground and the first pen serve entries from before
-        paper: (isHex(entry.paperColor) && entry.paperColor) || groundOf(entry.thumb && entry.thumb.kind === 'svg' ? entry.thumb.data : '') || FALLBACK_COLORS.paper,
+        paper: (isHex(entry.paperColor) && entry.paperColor) || groundOf(entry.thumb && entry.thumb.kind === 'svg' ? entry.thumb.data : (entry.plate && entry.plate.data) || '') || FALLBACK_COLORS.paper,
         ink: (isHex(entry.inkColor) && entry.inkColor) || (pen && isHex(pen.color) ? pen.color : FALLBACK_COLORS.ink),
         penName: 'Pen 1',
         paperName: FALLBACK_COLORS.paperName,
@@ -201,12 +224,24 @@
         ownColors,
         getSvg: async () => {
           if (entry.thumb && entry.thumb.kind === 'svg' && entry.thumb.data) return stripGround(entry.thumb.data);
-          const rec = await cached(`work:${entry.id}:${entry.lastOpened}`, async () => {
-            const store = getStore();
-            const doc = store && await store.getDoc(entry.id);
-            if (!doc) throw new Error('This saved work has no stored copy to draw from');
-            return getRenderer().renderDocument(doc, `work:${entry.id}`);
-          });
+          // A dense work whose export is too big for an SVG thumbnail keeps display-only plate lines (reduced-fidelity vector
+          // polylines): crisp and drawn-in like any vector piece, never the PNG below. Not an edit/export source.
+          if (entry.plate && entry.plate.kind === 'svg' && entry.plate.data) return stripGround(entry.plate.data);
+          // A work too big for the recents document budget keeps only its raster thumbnail: the plate shows that.
+          const fallback = () => rasterSvg(entry.thumb);
+          let rec;
+          try {
+            rec = await cached(`work:${entry.id}:${entry.lastOpened}`, async () => {
+              const store = getStore();
+              const doc = store && await store.getDoc(entry.id);
+              if (!doc) throw new Error('This saved work has no stored copy to draw from');
+              return getRenderer().renderDocument(doc, `work:${entry.id}`);
+            });
+          } catch (err) {
+            const svg = fallback();
+            if (svg) return svg;
+            throw err;
+          }
           if (rec.ownColors) Object.assign(art.ownColors, rec.ownColors);
           return rec.svg;
         },
@@ -265,12 +300,32 @@
       }).filter(Boolean);
     };
 
+    // A 3D Scene work: read its stored document once and register its scene so the piece is marked 3D (art.sceneId).
+    // The work's label is its first drawable layer's (a scene tree's first child: Object 3D, Light, Ground, ...).
+    const SCENE_TYPES = new Set(['scene3d', 'object3d', 'booleangroup3d', 'light', 'ground', 'scenelight3d', 'sceneground3d']);
+    const liveScenes = async (arts, entries) => {
+      const O = Vectura.StartPageOrbit3D;
+      const store = getStore();
+      if (!O || typeof O.registerScene !== 'function' || typeof O.sceneFromDoc !== 'function' || !store || typeof store.getDoc !== 'function') return arts;
+      await Promise.all(entries.map(async (entry, i) => {
+        if (!SCENE_TYPES.has(typeFromLabel(entry.algorithm).toLowerCase().replace(/[^a-z0-9]/g, ''))) return;
+        try {
+          const doc = await store.getDoc(entry.id);
+          const scene = doc ? O.sceneFromDoc(doc) : null;
+          const key = `work:${entry.id}`;
+          if (scene && O.registerScene(key, scene, arts[i].name)) { arts[i].sceneId = key; }
+        } catch (_e) { /* no live model: the piece keeps its drawing */ }
+      }));
+      return arts;
+    };
+    const workArts = (entries) => liveScenes(entries.map(workArt), entries);
+
     const works = async () => {
       const store = getStore();
       if (!store || typeof store.listWorks !== 'function') return [];
       let entries = [];
       try { entries = await store.listWorks(); } catch (_e) { entries = []; }
-      return entries.filter(Boolean).map(workArt);
+      return workArts(entries.filter(Boolean));
     };
 
     return {
@@ -282,7 +337,7 @@
         let entries = [];
         try { entries = store && store.listWorks ? await store.listWorks() : []; } catch (_e) { entries = []; }
         entries = entries.slice().sort((a, b) => (b.lastOpened - a.lastOpened) || (b.addedAt - a.addedAt));
-        return entries.map(workArt).concat(pickArts());
+        return (await workArts(entries)).concat(pickArts());
       },
       examples: exampleArts,
       coverPicks: coverArts,

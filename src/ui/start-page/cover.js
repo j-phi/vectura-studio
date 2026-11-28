@@ -3,8 +3,8 @@
  *   mosaic (Name in Ink, default): the word set huge, each letter a button filled with its own piece, plotted in
  *     letter by letter, with a key row (01 …) that names the piece on hover / focus;
  *   word (Cover Specimen): one piece fills the whole word;
- *   band (Portfolio band): a full-width band of one piece; a 3D piece (StartPageMotion.modelFor) is a live,
- *     drag-to-rotate StartPageOrbit3D model instead of the drawing.
+ *   band (Portfolio band): a full-width band of one piece; a 3D piece (StartPageMotion.modelFor) is the same still
+ *     drawing as any piece, framed whole (fit 'focus') instead of cropped.
  * Also the cover chrome: info line, click-to-edit name and practice line, and the honest empty
  * state when there is no art yet. Recoloring (setColorway on every tile) never re-fits or re-plots.
  *
@@ -222,6 +222,8 @@
         ink.drawIn(el, { style, duration }).then(done, done);
       }, delay);
     };
+    // the band's art box fills its area to the edge (CSS inset, not the tile pad), so a 3D piece gets its air from the frame's zoom
+    const band3dPad = () => 0.04;
     const animates = (animate) => animate && !ctx.still() && !reducedMotion();
 
     /* -------------------------------------------------------------- styles */
@@ -341,10 +343,12 @@
       onOpenClick(tools, () => ctx.onOpen(art, tiles[0].cw));
       const style = band.style;
       style.setProperty('--sp-text', cw.textInk || cw.ink);
-      // A 3D piece is a live, drag-to-rotate model on the right of the band (the same place the drawing sits).
+      // A non-3D-Scene 3D piece (Topoform, Spiralizer, Terrain, Polyhedron) is a live, drag-to-rotate model on the right of the band.
+      // A 3D Scene piece is a still drawing framed whole (fit 'focus'); it plots in with the same animate-in below.
       const model = Vectura.StartPageMotion ? Vectura.StartPageMotion.modelFor(art) : null;
       const O3 = Vectura.StartPageOrbit3D;
-      if (model && O3) {
+      const scene = !!(model && O3 && typeof O3.isScene === 'function' && O3.isScene(model));
+      if (model && O3 && !scene) {
         const host3d = h('div', { class: 'sp-pf-3d' });
         band.dataset.live = '3d';
         band.append(host3d);
@@ -356,12 +360,19 @@
         band.append(h('div', { class: 'sp-pf-fade', 'aria-hidden': 'true' }), text, tools);
         return Promise.resolve();
       }
-      const p = Ink().mount(band, { id: art.id, svg }, { colorway: cw, fit: 'cover', pad: 0, label: false, frame: (override && override.art.id === art.id && override.frame && override.frame.fit !== 'contain') ? override.frame : null, fill: (override && override.art.id === art.id && override.fill) || null });
+      const is3d = scene;
+      const own = override && override.art.id === art.id && override.frame && override.frame.fit !== 'contain' ? override.frame : null;
+      if (is3d) band.dataset.art3d = '1';
+      const G3 = Vectura.StartPageArtGeometry;
+      const svg3 = is3d && !own && G3 && typeof G3.focusSvg === 'function' ? G3.focusSvg(svg) : svg; // drop strokes mostly outside the frame
+      const p = Ink().mount(band, { id: svg3 === svg ? art.id : `${art.id}#focus`, svg: svg3 }, { colorway: cw, fit: is3d && !own ? 'focus' : 'cover', pad: is3d && !own ? band3dPad() : 0, label: false, frame: own || (is3d ? { z: 0.84 } : null), fill: (override && override.art.id === art.id && override.fill) || null });
       setCwData(t);
       // Text rides above the art layer: mount() appended the art box last, so lift the overlay content. The fade
       // that lets the art dissolve under the text is a gradient overlay element (never a CSS mask on the art).
       band.append(h('div', { class: 'sp-pf-fade', 'aria-hidden': 'true' }), text, tools);
-      return p.then(() => { if (animates(animate)) { plotIn(band, { delay: 120, duration: 1800, style: animStyle(ctx.prefs()) }); } });
+      return p.then(() => {
+        if (animates(animate)) { plotIn(band, { delay: 120, duration: 1800, style: animStyle(ctx.prefs()) }); }
+      });
     };
 
     const buildEmpty = (word) => {

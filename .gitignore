@@ -75,3 +75,6 @@ docs/3d-audit/fill-audit/after/*/manifest.*.jsonl
 /docs/touch-audit/evidence/
 /docs/touch-audit/findings/target-audit.json
 /docs/touch-audit/remediation-context/
+
+# Cloudflare build output (npm run build)
+/dist/
