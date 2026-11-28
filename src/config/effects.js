@@ -51,6 +51,9 @@
       // Bezier compaction: every sample stays within this many mm of its cubic.
       fitTolMm: 0.04,
       fitMaxRun: 28,
+      // Longest bezier handle, as a fraction of its segment's chord. Longer least-squares handles bulge past
+      // the next anchor and leave S-hooks at former vertices (layer-effects F22).
+      fitMaxHandle: 1,
       cornerMinDeg: 40,
       // Intermediate stage outputs kept for suffix-only re-runs (total points across stages).
       cacheMaxPoints: 900000,
