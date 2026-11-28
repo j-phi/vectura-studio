@@ -313,7 +313,7 @@
       },
       { id: 'tileSpacingX', inlineGroup: 'pair-tileSpacingX-1', label: 'Tile Spacing X', type: 'range', min: -100, max: 500, step: 1 },
       { id: 'tileSpacingY', inlineGroup: 'pair-tileSpacingX-1', label: 'Tile Spacing Y', type: 'range', min: -100, max: 500, step: 1 },
-      { id: 'removeSeams', label: 'Remove seams at join', type: 'checkbox' },
+      { id: 'removeSeams', label: 'Remove seams at join', type: 'checkbox', showIf: (p) => p.tileMethod !== 'off' },
       { id: 'curves', label: 'Curves', type: 'checkbox' },
       { id: 'tileEdgeCurves', label: 'Curves at tile edges', type: 'checkbox', showIf: (p) => !!p.curves },
       { type: 'patternSubPens' },
