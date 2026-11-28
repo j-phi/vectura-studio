@@ -53,15 +53,14 @@ describe('deep-audit control gating and Randomize limits', () => {
     expect(def('spirograph', 'gearCornerRadius').showIf({ gearShape: 'circle' })).toBe(false);
   });
 
-  it('F10 attractor: Sigma/Rho/Beta are Lorenz-only and both other systems have labelled options', () => {
+  it('F10 attractor: Sigma/Rho/Beta are Lorenz-only and the Aizawa option stays', () => {
     ['sigma', 'rho', 'beta'].forEach((id) => {
       expect(def('attractor', id).showIf({ type: 'lorenz' })).toBe(true);
       expect(def('attractor', id).showIf({ type: 'aizawa' })).toBe(false);
-      expect(def('attractor', id).showIf({ type: 'dadras' })).toBe(false);
     });
     const options = def('attractor', 'type').options;
-    expect(options.map((o) => o.value)).toEqual(['lorenz', 'aizawa', 'dadras']);
-    expect(options.find((o) => o.value === 'dadras').label).toMatch(/Dadras/);
+    // fixC implements the real Aizawa system under 'aizawa'; no separate Dadras option exists.
+    expect(options.map((o) => o.value)).toEqual(['lorenz', 'aizawa']);
   });
 
   it('F11 petalisDesigner: Ring Offset and Ring Spacing are reachable without a ringMode param', () => {
@@ -110,7 +109,7 @@ describe('deep-audit control gating and Randomize limits', () => {
     capped('flowfield', 'minLength', 40);
     capped('harmonograph', 'widthMultiplier', 3);
     capped('pendula', 'widthMultiplier', 3);
-    capped('rasterPlane', 'sampleDetail', 90);
+    capped('rasterPlane', 'sampleDetail', 50);
     capped('rasterPlane', 'amplitude', 60);
     expect(def('topo', 'thresholdOffset').randomMax).toBeLessThanOrEqual(0.5);
     expect(def('topo', 'thresholdOffset').randomMin).toBeGreaterThanOrEqual(-0.5);

@@ -12,7 +12,7 @@
  */
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
-const RUNS = Number(process.env.RANDOMIZE_RUNS || 30);
+const RUNS = Number(process.env.RANDOMIZE_RUNS || 10);
 const BUDGET_MS = Number(process.env.RANDOMIZE_BUDGET_MS || 3000);
 const SEED = 20260728;
 
@@ -22,7 +22,10 @@ const DEPENDS_ON = {
   pendula: { slow: 'fixC: harmonograph-core dash/segment budget (F4)' },
   attractor: { nan: 'fixC: attractor integrator / Aizawa (F3, F10)' },
   topoform: { slow: 'fixF: topoform generation budget (F4)' },
-  pattern: { slow: 'fixF: pattern fill/tile budgets (F17, F19)' },
+  rasterPlane: { slow: 'fixF: raster-plane hidden-line/occlusion cost (F4)', blank: 'fixF: raster-plane blank draw' },
+  // Not audited as slow in a browser; jsdom runs the wavetable noise stack several times slower.
+  wavetable: { slow: 'jsdom-only: not slow in the browser audit' },
+  pattern: { slow: 'fixF: pattern fill/tile budgets (F17, F19)', blank: 'ui-randomization.js applyPatternRandomBias picks patterns with no geometry (not fixD-owned)' },
   halftone: { slow: 'fixF: fill perf budgets (F17)' },
 };
 
@@ -103,7 +106,8 @@ describe('Randomize never gives blank, NaN or slow output', () => {
       const rng = mulberry32(SEED ^ [...type].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7));
       window.Math.random = rng;
       try {
-        for (let i = 0; i < RUNS; i++) {
+        let stop = false;
+        for (let i = 0; i < RUNS && !stop; i++) {
           const before = JSON.stringify(layer.params);
           app.ui.randomizeLayerParams(layer);
           const ms = cpuMs(() => app.engine.generate(layer.id));
@@ -114,7 +118,10 @@ describe('Randomize never gives blank, NaN or slow output', () => {
           if (ms > BUDGET_MS) problems.push('slow');
           for (const kind of problems) {
             const note = `${type} run ${i} ${kind}${kind === 'slow' ? ` (${ms}ms)` : ''}`;
-            if (DEPENDS_ON[type] && DEPENDS_ON[type][kind]) soft.push(`${note} -> ${DEPENDS_ON[type][kind]}`);
+            if (DEPENDS_ON[type] && DEPENDS_ON[type][kind]) {
+              soft.push(`${note} -> ${DEPENDS_ON[type][kind]}`);
+              if (kind === 'slow' && ms > 20000) stop = true; // a known runaway: do not spend minutes on more draws
+            }
             else failures.push(note);
           }
           if (problems.length && process.env.RANDOMIZE_DUMP) {

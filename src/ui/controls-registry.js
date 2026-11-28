@@ -374,7 +374,7 @@
         step: 100,
         confirmAbove: 6000,
         confirmMessage: 'High density can be slow. Continue?',
-        randomMax: 4000,
+        randomMax: 3000,
         infoKey: 'flowfield.density',
       },
       { id: 'stepLen', label: 'Step Length', type: 'range', min: 0.5, max: 30, step: 0.5, infoKey: 'flowfield.stepLen' },
@@ -387,7 +387,7 @@
         step: 10,
         confirmAbove: 1000,
         confirmMessage: 'Large step counts can be slow. Continue?',
-        randomMax: 600,
+        randomMax: 400,
         infoKey: 'flowfield.maxSteps',
       },
       { id: 'force', label: 'Flow Force', type: 'range', min: 0.1, max: 6.0, step: 0.1, infoKey: 'flowfield.force' },
@@ -1137,8 +1137,8 @@
       // bounds stay below the slider max (same idiom as flowfield density/
       // maxSteps) so Randomize can't land on a multi-second pathological combo
       // — observed up to 7.4s locally (60s+ on CI) at resolution 215 × levels 35.
-      { id: 'resolution', label: 'Resolution', type: 'range', min: 40, max: 240, step: 5, randomMax: 150, infoKey: 'topo.resolution' },
-      { id: 'levels', label: 'Contour Levels', type: 'range', min: 4, max: 60, step: 1, randomMax: 30, infoKey: 'topo.levels' },
+      { id: 'resolution', label: 'Resolution', type: 'range', min: 40, max: 240, step: 5, randomMax: 90, infoKey: 'topo.resolution' },
+      { id: 'levels', label: 'Contour Levels', type: 'range', min: 4, max: 60, step: 1, randomMax: 20, infoKey: 'topo.levels' },
       { type: 'noiseList' },
       { id: 'sensitivity', label: 'Sensitivity', type: 'range', min: 0.3, max: 2.5, step: 0.05, infoKey: 'topo.sensitivity' },
       // Randomize stays within +/-0.5: +/-1 pushes every contour level off the field and blanks the layer (F16).
@@ -1788,8 +1788,6 @@
         options: [
           { value: 'lorenz', label: 'Lorenz' },
           { value: 'aizawa', label: 'Aizawa' },
-          // fixC may keep the old Dadras-Momeni system under its own key; harmless if the engine falls back.
-          { value: 'dadras', label: 'Dadras–Momeni' },
         ],
         infoKey: 'attractor.type',
       },
@@ -2445,7 +2443,7 @@
     { id: 'artworkSize', label: 'Artwork Size', type: 'range', min: 30, max: 260, step: 1, displayUnit: 'mm', livePreview: true },
     // Randomize caps: sampleDetail 176 + amplitude 94 gave 275k paths and froze the app (F4).
     { id: 'amplitude', label: 'Amplitude', type: 'range', min: 0, max: 160, step: 0.5, displayUnit: 'mm', randomMax: 60, livePreview: true },
-    { id: 'sampleDetail', label: 'Sample Detail', type: 'range', min: 12, max: 220, step: 1, randomMax: 80, livePreview: true },
+    { id: 'sampleDetail', label: 'Sample Detail', type: 'range', min: 12, max: 220, step: 1, randomMax: 36, livePreview: true },
     // Map Blur smooths the sampled height source pre-tone for EVERY mode
     // (lines/mesh/topography/bars), so it is no longer gated to topography.
     { id: 'mapBlur', label: 'Map Blur', type: 'range', min: 0, max: 100, step: 1, livePreview: true },
@@ -2453,8 +2451,8 @@
     { id: 'gamma', label: 'Gamma', type: 'range', min: 0.2, max: 3, step: 0.05, livePreview: true },
     { id: 'contrast', label: 'Contrast', type: 'range', min: -50, max: 100, step: 1, livePreview: true },
     { type: 'section', label: 'Lines / Mesh' },
-    { id: 'rows', label: 'Rows', type: 'range', min: 2, max: 120, step: 1, showIf: (p) => p.mode === 'lines' || p.mode === 'mesh', livePreview: true },
-    { id: 'columns', label: 'Columns', type: 'range', min: 2, max: 120, step: 1, showIf: (p) => p.mode === 'mesh' || p.mode === 'topography', livePreview: true },
+    { id: 'rows', label: 'Rows', type: 'range', min: 2, max: 120, step: 1, randomMax: 50, showIf: (p) => p.mode === 'lines' || p.mode === 'mesh', livePreview: true },
+    { id: 'columns', label: 'Columns', type: 'range', min: 2, max: 120, step: 1, randomMax: 50, showIf: (p) => p.mode === 'mesh' || p.mode === 'topography', livePreview: true },
     { id: 'horizontalLineAngle', label: 'Line Angle', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => p.mode === 'lines', livePreview: true },
     { id: 'horizontalLinesAsPlanes', label: 'Lines as Planes', type: 'checkbox', showIf: (p) => p.mode === 'lines' },
     { id: 'baseHeight', label: 'Base Height', type: 'range', min: 0, max: 10, step: 0.01, showIf: (p) => p.mode === 'lines' && p.horizontalLinesAsPlanes, livePreview: true },
@@ -2463,8 +2461,8 @@
     { type: 'section', label: 'Topography / Bars' },
     { id: 'topographyAngle', label: 'Topo Angle', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => p.mode === 'topography', livePreview: true },
     { id: 'contourSmoothing', label: 'Curve Smoothing', type: 'range', min: 0, max: 100, step: 1, showIf: (p) => p.mode === 'topography' || (p.curves === true && p.mode !== 'bars'), livePreview: true },
-    { id: 'barRows', label: 'Bar Rows', type: 'range', min: 2, max: 120, step: 1, showIf: (p) => p.mode === 'bars', livePreview: true },
-    { id: 'barColumns', label: 'Bar Columns', type: 'range', min: 2, max: 120, step: 1, showIf: (p) => p.mode === 'bars', livePreview: true },
+    { id: 'barRows', label: 'Bar Rows', type: 'range', min: 2, max: 120, step: 1, randomMax: 50, showIf: (p) => p.mode === 'bars', livePreview: true },
+    { id: 'barColumns', label: 'Bar Columns', type: 'range', min: 2, max: 120, step: 1, randomMax: 50, showIf: (p) => p.mode === 'bars', livePreview: true },
     { id: 'barGap', label: 'Bar Gap', type: 'range', min: 0, max: 12, step: 0.1, displayUnit: 'mm', showIf: (p) => p.mode === 'bars', livePreview: true },
     { id: 'barHeightSteps', label: 'Height Steps', type: 'range', min: 0, max: 24, step: 1, showIf: (p) => p.mode === 'bars', livePreview: true },
     { id: 'showBarBase', label: 'Base Outline', type: 'checkbox', showIf: (p) => p.mode === 'bars' },
