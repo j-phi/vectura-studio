@@ -26,7 +26,15 @@
    */
   // Born-with values that differ from ALGO_DEFAULTS because ALGO_DEFAULTS is also what legacy
   // presets and saved documents merge onto (a missing key must keep its old meaning there).
-  const NEW_LAYER_OVERRIDES = { flowfield: { baseFlow: 'drift', baseFlowWeight: 1 } };
+  // curves:true on the sampled-curve algorithms: their raw polylines (5 mm flowfield steps, 3 mm hyphae
+  // and spirograph chords, 4 mm attractor runs) read as visible facets, and the stroke rule is straight
+  // lines or smooth beziers. Curve fitting turns them into real bezier anchors on canvas and export.
+  const NEW_LAYER_OVERRIDES = {
+    flowfield: { baseFlow: 'drift', baseFlowWeight: 1, curves: true },
+    hyphae: { curves: true },
+    attractor: { curves: true },
+    spirograph: { curves: true },
+  };
 
   const factoryParams = (type) => {
     const base = JSON.parse(JSON.stringify(ALGO_DEFAULTS[type] || ALGO_DEFAULTS.flowfield || {}));

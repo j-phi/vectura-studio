@@ -13,7 +13,9 @@
         const angleOffset = ((p.angleOffset ?? 0) * Math.PI) / 180;
         const chaos = p.chaos ?? 0;
         const maxSteps = Math.max(1, Math.floor(p.maxSteps ?? 50));
-        const minSteps = Math.max(2, Math.floor(p.minSteps ?? 2));
+        // A path holds at most maxSteps + 1 points, so a Minimum Steps above that could never be met
+        // and silently blanked the layer (Randomize hit it in about a third of runs).
+        const minSteps = Math.min(Math.max(2, Math.floor(p.minSteps ?? 2)), maxSteps + 1);
         const minLength = Math.max(0, p.minLength ?? 0);
         const rack = window.Vectura.NoiseRack.createEvaluator({ noise, seed: p.seed ?? 0 });
         const legacyNoise = {

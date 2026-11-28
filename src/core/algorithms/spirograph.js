@@ -61,14 +61,21 @@
       return base / Math.sqrt((Math.cos(angle) ** 2) / (ax * ax) + (Math.sin(angle) ** 2) / (ay * ay));
     }
     if (shape === 'polygon') {
-      return shapeRadius(
-        'polygon',
-        angle,
-        base * 2 * clamp(finite(p.gearAspectX, 100) / 100, 0.4, 1.8),
-        base * 2 * clamp(finite(p.gearAspectY, 100) / 100, 0.4, 1.8),
-        finite(p.gearPoints, 6),
-        finite(p.gearCornerRadius, 0)
-      );
+      const w = base * 2 * clamp(finite(p.gearAspectX, 100) / 100, 0.4, 1.8);
+      const h = base * 2 * clamp(finite(p.gearAspectY, 100) / 100, 0.4, 1.8);
+      const points = finite(p.gearPoints, 6);
+      // Gear Corner (0-45 %) rounds the polygon's corners: the radius is averaged over a window of
+      // that fraction of one corner sector (45 % is a full sector, which reads as a circle).
+      const corner = clamp(finite(p.gearCornerRadius, 0) / 45, 0, 1);
+      const sector = TAU / Math.max(3, Math.round(points));
+      const span = corner * sector;
+      if (span < 1e-6) return shapeRadius('polygon', angle, w, h, points);
+      const taps = 9;
+      let sum = 0;
+      for (let i = 0; i < taps; i++) {
+        sum += shapeRadius('polygon', angle + TAU + (i / (taps - 1) - 0.5) * span, w, h, points);
+      }
+      return sum / taps;
     }
     return base;
   };
@@ -118,7 +125,9 @@
       algorithm: 'spirograph',
       rollMode: mode,
       closed: true,
-      straight: true,
+      // A sampled curve, not true line segments: a layer with Curves on (every new one) fits it to
+      // beziers. Older layers keep the verbatim polyline.
+      ...(p.curves === true ? {} : { straight: true }),
     };
     return out;
   };
