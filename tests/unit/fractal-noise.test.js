@@ -30,7 +30,7 @@ const OV = {
   horizon: { terrainNoiseEnabled: true },
   svgDistort: {
     importedGroups: [{ paths: [[{ x: 10, y: 10 }, { x: 90, y: 10 }, { x: 90, y: 70 }, { x: 10, y: 70 }]], isClosed: true }],
-    fillMode: 'hatch', fillDensity: 6, showOutlines: true, autoFit: false, scale: 1, offsetX: 0, offsetY: 0,
+    fillMode: 'hatch', fillDensity: 64 / 6, showOutlines: true, autoFit: false, scale: 1, offsetX: 0, offsetY: 0,
   },
   rasterPlane: { sampleDetail: 20, rows: 8, columns: 8, barRows: 4, barColumns: 4 },
 };

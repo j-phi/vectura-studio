@@ -287,51 +287,126 @@
       return normalized;
     };
 
-    let mergedAny = true;
-    while (mergedAny) {
-      mergedAny = false;
-      const buckets = new Map();
-      active.forEach((path, pathIndex) => {
-        if (!path || path.length < 2) return;
-        [
-          { endpoint: 'start', point: path[0] },
-          { endpoint: 'end', point: path[path.length - 1] },
-        ].forEach((entry) => {
-          const key = keyForPoint(entry.point);
-          if (!buckets.has(key)) buckets.set(key, []);
-          buckets.get(key).push({ pathIndex, endpoint: entry.endpoint });
-        });
+    // Merge order is the same as rescanning every endpoint after each merge: take the first
+    // junction (in order of first appearance, walking paths by index, start before end) that
+    // still joins two different paths, merge its best pair, repeat. The scan used to be rebuilt
+    // from scratch after every merge, which is quadratic in the chain count (seconds for a
+    // pattern with thousands of seam chains). Here the junction table is updated in place and
+    // a lazy min-heap yields the first junction, so the same merges happen in the same order.
+    const buckets = new Map(); // key -> entries sorted by position
+    const posOf = (entry) => entry.pathIndex * 2 + (entry.endpoint === 'end' ? 1 : 0);
+    const heap = []; // [position, key]
+    const heapPush = (item) => {
+      heap.push(item);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const parent = (i - 1) >> 1;
+        if (heap[parent][0] <= heap[i][0]) break;
+        [heap[parent], heap[i]] = [heap[i], heap[parent]];
+        i = parent;
+      }
+    };
+    const heapPop = () => {
+      const top = heap[0];
+      const last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        let i = 0;
+        for (;;) {
+          const l = i * 2 + 1;
+          const r = l + 1;
+          let m = i;
+          if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+          if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+          if (m === i) break;
+          [heap[m], heap[i]] = [heap[i], heap[m]];
+          i = m;
+        }
+      }
+      return top;
+    };
+    // A junction qualifies when two of its endpoints belong to different paths.
+    const qualifies = (entries) => entries && entries.length >= 2
+      && entries[entries.length - 1].pathIndex !== entries[0].pathIndex;
+    const touch = (key) => {
+      const entries = buckets.get(key);
+      if (qualifies(entries)) heapPush([posOf(entries[0]), key]);
+      else if (entries && !entries.length) buckets.delete(key);
+    };
+    const endpointsOf = (pathIndex) => {
+      const path = active[pathIndex];
+      return [
+        { endpoint: 'start', point: path[0] },
+        { endpoint: 'end', point: path[path.length - 1] },
+      ];
+    };
+    const addPath = (pathIndex, touched) => {
+      endpointsOf(pathIndex).forEach(({ endpoint, point }) => {
+        const key = keyForPoint(point);
+        let entries = buckets.get(key);
+        if (!entries) { entries = []; buckets.set(key, entries); }
+        const entry = { pathIndex, endpoint };
+        const pos = posOf(entry);
+        let at = entries.length;
+        while (at > 0 && posOf(entries[at - 1]) > pos) at -= 1;
+        entries.splice(at, 0, entry);
+        touched.add(key);
       });
+    };
+    const removePath = (pathIndex, touched) => {
+      endpointsOf(pathIndex).forEach(({ point }) => {
+        const key = keyForPoint(point);
+        const entries = buckets.get(key);
+        if (!entries) return;
+        for (let i = entries.length - 1; i >= 0; i -= 1) {
+          if (entries[i].pathIndex === pathIndex) entries.splice(i, 1);
+        }
+        touched.add(key);
+      });
+    };
+    const initialTouched = new Set();
+    active.forEach((path, pathIndex) => {
+      if (path && path.length >= 2) addPath(pathIndex, initialTouched);
+    });
+    initialTouched.forEach(touch);
 
-      for (const entries of buckets.values()) {
-        const available = entries.filter((entry) => active[entry.pathIndex]);
-        if (available.length < 2) continue;
-        let bestPair = null;
-        for (let i = 0; i < available.length; i += 1) {
-          for (let j = i + 1; j < available.length; j += 1) {
-            const left = available[i];
-            const right = available[j];
-            if (left.pathIndex === right.pathIndex) continue;
-            const score = scoreEndpointPair(left, right);
-            if (!bestPair || score < bestPair.score) {
-              bestPair = { left, right, score };
-            }
+    while (heap.length) {
+      const [pos, key] = heapPop();
+      const entries = buckets.get(key);
+      if (!qualifies(entries) || posOf(entries[0]) !== pos) continue; // stale record
+
+      let bestPair = null;
+      for (let i = 0; i < entries.length; i += 1) {
+        for (let j = i + 1; j < entries.length; j += 1) {
+          const left = entries[i];
+          const right = entries[j];
+          if (left.pathIndex === right.pathIndex) continue;
+          const score = scoreEndpointPair(left, right);
+          if (!bestPair || score < bestPair.score) {
+            bestPair = { left, right, score };
           }
         }
-        if (!bestPair) continue;
-
-        const a = active[bestPair.left.pathIndex];
-        const b = active[bestPair.right.pathIndex];
-        if (!a || !b) continue;
-        const aOriented = orientForMerge(a, bestPair.left.endpoint, 'end');
-        const bOriented = orientForMerge(b, bestPair.right.endpoint, 'start');
-        const merged = aOriented.concat(bOriented.slice(1));
-        if (a.meta) merged.meta = a.meta;
-        active[bestPair.left.pathIndex] = merged;
-        active[bestPair.right.pathIndex] = null;
-        mergedAny = true;
-        break;
       }
+      if (!bestPair) continue;
+
+      const leftIndex = bestPair.left.pathIndex;
+      const rightIndex = bestPair.right.pathIndex;
+      const a = active[leftIndex];
+      const b = active[rightIndex];
+      if (!a || !b) continue;
+      // `active` holds private clones, so the joined path is built by appending in place
+      // (a copy per merge made long seam chains quadratic); only a reversed side is copied.
+      const touched = new Set();
+      removePath(leftIndex, touched);
+      removePath(rightIndex, touched);
+      const merged = bestPair.left.endpoint === 'end' ? a : a.slice().reverse();
+      const bOriented = orientForMerge(b, bestPair.right.endpoint, 'start');
+      for (let k = 1; k < bOriented.length; k += 1) merged.push(bOriented[k]);
+      if (a.meta) merged.meta = a.meta;
+      active[leftIndex] = merged;
+      active[rightIndex] = null;
+      addPath(leftIndex, touched);
+      touched.forEach(touch);
     }
 
     return active
@@ -1486,6 +1561,9 @@
   // (r ∝ exp(k·θ), tightness=0); intermediate values lerp between the two.
   // direction='ccw' negates angle progression. turns hard-caps total
   // revolutions so the path stays inside the region's bbox circle.
+  const SPIRAL_MAX_STEPS = 50000;
+  const SPIRAL_MIN_STEP_BUDGET = 600;
+  const SPIRAL_STEPS_PER_MM = 250;
   const _buildSpiralPts = (cx, cy, density, angleDeg, maxR, turns, tightness, direction) => {
     const angleOffset = angleDeg * Math.PI / 180;
     const t = 1 - Math.max(0, Math.min(1, tightness));
@@ -1511,7 +1589,12 @@
       if (rBlend < maxR) loTheta = midTheta; else hiTheta = midTheta;
     }
     const thetaMax = Math.min(turnsCap, hiTheta);
-    const totalSteps = Math.min(50000, Math.ceil(thetaMax / 0.05));
+    // Point budget, scaled to the region: a fine spiral (tight arms) in a small region such as
+    // a halftone marker would otherwise emit thousands of points per marker. The normal 0.05 rad
+    // step is kept until it would exceed the budget; then the step grows so the spiral still
+    // reaches the edge with fewer points.
+    const stepBudget = Math.min(SPIRAL_MAX_STEPS, Math.max(SPIRAL_MIN_STEP_BUDGET, Math.ceil(SPIRAL_STEPS_PER_MM * maxR)));
+    const totalSteps = Math.min(stepBudget, Math.ceil(thetaMax / 0.05));
     const stepAngle = thetaMax / Math.max(1, totalSteps);
     const pts = [];
     for (let i = 0; i <= totalSteps; i++) {
@@ -4438,6 +4521,28 @@
     'meander', 'polygonal', 'triaxial', 'scribble',
   ]);
 
+  // Point budget for one stamped pattern grid. A random Scale or a Tile Spacing near minus the
+  // tile size can ask for hundreds of thousands of tiny tiles (millions of points, many seconds
+  // to stamp and de-seam). Normal grids sit far below the limit and are left untouched. Over it,
+  // the whole grid is scaled up by the factor that brings it back inside the budget, so the
+  // pattern keeps its structure and still covers the area, just with larger tiles.
+  const PATTERN_TILE_POINT_BUDGET = 300000;
+  const PATTERN_TILE_MIN_POINTS = 8; // an empty tile still costs a position
+  const fitTileScale = ({ pitchW, pitchH, areaW, areaH, tileMethod, pointsPerTile }) => {
+    if (tileMethod === 'off' || !(pitchW > 0) || !(pitchH > 0)) return 1;
+    const rowFactor = tileMethod === 'hexagonal' ? Math.sin(Math.PI / 3) : 1;
+    const tiles = (Math.ceil(areaW / pitchW) + 4) * (Math.ceil(areaH / (pitchH * rowFactor)) + 3);
+    const cost = tiles * Math.max(PATTERN_TILE_MIN_POINTS, pointsPerTile);
+    if (!(cost > PATTERN_TILE_POINT_BUDGET)) return 1;
+    return Math.sqrt(cost / PATTERN_TILE_POINT_BUDGET);
+  };
+  const countTilePoints = (data) => {
+    let n = 0;
+    // Each path also costs a seam-merge pass, so count it as a few points.
+    data.groups.forEach((group) => group.paths.forEach((path) => { n += path.length + 4; }));
+    return n;
+  };
+
   // Paint-bucket "Pattern Fill" on an arbitrary closed shape: stamp the
   // configured pattern's tile grid across the region's world-space bbox (one
   // tile of overhang so boundary tiles aren't clipped short), merge seams
@@ -4452,15 +4557,15 @@
     const data = getTargetSvgData(patternId);
     if (!data) return [];
 
-    const scale = fill.scale ?? 1;
+    let scale = fill.scale ?? 1;
     const originX = fill.originX ?? 0;
     const originY = fill.originY ?? 0;
     const tileSpacingX = fill.tileSpacingX ?? 0;
     const tileSpacingY = fill.tileSpacingY ?? 0;
     const tileMethod = fill.tileMethod || 'grid';
 
-    const scaledW = (data.vbW + tileSpacingX) * scale;
-    const scaledH = (data.vbH + tileSpacingY) * scale;
+    let scaledW = (data.vbW + tileSpacingX) * scale;
+    let scaledH = (data.vbH + tileSpacingY) * scale;
     if (scaledW <= 0 || scaledH <= 0) return [];
 
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -4472,6 +4577,16 @@
       if (pt.y > maxY) maxY = pt.y;
     }
     if (!Number.isFinite(minX) || !Number.isFinite(minY)) return [];
+
+    const budgetFactor = fitTileScale({
+      pitchW: scaledW, pitchH: scaledH, areaW: maxX - minX, areaH: maxY - minY,
+      tileMethod, pointsPerTile: countTilePoints(data),
+    });
+    if (budgetFactor > 1) {
+      scale *= budgetFactor;
+      scaledW *= budgetFactor;
+      scaledH *= budgetFactor;
+    }
 
     const startX = minX + (originX % scaledW) - scaledW;
     const startY = minY + (originY % scaledH) - scaledH;
@@ -4752,38 +4867,59 @@
   // Remove duplicate segments that appear at tile seam boundaries, then reconnect split chains.
   const removeSeamSegments = (inputPaths) => {
     const snap = v => Math.round(v * 20) / 20;
-    const pk = p => `${snap(p.x)},${snap(p.y)}`;
-    const sk = (a, b) => { const ka = pk(a), kb = pk(b); return ka <= kb ? `${ka}|${kb}` : `${kb}|${ka}`; };
-    const isCl = p => p.length >= 3 && pk(p[0]) === pk(p[p.length - 1]);
+    // Each snapped point gets a small integer id once, so a segment's direction-agnostic key is
+    // one number instead of a string built per visit (identical equality, far less garbage).
+    const pointIds = new Map();
+    const idOf = (pt) => {
+      const k = `${snap(pt.x)},${snap(pt.y)}`;
+      let id = pointIds.get(k);
+      if (id === undefined) { id = pointIds.size; pointIds.set(k, id); }
+      return id;
+    };
+    const SEG_BASE = 67108864; // 2^26 point ids; beyond that fall back to a string key
+    const sk = (ia, ib) => (pointIds.size < SEG_BASE
+      ? (ia <= ib ? ia * SEG_BASE + ib : ib * SEG_BASE + ia)
+      : (ia <= ib ? `${ia}|${ib}` : `${ib}|${ia}`));
 
     // Count how many paths contribute each segment (direction-agnostic)
+    const prepared = [];
     const freq = new Map();
     for (const path of inputPaths) {
-      if (!Array.isArray(path) || path.length < 2) continue;
+      if (!Array.isArray(path) || path.length < 2) { prepared.push(null); continue; }
+      const ids = new Array(path.length);
+      for (let i = 0; i < path.length; i++) ids[i] = idOf(path[i]);
+      const keys = new Array(path.length - 1);
       for (let i = 0; i + 1 < path.length; i++) {
-        const key = sk(path[i], path[i + 1]);
+        const key = sk(ids[i], ids[i + 1]);
+        keys[i] = key;
         freq.set(key, (freq.get(key) || 0) + 1);
       }
+      prepared.push({ ids, keys });
     }
-    if (![...freq.values()].some(c => c > 1)) return inputPaths;
+    let anyShared = false;
+    for (const c of freq.values()) { if (c > 1) { anyShared = true; break; } }
+    if (!anyShared) return inputPaths;
 
     // Split each path at duplicate segments into open chains
     const chains = [];
-    for (const path of inputPaths) {
-      if (!Array.isArray(path) || path.length < 2) continue;
-      const cl = isCl(path);
+    inputPaths.forEach((path, pathIdx) => {
+      const prep = prepared[pathIdx];
+      if (!prep) return;
+      const { ids } = prep;
+      const cl = path.length >= 3 && ids[0] === ids[path.length - 1];
       const pts = cl ? path.slice(0, -1) : path;
       const n = pts.length;
       const segCount = cl ? n : n - 1;
 
+      // Segment i joins pts[i] and pts[i + 1]; for a closed path the last one wraps to pts[0].
       const isDup = i => {
-        const j = cl ? (i + 1) % n : i + 1;
-        return freq.get(sk(pts[i], pts[j])) > 1;
+        const key = (cl && i === n - 1) ? sk(ids[n - 1], ids[0]) : prep.keys[i];
+        return freq.get(key) > 1;
       };
 
       let anyDup = false;
       for (let i = 0; i < segCount; i++) if (isDup(i)) { anyDup = true; break; }
-      if (!anyDup) { chains.push(path); continue; }
+      if (!anyDup) { chains.push(path); return; }
 
       // For closed paths start traversal right after the first duplicate segment
       let start = 0;
@@ -4804,7 +4940,7 @@
         }
       }
       if (cur && cur.length >= 2) { if (path.meta) cur.meta = path.meta; chains.push(cur); }
-    }
+    });
 
     return mergeTouchingChains(chains).filter(p => p && p.length >= 2);
   };
@@ -4827,17 +4963,30 @@
         const data = getTargetSvgData(patternId);
         if (!data) return [];
         
-        const scale = p.scale ?? 1;
+        let scale = p.scale ?? 1;
         const originX = p.originX ?? 0;
         const originY = p.originY ?? 0;
         const tileSpacingX = p.tileSpacingX ?? 0;
         const tileSpacingY = p.tileSpacingY ?? 0;
         const tileMethod = p.tileMethod || 'grid';
         
-        const scaledW = (data.vbW + tileSpacingX) * scale;
-        const scaledH = (data.vbH + tileSpacingY) * scale;
+        let scaledW = (data.vbW + tileSpacingX) * scale;
+        let scaledH = (data.vbH + tileSpacingY) * scale;
         
         if (scaledW <= 0 || scaledH <= 0) return [];
+
+        // Per-tile point budget: see PATTERN_TILE_POINT_BUDGET. Fills stamp into every tile too.
+        const fillPathsByIndex = (p.patternFills || []).map((fill) => generatePatternFillPaths(fill));
+        let pointsPerTile = countTilePoints(data);
+        fillPathsByIndex.forEach((fps) => fps.forEach((fp) => { pointsPerTile += fp.length + 4; }));
+        const budgetFactor = fitTileScale({
+          pitchW: scaledW, pitchH: scaledH, areaW: dW, areaH: dH, tileMethod, pointsPerTile,
+        });
+        if (budgetFactor > 1) {
+          scale *= budgetFactor;
+          scaledW *= budgetFactor;
+          scaledH *= budgetFactor;
+        }
 
         const startX = m + (originX % scaledW) - scaledW;
         const startY = m + (originY % scaledH) - scaledH;
@@ -4884,8 +5033,8 @@
 
         // Apply pattern fills (line fills added via Pattern Designer)
         if (p.patternFills && p.patternFills.length) {
-          for (const fill of p.patternFills) {
-            const fillPaths = generatePatternFillPaths(fill);
+          for (const [fillIndex, fill] of p.patternFills.entries()) {
+            const fillPaths = fillPathsByIndex[fillIndex];
             const penId = fill.penId ?? null;
             for (const { tx, ty } of tilePositions) {
               for (const fp of fillPaths) {
