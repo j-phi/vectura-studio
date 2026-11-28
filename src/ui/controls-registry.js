@@ -402,8 +402,9 @@
         infoKey: 'flowfield.angleOffset',
       },
       { id: 'chaos', label: 'Chaos', type: 'range', min: 0, max: 3.0, step: 0.05, infoKey: 'flowfield.chaos' },
-      { id: 'minSteps', label: 'Minimum Steps', type: 'range', min: 2, max: 200, step: 2, infoKey: 'flowfield.minSteps' },
-      { id: 'minLength', label: 'Minimum Length', type: 'range', min: 0, max: 200, step: 2, infoKey: 'flowfield.minLength' },
+      // Randomize caps: traces shorter than minSteps/minLength are discarded, so the full slider range blanked 37% of runs (F7).
+      { id: 'minSteps', label: 'Minimum Steps', type: 'range', min: 2, max: 200, step: 2, randomMax: 30, infoKey: 'flowfield.minSteps' },
+      { id: 'minLength', label: 'Minimum Length', type: 'range', min: 0, max: 200, step: 2, randomMax: 40, infoKey: 'flowfield.minLength' },
     ],
     lissajous: [
       { id: 'freqX', inlineGroup: 'pair-freqX-2', label: 'Freq X', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqX' },
@@ -457,6 +458,8 @@
         min: 1,
         max: 6,
         step: 1,
+        // Thickened copies multiply path (and dash) counts; 6 froze the app for up to 25 s (F4).
+        randomMax: 3,
         infoKey: 'harmonograph.widthMultiplier',
       },
       {
@@ -468,6 +471,7 @@
           { value: 'sinusoidal', label: 'Sinusoidal' },
         ],
         infoKey: 'harmonograph.thickeningMode',
+        showIf: (p) => (p.widthMultiplier ?? 1) > 1,
       },
       {
         id: 'loopDrift',
@@ -1137,7 +1141,8 @@
       { id: 'levels', label: 'Contour Levels', type: 'range', min: 4, max: 60, step: 1, randomMax: 30, infoKey: 'topo.levels' },
       { type: 'noiseList' },
       { id: 'sensitivity', label: 'Sensitivity', type: 'range', min: 0.3, max: 2.5, step: 0.05, infoKey: 'topo.sensitivity' },
-      { id: 'thresholdOffset', label: 'Threshold Offset', type: 'range', min: -1, max: 1, step: 0.05, infoKey: 'topo.thresholdOffset' },
+      // Randomize stays within +/-0.5: +/-1 pushes every contour level off the field and blanks the layer (F16).
+      { id: 'thresholdOffset', label: 'Threshold Offset', type: 'range', min: -1, max: 1, step: 0.05, randomMin: -0.5, randomMax: 0.5, infoKey: 'topo.thresholdOffset' },
       {
         id: 'mappingMode',
         label: 'Mapping Mode',
@@ -1214,6 +1219,7 @@
         displayUnit: '°',
         inlineGroup: 'rainfallAngles',
         infoKey: 'rainfall.windAngle',
+        showIf: (p) => (p.windStrength ?? 0) > 0,
       },
       {
         id: 'dropRotate',
@@ -1228,7 +1234,7 @@
         showIf: (p) => p.dropShape !== 'none',
       },
       { id: 'windStrength', label: 'Wind Strength', type: 'range', min: 0, max: 1.5, step: 0.05, infoKey: 'rainfall.windStrength' },
-      { id: 'dropSize', label: 'Droplet Size', type: 'range', min: 0, max: 12, step: 0.5, infoKey: 'rainfall.dropSize' },
+      { id: 'dropSize', label: 'Droplet Size', type: 'range', min: 0, max: 12, step: 0.5, infoKey: 'rainfall.dropSize', showIf: (p) => p.dropShape !== 'none' || (p.widthMultiplier ?? 1) > 1 },
       {
         id: 'dropSizeJitter',
         label: 'Drop Size Jitter',
@@ -1283,6 +1289,7 @@
           { value: 'sinusoidal', label: 'Sinusoidal' },
         ],
         infoKey: 'rainfall.thickeningMode',
+        showIf: (p) => (p.widthMultiplier ?? 1) > 1,
       },
       {
         id: 'trailBreaks',
@@ -1452,7 +1459,7 @@
       { id: 'startR', label: 'Inner Radius', type: 'range', min: 0, max: 60, step: 1, infoKey: 'spiral.startR' },
       { type: 'noiseList' },
       { id: 'pulseAmp', label: 'Pulse Amp', type: 'range', min: 0, max: 0.4, step: 0.01, infoKey: 'spiral.pulseAmp' },
-      { id: 'pulseFreq', label: 'Pulse Freq', type: 'range', min: 0.5, max: 8, step: 0.1, infoKey: 'spiral.pulseFreq' },
+      { id: 'pulseFreq', label: 'Pulse Freq', type: 'range', min: 0.5, max: 8, step: 0.1, infoKey: 'spiral.pulseFreq', showIf: (p) => (p.pulseAmp ?? 0) > 0 },
       {
         id: 'angleOffset',
         label: 'Angle Offset',
@@ -1551,7 +1558,7 @@
         descKeyPrefix: 'fill',
       }) || []),
       { type: 'section', label: 'Tone' },
-      { id: 'brightness', label: 'Brightness', type: 'range', min: -100, max: 100, step: 1 },
+      { id: 'brightness', label: 'Brightness', type: 'range', min: -100, max: 100, step: 1, randomMin: -40, randomMax: 40 },
       { id: 'contrast', label: 'Contrast', type: 'range', min: -50, max: 100, step: 1 },
       { id: 'gamma', label: 'Gamma', type: 'range', min: 0.2, max: 3, step: 0.05 },
       { id: 'invert', label: 'Invert', type: 'checkbox' },
@@ -1578,7 +1585,7 @@
       },
       { id: 'drawWhiteAreas', label: 'Draw White Areas', type: 'checkbox' },
       { type: 'section', label: 'Tone' },
-      { id: 'brightness', label: 'Brightness', type: 'range', min: -100, max: 100, step: 1 },
+      { id: 'brightness', label: 'Brightness', type: 'range', min: -100, max: 100, step: 1, randomMin: -40, randomMax: 40 },
       { id: 'contrast', label: 'Contrast', type: 'range', min: -50, max: 100, step: 1 },
       { id: 'blackPoint', label: 'Black Point', type: 'range', min: 0, max: 90, step: 1, displayUnit: '%' },
       { id: 'whitePoint', label: 'White Point', type: 'range', min: 20, max: 100, step: 1, displayUnit: '%' },
@@ -1781,14 +1788,16 @@
         options: [
           { value: 'lorenz', label: 'Lorenz' },
           { value: 'aizawa', label: 'Aizawa' },
+          // fixC may keep the old Dadras-Momeni system under its own key; harmless if the engine falls back.
+          { value: 'dadras', label: 'Dadras–Momeni' },
         ],
         infoKey: 'attractor.type',
       },
       { id: 'scale', label: 'Scale', type: 'range', min: 1, max: 10, step: 0.1, infoKey: 'attractor.scale' },
       { id: 'iter', label: 'Iterations', type: 'range', min: 300, max: 5000, step: 100, infoKey: 'attractor.iter' },
-      { id: 'sigma', label: 'Sigma', type: 'range', min: 1, max: 30, step: 0.1, infoKey: 'attractor.sigma' },
-      { id: 'rho', label: 'Rho', type: 'range', min: 5, max: 50, step: 0.1, infoKey: 'attractor.rho' },
-      { id: 'beta', label: 'Beta', type: 'range', min: 0.5, max: 5, step: 0.1, infoKey: 'attractor.beta' },
+      { id: 'sigma', label: 'Sigma', type: 'range', min: 1, max: 30, step: 0.1, infoKey: 'attractor.sigma', showIf: (p) => (p.type || 'lorenz') === 'lorenz' },
+      { id: 'rho', label: 'Rho', type: 'range', min: 5, max: 50, step: 0.1, infoKey: 'attractor.rho', showIf: (p) => (p.type || 'lorenz') === 'lorenz' },
+      { id: 'beta', label: 'Beta', type: 'range', min: 0.5, max: 5, step: 0.1, infoKey: 'attractor.beta', showIf: (p) => (p.type || 'lorenz') === 'lorenz' },
       { id: 'dt', label: 'Time Step', type: 'range', min: 0.002, max: 0.03, step: 0.001, infoKey: 'attractor.dt' },
     ],
     hyphae: [
@@ -1826,7 +1835,7 @@
       { id: 'padding', label: 'Padding', type: 'range', min: 0, max: 10, step: 0.5, infoKey: 'shapePack.padding' },
       { id: 'attempts', label: 'Attempts', type: 'range', min: 100, max: 5000, step: 100, infoKey: 'shapePack.attempts' },
       { id: 'segments', label: 'Segments', type: 'range', min: 3, max: 64, step: 1, infoKey: 'shapePack.segments' },
-      { id: 'rotationStep', label: 'Rotation Step', type: 'range', min: -30, max: 30, step: 1, infoKey: 'shapePack.rotationStep' },
+      { id: 'rotationStep', label: 'Rotation Step', type: 'range', min: -30, max: 30, step: 1, infoKey: 'shapePack.rotationStep', showIf: (p) => p.shape === 'polygon' },
       {
         id: 'perspectiveType',
         label: 'Perspective',
@@ -1839,9 +1848,9 @@
         ],
         infoKey: 'shapePack.perspectiveType',
       },
-      { id: 'perspective', label: 'Perspective Amt', type: 'range', min: -1, max: 1, step: 0.05, infoKey: 'shapePack.perspective' },
-      { id: 'perspectiveX', inlineGroup: 'pair-perspectiveX-7', label: 'Perspective X', type: 'range', min: -200, max: 200, step: 5, infoKey: 'shapePack.perspectiveX' },
-      { id: 'perspectiveY', inlineGroup: 'pair-perspectiveX-7', label: 'Perspective Y', type: 'range', min: -200, max: 200, step: 5, infoKey: 'shapePack.perspectiveY' },
+      { id: 'perspective', label: 'Perspective Amt', type: 'range', min: -1, max: 1, step: 0.05, infoKey: 'shapePack.perspective', showIf: (p) => (p.perspectiveType || 'none') !== 'none' },
+      { id: 'perspectiveX', inlineGroup: 'pair-perspectiveX-7', label: 'Perspective X', type: 'range', min: -200, max: 200, step: 5, infoKey: 'shapePack.perspectiveX', showIf: (p) => (p.perspectiveType || 'none') !== 'none' },
+      { id: 'perspectiveY', inlineGroup: 'pair-perspectiveX-7', label: 'Perspective Y', type: 'range', min: -200, max: 200, step: 5, infoKey: 'shapePack.perspectiveY', showIf: (p) => (p.perspectiveType || 'none') !== 'none' },
     ],
     horizon: [
       { type: 'section', label: 'Perspective' },
@@ -2070,8 +2079,8 @@
     },
     { id: 'mainWidth', label: 'Width', type: 'range', min: 20, max: 220, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'mainHeight', label: 'Height', type: 'range', min: 20, max: 220, step: 1, displayUnit: 'mm', livePreview: true },
-    { id: 'mainCornerRadius', label: 'Corner Radius', type: 'range', min: 0, max: 60, step: 0.5, displayUnit: 'mm', livePreview: true },
-    { id: 'mainPoints', label: 'Points', type: 'range', min: 3, max: 18, step: 1, livePreview: true },
+    { id: 'mainCornerRadius', label: 'Corner Radius', type: 'range', min: 0, max: 60, step: 0.5, displayUnit: 'mm', showIf: (p) => p.mainShape === 'roundedRectangle', livePreview: true },
+    { id: 'mainPoints', label: 'Points', type: 'range', min: 3, max: 18, step: 1, showIf: (p) => ['polygon', 'star'].includes(p.mainShape || 'polygon'), livePreview: true },
     { id: 'mainTeeth', label: 'Main Teeth', type: 'range', min: 4, max: 500, step: 1, livePreview: true },
     { type: 'section', label: 'Gear' },
     {
@@ -2085,10 +2094,12 @@
       ],
     },
     { id: 'gearTeeth', label: 'Gear Teeth', type: 'range', min: 3, max: 499, step: 1, livePreview: true },
-    { id: 'gearAspectX', label: 'Aspect X', type: 'range', min: 40, max: 180, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'gearAspectY', label: 'Aspect Y', type: 'range', min: 40, max: 180, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'gearCornerRadius', label: 'Gear Corner', type: 'range', min: 0, max: 45, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'gearPoints', label: 'Gear Points', type: 'range', min: 3, max: 16, step: 1, livePreview: true },
+    { id: 'gearAspectX', label: 'Aspect X', type: 'range', min: 40, max: 180, step: 1, displayUnit: '%', showIf: (p) => ['oval', 'polygon'].includes(p.gearShape), livePreview: true },
+    { id: 'gearAspectY', label: 'Aspect Y', type: 'range', min: 40, max: 180, step: 1, displayUnit: '%', showIf: (p) => ['oval', 'polygon'].includes(p.gearShape), livePreview: true },
+    // Gear Corner: gated on the polygon gear (the only shape that hands a corner radius to shapeRadius).
+    // Depends on fixC (implement in gearRadiusAt, or remove the control).
+    { id: 'gearCornerRadius', label: 'Gear Corner', type: 'range', min: 0, max: 45, step: 1, displayUnit: '%', showIf: (p) => p.gearShape === 'polygon', livePreview: true },
+    { id: 'gearPoints', label: 'Gear Points', type: 'range', min: 3, max: 16, step: 1, showIf: (p) => p.gearShape === 'polygon', livePreview: true },
     { type: 'section', label: 'Pen' },
     { id: 'penAngle', label: 'Pen Angle', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', livePreview: true },
     { id: 'penOffset', label: 'Pen Offset', type: 'range', min: 0, max: 140, step: 1, displayUnit: '%', livePreview: true },
@@ -2261,6 +2272,8 @@
         { value: 'buckyball', label: 'Buckyball' },
         { value: 'importedMesh', label: 'STL Mesh…' },
       ],
+      // Randomize must not pick the mesh source: with no mesh loaded the layer is blank (F15).
+      randomExclude: ['importedMesh'],
     },
     { id: 'stlImport', type: 'stlImport', showIf: (p) => p.solidType === 'importedMesh' },
     { id: 'sideCount', label: 'Sides', type: 'range', min: 3, max: 180, step: 1, showIf: polyhedronUsesSideCount, livePreview: true },
@@ -2351,6 +2364,7 @@
         { value: 'torusKnot', label: 'Torus Knot' },
         { value: 'stlMesh', label: 'STL Mesh…' },
       ],
+      randomExclude: ['stlMesh'],
     },
     { id: 'stlImport', type: 'stlImport', showIf: (p) => p.sourceMode === 'stlMesh' },
     {
@@ -2429,8 +2443,9 @@
     { id: 'normalFlipY', label: 'Flip Normal Y', type: 'checkbox', showIf: (p) => p.mapType === 'normal' },
     { id: 'clipBlackAreas', label: 'Clip Black Areas', type: 'checkbox' },
     { id: 'artworkSize', label: 'Artwork Size', type: 'range', min: 30, max: 260, step: 1, displayUnit: 'mm', livePreview: true },
-    { id: 'amplitude', label: 'Amplitude', type: 'range', min: 0, max: 160, step: 0.5, displayUnit: 'mm', livePreview: true },
-    { id: 'sampleDetail', label: 'Sample Detail', type: 'range', min: 12, max: 220, step: 1, livePreview: true },
+    // Randomize caps: sampleDetail 176 + amplitude 94 gave 275k paths and froze the app (F4).
+    { id: 'amplitude', label: 'Amplitude', type: 'range', min: 0, max: 160, step: 0.5, displayUnit: 'mm', randomMax: 60, livePreview: true },
+    { id: 'sampleDetail', label: 'Sample Detail', type: 'range', min: 12, max: 220, step: 1, randomMax: 80, livePreview: true },
     // Map Blur smooths the sampled height source pre-tone for EVERY mode
     // (lines/mesh/topography/bars), so it is no longer gated to topography.
     { id: 'mapBlur', label: 'Map Blur', type: 'range', min: 0, max: 100, step: 1, livePreview: true },
@@ -2532,7 +2547,17 @@
     def && typeof def === 'object' &&
     ((def.type === 'section' && def.label === 'Presets') || def.id === 'preset');
   const petalisPresetControls = petalisFiltered.filter(isPresetDef);
-  const petalisRest = petalisFiltered.filter((def) => !isPresetDef(def));
+  // The designer engine forces ringMode 'dual' (the layer has no ringMode param), so the
+  // petalis gate `ringMode === 'dual'` never opened and Ring Offset / Ring Spacing were
+  // unreachable (deep-audit F11). Drop that gate for these two in the designer panel.
+  const PETALIS_DESIGNER_ALWAYS_DUAL_IDS = new Set(['ringOffset', 'ringSplit']);
+  const petalisRest = petalisFiltered
+    .filter((def) => !isPresetDef(def))
+    .map((def) => {
+      if (!def || !PETALIS_DESIGNER_ALWAYS_DUAL_IDS.has(def.id)) return def;
+      const { showIf, ...rest } = def;
+      return rest;
+    });
   const petalisDesignerControls = [
     ...petalisPresetControls,
     { type: 'section', label: 'Petal Designer' },
