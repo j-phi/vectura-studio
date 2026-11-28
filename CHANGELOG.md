@@ -6,6 +6,15 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Dev dependencies: vitest 5, jsdom 31, Playwright 1.65.1 (v1.5.45)
+
+Consolidates Dependabot PRs #175, #176, #177 and #180. No runtime code changes; the app has no runtime dependencies.
+
+#### Changed
+- **vitest and `@vitest/coverage-v8` 4.1 → 5.1, together.** The two are peer-locked, so the separate bumps (#176, #177) each failed `npm ci` with ERESOLVE.
+- **jsdom 24.1 → 31.0.** Playwright 1.65.0 → 1.65.1 (the pinned CI image in `.github/workflows/test.yml` moves to `v1.65.1-noble` with it, as R-38 requires). Minor/patch bumps of autoprefixer, eslint, postcss, prettier, tailwindcss and vite.
+- **Tests adjusted for jsdom 31's spec-correct CSS and focus handling** (same contracts): `scale(1.2, 0.8)` is serialized with a space, `inset()` drops a redundant 4th value, a computed `maskImage` reports `none` instead of `''`, and focus is refused inside a `[hidden]` subtree, so the Send to Plotter specs-panel tests now show the Connect pane first.
+
 ### Cloudflare deploy: compact example files and a `dist/` build (v1.5.44)
 
 Prepares the site for Cloudflare Workers static assets, which reject any file over 25 MiB.

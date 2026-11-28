@@ -780,6 +780,9 @@ CI lives in `.github/workflows/test.yml`:
 
 ## Release Notes
 
+### 1.5.45 - Test tooling refresh
+- **Dev dependencies updated:** vitest 5.1 (with matching coverage), jsdom 31 and Playwright 1.65.1. No change to the app itself.
+
 ### 1.5.44 - Ready for Cloudflare
 - **Much smaller example files.** The three largest examples are re-encoded losslessly (the 81 MB rain example is now 0.7 MB) and look the same.
 - **`npm run build`** writes the deployable site to `dist/` for Cloudflare, and fails if any file is over Cloudflare's 25 MiB limit.
