@@ -14,7 +14,7 @@ Written by `saveVecturaFile` (`src/ui/ui-file-io.js`), read by `openVecturaFile`
   "created": "2026-07-18T…",
   "state": {
     "engine": {
-      "formatVersion": 3,       // SCHEMA version — the field that is compared on load
+      "formatVersion": 4,       // SCHEMA version — the field that is compared on load
       "activeLayerId": "…",
       "layers": [ /* full layer dumps: params, paramStates, masks, fills, … */ ]
     },
@@ -182,7 +182,7 @@ bundler (`scripts/build-user-presets.js`).
 
 ## `formatVersion` semantics
 
-- **Current version: 3** — `Vectura.VECTURA_FORMAT_VERSION`, defined next to the
+- **Current version: 4** — `Vectura.VECTURA_FORMAT_VERSION`, defined next to the
   migration table in `src/core/engine.js`.
 - **Absent field = version 0** (legacy, pre-1.3.x). Version 0 is byte-identical to
   version 1 except for the field itself; the 0→1 migration is a no-op.
@@ -191,6 +191,12 @@ bundler (`scripts/build-user-presets.js`).
   containers into plain groups with a Mirror effect (a container that cannot convert with
   identical output stays a legacy mirror). Older app versions open v3 files best-effort and drop
   effects and migrated mirrors.
+- **Version 4 (Fractal).** The `fbm` noise type became a real fractal. Before v4 it drew exactly like
+  Simplex, so the 3→4 step rewrites every noise layer with `type: 'fbm'` (layer params, effect stacks,
+  nested modifier stacks such as Petalis) to `'simplex'`, params untouched, and the file renders
+  bit-identically. Stored user presets carry their own `formatVersion`; one without it (or below 4) gets
+  the same rewrite when it is loaded, saved or synced (`NoiseRack.migrateLegacyPresetEntry`). Files
+  saved at v4 keep `fbm` as Fractal. The Mirror conversion stays gated on a source version below 3.
 - **Older files** are upgraded on load by `migrateEngineState` in `src/core/engine.js`:
   `STATE_MIGRATIONS[n]` transforms a version-`n` payload to version `n+1`, and
   `importState` walks the chain. When `exportState`'s shape changes incompatibly, bump

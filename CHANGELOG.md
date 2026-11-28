@@ -8,7 +8,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ### Layer Effects (v1.5.48)
 
-Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and a design-system pass over the algorithm panels. Saved files move to format v3.
+Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and a design-system pass over the algorithm panels. Saved files move to format v4 (v3 added effects).
 
 #### Added
 - **Noise Stack last.** In the Algorithm tab every algorithm's own controls (Flowfield: Presets, Flow Mode, Base flow, Flow) now come first and the Noise Stack sits at the bottom, just above Post-Processing Lab. Layout only.
@@ -29,6 +29,10 @@ Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and 
 - **`DialSlider` everywhere.** The remaining angle dials (Pendula, Petal Designer, Scene3D, the context bar, paint bucket, text and auto-colorize panels) use the shared `DialSlider`; sticky headers keep the effect and noise pickers' titles in view while you scroll.
 - **Live editor sync.** Effect editors and the Mirror panel follow canvas handle and axis drags while you drag. Touch Effect submenus open inline, falloff modes sit on one line (Feather beside Amount, an Invert switch) and falloff guides use the effect's category color.
 - **Flowfield base flow.** A new Base flow group (Drift, Waves, Swirl or None, with Scale and Weight) is the always-on foundation of the field: field = base × Weight, then the Noise Rack stack is blended on top using each layer's own blend (base is the starting value, so Add layers add to it, Multiply scales it, Max/Min clamp against it). Hiding every noise layer, an empty stack or a Field weight of 0 leaves just the base flow, so Flow Force always has an effect. Drift is a soft, low-frequency simplex field offset from Noise 01, so toggling noise visibly changes the drawing. New Flowfield layers (Add Layer, Reset to Defaults) start on Drift at Weight 1; every existing preset and saved document has no base flow (None) and renders exactly as before.
+
+#### Fixed
+- **Fractal is a real noise type.** The "Fractal" (`fbm`) type used to draw exactly like Simplex, and on Wavetable, Rings, Topo, Spiral, Rainfall and Terrain its Octaves, Lacunarity and Gain did nothing. It is now its own fractal sum (decorrelated octaves, normalised to -1..1) that every Noise Rack consumer shares, including the Noise displace effect, and Octaves, Lacunarity and Gain visibly change it everywhere. Wavetable, Rings, Spiral, Rainfall and Terrain gain the three controls for Fractal. Octaves are applied once (never twice) and every other type is unchanged.
+- **Old Fractal layers keep their look.** Format v4: opening a document saved before v4, or applying a stored preset from before it, rewrites its Fractal layers (layer stacks, effect stacks, Petalis modifier stacks) to Simplex with the same settings, so they render bit-identically. No bundled preset uses Fractal.
 
 #### Changed
 - **Mirror is an effect.** Mirror is removed from Add Layer, Insert, the context bar and the toolbar; add it from the Effect menu. Opening a file saved before format v3 migrates each Mirror container to a plain group with a Mirror effect (Center: Page), checked against the old geometry. Containers that cannot convert exactly (a branching non-commuting chain, a Morph inside a Mirror) stay as a "legacy mirror" row that still loads and edits, with a Convert to group effect button. In a legacy mirror, Add group effect is disabled until you convert it.
