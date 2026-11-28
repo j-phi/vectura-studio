@@ -19450,7 +19450,7 @@
       );
       const rollAngle = Math.atan2(startWorld.y - control.center.y, startWorld.x - control.center.x);
       // Alt-drag orbits the VIEW even while an object is selected.
-      const altOrbit = Boolean(event?.altKey && spec.nested);
+      const altOrbit = Boolean(this.getModifierState(event || {}).alt && spec.nested);
       this._orbitForceCamera = altOrbit;
       const startRot = this._read3DRotation(layer, spec);
       this.rotation3DDrag = {
