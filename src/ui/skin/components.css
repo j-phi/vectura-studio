@@ -512,7 +512,8 @@
 
 .slider-val {
   font-size: var(--font-size-xs); color: var(--ui-accent);
-  min-width: 30px; max-width: 46px; text-align: right;
+  /* Sized in ch (mono) so a decimal plus unit ("137.5°", "-0.125") always fits: 6 chars minimum. */
+  min-width: calc(6ch + 8px); max-width: calc(8ch + 8px); text-align: right;
   font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   background: none; border: 1px solid transparent; outline: none;
   padding: 1px 3px; border-radius: var(--radius-sm);
@@ -532,7 +533,8 @@
 /* Value chip inside a slider row — matches .slider-val appearance. */
 [data-ui-skin] .slider-row .value-chip {
   font-size: var(--font-size-xs); color: var(--ui-accent);
-  min-width: 30px; max-width: 46px; text-align: right;
+  /* Sized in ch (mono) so a decimal plus unit ("137.5°", "-0.125") always fits: 6 chars minimum. */
+  min-width: calc(6ch + 8px); max-width: calc(8ch + 8px); text-align: right;
   font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   background: none; border: 1px solid transparent; outline: none;
   padding: 1px 3px; border-radius: var(--radius-sm);
@@ -19621,7 +19623,8 @@ body.touch-ui .fx-noise-picker .vx-type-card { min-height: var(--touch-target-mi
 /* Algorithm panels (layer-effects 4C): shared Falloff block, DialSlider rows, Center-band drawing. */
 .control-inline-row.is-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .control-inline-row.is-pair .slider-row { gap: 6px; }
-.control-inline-row.is-pair .slider-val, .control-inline-row.is-pair .slider-val-inp { min-width: 0; }
+/* Paired sliders keep the full 6-char chip so decimals are never clipped; the track gives way instead. */
+.control-inline-row.is-pair .slider-val, .control-inline-row.is-pair .slider-val-inp { min-width: calc(6ch + 8px); flex: 0 0 auto; }
 .algo-falloff { margin-bottom: 14px; }
 .algo-falloff .vx-falloff { gap: 8px; }
 .algo-dial { margin-bottom: 14px; }
