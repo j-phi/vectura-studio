@@ -97,7 +97,7 @@ describe('StartPageInk.mount', () => {
     expect(cv.height).toBe(480);
     expect(el.querySelector('svg')).toBeNull();
     expect(el.outerHTML).not.toMatch(/mask-image|mask:/);
-    expect(getComputedStyle(cv).maskImage || '').toBe('');
+    expect(['', 'none']).toContain(getComputedStyle(cv).maskImage || ''); // jsdom ≥31 reports the initial value 'none'
   });
 
   test('canvas size follows DPR x visualViewport.scale (cap 4)', async () => {

@@ -115,7 +115,7 @@ describe('art-layer styles animate the art layer', () => {
     const { h } = await mountTile();
     win.Vectura.StartPageInk.drawIn(h, { style: 'scan', duration: 1000 });
     await flush();
-    expect(h.box.style.getPropertyValue('clip-path')).toMatch(/inset\(0(px)? 0(px)? 100(\.0+)?% 0(px)?\)/);
+    expect(h.box.style.getPropertyValue('clip-path')).toMatch(/inset\(0(px)? 0(px)? 100(\.0+)?%( 0(px)?)?\)/) // jsdom ≥31 drops the redundant 4th value;
     win.Vectura.StartPageInk.finish(h);
     win.Vectura.StartPageInk.drawIn(h, { style: 'iris', duration: 1000 });
     await flush();
