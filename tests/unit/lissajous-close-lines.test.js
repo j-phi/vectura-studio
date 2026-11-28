@@ -239,12 +239,13 @@ describe('Lissajous closeLines trimming', () => {
       new SimpleNoise(params.seed),
       bounds
     )[0];
-    const fullyGonePath = Algorithms.lissajous.generate(
+    // Truncating everything leaves nothing to draw: no path at all, never a 0-point path (deep-audit F26).
+    const fullyGone = Algorithms.lissajous.generate(
       { ...params, truncateStart: 100 },
       new SeededRNG(params.seed),
       new SimpleNoise(params.seed),
       bounds
-    )[0];
+    );
 
     expect(ALGO_DEFAULTS.lissajous.closeLines).toBe(false);
     expect(ALGO_DEFAULTS.lissajous.truncateStart).toBe(0);
@@ -255,7 +256,7 @@ describe('Lissajous closeLines trimming', () => {
     expect(pathLength(halfEndPath)).toBeGreaterThan(pathLength(openPath) * 0.48);
     expect(pointEquals(halfStartPath[halfStartPath.length - 1], openPath[openPath.length - 1], 1e-5)).toBe(true);
     expect(pointEquals(halfEndPath[0], openPath[0], 1e-5)).toBe(true);
-    expect(fullyGonePath).toEqual([]);
+    expect(fullyGone).toEqual([]);
   });
 
   test('inside tails use the last valid self-intersection on the first intersecting terminal segment', () => {
@@ -271,8 +272,10 @@ describe('Lissajous closeLines trimming', () => {
     const params = {
       ...clone(ALGO_DEFAULTS.lissajous),
       seed: 4242,
+      // 1:2 keeps genuine self-crossings now that Lissajous is sampled by cycles (the old 1:1
+      // fixture only crossed because 120 samples over 200 rad made a coarse polygon).
       freqX: 1,
-      freqY: 1,
+      freqY: 2,
       damping: 0.0004,
       phase: 0.4,
       resolution: 120,

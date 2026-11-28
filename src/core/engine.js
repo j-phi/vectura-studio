@@ -121,6 +121,28 @@
   // different documents.
   const layerOwnsInk = (layer) => Boolean(layer) && (!layer.isGroup || groupInkPaths(layer) !== null);
 
+  // Safety net for every algorithm: a NaN or Infinity coordinate must never reach the canvas or
+  // the SVG export (it printed literal "NaN" tokens and a NaN length readout). Non-finite points
+  // are dropped in place; the common all-finite case costs one scan and changes nothing.
+  const dropNonFinitePoints = (paths) => {
+    if (!Array.isArray(paths)) return paths;
+    for (let i = paths.length - 1; i >= 0; i--) {
+      const path = paths[i];
+      if (!Array.isArray(path)) continue;
+      let bad = false;
+      for (let j = 0; j < path.length; j++) {
+        const pt = path[j];
+        if (pt && (!Number.isFinite(pt.x) || !Number.isFinite(pt.y))) { bad = true; break; }
+      }
+      if (!bad) continue;
+      const kept = path.filter((pt) => !pt || (Number.isFinite(pt.x) && Number.isFinite(pt.y)));
+      if (path.meta) kept.meta = path.meta;
+      if (kept.length < 2) paths.splice(i, 1);
+      else paths[i] = kept;
+    }
+    return paths;
+  };
+
   const PRIMITIVE_SHAPE_KINDS = new Set(['circle', 'rect', 'oval', 'polygon', 'star']);
   const isFreeformShapePath = (path) => {
     if (!Array.isArray(path)) return false;
@@ -4923,6 +4945,7 @@
           console.error('[Engine] Algorithm generation failed for layer type:', layer.type, err);
           rawPaths = [];
         }
+        dropNonFinitePoints(rawPaths);
         layer._fxRaw = { rawPaths, fast: fastPreview };
       }
       const helperPaths = rawPaths.helpers ? clonePaths(rawPaths.helpers) : null;
