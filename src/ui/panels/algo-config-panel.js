@@ -1916,14 +1916,48 @@
         return;
       }
       const preset = lookupPreset(layer.type, presetId);
-      const base = ALGO_DEFAULTS?.[layer.type] ? clone(ALGO_DEFAULTS[layer.type]) : {};
+      // A preset is applied onto what a NEW layer of this type gets (factoryParams:
+      // ALGO_DEFAULTS + the factory preset + new-layer overrides), never onto the
+      // layer's current params. Merging onto layer.params left every key the preset
+      // and the defaults do not list at whatever Randomize (or an earlier edit) had
+      // put there, while the trigger claimed the preset's name.
+      // For a preset other than the factory one, ALGO_DEFAULTS still wins over the
+      // factory layer so a preset renders exactly as it always has; only the factory
+      // preset itself is the new-layer state (Flowfield's base flow drift included).
+      const algoDefaults = ALGO_DEFAULTS?.[layer.type] ? clone(ALGO_DEFAULTS[layer.type]) : {};
+      const factory = typeof window.Vectura?.factoryParams === 'function'
+        ? window.Vectura.factoryParams(layer.type)
+        : clone(algoDefaults);
+      const base = algoDefaults.preset && presetId === algoDefaults.preset
+        ? factory
+        : { ...factory, ...algoDefaults };
       const preserved = new Set([...TRANSFORM_KEYS, ...OUTPUT_CONTROL_KEYS, ...(EXTRA_PRESERVED[layer.type] || [])]);
-      const nextParams = { ...base, ...(preset?.params || {}) };
+      const nextParams = { ...base, ...clone(preset?.params || {}) };
       preserved.forEach((key) => {
         if (layer.params[key] !== undefined) nextParams[key] = layer.params[key];
       });
       nextParams.preset = presetId;
-      layer.params = { ...layer.params, ...nextParams };
+      // Keys a control registers (and Randomize rolls, ringMode being set by the Petalis bias) that neither the preset nor
+      // the factory defines are not part of the figure the preset names: drop them so
+      // the control falls back to its default, as on a new layer. Content keys (image,
+      // file, SVG import) and keys with no control are kept, as is an Image base layer.
+      const staleKeys = new Set(['noises', 'driftNoises', 'ringMode']);
+      const lookDefs = [...(this.controls?.[layer.type] || []), ...(COMMON_CONTROLS || [])];
+      lookDefs.forEach((def) => {
+        if (!def || ['file', 'image', 'svgImportButton', 'section', 'sectionHint', 'noiseList'].includes(def.type)) return;
+        [def.id, def.minKey, def.maxKey].forEach((key) => { if (key) staleKeys.add(key); });
+      });
+      const carried = {};
+      Object.keys(layer.params).forEach((key) => {
+        if (key in nextParams || preserved.has(key)) return;
+        if (key === 'noises' || key === 'driftNoises') {
+          const imageBase = Array.isArray(layer.params[key]) ? layer.params[key].filter((n) => n && n.type === 'imageSource') : [];
+          if (imageBase.length) carried[key] = imageBase;
+          return;
+        }
+        if (!staleKeys.has(key)) carried[key] = layer.params[key];
+      });
+      layer.params = { ...carried, ...nextParams };
       // A 3D-scene preset is a SAVED SCENE: its params carry their own
       // `sceneVersion`, which overrides the current default on the merge above.
       // Applying one therefore hands the layer a payload from an older schema —

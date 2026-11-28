@@ -1,5 +1,16 @@
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
-const { pathSignature } = require('../helpers/path-signature');
+const crypto = require('crypto');
+
+// Full-geometry signature: points AND path.meta. The shared pathSignature serializes with
+// JSON.stringify, which drops the non-index `meta` property of an array, so a circle path
+// (an empty point list whose centre and radius live in meta) contributed nothing to the hash.
+// Phylla dots are circles: the old hash then compared only the NUMBER of dots, which a noise
+// displacement changes or not depending on the random layer seed (the intermittent failure).
+const round = (n) => Math.round(Number(n) * 1e4) / 1e4;
+const pathSignature = (paths) => crypto.createHash('sha256').update(JSON.stringify((paths || []).map((path) => ({
+  pts: Array.from(path).map((pt) => [round(pt.x), round(pt.y)]),
+  meta: path.meta ? JSON.parse(JSON.stringify(path.meta, (_, v) => (typeof v === 'number' ? round(v) : v))) : null,
+})))).digest('hex');
 
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 
@@ -65,7 +76,7 @@ describe('noise rack eye tells the truth (every noise algorithm, every entry pat
       it(`${algo} via ${entry}: opening the panel does not change output; eye matches render`, async () => {
         const layer = await make(algo);
         expect(layer.type).toBe(algo);
-        Object.assign(layer.params, EFFECT_GATE[algo] || {});
+        Object.assign(layer.params, EFFECT_GATE[algo] || {}, { seed: 4242 }); // pinned: no run-to-run variation
         await regen();
         const initial = sig(layer);
         app.ui.renderLayers(); app.ui.buildControls();

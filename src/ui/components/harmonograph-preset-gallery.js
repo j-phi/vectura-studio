@@ -348,12 +348,31 @@
       if (ka.length !== kb.length) return false;
       return ka.every((k) => deepEqual(a[k], b[k]));
     };
+    // ensure*Noises normalizes a layer's noise stack (adds ~40 keys per entry), so a
+    // stack that still carries every value the preset states IS on the preset: compare
+    // only the keys the preset lists, entry by entry.
+    const NOISE_STACK_KEYS = new Set(['noises', 'driftNoises']);
+    const noiseStackMatches = (actual, expected) => {
+      if (!Array.isArray(actual) || !Array.isArray(expected) || actual.length !== expected.length) return false;
+      return expected.every((entry, i) => {
+        const have = actual[i];
+        if (!entry || !have || typeof entry !== 'object') return deepEqual(have, entry);
+        return Object.keys(entry).every((k) => deepEqual(have[k], entry[k]));
+      });
+    };
     const isOnPreset = (presetId) => {
       const p = presetMap[presetId];
       if (!p || !layer || !layer.params) return false;
-      const expected = { ...defaults, ...(p.params || {}) };
+      // The factory preset is what a NEW layer gets (factoryParams adds new-layer
+      // overrides such as Flowfield's base flow drift on top of defaults + preset),
+      // so a layer applied to / created on it must compare against that state.
+      const V = (typeof window !== 'undefined' ? window : globalThis)?.Vectura;
+      const expected = presetId === defaultPresetId && V && typeof V.factoryParams === 'function'
+        ? { ...defaults, ...V.factoryParams(layer.type), ...(p.params || {}) }
+        : { ...defaults, ...(p.params || {}) };
       for (const k of Object.keys(expected)) {
         if (IGNORED_KEYS.has(k)) continue;
+        if (NOISE_STACK_KEYS.has(k) && noiseStackMatches(layer.params[k], expected[k])) continue;
         if (!deepEqual(layer.params[k], expected[k])) return false;
       }
       return true;
