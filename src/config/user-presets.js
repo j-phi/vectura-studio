@@ -3971,7 +3971,7 @@
         "params": {
           "showOutlines": true,
           "fillMode": "crosshatch",
-          "fillDensity": 4,
+          "fillDensity": 16,
           "autoFit": true,
           "scale": 1,
           "noises": []
@@ -3985,7 +3985,7 @@
         "params": {
           "showOutlines": true,
           "fillMode": "hatch",
-          "fillDensity": 2,
+          "fillDensity": 32,
           "autoFit": true,
           "scale": 1,
           "noises": []
@@ -3999,7 +3999,7 @@
         "params": {
           "showOutlines": true,
           "fillMode": "hatch",
-          "fillDensity": 6,
+          "fillDensity": 10.666666666666666,
           "autoFit": true,
           "scale": 1,
           "noises": [

@@ -215,11 +215,11 @@ describe('Fractal noise type', () => {
       expect(importHash(state).type).toBe('simplex');
     });
 
-    test('engine: a v4 document keeps Fractal, and re-saving stamps v4', () => {
+    test('engine: a v4 document keeps Fractal, and re-saving stamps the current format', () => {
       const fresh = importHash(docWith(4, 'fbm'));
       expect(fresh.type).toBe('fbm');
       expect(fresh.hash).not.toBe(importHash(docWith(4, 'simplex')).hash);
-      expect(fresh.e.exportState().formatVersion).toBe(4);
+      expect(fresh.e.exportState().formatVersion).toBe(V.VECTURA_FORMAT_VERSION);
     });
 
     test('engine: a v3 document migrates fbm inside layer effects too, without mutating the payload', () => {

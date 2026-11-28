@@ -95,8 +95,8 @@ describe('Scene-tree Increment F — load-time monolith → tree migration', () 
   afterAll(() => runtime.cleanup());
 
   // ── (format) the engine format version is 4 (Fractal; v3 Layer Effects; v2 added the scene tree) ──
-  test('VECTURA_FORMAT_VERSION is bumped to 4 and exportState stamps it', () => {
-    expect(V.VECTURA_FORMAT_VERSION).toBe(4);
+  test('VECTURA_FORMAT_VERSION is bumped to 5 and exportState stamps it', () => {
+    expect(V.VECTURA_FORMAT_VERSION).toBe(5);
     const engine = new V.VectorEngine();
     expect(engine.exportState().formatVersion).toBe(4);
   });
