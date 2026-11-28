@@ -6,6 +6,17 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Cloudflare deploy: compact example files and a `dist/` build (v1.5.44)
+
+Prepares the site for Cloudflare Workers static assets, which reject any file over 25 MiB.
+
+#### Changed
+- **Example files re-encoded.** `rain-nice-silhouette` (81 MB), `wavetable-portrait` (6.7 MB) and `spiral-wavestar` (5.8 MB) were legacy saves that wrote every image byte as a JSON number and kept noise images no layer used. They now use ImageCodec's lossless base64 form with the unused images dropped (about 94 MB to 2.4 MB in total). Document state is unchanged, kept images round-trip byte-identical, and each file renders the same as before.
+
+#### Added
+- **`npm run build`** (`scripts/build-dist.sh`) copies the runtime tree (`index.html`, `src`, `assets`, `patterns`, `user-presets`, `examples`) into `dist/`, which `wrangler.jsonc` serves. A file over 25 MiB fails the build instead of being dropped. `dist/` is gitignored.
+- Tests: `tests/unit/example-files-compact.test.js` (size cap, no legacy pixel arrays, no unreferenced images) and `tests/unit/build-dist.test.js` (the build ships every script `index.html` loads, nothing over the cap, no dev-only trees, and matches wrangler's assets directory).
+
 ### Scene3D: surface-locked fills stay wrapped, Etf Kang wrap origin, smooth carved hatching (v1.5.43)
 
 One release that finishes the surface-locked fills, anchors Etf Kang to the object and makes carved shapes read as carved solids. Saved scenes and presets keep their old look unless noted; every new key is written only when it is off its default.

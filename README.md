@@ -600,6 +600,13 @@ graphify update .
 - `npm run start-page:picks` pre-renders the Start Page studio picks to `assets/start-page/picks/<id>.svg` plus the `src/config/start-page-picks-art.js` manifest; run it after changing a pick's preset, `START_PAGE_PICKS` or the example plates (Developer Mode > Export defaults edits the marker-delimited `EXAMPLE_PLATES` region) (a unit test fails when the files are stale; `-- --check` reports without writing).
 - `npm run profiles:bundle` rebuilds `src/config/petal-profiles/library.js` from `index.json` + profile JSON files for `file://` local runs; run this after editing profile JSON files.
 
+### Deployment (Cloudflare)
+
+The site deploys as a static-assets Worker (`wrangler.jsonc`, assets directory `./dist`).
+
+- **Build command:** `npm run build` (`scripts/build-dist.sh` copies `index.html`, `src`, `assets`, `patterns`, `user-presets` and `examples` into `dist/`; any file over 25 MiB fails the build).
+- **Deploy command:** `npx wrangler deploy` · **Version command:** `npx wrangler versions upload` · **Root directory:** `/`.
+
 ### Deployment (GitHub Pages)
 
 1. Push this repo to GitHub.
@@ -772,6 +779,10 @@ CI lives in `.github/workflows/test.yml`:
 ---
 
 ## Release Notes
+
+### 1.5.44 - Ready for Cloudflare
+- **Much smaller example files.** The three largest examples are re-encoded losslessly (the 81 MB rain example is now 0.7 MB) and look the same.
+- **`npm run build`** writes the deployable site to `dist/` for Cloudflare, and fails if any file is over Cloudflare's 25 MiB limit.
 
 ### 1.5.43 - Surface-locked fills stay wrapped, Etf Kang wrap origin, smooth carved hatching
 - **Maze, Voronoi and Turing Stripe no longer flatten on release.** They follow the object at rest, in export and while you drag, including a torus with a ground shadow; dragging is faster (baked once, idle prewarm, coarser first frame for Voronoi).

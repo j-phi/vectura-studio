@@ -1,6 +1,8 @@
 {
   "name": "vectura-studio",
   "compatibility_date": "2026-11-28",
+  // Static-assets-only Worker. `npm run build` (scripts/build-dist.sh) copies the
+  // no-build runtime tree into ./dist; Cloudflare caps each asset at 25 MiB.
   "assets": {
     "directory": "./dist"
   }
