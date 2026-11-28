@@ -459,7 +459,8 @@
     if (Math.abs(det) > 1e-12) {
       const l = (x0 * c11 - x1 * c01) / det;
       const r = (c00 * x1 - c01 * x0) / det;
-      if (l > chord * 1e-3 && r > chord * 1e-3 && l < chord * 3 && r < chord * 3) { al = l; ar = r; }
+      const hMax = chord * (ADAPT().fitMaxHandle || 1);
+      if (l > chord * 1e-3 && r > chord * 1e-3 && l < hMax && r < hMax) { al = l; ar = r; }
     }
     const c1x = p0x + t1[0] * al; const c1y = p0y + t1[1] * al;
     const c2x = p3x - t2[0] * ar; const c2y = p3y - t2[1] * ar;

@@ -24,6 +24,7 @@
     return `${text}${options.spaceBeforeUnit ? ' ' : ''}${unit}`;
   });
   const TAU = Math.PI * 2;
+  const BATCH_CLOSED_LIMIT = 500; // closed subpaths per stroked canvas path (see Renderer#flushDeepBatch)
   const ELLIPSE_KAPPA = 0.5522847498307936;
   // Canvas/SVG spell the extended "projecting" cap as "square". One map, used
   // by both the per-layer stroke context and the per-path cap batching.
@@ -5860,6 +5861,7 @@
               return;
             }
             this.traceLayerPath(path, l, temp, useCurves);
+            this.flushDeepBatch();
           });
           this.ctx.stroke();
           // Lane B: clear the layer-level dash so it can't leak into the next
@@ -5963,6 +5965,7 @@
             const revealed = applyReveal(path);
             if (revealed == null) return;
             this.traceLayerPath(revealed, l, temp, useCurves);
+            this.flushDeepBatch();
           });
           this.ctx.stroke();
           this.ctx.restore();
@@ -9858,7 +9861,22 @@
     //
     // Emits no beginPath/stroke — callers batch many paths into one canvas path.
     tracePath(path, useCurves) {
-      window.Vectura.PathDraw.toCanvas(this.ctx, path, { useCurves });
+      this._batchClosed = (this._batchClosed || 0) + (window.Vectura.PathDraw.toCanvas(this.ctx, path, { useCurves }) || 0);
+    }
+
+    // F5: Chrome's closePath() costs O(subpaths already in the canvas path), so a
+    // layer of N closed loops batched into one path is O(N^2) (17.5k topo
+    // contours took 15 s). Stroke batches call this after each traced path: every
+    // BATCH_CLOSED_LIMIT closed subpaths it strokes what is queued and starts a
+    // fresh path. Same pen state, so the pixels match a single stroke except for
+    // antialiasing where two strokes cross. Skipped below full opacity, where
+    // separate strokes would darken overlaps that a single union stroke does not.
+    flushDeepBatch(ctx = this.ctx) {
+      if (!(this._batchClosed >= (this.batchClosedLimit || BATCH_CLOSED_LIMIT))) return;
+      this._batchClosed = 0;
+      if (!ctx || (Number.isFinite(ctx.globalAlpha) && ctx.globalAlpha < 1)) return;
+      ctx.stroke();
+      ctx.beginPath();
     }
 
     traceCircle(meta) {
@@ -16850,7 +16868,7 @@
         this.ctx.lineJoin = 'round';
         this.ctx.strokeStyle = strokeStyle;
         this.ctx.beginPath();
-        (entry.paths || []).forEach((path) => this.traceLayerPath(path, layer, pathTemp, useCurves));
+        (entry.paths || []).forEach((path) => { this.traceLayerPath(path, layer, pathTemp, useCurves); this.flushDeepBatch(); });
         this.ctx.stroke();
         this.ctx.restore();
 
@@ -16864,7 +16882,7 @@
         this.ctx.lineJoin = 'round';
         this.ctx.strokeStyle = strokeStyle;
         this.ctx.beginPath();
-        (entry.paths || []).forEach((path) => this.traceLayerPath(path, layer, pathTemp, useCurves));
+        (entry.paths || []).forEach((path) => { this.traceLayerPath(path, layer, pathTemp, useCurves); this.flushDeepBatch(); });
         this.ctx.stroke();
         this.ctx.restore();
       });
@@ -18879,6 +18897,7 @@
           return;
         }
         this.traceLayerPath(path, l, null, useCurves);
+        this.flushDeepBatch(ctx);
       });
       ctx.stroke();
       if (layerDash) ctx.setLineDash([]);
