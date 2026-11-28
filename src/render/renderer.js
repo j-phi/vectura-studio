@@ -7823,6 +7823,19 @@
             if (e.cancelable) e.preventDefault();
             return;
           }
+          // The SELECTED floor's body is pressable (the pick treats the huge plane's empty interior as bare canvas):
+          // pressing inside its outline, where no other object is hit, drags its height.
+          const groundBodyMods = this.getModifierState(e);
+          if (!groundGizmoHit && !groundBodyMods.additive && !groundBodyMods.alt) {
+            const gz = this.getSceneGroundGizmo();
+            const quad = gz ? gz.corners.map((c) => c.pt) : null;
+            if (quad && quad.every(Boolean) && this.pointInPoly(world, quad)
+              && !this._sceneCandidatesAtPoint(world, 'object').some((c) => c.objectId !== 'ground')
+              && this.beginSceneGroundBodyDrag(sceneLayer, e)) {
+              if (e.cancelable) e.preventDefault();
+              return;
+            }
+          }
           // A corner scale handle wins over an object re-pick underneath it.
           const resizeHit = this.hitSceneResize(sx, sy, sceneLayer);
           if (resizeHit && this.beginSceneResizeDrag(resizeHit, e)) {
