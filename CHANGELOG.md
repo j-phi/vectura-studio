@@ -6,7 +6,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Layer Effects (v1.5.47)
+### Layer Effects (v1.5.48)
 
 Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and a design-system pass over the algorithm panels. Saved files move to format v3.
 
