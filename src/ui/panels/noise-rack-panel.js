@@ -444,9 +444,15 @@
       const { base, templates } = this.getWavetableNoiseTemplates('wavetable');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {
+        // The row shown for an empty list must be what the engine renders for an empty list.
+        // Rainfall's legacy fallback samples noise only when a legacy `amplitude` > 0 exists, and
+        // terrain's default stack is empty (no rack noise), so for those the synthesized row is
+        // real but OFF (closed eye, template values ready to enable). Wavetable's empty list
+        // already renders the legacy noise, so it stays on.
+        const engineAppliesEmptyList = layer.type === 'wavetable' || (layer.type === 'rainfall' && Number(layer.params.amplitude) > 0);
         const legacy = {
           id: 'noise-1',
-          enabled: true,
+          enabled: engineAppliesEmptyList,
           type: layer.params.noiseType || base.type,
           blend: base.blend,
           amplitude:
@@ -533,12 +539,16 @@
       const { base, templates } = this.getWavetableNoiseTemplates('spiral');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {
+        // Spiral's empty-list fallback renders a turbulence layer at the legacy noiseAmp / noiseFreq
+        // (see spiral.js), and nothing when noiseAmp is 0. The row mirrors that exactly.
+        const spiralLegacyOn = Number(layer.params.noiseAmp) > 0;
         const legacy = {
           id: 'noise-1',
-          enabled: true,
-          type: base.type,
+          enabled: spiralLegacyOn,
+          type: 'turbulence',
+          applyMode: 'topdown',
           blend: base.blend,
-          amplitude: layer.params.noiseAmp ?? base.amplitude,
+          amplitude: spiralLegacyOn ? layer.params.noiseAmp : base.amplitude,
           zoom: layer.params.noiseFreq ?? base.zoom,
           freq: base.freq,
           angle: base.angle,
@@ -811,7 +821,9 @@
           {
             type: 'imageSource',
             id: `img-src-${Date.now().toString(36)}`,
-            enabled: true,
+            // An empty rasterPlane list renders without the Image base layer (raster-plane.js only
+            // reads an enabled imageSource), so the synthesized base row starts OFF.
+            enabled: false,
             ...imageSourceControlDefaults(),
           },
         ];
@@ -870,9 +882,11 @@
       if (!Array.isArray(noises) || !noises.length) {
         const flowMode = layer.params.flowMode || (layer.params.noiseType === 'curl' ? 'curl' : base.fieldMode || 'angle');
         if (!layer.params.flowMode) layer.params.flowMode = flowMode;
+        // An empty flowfield stack renders just the base flow (flowfield.js), so the synthesized row
+        // is real but OFF: enabling it is the user's explicit choice to add noise.
         const legacy = {
           id: 'noise-1',
-          enabled: true,
+          enabled: false,
           type: layer.params.noiseType === 'curl' ? base.type : layer.params.noiseType || base.type,
           blend: base.blend,
           amplitude: 1,
