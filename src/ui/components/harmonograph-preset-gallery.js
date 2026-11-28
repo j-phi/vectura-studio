@@ -194,14 +194,23 @@
   const loadUserPresets = (system) => {
     try {
       const raw = typeof localStorage !== 'undefined' && localStorage.getItem(LS_KEY(system));
-      return raw ? JSON.parse(raw) : [];
+      const list = raw ? JSON.parse(raw) : [];
+      // Entries saved before format v4 (no formatVersion) may hold pre-Fractal 'fbm' layers, which
+      // drew as Simplex: pin that look. Stamped entries are left alone.
+      const rack = window.Vectura && window.Vectura.NoiseRack;
+      if (Array.isArray(list) && rack && rack.migrateLegacyPresetEntry) list.forEach((e) => rack.migrateLegacyPresetEntry(e));
+      return list;
     } catch (_) { return []; }
   };
 
   const saveUserPresets = (system, presets) => {
     try {
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(LS_KEY(system), JSON.stringify(presets));
+        const fv = (window.Vectura || {}).VECTURA_FORMAT_VERSION;
+        const stamped = fv && Array.isArray(presets)
+          ? presets.map((e) => (e && typeof e === 'object' && e.formatVersion === undefined ? { ...e, formatVersion: fv } : e))
+          : presets;
+        localStorage.setItem(LS_KEY(system), JSON.stringify(stamped));
       }
     } catch (_) { /* quota or security error — silently ignore */ }
   };
@@ -918,6 +927,7 @@
           group: cat,
           params: stripParams(src.params),
           savedAt: ts,
+          formatVersion: (window.Vectura || {}).VECTURA_FORMAT_VERSION,
         };
         list.push(entry);
       }
@@ -971,6 +981,7 @@
         group: cat,
         params,
         savedAt: ts,
+        formatVersion: (window.Vectura || {}).VECTURA_FORMAT_VERSION,
       };
       if (idx >= 0) list[idx] = entry; else list.push(entry);
       saveUserPresets(system, list);

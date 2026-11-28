@@ -13,6 +13,49 @@
     return (referenceZoom * referenceZoom) / rawZoom;
   };
 
+  // Per-octave decorrelation offsets for the Fractal (fbm) type (noise space, non-lattice values).
+  const FRACTAL_OFFSET_X = 17.31;
+  const FRACTAL_OFFSET_Y = 41.73;
+
+  // Format v4: Fractal (`fbm`) became a real type. Before it, `fbm` rendered exactly as Simplex
+  // (octaves applied by sampleScalar). Anything saved before v4 with type 'fbm' must keep that look,
+  // so it is rewritten to 'simplex' with every other param untouched. Walks plain data (layer params,
+  // effects, nested modifier stacks) in place and returns the number of layers rewritten. A noise layer
+  // is recognised by `type: 'fbm'` next to at least one noise-layer key.
+  const NOISE_LAYER_KEYS = ['zoom', 'amplitude', 'octaves', 'blend', 'freq', 'lacunarity', 'gain'];
+  const migrateLegacyFbm = (node, seen = new Set()) => {
+    if (!node || typeof node !== 'object' || seen.has(node)) return 0;
+    seen.add(node);
+    let count = 0;
+    if (Array.isArray(node)) {
+      node.forEach((item) => { count += migrateLegacyFbm(item, seen); });
+      return count;
+    }
+    if (node.type === 'fbm' && NOISE_LAYER_KEYS.some((k) => k in node)) {
+      node.type = 'simplex';
+      count += 1;
+    }
+    Object.keys(node).forEach((key) => {
+      if (key === 'paths' || key === 'sourcePaths') return;
+      const child = node[key];
+      if (child && typeof child === 'object') count += migrateLegacyFbm(child, seen);
+    });
+    return count;
+  };
+
+  // A stored preset entry ({ params, formatVersion? }) older than v4 carries pre-Fractal 'fbm' layers.
+  // Rewrites them in place and stamps the entry so it is never migrated twice. Entries already at v4+
+  // (saved after Fractal became real) are untouched.
+  const FRACTAL_FORMAT_VERSION = 4;
+  const migrateLegacyPresetEntry = (entry) => {
+    if (!entry || typeof entry !== 'object') return entry;
+    if (!(Number(entry.formatVersion) >= FRACTAL_FORMAT_VERSION)) {
+      migrateLegacyFbm(entry.params);
+      entry.formatVersion = FRACTAL_FORMAT_VERSION;
+    }
+    return entry;
+  };
+
   const combineBlend = ({ combined, value, blend = 'add', maxAmplitude = 1 }) => {
     if (combined === undefined) return value;
 
@@ -343,8 +386,32 @@
       return Math.max(-1, Math.min(1, val * 1.414));
     };
 
+    // Fractal (fbm): a genuine fractal sum, owned by `evaluate` so EVERY consumer gets its
+    // Octaves / Lacunarity / Gain (including the algorithms that call `evaluate` directly).
+    // Each octave samples the base noise at lacunarity^i times the frequency, through a fixed
+    // per-octave offset so the octaves are decorrelated (they are not rescaled copies of one
+    // field, which is what Simplex + octaves is). `sampleScalar` does not loop octaves for this
+    // type: the loop lives here, once. Output stays in [-1, 1] (weights are normalised).
+    const fractalNoise = (x, y, noiseDef) => {
+      const octaves = Math.max(1, Math.floor(noiseDef?.octaves ?? 1));
+      const gain = Math.max(0.05, Math.min(1, noiseDef?.gain ?? 0.5));
+      const lacunarity = Math.max(1.05, noiseDef?.lacunarity ?? 2);
+      let total = 0;
+      let amp = 1;
+      let freq = 1;
+      let norm = 0;
+      for (let i = 0; i < octaves; i++) {
+        total += baseNoise(x * freq + FRACTAL_OFFSET_X * (i + 1), y * freq + FRACTAL_OFFSET_Y * (i + 1)) * amp;
+        norm += amp;
+        amp *= gain;
+        freq *= lacunarity;
+      }
+      return norm ? total / norm : total;
+    };
+
     const evaluate = (x, y, noiseDef, meta = {}) => {
       const noiseType = noiseDef?.type || 'simplex';
+      if (noiseType === 'fbm') return fractalNoise(x, y, noiseDef);
       const n = baseNoise(x, y);
       // Plain simplex falls through the switch to `default: return n`; skip the
       // derived-parameter setup below (hot path of every displacement).
@@ -565,7 +632,8 @@
       const shiftY = noiseDef?.shiftY ?? 0;
       const gain = Math.max(0.05, Math.min(1, noiseDef?.gain ?? 0.5));
       const lacunarity = Math.max(1.05, noiseDef?.lacunarity ?? 2);
-      const layeredOctaves = Math.max(1, Math.floor(noiseDef?.octaves ?? 1));
+      // Fractal runs its own octave loop inside `evaluate`; looping here too would apply them twice.
+      const layeredOctaves = noiseDef?.type === 'fbm' ? 1 : Math.max(1, Math.floor(noiseDef?.octaves ?? 1));
       let total = 0;
       let amp = 1;
       let freq = 1;
@@ -758,6 +826,8 @@
     name: 'Noise Rack',
     version: 1,
     combineBlend,
+    migrateLegacyFbm,
+    migrateLegacyPresetEntry,
     createEvaluator,
     createImageLumaSampler,
     resolveEffectiveZoom,

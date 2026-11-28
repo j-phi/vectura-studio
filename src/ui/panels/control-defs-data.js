@@ -92,7 +92,7 @@
     domain: 'Warped noise using domain distortion.',
     dunes: 'Sweeping dune bands with long gradients.',
     facet: 'Faceted plateaus with stepped transitions.',
-    fbm: 'Fractal Brownian motion with layered octaves.',
+    fbm: 'Stacked octaves, each finer and fainter.',
     grain: 'Fine high-frequency grain texture.',
     image: 'Uses uploaded image luminance for displacement.',
     marble: 'Swirled marble streaks from sine warping.',
@@ -821,7 +821,42 @@
       step: 0.1,
       showIf: (n) => n.type === 'polygon',
     },
+    // Fractal's own controls. Every algorithm that reads the rack honours them for type 'fbm'
+    // (NoiseRack.evaluate runs the octave loop), so they show wherever Fractal can be picked.
+    // Derived lists that already author their own always-visible Octaves/Lacunarity/Gain drop these
+    // via FRACTAL_NOISE_KEYS below.
+    {
+      key: 'octaves',
+      label: 'Octaves',
+      type: 'range',
+      min: 1,
+      max: 6,
+      step: 1,
+      infoKey: 'topo.octaves',
+      showIf: (n) => n.type === 'fbm',
+    },
+    {
+      key: 'lacunarity',
+      label: 'Lacunarity',
+      type: 'range',
+      min: 1.2,
+      max: 4.0,
+      step: 0.1,
+      infoKey: 'topo.lacunarity',
+      showIf: (n) => n.type === 'fbm',
+    },
+    {
+      key: 'gain',
+      label: 'Gain',
+      type: 'range',
+      min: 0.2,
+      max: 0.9,
+      step: 0.05,
+      infoKey: 'topo.gain',
+      showIf: (n) => n.type === 'fbm',
+    },
   ];
+  const FRACTAL_NOISE_KEYS = ['octaves', 'lacunarity', 'gain'];
 
   const cloneNoiseDef = (def, overrides = {}) => ({
     ...def,
@@ -911,7 +946,7 @@
   ];
 
   const TOPO_NOISE_DEFS = [
-    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode').map((def) => {
+    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode' && !FRACTAL_NOISE_KEYS.includes(def.key)).map((def) => {
       if (def.key === 'amplitude') {
         return cloneNoiseDef(def, {
           label: 'Field Weight',
@@ -999,7 +1034,7 @@
   });
 
   const FLOWFIELD_NOISE_DEFS = [
-    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode').map((def) => {
+    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode' && !FRACTAL_NOISE_KEYS.includes(def.key)).map((def) => {
       if (def.key === 'amplitude') {
         return cloneNoiseDef(def, {
           label: 'Field Weight',
@@ -1068,7 +1103,7 @@
   ];
 
   const GRID_NOISE_DEFS = [
-    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode').map((def) => {
+    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode' && !FRACTAL_NOISE_KEYS.includes(def.key)).map((def) => {
       if (def.key === 'amplitude') {
         return cloneNoiseDef(def, {
           label: 'Field Weight',
@@ -1137,7 +1172,7 @@
   ];
 
   const PHYLLA_NOISE_DEFS = [
-    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode').map((def) => {
+    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode' && !FRACTAL_NOISE_KEYS.includes(def.key)).map((def) => {
       if (def.key === 'amplitude') {
         return cloneNoiseDef(def, {
           label: 'Field Weight',
@@ -1206,7 +1241,7 @@
   ];
 
   const PETALIS_DRIFT_NOISE_DEFS = [
-    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode').map((def) => {
+    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode' && !FRACTAL_NOISE_KEYS.includes(def.key)).map((def) => {
       if (def.key === 'amplitude') {
         return cloneNoiseDef(def, {
           label: 'Drift Weight',

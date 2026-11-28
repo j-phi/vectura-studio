@@ -53,7 +53,12 @@
   // additive, so the 2 → 3 step is the identity (a v2 file loads with
   // effects = []). The monolith → tree expansion above stays gated on the
   // SOURCE version being below 2, NOT below the current version.
-  const VECTURA_FORMAT_VERSION = 3;
+  //
+  // v4 (Fractal): the `fbm` noise type became a real fractal. Before it, `fbm` drew exactly like
+  // Simplex, so the 3 → 4 step rewrites every saved noise layer of type 'fbm' (layer params, effect
+  // stacks, nested modifier stacks) to 'simplex' with its params untouched: the document renders
+  // bit-identically. New documents are stamped 4 and keep Fractal as Fractal.
+  const VECTURA_FORMAT_VERSION = 4;
   const SCENE_TREE_FORMAT_VERSION = 2;
 
   // Keyed by SOURCE version: STATE_MIGRATIONS[n] upgrades a version-n payload
@@ -64,6 +69,16 @@
     //                            expansion is a layer-graph rewrite applied on
     //                            live layers (_migrateMonolithScenesToTree).
     2: (state) => state, // 2 → 3: effects[] added to each layer; absent means none.
+    3: (state) => { // 3 → 4: legacy 'fbm' noise layers drew as Simplex; pin that look (see above).
+      const rack = window.Vectura?.NoiseRack;
+      if (rack && typeof rack.migrateLegacyFbm === 'function') {
+        // The caller's payload may be live data (undo history, app state): rewrite a copy.
+        const copy = JSON.parse(JSON.stringify(state));
+        rack.migrateLegacyFbm(copy.layers);
+        return copy;
+      }
+      return state;
+    },
   };
 
   // Payloads NEWER than this build load as-is (best-effort forward compat);
@@ -2277,7 +2292,8 @@
         if (snapshot) l.origin = { x: snapshot.x, y: snapshot.y };
       });
       this.migrationReport = null;
-      if (sourceFormatVersion < VECTURA_FORMAT_VERSION) {
+      // The Mirror conversion is the v2 -> v3 step; later bumps (v4 Fractal) must not re-run it.
+      if (sourceFormatVersion < 3) {
         this.migrationReport = this._migrateLegacyMirrorContainers();
       }
       this.computeAllDisplayGeometry();
