@@ -441,7 +441,8 @@ const SCENARIOS = [
         { paths: [square(70, 10, 40, 50)], isClosed: true },
       ],
       fillMode: 'hatch',
-      fillDensity: 6,
+      // Fill Density is higher = denser; 64 / 6 draws what the pre-fix stored value 6 drew (1.5 mm lines).
+      fillDensity: 64 / 6,
       fillAngle: 30,
     },
   },
