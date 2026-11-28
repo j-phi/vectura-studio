@@ -214,10 +214,10 @@
   // within [cellOf(bbox.min), cellOf(bbox.max)]. The per-occluder bbox/plane/
   // polygon checks inside hiddenAt are UNCHANGED and still run on every
   // candidate — the index only shrinks the candidate set, it never changes
-  // which occluders are considered "in range" at a given point, and it never
-  // reorders relative to the original occluders array (insertion is a single
-  // ascending pass), so the first-match short-circuit in hiddenAt behaves
-  // identically to the plain linear scan.
+  // which occluders are considered "in range" at a given point. Each cell
+  // list is then ordered nearest-first (see below); hiddenAt returns on ANY
+  // match and every other per-candidate check is a pure `continue`, so the
+  // order cannot change the boolean answer, only how early it is reached.
   const GRID_MAX_AXIS_CELLS = 128;
   const GRID_TARGET_PER_CELL = 2;
 
@@ -258,6 +258,23 @@
           const cell = grid[idx];
           if (cell) cell.push(i); else grid[idx] = [i];
         }
+      }
+    }
+    // Nearest-first within each cell. hiddenAt() answers "is ANY candidate in front of this sample?", so the
+    // order never changes the answer (and a `continue` filter is order-free) — it only decides how soon the
+    // scan hits the occluder that hides the sample. A sample behind several overlapping bodies then stops at
+    // the nearest one instead of walking every candidate: the cost of a hidden sample no longer grows with how
+    // deep the pile is behind it.
+    for (let cy = 0; cy < rows; cy++) {
+      for (let cx = 0; cx < cols; cx++) {
+        const cell = grid[cy * cols + cx];
+        if (!cell || cell.length < 2) continue;
+        const mx = minX + (cx + 0.5) * cellW;
+        const my = minY + (cy + 0.5) * cellH;
+        const depth = cell.map((i) => { const d = planeDepthAt(occluders[i], mx, my); return Number.isFinite(d) ? d : -Infinity; });
+        const order = cell.map((_, k) => k).sort((a, b) => (depth[a] === depth[b] ? 0 : (depth[b] > depth[a] ? 1 : -1)) || (cell[a] - cell[b]));
+        const sorted = order.map((k) => cell[k]);
+        for (let k = 0; k < sorted.length; k++) cell[k] = sorted[k];
       }
     }
     return {
