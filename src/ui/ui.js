@@ -506,7 +506,10 @@
 
       // Wholly inside the margin and already exporting right: unchanged.
       if (!quadCurve && pointsInsideRect(curveGeometry || raw, rect)) {
-        clipPathToRect(raw, rect).filter((segment) => Array.isArray(segment) && segment.length >= 2).forEach((segment) => {
+        // A native curve inside the margin keeps its whole control polyline: its control points can poke past the
+        // edge while the drawn curve does not, and clipping them would cut the polyline short of the anchors it keeps.
+        const whole = curveGeometry ? [raw] : clipPathToRect(raw, rect);
+        whole.filter((segment) => Array.isArray(segment) && segment.length >= 2).forEach((segment) => {
           segment.meta = { ...baseMeta, exportClipped: true, closed: false };
           clipped.push(segment);
         });

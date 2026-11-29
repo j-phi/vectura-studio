@@ -88,8 +88,10 @@ describe('margin-clipped export', () => {
     expect(outside(svg)).toBe(0);
   }, 240000);
 
-  test('a clipped piece keeps no parent anchors', () => {
-    setup('wavetable');
+  // The layer seed is random per new layer, so this used to fail on roughly 1 run in 100 (CI shard 6). Seeds 0 and 378
+  // are two that did: the curve stays inside the margin while its control polyline pokes out past the bottom edge.
+  test.each([0, 378, undefined])('a clipped piece keeps no parent anchors (wavetable seed %s)', (seed) => {
+    setup('wavetable', seed === undefined ? {} : { seed });
     const snap = window.Vectura.ExportSvgBuilder.buildExportSnapshot(app.engine, { computeDisplayGeometry: () => app.computeDisplayGeometry() });
     const clipped = [];
     snap.groups.forEach((g) => g.items.forEach((it) => { if (it.path.meta && it.path.meta.exportClipped) clipped.push(it.path); }));
