@@ -2018,7 +2018,7 @@
       }
     } else if (d.kind === 'dial') {
       angleDialRow(o.row(d.label), o.comps, {
-        value: Number.isFinite(raw) ? raw : d.default, min: d.min, max: d.max, step: d.step,
+        param: d.key, value: Number.isFinite(raw) ? raw : d.default, min: d.min, max: d.max, step: d.step,
         defaultValue: d.default, ariaLabel: aria, handOffset: d.handOffset,
         onCommit: (v) => write(v),
       });
@@ -2699,7 +2699,7 @@
         const leafAngleVerdict = gateVerdict('fillAngle', styleGateCtx(shape.primitive, style.mapper, style.params));
         const angleKit = liveSlider((v) => { if (typeof leafAngleVerdict === 'string') return; style.params.fillAngle = Math.round(v); });
         angleDialRow(angleHost, comps, {
-          value: storedAngle, min: D_ANGLE.min, max: D_ANGLE.max, step: D_ANGLE.step,
+          param: 'fillAngle', value: storedAngle, min: D_ANGLE.min, max: D_ANGLE.max, step: D_ANGLE.step,
           defaultValue: D_ANGLE.default, handOffset: D_ANGLE.handOffset, ariaLabel: 'Fill angle',
           onChange: angleKit.onChange, onCommit: angleKit.onCommit,
         });
