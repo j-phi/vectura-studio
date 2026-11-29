@@ -40,6 +40,8 @@ test.describe('Expand and Scale effects', () => {
     expect(after.type).toBe('shape');
     expect(after.n).toBe(0);
     expect(after.sig).toBe(before.sig);
+    // Shape layers open on their first tab (Path); the Effects tab is one click away.
+    await page.locator('#fx-tab-effects').click();
     await expect(page.getByText('No effects yet')).toBeVisible();
     await shoot(page, { path: `${SHOTS}/after-expand.png` });
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
