@@ -811,6 +811,9 @@ CI lives in `.github/workflows/test.yml`:
 
 ## Release Notes
 
+### 1.5.57 - Touch fixes
+- **Touch.** The selected 3D Scene row keeps a full-size More button, Camera Reset view is finger-sized, and the Insert menu fits a short landscape phone. Details: `CHANGELOG.md`.
+
 ### 1.5.56 - About panel touch fix
 - The About panel's hidden Shift+Click also works with the touch modifier bar's Constrain key.
 
