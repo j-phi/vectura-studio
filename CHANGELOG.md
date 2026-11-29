@@ -6,6 +6,12 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### About panel (v1.5.55)
+
+#### Added
+- **Help ▸ About Vectura Studio.** A skin-token modal with a slowly drifting wavetable "rolling hills" header, the `VECTURA.STUDIO` wordmark, version, developer and source rows, **View on GitHub** and **Copy version info**. The version is `Vectura.APP_VERSION`, which `version:sync` keeps equal to `package.json` (the version on GitHub `main`); copy lives in `src/config/about.js`. Esc, the backdrop, × and Close dismiss it; the animation stops on close and under reduced motion.
+- **Easter egg.** Shift+Click the wordmark to swap the panel for a late-90s splash box (bevelled window, strange-attractor art, credits roll); Shift+Click its "Vectura Studio" wordmark to swap back.
+
 ### Main CI fixes (v1.5.54)
 
 #### Fixed
