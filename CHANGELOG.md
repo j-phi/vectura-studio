@@ -6,11 +6,16 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### About panel (v1.5.54)
+### About panel (v1.5.55)
 
 #### Added
 - **Help ▸ About Vectura Studio.** A skin-token modal with a slowly drifting wavetable "rolling hills" header, the `VECTURA.STUDIO` wordmark, version, developer and source rows, **View on GitHub** and **Copy version info**. The version is `Vectura.APP_VERSION`, which `version:sync` keeps equal to `package.json` (the version on GitHub `main`); copy lives in `src/config/about.js`. Esc, the backdrop, × and Close dismiss it; the animation stops on close and under reduced motion.
 - **Easter egg.** Shift+Click the wordmark to swap the panel for a late-90s splash box (bevelled window, strange-attractor art, credits roll); Shift+Click its "Vectura Studio" wordmark to swap back.
+
+### Main CI fixes (v1.5.54)
+
+#### Fixed
+- **Main CI is green again.** The Expand-effects e2e now opens the Effects tab (shape layers open on Path since v1.5.53), the coverage-instrumented Randomize sweep gets a 4x time budget (the generators run 3-5x slower under V8 coverage), and the surface-lock bake wall-clock budget moves from 600 ms to 1000 ms for runner noise (no speed regression: same timings before and after Layer Effects).
 
 ### Text and shape layers open on their first tab (v1.5.53)
 

@@ -8,10 +8,12 @@
  * DEPENDS_ON lists the jsdom-only gaps (wavetable timing, pattern tiles that need getTotalLength);
  * every other run is a hard check.
  */
-const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
+const { loadVecturaRuntime, isCoverageRun } = require('../helpers/load-vectura-runtime');
 
 const RUNS = Number(process.env.RANDOMIZE_RUNS || 10);
-const BUDGET_MS = Number(process.env.RANDOMIZE_BUDGET_MS || 3000);
+// V8 coverage instrumentation makes the Math-heavy generators 3-5x slower (topo, rasterPlane, imageWeave, terrain
+// reach ~1.2 s uninstrumented), so the coverage shards get a 4x budget; the uninstrumented runs keep 3 s.
+const BUDGET_MS = Number(process.env.RANDOMIZE_BUDGET_MS || (isCoverageRun() ? 12000 : 3000));
 const SEED = 20260728;
 
 // algorithm -> { check: 'blank' | 'slow' | 'nan' }. Checks listed here only warn. Everything the other

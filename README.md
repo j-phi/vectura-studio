@@ -811,7 +811,7 @@ CI lives in `.github/workflows/test.yml`:
 
 ## Release Notes
 
-### 1.5.54 - About panel
+### 1.5.55 - About panel
 - **Help ▸ About Vectura Studio** shows the version (matching GitHub `main`), the developer and a GitHub link, with a Copy version info button for bug reports. There is a hidden extra for the curious.
 
 ### 1.5.52 - Layer Effects
