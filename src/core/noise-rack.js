@@ -43,15 +43,28 @@
     return count;
   };
 
-  // A stored preset entry ({ params, formatVersion? }) older than v4 carries pre-Fractal 'fbm' layers.
-  // Rewrites them in place and stamps the entry so it is never migrated twice. Entries already at v4+
-  // (saved after Fractal became real) are untouched.
+  // A stored preset entry ({ params, formatVersion? }) older than the current format carries values the
+  // engine now reads differently. Rewrites them in place and stamps the entry so it is never migrated twice.
+  //   v4: pre-Fractal 'fbm' layers (they drew as Simplex).
+  //   v5: svgDistort Fill Density `d` becomes 64 / d (needs the preset's system: `system` argument,
+  //       else entry.preset_system / entry.system; without one the entry is stamped 4 only, so a later
+  //       call that knows the system still applies the v5 step).
+  // Entries already at v5 (saved after both changes) are untouched.
   const FRACTAL_FORMAT_VERSION = 4;
-  const migrateLegacyPresetEntry = (entry) => {
+  const FILL_DENSITY_FORMAT_VERSION = 5;
+  const migrateLegacyPresetEntry = (entry, system) => {
     if (!entry || typeof entry !== 'object') return entry;
-    if (!(Number(entry.formatVersion) >= FRACTAL_FORMAT_VERSION)) {
+    const sys = system || entry.preset_system || entry.system || null;
+    let version = Number(entry.formatVersion);
+    if (!(version >= FRACTAL_FORMAT_VERSION)) {
       migrateLegacyFbm(entry.params);
-      entry.formatVersion = FRACTAL_FORMAT_VERSION;
+      version = FRACTAL_FORMAT_VERSION;
+      entry.formatVersion = version;
+    }
+    if (sys && !(version >= FILL_DENSITY_FORMAT_VERSION)) {
+      const mig = window.Vectura && window.Vectura.SvgDistortMigrations;
+      if (sys === 'svgDistort' && entry.params && mig) mig.migrateLegacyFillDensity([{ type: 'svgDistort', params: entry.params }]);
+      entry.formatVersion = FILL_DENSITY_FORMAT_VERSION;
     }
     return entry;
   };

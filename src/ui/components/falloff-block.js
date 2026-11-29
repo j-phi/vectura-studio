@@ -101,6 +101,22 @@
     return `<div class="vx-fo-card" data-fo-id="${esc(f.id)}"><div class="vx-fo-head">${modeSeg}${o.multi || o.removable || index > 0 ? remove : ''}</div>${sides}${range}${noiseCtl}${amount}${feather}${invert}</div>`;
   }
 
+  // Threshold and Feather shape how an Amount fades; at Amount 0 the falloff does nothing, so the
+  // two are disabled (dimmed, not hidden: the layout stays put and their values survive).
+  function syncInert(card, f) {
+    if (!card) return;
+    const off = !(Number(f.amount) > 0);
+    card.classList.toggle('vx-fo-amount-zero', off);
+    ['threshold', 'feather'].forEach((param) => {
+      const field = card.querySelector(`[data-vx-slider="${param}"]`);
+      const grp = field && field.closest('.vx-field, .mp-ctrl-grp');
+      if (!grp) return;
+      grp.classList.toggle('vx-fo-inert', off);
+      grp.setAttribute('aria-disabled', off ? 'true' : 'false');
+      grp.querySelectorAll('input, button').forEach((el) => { el.disabled = off; });
+    });
+  }
+
   function mount(host, opts = {}) {
     const o = {
       modes: (opts.modes && opts.modes.length ? opts.modes : DEFAULT_MODES).slice(),
@@ -138,9 +154,10 @@
             return f[p] != null ? f[p] : (p === 'to' ? 100 : 0);
           },
           defaults: (p) => ({ amount: 100, threshold: f.mode === 'noise' ? 50 : 0, feather: 0, from: 0, to: 100, scale: 20, seed: 0 }[p]),
-          onChange: (p, v) => { f[p] = p === 'scale' ? Math.max(0.0001, v / NOISE_SCALE_UI) : v; emit(false); },
+          onChange: (p, v) => { f[p] = p === 'scale' ? Math.max(0.0001, v / NOISE_SCALE_UI) : v; if (p === 'amount') syncInert(card, f); emit(false); },
           onCommit: () => emit(true),
         });
+        syncInert(card, f);
         UI.PictureToggle.bind(card, (param, value) => { f[param] = value; emit(true); render(); });
         card.querySelectorAll('[data-fo-mode]').forEach((b) => b.addEventListener('click', () => {
           const mode = b.dataset.foMode;
@@ -187,6 +204,7 @@
             if (inst[p].setValue) inst[p].setValue(v, { silent: true });
           });
           if (cardSwitches[f.id]) cardSwitches[f.id].setChecked(!!f.invert, { silent: true });
+          syncInert(host.querySelector(`.vx-fo-card[data-fo-id="${f.id}"]`), list[i]);
         });
       },
       destroy() { host.innerHTML = ''; },

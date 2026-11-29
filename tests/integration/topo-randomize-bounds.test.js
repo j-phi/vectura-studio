@@ -58,4 +58,18 @@ describe('topo Randomize stays within bounded cost caps', () => {
     expect(resolution.randomMax).toBeLessThan(resolution.max);
     expect(levels.randomMax).toBeLessThan(levels.max);
   });
+
+  test('Topoform and Raster-Plane cap the grid sizes that made Randomize take 10 s (pyramid detail 61; amplitude 25 + detail 28)', () => {
+    const defs = runtime.window.Vectura.UI.CONTROL_DEFS;
+    const cap = (type, id) => defs[type].find((d) => d.id === id).randomMax;
+    expect(cap('topoform', 'primitiveDetail')).toBeLessThanOrEqual(32);
+    expect(cap('rasterPlane', 'amplitude')).toBeLessThanOrEqual(15);
+    expect(cap('rasterPlane', 'sampleDetail')).toBeLessThanOrEqual(24);
+    const id = app.engine.addLayer('topoform');
+    const layer = app.engine.layers.find((l) => l.id === id);
+    for (let i = 0; i < 100; i++) {
+      app.ui.randomizeLayerParams(layer);
+      expect(layer.params.primitiveDetail).toBeLessThanOrEqual(32);
+    }
+  });
 });

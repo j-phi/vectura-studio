@@ -10138,7 +10138,13 @@
       const traceInto = (ctx, path, layer, temp, useCurves) => {
         const prev = self.ctx;
         self.ctx = ctx;
+        const before = self._batchClosed || 0;
         try { self.traceLayerPath(path, layer, temp, useCurves); } finally { self.ctx = prev; }
+        // Hand back how many subpaths this trace closed (ink-renderer chunks its strokes by it) and
+        // leave the main render's closed-subpath counter as it was.
+        const closed = (self._batchClosed || 0) - before;
+        self._batchClosed = before;
+        return closed;
       };
       dest.save();
       dest.setTransform(m);
@@ -10281,7 +10287,11 @@
         const traceInto = (c, path, layer, temp, useCurves) => {
           const prev = self.ctx;
           self.ctx = c;
+          const before = self._batchClosed || 0;
           try { self.traceLayerPath(path, layer, temp, useCurves); } finally { self.ctx = prev; }
+          const closed = (self._batchClosed || 0) - before;
+          self._batchClosed = before;
+          return closed;
         };
         if (!this._glowBloomCache) this._glowBloomCache = new Map();
         const env = {

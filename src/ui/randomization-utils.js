@@ -252,11 +252,23 @@
     if (Number.isFinite(params.minLength)) {
       params.minLength = Math.max(0, Math.min(params.minLength, maxSteps * stepLen * 0.2));
     }
+    // A line stops at the paper edge, so it can only be longer than about the paper's width. A Minimum
+    // Steps of 24 at Step Length 21.5 asked for 500 mm lines: every line was dropped and the layer blank.
+    // Keep the minimum within ~60 mm of travel, which a line starting inside the paper can always reach.
+    if (Number.isFinite(params.minSteps) && stepLen > 0) {
+      params.minSteps = Math.max(2, Math.min(params.minSteps, Math.floor(60 / stepLen)));
+    }
+    if (Number.isFinite(params.minLength)) params.minLength = Math.min(params.minLength, 60);
   };
 
   // The faces / edges / vertices toggles are the whole drawing: all three off is a blank layer.
   const applyPolyhedronBias = (params) => {
     if (params.showFaces === false && params.showEdges === false && params.showVertices === false) {
+      params.showEdges = true;
+    }
+    // A Flat Polygon is one face: seen from behind it has no front face to draw, so with edges and
+    // vertices off it is blank for half of the view angles.
+    if (params.solidType === 'flatPolygon' && params.showEdges === false && params.showVertices === false) {
       params.showEdges = true;
     }
   };

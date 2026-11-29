@@ -71,6 +71,7 @@ describe('universal Simplify preserves bezier anchors', () => {
     const id = engine.addLayer('flowfield');
     const layer = engine.layers.find((l) => l.id === id);
     layer.params.simplify = 0;
+    layer.params.curves = false; // new Flowfield layers are born with Curves on (fitted beziers carry handles)
     engine.generate(id);
 
     const points = () => engine.layers

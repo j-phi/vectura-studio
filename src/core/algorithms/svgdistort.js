@@ -71,7 +71,7 @@
         if (!layer) return;
         if (layer.type === 'svgDistort' && layer.params) {
           const d = Number(layer.params.fillDensity);
-          if (Number.isFinite(d) && d > 0) layer.params.fillDensity = Math.round((64 / d) * 1e6) / 1e6;
+          if (Number.isFinite(d) && d > 0) layer.params.fillDensity = 64 / d; // unrounded: the generator then sees the exact spacing it used to
         }
         if (Array.isArray(layer.children)) walk(layer.children);
       });

@@ -50,13 +50,10 @@ const EMPTY_BY_DESIGN = new Set(['svgDistort', 'sceneLight3d', 'sceneGround3d', 
 // Known defects this canary found. Each entry inverts ONE assertion for ONE
 // preset: the test asserts the defect is still there, so a fix fails the test
 // until the entry is removed. Do not add entries to make a new failure pass.
-// Tracking: phylla emptyExport = PRH-029, rainfall roundTrip = PRH-030
+// Tracking: phylla emptyExport = PRH-029 (rainfall roundTrip PRH-030 is fixed by the Noise eye fix)
 // (docs/pre-release-hardening-log.md, plans.md Next -> Canary findings).
 //   roundTrip:   export after save + reopen differs from the export before save.
 //   emptyExport: the layer has geometry but the exported SVG has no paths.
-const RAINFALL_NOISE_INJECTION = 'Opening the Rainfall panel (buildControls) seeds a default '
-  + 'amplitude-9 noise into an empty params.noises without regenerating, so the canvas and '
-  + 'export no longer match the params; save + reopen regenerates with the injected noise.';
 const PHYLLA_CIRCLE_EXPORT = 'Phylla circle dots are meta-only circle paths (no points); with the '
   + 'default export settings (hard crop / hidden-geometry removal) the export drops every one, so '
   + 'the SVG is empty although the canvas shows the dots. Polygon-dot presets export fine.';
@@ -64,11 +61,6 @@ const KNOWN_DEFECTS = Object.freeze({
   'phylla-sunflower': { emptyExport: PHYLLA_CIRCLE_EXPORT },
   'phylla-dense-field': { emptyExport: PHYLLA_CIRCLE_EXPORT },
   'phylla-pinecone': { emptyExport: PHYLLA_CIRCLE_EXPORT },
-  'rainfall-default': { roundTrip: RAINFALL_NOISE_INJECTION },
-  'rainfall-downpour': { roundTrip: RAINFALL_NOISE_INJECTION },
-  'rainfall-drizzle': { roundTrip: RAINFALL_NOISE_INJECTION },
-  'rainfall-summer-rain': { roundTrip: RAINFALL_NOISE_INJECTION },
-  'rainfall-windswept': { roundTrip: RAINFALL_NOISE_INJECTION },
 });
 
 const clone = (value) => JSON.parse(JSON.stringify(value));

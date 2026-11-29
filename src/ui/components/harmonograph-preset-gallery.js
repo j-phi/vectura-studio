@@ -198,7 +198,7 @@
       // Entries saved before format v4 (no formatVersion) may hold pre-Fractal 'fbm' layers, which
       // drew as Simplex: pin that look. Stamped entries are left alone.
       const rack = window.Vectura && window.Vectura.NoiseRack;
-      if (Array.isArray(list) && rack && rack.migrateLegacyPresetEntry) list.forEach((e) => rack.migrateLegacyPresetEntry(e));
+      if (Array.isArray(list) && rack && rack.migrateLegacyPresetEntry) list.forEach((e) => rack.migrateLegacyPresetEntry(e, system));
       return list;
     } catch (_) { return []; }
   };

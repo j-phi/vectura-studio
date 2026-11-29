@@ -58,7 +58,11 @@
   // Simplex, so the 3 → 4 step rewrites every saved noise layer of type 'fbm' (layer params, effect
   // stacks, nested modifier stacks) to 'simplex' with its params untouched: the document renders
   // bit-identically. New documents are stamped 4 and keep Fractal as Fractal.
-  const VECTURA_FORMAT_VERSION = 4;
+  //
+  // v5 (SVG Distort Fill Density): the slider used to be inverted twice, so a stored value `d` drew
+  // like a modern value of 64 / d. The 4 → 5 step rewrites `fillDensity` on every svgDistort layer
+  // to 64 / d so saved documents render bit-identically. New documents are stamped 5.
+  const VECTURA_FORMAT_VERSION = 5;
   const SCENE_TREE_FORMAT_VERSION = 2;
 
   // Keyed by SOURCE version: STATE_MIGRATIONS[n] upgrades a version-n payload
@@ -75,6 +79,15 @@
         // The caller's payload may be live data (undo history, app state): rewrite a copy.
         const copy = JSON.parse(JSON.stringify(state));
         rack.migrateLegacyFbm(copy.layers);
+        return copy;
+      }
+      return state;
+    },
+    4: (state) => { // 4 → 5: svgDistort Fill Density was inverted twice; store 64 / d (see above).
+      const mig = window.Vectura?.SvgDistortMigrations;
+      if (mig && typeof mig.migrateLegacyFillDensity === 'function') {
+        const copy = JSON.parse(JSON.stringify(state));
+        mig.migrateLegacyFillDensity(copy.layers);
         return copy;
       }
       return state;

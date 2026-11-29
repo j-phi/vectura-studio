@@ -20,7 +20,7 @@ const DESKTOP_TITLES = {
   'Locked Spiral': ['Expand into group', 'Duplicate (⌘D)', 'Delete'],
   'Layer Group': ['Ungroup (⌘⇧G)', 'Duplicate group', 'Delete group'],
   'Group Child': ['Expand into group', 'Duplicate (⌘D)', 'Delete'],
-  'Mirror Modifier': ['Expand to folder', 'Ungroup (⌘⇧G)', 'Duplicate group', 'Delete group'],
+  'Mirror Modifier': ['Ungroup (⌘⇧G)', 'Duplicate group', 'Delete group'],
   'Mirror Child': ['Expand into group', 'Duplicate (⌘D)', 'Delete'],
   '3D Scene': ['Add box (right-click for more shapes)', 'Add light', 'Add ground', 'Ungroup (⌘⇧G)', 'Duplicate group', 'Delete group'],
   'Box': ['Expand into group', 'Duplicate (⌘D)', 'Delete'],

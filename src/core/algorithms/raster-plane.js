@@ -827,8 +827,10 @@
         }
       }
     });
+    // A per-query stamp on each face replaces a Set: same dedupe, no allocation per query.
+    let stamp = 0;
     const query = (minX, minY, maxX, maxY) => {
-      const seen = new Set();
+      stamp += 1;
       const out = [];
       for (let cy = Math.floor(minY * inv); cy <= Math.floor(maxY * inv); cy++) {
         for (let cx = Math.floor(minX * inv); cx <= Math.floor(maxX * inv); cx++) {
@@ -836,8 +838,8 @@
           if (!arr) continue;
           for (let i = 0; i < arr.length; i++) {
             const f = arr[i];
-            if (seen.has(f)) continue;
-            seen.add(f);
+            if (f.stamp === stamp) continue;
+            f.stamp = stamp;
             if (f.maxX < minX || f.minX > maxX || f.maxY < minY || f.minY > maxY) continue;
             out.push(f);
           }
@@ -873,7 +875,15 @@
     const maxX = Math.max(a.x, b.x);
     const minY = Math.min(a.y, b.y);
     const maxY = Math.max(a.y, b.y);
-    const cand = occ.query(minX, minY, maxX, maxY);
+    const all = occ.query(minX, minY, maxX, maxY);
+    // A face hides a point only where its plane is nearer than the wire by more than the depth gap.
+    // That difference is linear along the segment, so a face that is not nearer at BOTH endpoints can
+    // never hide any of it. Dropping it skips its crossing tests and cannot change the visible spans.
+    const need = occ.gap.depth - 1e-9;
+    const cand = all.filter((f) => (
+      f.plane.A * a.x + f.plane.B * a.y + f.plane.C - a.d > need
+      || f.plane.A * b.x + f.plane.B * b.y + f.plane.C - b.d > need
+    ));
     if (!cand.length) return [[0, 1]];
     const ex = b.x - a.x;
     const ey = b.y - a.y;
@@ -904,9 +914,11 @@
       for (let j = 0; j < cand.length; j++) {
         const f = cand[j];
         if (px < f.minX || px > f.maxX || py < f.minY || py > f.maxY) continue;
-        if (!pointInPoly(px, py, f.poly)) continue;
+        // Cheap rejects first (face behind the sample, or the sample's own face), then the polygon
+        // test: every term is pure, so the order cannot change the result.
         if (f.plane.A * px + f.plane.B * py + f.plane.C <= pd + occ.gap.depth) continue;
         if (onOwnFace(f, src, occ.gap)) continue;
+        if (!pointInPoly(px, py, f.poly)) continue;
         hidden = true;
         break;
       }

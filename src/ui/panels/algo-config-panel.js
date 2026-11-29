@@ -1897,7 +1897,7 @@
         hit = Array.isArray(user) ? user.find((item) => item.id === presetId) : null;
         // A user preset stored before format v4 may hold pre-Fractal 'fbm' layers (drawn as Simplex).
         const rack = window.Vectura && window.Vectura.NoiseRack;
-        if (hit && rack && rack.migrateLegacyPresetEntry) rack.migrateLegacyPresetEntry(hit);
+        if (hit && rack && rack.migrateLegacyPresetEntry) rack.migrateLegacyPresetEntry(hit, type);
       } catch (_) { hit = null; }
       return hit || null;
     };

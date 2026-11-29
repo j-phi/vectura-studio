@@ -182,7 +182,7 @@ bundler (`scripts/build-user-presets.js`).
 
 ## `formatVersion` semantics
 
-- **Current version: 4** — `Vectura.VECTURA_FORMAT_VERSION`, defined next to the
+- **Current version: 5** — `Vectura.VECTURA_FORMAT_VERSION`, defined next to the
   migration table in `src/core/engine.js`.
 - **Absent field = version 0** (legacy, pre-1.3.x). Version 0 is byte-identical to
   version 1 except for the field itself; the 0→1 migration is a no-op.
@@ -197,6 +197,13 @@ bundler (`scripts/build-user-presets.js`).
   bit-identically. Stored user presets carry their own `formatVersion`; one without it (or below 4) gets
   the same rewrite when it is loaded, saved or synced (`NoiseRack.migrateLegacyPresetEntry`). Files
   saved at v4 keep `fbm` as Fractal. The Mirror conversion stays gated on a source version below 3.
+- **Version 5 (SVG Import Fill Density).** The Fill Density slider used to be inverted twice, so a stored
+  value `d` drew like a modern value of `64 / d` (higher now means denser). The 4→5 step rewrites
+  `params.fillDensity` to `64 / d` (unrounded, so the output is bit-identical) on every `svgDistort`
+  layer, including group children (`SvgDistortMigrations.migrateLegacyFillDensity`). Stored user presets
+  get the same step when their `formatVersion` is below 5 and their system is `svgDistort`
+  (`NoiseRack.migrateLegacyPresetEntry(entry, system)`). The bundled svgDistort presets were converted at
+  the source (`user-presets/svgDistort/*.vectura`, stamped `formatVersion: 5`).
 - **Older files** are upgraded on load by `migrateEngineState` in `src/core/engine.js`:
   `STATE_MIGRATIONS[n]` transforms a version-`n` payload to version `n+1`, and
   `importState` walks the chain. When `exportState`'s shape changes incompatibly, bump

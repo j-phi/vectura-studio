@@ -111,4 +111,20 @@ describe('wavetable falloff UI parity (P3b)', () => {
       expect({ paths: paths.length, points: paths.reduce((n, q) => n + q.length, 0), hash: exactHash(paths) }).toEqual(golden[id]);
     });
   });
+  test('Threshold and Feather are disabled while the fade Amount is 0', () => {
+    let block = blockFor('edges');
+    block.querySelector('[data-set="side"][data-val="both"]').click();
+    block = blockFor('edges');
+    const range = (b, param) => b.querySelector(`[data-vx-slider="${param}"] input[type="range"]`);
+    setSlider(block, 'amount', 40);
+    expect(range(blockFor('edges'), 'threshold').disabled).toBe(false);
+    expect(range(blockFor('edges'), 'feather').disabled).toBe(false);
+    setSlider(blockFor('edges'), 'amount', 0);
+    block = blockFor('edges');
+    expect(range(block, 'threshold').disabled).toBe(true);
+    expect(range(block, 'feather').disabled).toBe(true);
+    expect(range(block, 'amount').disabled).toBe(false);
+    setSlider(block, 'amount', 25);
+    expect(range(blockFor('edges'), 'threshold').disabled).toBe(false);
+  });
 });

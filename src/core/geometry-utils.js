@@ -2218,6 +2218,29 @@
     for (let i = 0; i < n; i += 1) if (isCorner[i]) cornerIdx.push(i);
     const cornerPos = cornerIdx.map((i) => ({ x: merged[i].x, y: merged[i].y }));
 
+    // Is any corner within max(eps, tol) of `a`? Every anchor asks this, so a hash grid (cell = the
+    // radius) keeps it near O(1) instead of scanning all corners; the distance test is unchanged.
+    const cornerR = Math.max(eps, tol);
+    const cornerGrid = new Map();
+    cornerPos.forEach((c) => {
+      const key = `${Math.floor(c.x / cornerR)},${Math.floor(c.y / cornerR)}`;
+      const cell = cornerGrid.get(key);
+      if (cell) cell.push(c); else cornerGrid.set(key, [c]);
+    });
+    const nearCorner = (a) => {
+      if (!cornerPos.length) return false;
+      if (!(cornerR > 0) || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return cornerPos.some((c) => _vLen(_vSub(c, a)) <= cornerR);
+      const cx = Math.floor(a.x / cornerR);
+      const cy = Math.floor(a.y / cornerR);
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const cell = cornerGrid.get(`${cx + dx},${cy + dy}`);
+          if (cell && cell.some((c) => _vLen(_vSub(c, a)) <= cornerR)) return true;
+        }
+      }
+      return false;
+    };
+
     const outA = [];
     const pushAnchor = (a, forceCorner) => {
       const last = outA[outA.length - 1];
@@ -2226,7 +2249,7 @@
         if (forceCorner) last.corner = true;
         return;
       }
-      const isC = forceCorner || cornerPos.some((c) => _vLen(_vSub(c, a)) <= Math.max(eps, tol));
+      const isC = forceCorner || nearCorner(a);
       outA.push({ x: a.x, y: a.y, in: a.in || null, out: a.out || null, corner: isC });
     };
 
@@ -2253,8 +2276,8 @@
 
     const emitRun = (run) => {
       const poly = _flattenAnchorRun(run, flTol);
-      const startIsC = cornerPos.some((c) => _vLen(_vSub(c, run[0])) <= Math.max(eps, tol));
-      const endIsC = cornerPos.some((c) => _vLen(_vSub(c, run[run.length - 1])) <= Math.max(eps, tol));
+      const startIsC = nearCorner(run[0]);
+      const endIsC = nearCorner(run[run.length - 1]);
       if (_runIsStraight(poly, tol)) {
         pushAnchor({ x: run[0].x, y: run[0].y, in: null, out: null }, startIsC);
         pushAnchor({ x: run[run.length - 1].x, y: run[run.length - 1].y, in: null, out: null }, endIsC);

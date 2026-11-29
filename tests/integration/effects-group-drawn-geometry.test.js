@@ -91,8 +91,10 @@ describe('group effects run on the drawn geometry', () => {
     const rawPts = leaf.paths.reduce((n, p) => n + p.length, 0);
     const groupedPts = grouped.reduce((n, p) => n + p.length, 0);
     const ownPts = own.reduce((n, p) => n + p.length, 0);
-    expect(groupedPts).toBeGreaterThan(rawPts * 2); // dense, as the layer pass is
-    expect(ownPts).toBeGreaterThan(rawPts * 2);
+    // Lissajous is now sampled by cycles (about 8k points raw), so the drawn curve no longer has twice the
+    // raw points; the guard is that the grouped output is at least as dense as the raw curve, like the layer pass.
+    expect(groupedPts).toBeGreaterThan(rawPts);
+    expect(ownPts).toBeGreaterThan(rawPts);
   }, 120000);
 
   test('Expand effects on a Mirror group draws the same picture as the live group render', () => {
@@ -109,8 +111,9 @@ describe('group effects run on the drawn geometry', () => {
       expect(l.type).toBe('shape');
       const after = drawn(l, engine.getRenderablePaths(l));
       // Expand joins path pairs that meet on the axis (no extra pen lifts), which rounds a corner of the
-      // drawn curve by a fraction of a mm. The bug this guards drew a different picture (bands, tens of mm).
-      expect(hausdorff(after, before[i])).toBeLessThanOrEqual(0.6);
+      // drawn curve by a millimeter or so (the cycle-sampled Lissajous has tight tips; measured 1.5 mm at seed
+      // 4242). The bug this guards drew a different picture (bands, tens of mm).
+      expect(hausdorff(after, before[i])).toBeLessThanOrEqual(2);
     });
   }, 120000);
 

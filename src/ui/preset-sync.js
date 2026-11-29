@@ -67,7 +67,7 @@
     // An entry with no formatVersion predates v4 (Fractal): its 'fbm' layers drew as Simplex.
     const rack = (window.Vectura || {}).NoiseRack;
     const params = JSON.parse(JSON.stringify(p.params || {}));
-    if (rack && rack.migrateLegacyPresetEntry) rack.migrateLegacyPresetEntry({ params, formatVersion: p.formatVersion });
+    if (rack && rack.migrateLegacyPresetEntry) rack.migrateLegacyPresetEntry({ params, formatVersion: p.formatVersion }, system);
     return {
       type: 'vectura',
       version: (window.Vectura || {}).VERSION,
@@ -99,7 +99,7 @@
     const params = stripParams(layer.params);
     const rack = (window.Vectura || {}).NoiseRack;
     const stamp = { params, formatVersion: doc.formatVersion };
-    if (rack && rack.migrateLegacyPresetEntry) rack.migrateLegacyPresetEntry(stamp);
+    if (rack && rack.migrateLegacyPresetEntry) rack.migrateLegacyPresetEntry(stamp, system);
     return {
       id: (typeof meta.presetId === 'string' && meta.presetId) ? meta.presetId : null,
       name,

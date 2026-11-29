@@ -179,10 +179,10 @@ describe('Mirror container migration (parity P1)', () => {
     });
   });
 
-  test.each(corpus.map((c) => [c.name, c]))('%s: saves as v4 and reopens without further change', (name, c) => {
+  test.each(corpus.map((c) => [c.name, c]))('%s: saves as v5 and reopens without further change', (name, c) => {
     const migrated = open(c.state);
     const saved = migrated.exportState();
-    expect(saved.formatVersion).toBe(4);
+    expect(saved.formatVersion).toBe(5);
     const again = open(saved);
     expect(again.migrationReport).toBeNull();
     expect(again.exportState()).toEqual(saved);
