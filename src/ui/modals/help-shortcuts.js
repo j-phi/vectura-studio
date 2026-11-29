@@ -568,6 +568,7 @@
         </tbody>
       </table>
       ${callout('The <strong>Start Page</strong> holds New canvas, Open and your recent projects. Open it from <em>File ▸ Start Page…</em>, with the shortcut, or by clicking the wordmark at the top left; the canvas you were on stays alive underneath. Turn <em>Show Start Page on launch</em> off here or in <em>Document Setup ▸ History &amp; Preferences</em> (that also turns on <em>Save preferences in cookie</em>, so the choice is remembered). Some browsers keep <b>Cmd/Ctrl+N</b> and <b>Shift+Cmd/Ctrl+H</b> for themselves while Vectura runs in a tab; the File menu has the same actions. With <strong>Developer Mode</strong> on (Document Setup ▸ Contributor / Presets), <em>Edit Start Page plates…</em> opens the Start Page on the shipped example plates for editing; <em>Export defaults…</em> (word, title, layout, colorway and manual colors) writes them back to <code>src/config/start-page-picks.js</code>.')}
+      ${callout('<strong>Help ▸ About Vectura Studio</strong> shows the version (the one on GitHub <code>main</code>), the developer and a link to the GitHub repository. <em>Copy version info</em> copies a one-line version string for bug reports.')}
       ${callout(`
         <strong>Export SVG</strong> includes four optimization passes you can mix and match:
         <ul class="help-callout-list">

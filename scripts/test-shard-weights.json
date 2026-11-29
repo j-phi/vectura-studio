@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "source": {
-    "description": "Hosted V8 coverage per-file durations from Vitest blob reports (file result.duration incl. hooks + collect/setup/env/prepare): mean of runs 41352473755, 41351025293 (the 28 files new since then: one local agent-container coverage run on Node 24,  2 workers,  2026-11-07); 26 files added from local blob durations x calibration k=1.212 vs 14 reference files, ratio range 0.77-2.44 (artifacts unreachable); 36 more files added from local blob durations x calibration k=1.380 vs 14 reference files, ratio range 0.87-1.68 (artifacts unreachable); 37 more files (layer-effects) added from local non-coverage blob durations x calibration k=0.802 vs 14 reference files, ratio range 0.39-1.27 (artifacts unreachable; no coverage blobs available in the sandbox); effects-commands.test.js (281 s) split into three files (layer-effects W6), their weights from local non-coverage durations x k=0.802; merge of main: Hosted V8 coverage per-file durations from Vitest blob reports (file result.duration incl. hooks + collect/setup/env/prepare): mean of runs 45653680641; 32 files of the Scene3D integration release added from one local Node 24 Vitest run x calibration k=1.380 (artifacts unreachable); merge of main #192-#194: files added by main (e.g. layers-3d-scene-ux, engine-boolean-status) carried over from main's weights",
-    "fileCount": 1124,
-    "fileDurationSumSeconds": 12256,
+    "description": "Hosted V8 coverage per-file durations from Vitest blob reports (file result.duration incl. hooks + collect/setup/env/prepare): mean of runs 41352473755, 41351025293 (the 28 files new since then: one local agent-container coverage run on Node 24,  2 workers,  2026-11-07); 26 files added from local blob durations x calibration k=1.212 vs 14 reference files, ratio range 0.77-2.44 (artifacts unreachable); 36 more files added from local blob durations x calibration k=1.380 vs 14 reference files, ratio range 0.87-1.68 (artifacts unreachable); 37 more files (layer-effects) added from local non-coverage blob durations x calibration k=0.802 vs 14 reference files, ratio range 0.39-1.27 (artifacts unreachable; no coverage blobs available in the sandbox); effects-commands.test.js (281 s) split into three files (layer-effects W6), their weights from local non-coverage durations x k=0.802; merge of main: Hosted V8 coverage per-file durations from Vitest blob reports (file result.duration incl. hooks + collect/setup/env/prepare): mean of runs 45653680641; 32 files of the Scene3D integration release added from one local Node 24 Vitest run x calibration k=1.380 (artifacts unreachable); merge of main #192-#194: files added by main (e.g. layers-3d-scene-ux, engine-boolean-status) carried over from main's weights; tests/unit/modals/about.test.js added from one local non-coverage run (0.84 s) x calibration k=0.802 (artifacts unreachable)",
+    "fileCount": 1125,
+    "fileDurationSumSeconds": 12257,
     "unweightedFilePolicy": "median of measured files in the same tests/<dir>/, else the global median"
   },
   "weightsSeconds": {
@@ -537,6 +537,7 @@
     "tests/unit/menus/layer-filter-compile.test.js": 0.398,
     "tests/unit/mirror-panel-dom.test.js": 1.746,
     "tests/unit/mirror-panel.test.js": 8.674,
+    "tests/unit/modals/about.test.js": 0.677,
     "tests/unit/modals/color-picker-compile.test.js": 0.382,
     "tests/unit/modals/document-setup-compile.test.js": 1.095,
     "tests/unit/modals/export-svg-compile.test.js": 0.528,

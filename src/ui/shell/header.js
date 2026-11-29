@@ -394,6 +394,14 @@
       startTour();
     };
     if (btnTour) btnTour.onclick = tourHandler;
+    const btnAbout = getEl('btn-about', { silent: true });
+    if (btnAbout) {
+      btnAbout.onclick = (e) => {
+        e.stopPropagation();
+        this.setTopMenuOpen(null, false);
+        window.Vectura.UI.Modals.About?.open();
+      };
+    }
     if (btnTourWelcome) btnTourWelcome.onclick = tourHandler;
   }
 
