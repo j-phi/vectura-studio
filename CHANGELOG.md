@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### About panel: Shift through the shared reader (v1.5.56)
+
+#### Fixed
+- **Main CI (touch static guard R10).** The About wordmark read `e.shiftKey` directly; it now reads Shift through `Vectura.InputModifiers.readModifiers`, so the touch modifier bar's Constrain key also toggles the retro variant.
+
 ### About panel (v1.5.55)
 
 #### Added
