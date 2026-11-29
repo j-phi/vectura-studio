@@ -54,24 +54,24 @@ for (const [name, boot] of CASES) {
       const before = await ids();
       const wasCollapsed1 = await collapsed(page, root, 1);
       const was0 = await collapsed(page, root, 0);
-      const p = await center(grip(0));
-      await page.mouse.move(p.x, p.y);
-      await page.mouse.down();
-      await page.mouse.up();
+      // Re-measure the bar before every press: expanding a noise scrolls it into view (block: 'nearest'), which moves the bar.
+      const click = async () => {
+        const p = await center(grip(0));
+        await page.mouse.move(p.x, p.y);
+        await page.mouse.down();
+        await page.mouse.up();
+      };
+      await click();
       await expect.poll(() => collapsed(page, root, 0)).toBe(!was0);
       await expect(grip(0)).toHaveAttribute('aria-expanded', was0 ? 'true' : 'false');
       expect(await grip(0).getAttribute('aria-controls')).toBeTruthy();
       expect(await collapsed(page, root, 1)).toBe(wasCollapsed1); // the other row keeps its state
       expect(await ids()).toEqual(before); // no reorder
       // click again: back
-      await page.mouse.move(p.x, p.y);
-      await page.mouse.down();
-      await page.mouse.up();
+      await click();
       await expect.poll(() => collapsed(page, root, 0)).toBe(was0);
       // collapse, rebuild, still collapsed
-      await page.mouse.move(p.x, p.y);
-      await page.mouse.down();
-      await page.mouse.up();
+      await click();
       await expect.poll(() => collapsed(page, root, 0)).toBe(!was0);
       await page.evaluate(() => { window.app.ui.buildControls(); });
       await page.waitForTimeout(300);

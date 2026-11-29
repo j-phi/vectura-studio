@@ -1,6 +1,8 @@
 const {
   test, expect, VIEWPORTS, boot, types, sig, center, rowOf, fxRow, histLen, effectMenu,
 } = require('./helpers/layer-effects');
+const path = require('path');
+const { evidenceDir, shoot } = require('./helpers/evidence');
 
 // Layer Effects behavior suite, Mirror area: spec section 8 behaviors 16, 17, 18, 21 against the
 // real Mirror effect. Deviations from the mockup (doc-deltas 3A): the app's Mirror starts at a 90
@@ -76,7 +78,7 @@ for (const vp of VIEWPORTS) {
       await expect(page.locator('#left-section-effects .vx-row[data-fx-type="mirror"] [data-act="toggle"]')).toHaveAttribute('aria-pressed', 'true');
       expect(await guideLines(page)).toBeGreaterThanOrEqual(1);
       expect(await symmetry(page, a)).toBeGreaterThanOrEqual(0.95);
-      await page.screenshot({ path: `/home/claude/le/shots/5b/mirror-${vp.name}.png` });
+      await shoot(page, { path: path.join(evidenceDir('layer-effects-5b'), `mirror-${vp.name}.png`) });
     });
 
     test('17. order demo: Effect > Distort > Twist appends Twist last and breaks symmetry; dragging Twist above Mirror restores it', async ({ page }) => {
@@ -84,7 +86,7 @@ for (const vp of VIEWPORTS) {
       await effectMenu(page, '#btn-effect-distort', '#effect-sub-distort', '>> text=Twist');
       expect(await types(page, a)).toEqual(['mirror', 'twist']);
       expect(await symmetry(page, a)).toBeLessThan(0.8);
-      const meta = (i) => page.locator('#left-section-effects .vx-row').nth(i).locator('.vx-row-meta');
+      const meta = (i) => page.locator('#left-section-effects .vx-row[data-fx-type]').nth(i).locator('.vx-row-meta');
       const g = await center(meta(1));
       const t = await center(meta(0));
       await page.mouse.move(g.x, g.y);

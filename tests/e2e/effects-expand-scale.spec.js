@@ -1,7 +1,8 @@
 const { test, expect } = require('@playwright/test');
 
 // Expand effects and Scale effects… (3D), real input: context menu, Effect menu, dialog keys, undo.
-const SHOTS = '/home/claude/le/shots/3d';
+const { evidenceDir, shoot } = require('./helpers/evidence');
+const SHOTS = evidenceDir('layer-effects-3d');
 const setup = async (page) => {
   await page.goto('/');
   await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.engine));
@@ -10,7 +11,7 @@ const setup = async (page) => {
     engine.layers = [];
     const id = engine.addLayer('lissajous');
     engine.getLayerById(id).name = 'Spirograph 1';
-    window.Vectura.EffectsOps.addEffect(engine, [id], 'ripple', {});
+    window.Vectura.EffectsOps.addEffect(engine, [id], 'ripple', { params: { amplitude: 3.2 } });
     engine.generate(id); engine.computeAllDisplayGeometry();
     renderer.setSelection([id], id);
     engine.activeLayerId = id;
@@ -33,14 +34,14 @@ test.describe('Expand and Scale effects', () => {
     const before = await state(page);
     await page.locator('#layer-list [data-layer-id] .lvl-name').first().click({ button: 'right' });
     await expect(cmd(menu(page), 'fx-expand')).not.toHaveAttribute('aria-disabled', 'true');
-    await page.screenshot({ path: `${SHOTS}/context-menu.png` });
+    await shoot(page, { path: `${SHOTS}/context-menu.png` });
     await cmd(menu(page), 'fx-expand').click();
     const after = await state(page);
     expect(after.type).toBe('shape');
     expect(after.n).toBe(0);
     expect(after.sig).toBe(before.sig);
     await expect(page.getByText('No effects yet')).toBeVisible();
-    await page.screenshot({ path: `${SHOTS}/after-expand.png` });
+    await shoot(page, { path: `${SHOTS}/after-expand.png` });
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.keyboard.press('Control+KeyZ');
     const undone = await state(page);
@@ -55,10 +56,10 @@ test.describe('Expand and Scale effects', () => {
     const input = page.locator('#fx-scale-input');
     await expect(input).toBeVisible();
     await expect(input).toHaveValue('100');
-    await page.screenshot({ path: `${SHOTS}/scale-dialog.png` });
+    await shoot(page, { path: `${SHOTS}/scale-dialog.png` });
     await page.keyboard.press('Escape');
     await expect(input).toHaveCount(0);
-    expect((await state(page)).amp).toBe(3.2);
+    expect(await state(page)).toMatchObject({ amp: 3.2, wl: 9 });
     await page.locator('#btn-menu-effect').click();
     await page.locator('#btn-effect-scale').click();
     await input.fill('200');
@@ -67,7 +68,7 @@ test.describe('Expand and Scale effects', () => {
     const s = await state(page);
     expect([s.amp, s.wl]).toEqual([6, 18]);
     await expect(page.locator('.vectura-toast').last()).toContainText('1 value capped');
-    await page.screenshot({ path: `${SHOTS}/after-scale.png` });
+    await shoot(page, { path: `${SHOTS}/after-scale.png` });
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.keyboard.press('Control+KeyZ');
     expect((await state(page)).amp).toBe(3.2);

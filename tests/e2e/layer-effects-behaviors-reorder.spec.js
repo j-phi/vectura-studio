@@ -6,15 +6,15 @@ const {
 // by the grip, auto-scroll, Option+Arrow keyboard reorder with no leak to nudge or delete).
 // Real input only. Zero console errors or warnings.
 
-const cards = (page) => page.evaluate(() => Array.from(document.querySelectorAll('#left-section-effects .vx-row')).map((r) => r.dataset.fxType));
+const cards = (page) => page.evaluate(() => Array.from(document.querySelectorAll('#left-section-effects .vx-row[data-fx-type]')).map((r) => r.dataset.fxType));
 const layerRows = (page, id) => page.evaluate((i) => Array.from(document.querySelectorAll(`#layer-list [data-drop-layer="${i}"].l6-fxr`)).map((r) => r.dataset.type), id);
-const meta = (page, i) => page.locator('#left-section-effects .vx-row').nth(i).locator('.vx-row-meta');
+const meta = (page, i) => page.locator('#left-section-effects .vx-row[data-fx-type]').nth(i).locator('.vx-row-meta');
 
 const openLissajous = async (page) => {
   const ids = await boot(page);
   await rowOf(page, ids.a).locator('.lvl-name').click();
   await page.click('#fx-tab-effects');
-  await expect(page.locator('#left-section-effects .vx-row')).toHaveCount(3);
+  await expect(page.locator('#left-section-effects .vx-row[data-fx-type]')).toHaveCount(3);
   return ids;
 };
 
@@ -62,7 +62,7 @@ for (const vp of VIEWPORTS) {
         await page.click('#left-section-effects .vx-stack-add');
         await page.click(`.fx-add-item:text-is("${label}")`);
       }
-      await expect(page.locator('#left-section-effects .vx-row')).toHaveCount(7);
+      await expect(page.locator('#left-section-effects .vx-row[data-fx-type]')).toHaveCount(7);
       const scroller = page.locator('#left-panel-content');
       await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight; });
       const startTop = await scroller.evaluate((el) => el.scrollTop);
