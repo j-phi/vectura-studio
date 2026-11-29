@@ -761,8 +761,16 @@
     window.addEventListener('vectura:effects-changed', redraw);
     window.addEventListener('vectura:effect-tab', redraw);
     // A focused effect row (Layers panel) brings the guides back on the Algorithm tab.
-    document.addEventListener('focusin', redraw);
-    document.addEventListener('focusout', redraw);
+    // Only a focus change that enters or leaves such a row can change the guides. Redrawing the whole canvas on
+    // every focus change (menu entries, buttons, inputs) cost a full frame each time on touch.
+    const FX_ROW = '.l6-fxr, .vx-row[data-vx-id]';
+    const touchesFxRow = (e) => {
+      const hit = (n) => !!(n && n.closest && n.closest(FX_ROW));
+      return hit(e.target) || hit(e.relatedTarget);
+    };
+    const onFocusChange = (e) => { if (touchesFxRow(e)) redraw(); };
+    document.addEventListener('focusin', onFocusChange);
+    document.addEventListener('focusout', onFocusChange);
     document.addEventListener('DOMContentLoaded', () => syncChip());
   } catch (_e) { /* no DOM */ }
 

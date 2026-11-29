@@ -132,21 +132,26 @@
     if (!hud || getComputedStyle(hud).display === 'none') return;
     const host = document.getElementById('viewport-container');
     const hudHidden = getComputedStyle(hud).visibility === 'hidden';
-    hud.querySelectorAll('.canvas-hud-btn').forEach((b) => {
-      if (hudHidden) { b.removeAttribute('data-covered'); return; } // a hidden HUD needs no mark, and its buttons must not be touched
-      // Measure the button as if shown: a visibility transition would otherwise leave it hidden (and so un-hittable) for a moment.
+    const btns = [...hud.querySelectorAll('.canvas-hud-btn')];
+    if (hudHidden) { btns.forEach((b) => b.removeAttribute('data-covered')); return; } // a hidden HUD needs no mark, and its buttons must not be touched
+    // Three phases (write all, read all, write all) so the page lays out once per pass, not once per button.
+    // Measure each button as if shown: a visibility transition would otherwise leave it hidden (and so un-hittable) for a moment.
+    const saved = btns.map((b) => {
       b.removeAttribute('data-covered');
-      const hadVis = b.style.visibility; const hadTr = b.style.transition;
+      const prev = { vis: b.style.visibility, tr: b.style.transition };
       b.style.transition = 'none';
       b.style.visibility = 'visible';
+      return prev;
+    });
+    const covers = btns.map((b) => {
       const r = b.getBoundingClientRect();
-      let covered = false;
-      if (r.width >= 1 && r.height >= 1) {
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        covered = !!hit && hit !== b && !b.contains(hit) && !hud.contains(hit) && !(host && host.contains(hit));
-      }
-      b.style.visibility = hadVis; b.style.transition = hadTr;
-      if (covered) b.setAttribute('data-covered', '1');
+      if (r.width < 1 || r.height < 1) return false;
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!hit && hit !== b && !b.contains(hit) && !hud.contains(hit) && !(host && host.contains(hit));
+    });
+    btns.forEach((b, i) => {
+      b.style.visibility = saved[i].vis; b.style.transition = saved[i].tr;
+      if (covers[i]) b.setAttribute('data-covered', '1');
     });
   };
   const scheduleStepAside = (() => {

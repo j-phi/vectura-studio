@@ -363,29 +363,80 @@ describe('UI.Menus.LayerContext (compile gate)', () => {
     expect(ui.layerLockedIds.has('L9')).toBe(false);
   });
 
-  // TUX-012 perf: opening a row menu on an unselected row selects it. setSelection already fires
-  // onSelectLayer (list, controls, formula), so the menu must not rebuild the controls a second time.
-  test('opening a row menu on an unselected row rebuilds the controls once', () => {
-    const LC = runtime.window.Vectura.UI.Menus.LayerContext;
-    LC.bind({});
-    const calls = { buildControls: 0, renderLayers: 0, updateFormula: 0 };
-    const ui = {
-      layerLockedIds: new Set(),
-      buildControls: () => { calls.buildControls += 1; },
-      renderLayers: () => { calls.renderLayers += 1; },
-      updateFormula: () => { calls.updateFormula += 1; },
+  // TUX-012 perf: opening a row menu on an unselected row selects it and updates the list at once, and
+  // rebuilds the controls and formula on the next task (once, and not at all if the selection moved on).
+  describe('deferred controls rebuild', () => {
+    const make = () => {
+      const calls = { buildControls: 0, renderLayers: 0, updateFormula: 0, draw: 0 };
+      const ui = {
+        layerLockedIds: new Set(),
+        buildControls: () => { calls.buildControls += 1; },
+        renderLayers: () => { calls.renderLayers += 1; },
+        updateFormula: () => { calls.updateFormula += 1; },
+      };
+      const renderer = {
+        selectedLayerIds: new Set(),
+        selectedLayerId: null,
+        setSelection(ids) {
+          this.selectedLayerIds = new Set(ids);
+          this.selectedLayerId = ids[0] || null;
+          if (this.onSelectLayer) this.onSelectLayer({ id: ids[0] });
+          this.draw();
+        },
+        draw() { calls.draw += 1; },
+      };
+      renderer.onSelectLayer = () => { ui.renderLayers(); ui.buildControls(); ui.updateFormula(); };
+      ui.app = { renderer, engine: { layers: [], getLayerById: () => null }, render: () => {} };
+      return { ui, renderer, calls };
     };
-    const renderer = {
-      selectedLayerIds: new Set(),
-      setSelection(ids) {
-        this.selectedLayerIds = new Set(ids);
-        this.onSelectLayer({ id: ids[0] });
-      },
+    const open = (LC, ui, id) => {
+      try { LC.openForLayer(ui, { id, type: 'wavetable', visible: true, isGroup: false }, 10, 10); } catch (e) { /* menu DOM is out of scope here */ }
     };
-    renderer.onSelectLayer = () => { ui.renderLayers(); ui.buildControls(); ui.updateFormula(); };
-    ui.app = { renderer, engine: { layers: [], getLayerById: () => null }, render: () => {} };
-    try { LC.openForLayer(ui, { id: 'L1', type: 'wavetable', visible: true, isGroup: false }, 10, 10); } catch (e) { /* menu DOM is out of scope here */ }
-    expect(renderer.selectedLayerIds.has('L1')).toBe(true);
-    expect(calls).toEqual({ buildControls: 1, renderLayers: 1, updateFormula: 1 });
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    test('selects and renders the list at once; controls, formula and canvas follow once, after a frame', () => {
+      const LC = runtime.window.Vectura.UI.Menus.LayerContext;
+      LC.bind({});
+      const { ui, renderer, calls } = make();
+      const origDraw = renderer.draw;
+      open(LC, ui, 'L1');
+      expect(renderer.draw).toBe(origDraw); // the draw stub is gone again
+      expect(renderer.selectedLayerIds.has('L1')).toBe(true);
+      expect(calls).toEqual({ buildControls: 0, renderLayers: 1, updateFormula: 0, draw: 0 });
+      vi.runAllTimers();
+      expect(calls).toEqual({ buildControls: 1, renderLayers: 1, updateFormula: 1, draw: 1 });
+    });
+
+    test('repeated opens coalesce into one rebuild', () => {
+      const LC = runtime.window.Vectura.UI.Menus.LayerContext;
+      LC.bind({});
+      const { ui, renderer, calls } = make();
+      open(LC, ui, 'L1');
+      renderer.selectedLayerIds = new Set();
+      open(LC, ui, 'L1');
+      vi.runAllTimers();
+      expect(calls.buildControls).toBe(1);
+    });
+
+    test('a selection that moved on is not rebuilt for the stale row', () => {
+      const LC = runtime.window.Vectura.UI.Menus.LayerContext;
+      LC.bind({});
+      const { ui, renderer, calls } = make();
+      open(LC, ui, 'L1');
+      renderer.selectedLayerId = 'L2';
+      vi.runAllTimers();
+      expect(calls.buildControls).toBe(0);
+    });
+
+    test('a menu action flushes the pending rebuild first', () => {
+      const LC = runtime.window.Vectura.UI.Menus.LayerContext;
+      LC.bind({});
+      const { ui, calls } = make();
+      open(LC, ui, 'L1');
+      expect(calls.buildControls).toBe(0);
+      try { LC._runTarget(ui, { kind: 'layer', ownerId: 'L1' }, 'noop'); } catch (e) { /* action itself is out of scope */ }
+      expect(calls.buildControls).toBe(1);
+    });
   });
 });

@@ -331,24 +331,55 @@
     return !!(set.has && set.has(id));
   };
   // Right-click on an unselected row selects it alone (Finder, Photoshop). A selected row keeps the selection.
+  // The selection state and the layer list update at once (the menu's items read the selection), so the menu opens
+  // without waiting. The canvas redraw, the Algorithm/Effects controls and the formula (a full redraw plus about 1 s
+  // of controls for a Petalis row) run after the menu's first frame, coalesced into one pass that is skipped when
+  // the selection moved on. A menu action flushes it first (_flushControls).
+  let _pendingControls = null;
+  const _flushControls = () => {
+    const p = _pendingControls;
+    if (!p) return;
+    _pendingControls = null;
+    if (p.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(p.raf);
+    if (p.timer) clearTimeout(p.timer);
+    const { ui, id } = p;
+    const renderer = ui.app && ui.app.renderer;
+    if (renderer && renderer.selectedLayerId !== id) return;
+    ui.buildControls?.();
+    ui.updateFormula?.();
+    if (renderer && typeof renderer.draw === 'function') renderer.draw();
+  };
+  const _scheduleControls = (ui, id) => {
+    if (_pendingControls) {
+      if (_pendingControls.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(_pendingControls.raf);
+      if (_pendingControls.timer) clearTimeout(_pendingControls.timer);
+    }
+    const p = { ui, id, raf: 0, timer: 0 };
+    _pendingControls = p;
+    const later = () => { p.raf = 0; p.timer = setTimeout(_flushControls, 0); };
+    if (typeof requestAnimationFrame === 'function') p.raf = requestAnimationFrame(later); else later();
+  };
   const _selectAloneIfNeeded = (ui, id) => {
     const app = ui && ui.app;
     const renderer = app && app.renderer;
     if (!renderer || typeof renderer.setSelection !== 'function' || !id) return;
     const sel = renderer.selectedLayerIds;
     if (sel && typeof sel.has === 'function' && sel.has(id)) return;
-    renderer.setSelection([id], id);
+    // setSelection fires renderer.onSelectLayer (list + controls + formula) and redraws the canvas, all
+    // synchronously. Hold both back: take the selection now, the heavy part later.
+    const handler = renderer.onSelectLayer;
+    const hadOwnDraw = Object.prototype.hasOwnProperty.call(renderer, 'draw');
+    const ownDraw = renderer.draw;
+    renderer.onSelectLayer = null;
+    renderer.draw = () => {};
+    try { renderer.setSelection([id], id); } finally {
+      renderer.onSelectLayer = handler;
+      if (hadOwnDraw) renderer.draw = ownDraw; else delete renderer.draw;
+    }
     if (app.engine) app.engine.activeLayerId = id;
     ui.lastLayerClickId = id;
-    // setSelection fires renderer.onSelectLayer, which already re-renders the layer list, rebuilds the
-    // controls and updates the formula. Rebuilding again doubled the cost of every row menu open
-    // (about 2.4 s for a Petalis row). Only do the work yourself when no handler is wired.
-    if (typeof renderer.onSelectLayer !== 'function') {
-      ui.buildControls?.();
-      ui.updateFormula?.();
-      ui.renderLayers?.();
-    }
-    app.render?.();
+    ui.renderLayers?.();
+    _scheduleControls(ui, id);
   };
 
   const _itemsFor = (ui, layer) => {
@@ -878,6 +909,7 @@
   const _surfaceOf = (kind) => ({ fxBadge: 'fx', fxSubrow: 'fx', effect: 'effect', effectCard: 'card' }[kind] || 'layer');
 
   const _runTarget = (ui, target, key) => {
+    _flushControls();
     const layer = target.ownerId ? _findLayer(ui, target.ownerId) : null;
     _runAction(ui, layer, key, { ...target, surface: target.kind === 'group' ? 'group' : _surfaceOf(target.kind) });
   };
@@ -1064,6 +1096,11 @@
       _menu = null;
       _attached = false;
       _attachedListEl = null;
+      if (_pendingControls) {
+        if (_pendingControls.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(_pendingControls.raf);
+        if (_pendingControls.timer) clearTimeout(_pendingControls.timer);
+      }
+      _pendingControls = null;
       DEPS = null;
     },
   };
