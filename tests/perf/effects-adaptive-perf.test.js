@@ -96,6 +96,11 @@ describe('Layer Effects performance', () => {
 
   test('drag preview is capped and cheaper; the release pass restores full quality deterministically', () => {
     const { engine, id, layer } = denseLayer();
+    // New Flowfield layers are born with Curves on (d6b2585), and the layer's own fit carries bezier
+    // anchors even in a draft frame. This test is about the effect stage's anchors (the post-effect
+    // fit the preview skips), so take the layer fit out of the picture.
+    layer.params.curves = false;
+    engine.generate(id);
     layer.effects = [mk('ripple')];
     engine.regenerateEffects([id]);
     const full = JSON.stringify(layer.paths.map((p) => p.map((q) => [q.x, q.y])));
