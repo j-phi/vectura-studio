@@ -469,6 +469,11 @@
       }
     };
 
+    const rebuildPopover = () => {
+      buildPopoverDom();
+      if (!popover.hidden) drawPendingThumbs();
+    };
+
     const open = () => {
       // Re-derive divergence + rebuild on open so the list always reflects the
       // latest params (the "Custom" row appears/disappears and the right option
@@ -477,6 +482,7 @@
       updateTrigger(activeId);
       rebuildPopover();
       popover.hidden = false;
+      drawPendingThumbs();
       trigger.setAttribute('aria-expanded', 'true');
       outsideHandler = (e) => { if (!wrap.contains(e.target)) close(); };
       document.addEventListener('pointerdown', outsideHandler, true);
@@ -502,7 +508,11 @@
     });
 
     // ── Popover rebuild (called on init, after import, after delete) ──────────
-    const rebuildPopover = () => {
+    const pendingThumbs = [];
+    const drawPendingThumbs = () => {
+      pendingThumbs.splice(0).forEach(([thumb, params]) => drawThumb(thumb, params, system, THUMB_SIZE));
+    };
+    const buildPopoverDom = () => {
       // Re-sync merged preset list and map (deduped: localStorage overrides win).
       userPresets = system ? loadUserPresets(system) : [];
       const builtInIds = new Set(builtInPresets.map((p) => p.id));
@@ -522,6 +532,7 @@
       const userIds = new Set(userPresets.map((p) => p.id));
 
       popover.innerHTML = '';
+      pendingThumbs.length = 0;
 
       // ── Option factory ──────────────────────────────────────────────────────
       const makeOption = (presetId, label, params, isUser) => {
@@ -538,7 +549,9 @@
           thumb.className = 'hg-preset-option-thumb';
           thumb.setAttribute('aria-hidden', 'true');
           opt.appendChild(thumb);
-          drawThumb(thumb, params, system, THUMB_SIZE);
+          // Thumbnails generate each preset's curve (about 1 s for Petalis), so a closed popover draws none:
+          // they are drawn when it opens (drawPendingThumbs).
+          pendingThumbs.push([thumb, params]);
         } else {
           const ph = document.createElement('span');
           ph.className = 'hg-preset-option-thumb hg-preset-option-thumb--placeholder';

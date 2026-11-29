@@ -286,21 +286,17 @@ test.describe('TUX-012 layers panel on touch', () => {
   });
 
   test('every desktop action reachable on touch', async ({ page }, testInfo) => {
-    // One real tap and one Escape per row (19 rows) plus the DOM snapshots the trace takes around each
-    // action. Opening a row menu also selects the row (layer-effects), which rebuilds the Algorithm and
-    // Effects controls, and the larger DOM makes every traced action slower: about 45 to 60 s on a
-    // loaded 2-core runner, against the 60 s default. No step hangs; every assertion is unchanged.
-    test.setTimeout(180_000);
     await setup(page, testInfo);
     await prepViewport(page, testInfo);
     const VW = await page.evaluate(() => window.__VW);
     const rowIds = await page.evaluate(() => [...document.querySelectorAll('#layer-list [data-lvl-id]')].map((e) => e.dataset.lvlId));
 
     const expectedName = (id) => id.slice(0, 8);
-    for (const id of rowIds) {
-      // Titles the DESKTOP template renders inline for this row, as keys.
-      const expected = await page.evaluate((rid) => {
-        const app = window.app; const eng = app.engine;
+    // Titles the DESKTOP template renders inline for every row, as keys (one round trip, not one per row).
+    const expectedByRow = await page.evaluate((ids) => {
+      const app = window.app; const eng = app.engine;
+      const out = {};
+      ids.forEach((rid) => {
         const l = eng.getLayerById(rid);
         const keys = [];
         const masked = !!(l.parentId && eng.getLayerById(l.parentId)?.mask?.enabled && eng.getLayerById(l.parentId)?.maskCapabilities?.canSource);
@@ -312,7 +308,8 @@ test.describe('TUX-012 layers panel on touch', () => {
           }
           if (l.groupType === 'modifier') keys.push('expand-modifier');
           keys.push('ungroup', 'duplicate', 'delete');
-          return keys;
+          out[rid] = { name: l.name, keys };
+          return;
         }
         if (!masked && l.maskCapabilities && l.maskCapabilities.canSource) {
           keys.push('mask-toggle');
@@ -323,29 +320,38 @@ test.describe('TUX-012 layers panel on touch', () => {
         if (l.type === 'shape' && Array.isArray(l.fills) && l.fills.length) keys.push('expand-fill');
         if (l.type === 'shape' && l.sourceFillRecord && l.paths && l.paths.length) keys.push('explode-fill');
         keys.push('duplicate', 'delete');
-        return keys;
-      }, id);
+        out[rid] = { name: l.name, keys };
+      });
+      return out;
+    }, rowIds);
+    const moreCounts = await page.evaluate((ids) => Object.fromEntries(ids.map((rid) => [rid, document.querySelectorAll(`#layer-list [data-lvl-id="${rid}"] .lvl-more`).length])), rowIds);
+    for (const id of rowIds) {
+      const { name: label, keys: expected } = expectedByRow[id];
+      expect(moreCounts[id], `${label} row has a ⋯ button`).toBeGreaterThan(0);
       const more = page.locator(`#layer-list [data-lvl-id="${id}"] .lvl-more`).first();
-      expect(await more.count(), `${expectedName(id)} row has a ⋯ button`).toBeGreaterThan(0);
       await more.scrollIntoViewIfNeeded();
       await touch.tap(page, more);
-      await page.waitForTimeout(80);
-      const menu = await page.evaluate(() => {
-        const el = document.querySelector('.menu-dropdown.open');
+      // Wait for the menu inside the page (one round trip) instead of sleeping or polling from Node.
+      const menu = await page.evaluate(async () => {
+        const deadline = performance.now() + 5000;
+        let el = document.querySelector('.menu-dropdown.open');
+        while (!el && performance.now() < deadline) {
+          await new Promise((r) => requestAnimationFrame(r));
+          el = document.querySelector('.menu-dropdown.open');
+        }
         if (!el) return null;
         const r = el.getBoundingClientRect();
         return { keys: [...el.querySelectorAll('.menu-entry')].map((e) => e.dataset.key), left: r.left, top: r.top, right: r.right, bottom: r.bottom, vh: innerHeight };
       });
-      const label = await page.evaluate((rid) => window.app.engine.getLayerById(rid).name, id);
       expect(menu, `${label}: ⋯ opens the menu`).not.toBeNull();
       expect(menu.left, `${label} menu inside viewport`).toBeGreaterThanOrEqual(-0.5);
       expect(menu.top).toBeGreaterThanOrEqual(-0.5);
       expect(menu.right).toBeLessThanOrEqual(VW + 0.5);
       expect(menu.bottom).toBeLessThanOrEqual(menu.vh + 0.5);
       const missing = expected.filter((k) => !menu.keys.includes(k));
-      expect(missing, `${label}: keys missing from ⋯ menu`).toEqual([]);
+      expect(missing, `${label} (${expectedName(id)}): keys missing from ⋯ menu`).toEqual([]);
       await page.keyboard.press('Escape');
-      await page.waitForTimeout(50);
+      await expect(page.locator('.menu-dropdown.open')).toHaveCount(0);
     }
 
     // Ungroup from the menu re-parents the children.
