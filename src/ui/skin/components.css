@@ -512,7 +512,8 @@
 
 .slider-val {
   font-size: var(--font-size-xs); color: var(--ui-accent);
-  min-width: 30px; max-width: 46px; text-align: right;
+  /* Sized in ch (mono) so a decimal plus unit ("137.5°", "-0.125") always fits: 6 chars minimum. */
+  min-width: calc(6ch + 8px); max-width: calc(8ch + 8px); text-align: right;
   font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   background: none; border: 1px solid transparent; outline: none;
   padding: 1px 3px; border-radius: var(--radius-sm);
@@ -532,7 +533,8 @@
 /* Value chip inside a slider row — matches .slider-val appearance. */
 [data-ui-skin] .slider-row .value-chip {
   font-size: var(--font-size-xs); color: var(--ui-accent);
-  min-width: 30px; max-width: 46px; text-align: right;
+  /* Sized in ch (mono) so a decimal plus unit ("137.5°", "-0.125") always fits: 6 chars minimum. */
+  min-width: calc(6ch + 8px); max-width: calc(8ch + 8px); text-align: right;
   font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   background: none; border: 1px solid transparent; outline: none;
   padding: 1px 3px; border-radius: var(--radius-sm);
@@ -2842,7 +2844,7 @@
  * All hues are tokenized + tinted off --mp-type-color which
  * the JS sets to the active mirror type hue (line/radial/arc/wall).
  * ============================================================ */
-.mp-root {
+.mp-root, .vx-root {
   --mp-type-color: var(--ui-accent);
   --mirror-line-hue: #4e9ee1;
   --mirror-radial-hue: #c084fc;
@@ -2853,12 +2855,12 @@
 }
 
 /* ── Stack section ── */
-.mp-root .mp-stack { display: flex; flex-direction: column; }
-.mp-root .mp-stack-hdr {
+.mp-root .mp-stack, .vx-root .vx-stack { display: flex; flex-direction: column; }
+.mp-root .mp-stack-hdr, .vx-root .vx-stack-hdr {
   display: flex; align-items: center; justify-content: space-between;
   padding: 6px 0 8px;
 }
-.mp-root .mp-stack-lbl {
+.mp-root .mp-stack-lbl, .vx-root .vx-stack-lbl {
   font-size: var(--font-size-xs);
   color: var(--ui-text-2);
   font-weight: 700; letter-spacing: 0.08em;
@@ -2866,7 +2868,7 @@
   display: inline-flex; align-items: center; gap: 6px;
   font-family: var(--font-ui);
 }
-.mp-root .mp-stack-count {
+.mp-root .mp-stack-count, .vx-root .vx-stack-count {
   font-family: var(--font-mono); color: var(--mp-type-color);
   font-weight: 700;
   padding: 1px 6px;
@@ -2874,13 +2876,13 @@
   border-radius: 9999px;
   font-size: 10px;
 }
-.mp-root .mp-stack-list {
+.mp-root .mp-stack-list, .vx-root .vx-stack-list {
   display: flex; flex-direction: column;
   gap: 4px;
 }
 
 /* ── Stack row ── */
-.mp-root .mp-row {
+.mp-root .mp-row, .vx-root .vx-row {
   display: grid;
   grid-template-columns: 36px 1fr auto;
   align-items: center;
@@ -2893,14 +2895,16 @@
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s;
 }
-.mp-root .mp-row:hover { background: var(--ui-ctrl-hov, var(--ui-ctrl)); }
-.mp-root .mp-row.is-selected {
+.mp-root .mp-row:hover, .vx-root .vx-row:hover { background: var(--ui-ctrl-hov, var(--ui-ctrl)); }
+.mp-root .mp-row.is-selected, .vx-root .vx-row.is-selected {
   background: var(--ui-ctrl-hov, var(--ui-ctrl));
   box-shadow: 0 0 0 1px var(--mp-row-color, var(--ui-accent));
 }
 .mp-root .mp-row.is-disabled .mp-row-thumb,
-.mp-root .mp-row.is-disabled .mp-row-meta { opacity: 0.45; }
-.mp-root .mp-row-thumb {
+.mp-root .mp-row.is-disabled .mp-row-meta,
+.vx-root .vx-row.is-disabled .vx-row-thumb,
+.vx-root .vx-row.is-disabled .vx-row-meta { opacity: 0.45; }
+.mp-root .mp-row-thumb, .vx-root .vx-row-thumb {
   width: 36px; aspect-ratio: 1.4;
   background: var(--ui-bg);
   border: 1px solid var(--ui-border);
@@ -2908,27 +2912,27 @@
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; padding: 0; cursor: pointer;
 }
-.mp-root .mp-row-thumb svg { width: 80%; height: 80%; }
-.mp-root .mp-row-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.mp-root .mp-row-name {
+.mp-root .mp-row-thumb svg, .vx-root .vx-row-thumb svg { width: 80%; height: 80%; }
+.mp-root .mp-row-meta, .vx-root .vx-row-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mp-root .mp-row-name, .vx-root .vx-row-name {
   font-size: 12px; font-weight: 600; color: var(--ui-text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   display: flex; align-items: center; gap: 6px;
 }
-.mp-root .mp-row-dot {
+.mp-root .mp-row-dot, .vx-root .vx-row-dot {
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--mp-row-color, var(--ui-accent));
   box-shadow: 0 0 4px var(--mp-row-color, var(--ui-accent));
   flex-shrink: 0;
 }
-.mp-root .mp-row-summary {
+.mp-root .mp-row-summary, .vx-root .vx-row-summary {
   font-size: 9.5px; color: var(--ui-muted);
   font-family: var(--font-mono); letter-spacing: 0.04em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   text-transform: uppercase;
 }
-.mp-root .mp-row-actions { display: flex; gap: 1px; }
-.mp-root .mp-icon-btn {
+.mp-root .mp-row-actions, .vx-root .vx-row-actions { display: flex; gap: 1px; }
+.mp-root .mp-icon-btn, .vx-root .vx-icon-btn {
   width: 22px; height: 22px;
   background: none; border: none; padding: 0;
   color: var(--ui-muted); cursor: pointer;
@@ -2936,17 +2940,17 @@
   display: inline-flex; align-items: center; justify-content: center;
   transition: background 0.1s, color 0.1s;
 }
-.mp-root .mp-icon-btn:hover { background: var(--ui-ctrl-hov, var(--ui-ctrl)); color: var(--ui-text); }
-.mp-root .mp-icon-btn.active { color: var(--ui-accent); }
-.mp-root .mp-icon-btn.mp-icon-danger:hover { color: var(--ui-danger); }
-.mp-root .mp-icon-btn svg {
+.mp-root .mp-icon-btn:hover, .vx-root .vx-icon-btn:hover { background: var(--ui-ctrl-hov, var(--ui-ctrl)); color: var(--ui-text); }
+.mp-root .mp-icon-btn.active, .vx-root .vx-icon-btn.active { color: var(--ui-accent); }
+.mp-root .mp-icon-btn.mp-icon-danger:hover, .vx-root .vx-icon-btn.vx-icon-danger:hover { color: var(--ui-danger); }
+.mp-root .mp-icon-btn svg, .vx-root .vx-icon-btn svg {
   width: 14px; height: 14px;
   stroke: currentColor; fill: none;
   stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
 }
 
 /* ── Add-mirror button ── */
-.mp-root .mp-stack-add {
+.mp-root .mp-stack-add, .vx-root .vx-stack-add {
   display: flex; align-items: center; justify-content: center; gap: 6px;
   padding: 8px;
   background: transparent;
@@ -2960,31 +2964,31 @@
   letter-spacing: 0.02em;
   margin-top: 2px;
 }
-.mp-root .mp-stack-add:hover {
+.mp-root .mp-stack-add:hover, .vx-root .vx-stack-add:hover {
   border-color: var(--mp-type-color); color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 12%, transparent);
 }
-.mp-root .mp-stack-add.is-active {
+.mp-root .mp-stack-add.is-active, .vx-root .vx-stack-add.is-active {
   border-style: solid;
   border-color: var(--mp-type-color);
   color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 12%, transparent);
 }
-.mp-root .mp-stack-add svg {
+.mp-root .mp-stack-add svg, .vx-root .vx-stack-add svg {
   width: 12px; height: 12px;
   stroke: currentColor; fill: none;
   stroke-width: 2; stroke-linecap: round;
 }
 
 /* ── Editor ── */
-.mp-root .mp-editor {
+.mp-root .mp-editor, .vx-root .vx-editor {
   background: var(--ui-panel-alt, var(--ui-ctrl));
   border: 1px solid var(--ui-border);
   border-radius: var(--radius-md);
   display: flex; flex-direction: column;
   overflow: hidden;
 }
-.mp-root .mp-editor-hdr {
+.mp-root .mp-editor-hdr, .vx-root .vx-editor-hdr {
   display: flex; align-items: center; justify-content: space-between;
   gap: var(--spacing-sm);
   padding: 8px var(--spacing-md);
@@ -2996,23 +3000,23 @@
   position: relative;
   transition: background 0.14s;
 }
-.mp-root .mp-editor-hdr.is-clickable { cursor: pointer; }
-.mp-root .mp-editor-hdr.is-clickable:hover {
+.mp-root .mp-editor-hdr.is-clickable, .vx-root .vx-editor-hdr.is-clickable { cursor: pointer; }
+.mp-root .mp-editor-hdr.is-clickable:hover, .vx-root .vx-editor-hdr.is-clickable:hover {
   background: linear-gradient(90deg,
     color-mix(in srgb, var(--mp-type-color) 22%, transparent) 0%,
     color-mix(in srgb, var(--mp-type-color) 12%, transparent) 100%);
 }
-.mp-root .mp-editor-hdr.is-picker {
+.mp-root .mp-editor-hdr.is-picker, .vx-root .vx-editor-hdr.is-picker {
   background: linear-gradient(90deg,
     color-mix(in srgb, var(--ui-accent) 22%, transparent) 0%,
     color-mix(in srgb, var(--ui-accent) 12%, transparent) 100%);
   border-bottom-color: var(--ui-accent);
 }
-.mp-root .mp-editor-hdr-left {
+.mp-root .mp-editor-hdr-left, .vx-root .vx-editor-hdr-left {
   display: flex; flex-direction: column; gap: 3px;
   min-width: 0;
 }
-.mp-root .mp-step-tag {
+.mp-root .mp-step-tag, .vx-root .vx-step-tag {
   font-family: var(--font-mono);
   font-size: 9px;
   color: color-mix(in srgb, var(--mp-type-color) 70%, var(--ui-text-2));
@@ -3020,20 +3024,20 @@
   font-weight: 700;
   text-transform: uppercase;
 }
-.mp-root .mp-editor-hdr.is-picker .mp-step-tag { color: var(--ui-accent); }
-.mp-root .mp-type-chip {
+.mp-root .mp-editor-hdr.is-picker .mp-step-tag, .vx-root .vx-editor-hdr.is-picker .vx-step-tag { color: var(--ui-accent); }
+.mp-root .mp-type-chip, .vx-root .vx-type-chip {
   display: flex; align-items: center; gap: 8px;
   font-size: 14px; font-weight: 700;
   color: var(--mp-type-color);
   letter-spacing: -0.01em;
 }
-.mp-root .mp-editor-hdr.is-picker .mp-type-chip { color: var(--ui-accent); }
-.mp-root .mp-chip-dot {
+.mp-root .mp-editor-hdr.is-picker .mp-type-chip, .vx-root .vx-editor-hdr.is-picker .vx-type-chip { color: var(--ui-accent); }
+.mp-root .mp-chip-dot, .vx-root .vx-chip-dot {
   width: 9px; height: 9px; border-radius: 50%;
   background: currentColor;
   box-shadow: 0 0 8px currentColor;
 }
-.mp-root .mp-change-cta {
+.mp-root .mp-change-cta, .vx-root .vx-change-cta {
   display: inline-flex; align-items: center; gap: 6px;
   height: 30px; padding: 0 12px;
   border: 0;
@@ -3050,49 +3054,49 @@
   transition: transform 0.12s, box-shadow 0.12s, background 0.12s;
   flex-shrink: 0;
 }
-.mp-root .mp-change-cta:hover {
+.mp-root .mp-change-cta:hover, .vx-root .vx-change-cta:hover {
   transform: translateY(-1px);
   background: color-mix(in srgb, white 12%, var(--mp-type-color));
 }
-.mp-root .mp-change-cta:active { transform: translateY(0); }
-.mp-root .mp-change-cta svg {
+.mp-root .mp-change-cta:active, .vx-root .vx-change-cta:active { transform: translateY(0); }
+.mp-root .mp-change-cta svg, .vx-root .vx-change-cta svg {
   width: 14px; height: 14px;
   stroke: currentColor; fill: none;
   stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
 }
-.mp-root .mp-change-cta.is-cancel {
+.mp-root .mp-change-cta.is-cancel, .vx-root .vx-change-cta.is-cancel {
   background: var(--ui-danger); color: var(--ui-on-danger);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--ui-danger) 50%, transparent),
     0 4px 14px color-mix(in srgb, var(--ui-danger) 30%, transparent);
 }
-.mp-root .mp-editor-body {
+.mp-root .mp-editor-body, .vx-root .vx-editor-body {
   padding: var(--spacing-md, 12px);
   display: flex; flex-direction: column;
   gap: var(--spacing-md, 12px);
   position: relative;
 }
-.mp-root .mp-editor-body.is-locked {
+.mp-root .mp-editor-body.is-locked, .vx-root .vx-editor-body.is-locked {
   opacity: 0.45;
   pointer-events: none;
   user-select: none;
 }
-.mp-root .mp-editor-hdr.is-locked .mp-change-cta {
+.mp-root .mp-editor-hdr.is-locked .mp-change-cta, .vx-root .vx-editor-hdr.is-locked .vx-change-cta {
   opacity: 0.45;
   pointer-events: none;
 }
 
 /* ── 4-up type picker ── */
-.mp-root .mp-picker-wrap { display: flex; flex-direction: column; gap: var(--spacing-md, 12px); }
-.mp-root .mp-picker-prompt {
+.mp-root .mp-picker-wrap, .vx-root .vx-picker-wrap { display: flex; flex-direction: column; gap: var(--spacing-md, 12px); }
+.mp-root .mp-picker-prompt, .vx-root .vx-picker-prompt {
   color: var(--ui-text-2);
   font-size: var(--font-size-sm);
   line-height: 1.45;
 }
-.mp-root .mp-picker-grid {
+.mp-root .mp-picker-grid, .vx-root .vx-picker-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
 }
-.mp-root .mp-type-card {
+.mp-root .mp-type-card, .vx-root .vx-type-card {
   position: relative; text-align: left;
   background: var(--ui-panel-alt, var(--ui-ctrl));
   border: 1px solid var(--ui-border);
@@ -3103,17 +3107,17 @@
   overflow: hidden;
   color: inherit;
 }
-.mp-root .mp-type-card:hover {
+.mp-root .mp-type-card:hover, .vx-root .vx-type-card:hover {
   transform: translateY(-1px);
   border-color: var(--mp-card-color, var(--ui-accent));
 }
-.mp-root .mp-type-card.is-current {
+.mp-root .mp-type-card.is-current, .vx-root .vx-type-card.is-current {
   background: linear-gradient(180deg,
     color-mix(in srgb, var(--mp-card-color, var(--ui-accent)) 14%, transparent) 0%,
     transparent 80%);
   box-shadow: 0 0 0 1px var(--mp-card-color, var(--ui-accent)) inset;
 }
-.mp-root .mp-type-preview {
+.mp-root .mp-type-preview, .vx-root .vx-type-preview {
   width: 100%; aspect-ratio: 1.6;
   background: var(--ui-bg);
   border: 1px solid var(--ui-border);
@@ -3121,24 +3125,24 @@
   margin-bottom: 6px;
   display: flex; align-items: center; justify-content: center;
 }
-.mp-root .mp-type-preview svg { width: 80%; height: 80%; }
-.mp-root .mp-type-name {
+.mp-root .mp-type-preview svg, .vx-root .vx-type-preview svg { width: 80%; height: 80%; }
+.mp-root .mp-type-name, .vx-root .vx-type-name {
   font-size: 12px; font-weight: 700;
   color: var(--ui-text);
   display: flex; align-items: center; gap: 6px;
 }
-.mp-root .mp-type-dot {
+.mp-root .mp-type-dot, .vx-root .vx-type-dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--mp-card-color, var(--ui-accent));
   box-shadow: 0 0 6px var(--mp-card-color, var(--ui-accent));
 }
-.mp-root .mp-type-tag {
+.mp-root .mp-type-tag, .vx-root .vx-type-tag {
   font-size: var(--font-size-xs);
   color: var(--ui-muted);
   margin-top: 2px;
   line-height: 1.35;
 }
-.mp-root .mp-current-marker {
+.mp-root .mp-current-marker, .vx-root .vx-current-marker {
   position: absolute; top: 6px; right: 6px;
   font-family: var(--font-mono);
   font-size: 8px;
@@ -3150,28 +3154,28 @@
   border-radius: 9999px;
   display: none;
 }
-.mp-root .mp-type-card.is-current .mp-current-marker { display: inline-flex; }
+.mp-root .mp-type-card.is-current .mp-current-marker, .vx-root .vx-type-card.is-current .vx-current-marker { display: inline-flex; }
 
 /* ── Common control bits ── */
-.mp-root .mp-ctrl-grp { display: flex; flex-direction: column; gap: 4px; }
-.mp-root .mp-ctrl-lbl {
+.mp-root .mp-ctrl-grp, .vx-root .vx-field { display: flex; flex-direction: column; gap: 4px; }
+.mp-root .mp-ctrl-lbl, .vx-root .vx-field-lbl {
   font-size: var(--font-size-sm); font-weight: 500;
   color: var(--ui-text-2);
   display: flex; align-items: center; gap: 6px;
 }
-.mp-root .mp-val-tag {
+.mp-root .mp-val-tag, .vx-root .mp-val-tag {
   margin-left: auto;
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   color: var(--mp-type-color);
   font-variant-numeric: tabular-nums;
 }
-.mp-root .mp-ctrl-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mp-root .mp-ctrl-row-2, .vx-root .vx-paired { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* Locked control (e.g. tile-height/angle on square/hex wallpaper groups) */
-.mp-root .mp-ctrl-grp.is-locked { opacity: 0.45; }
-.mp-root .mp-ctrl-grp.is-locked .mp-slider { cursor: not-allowed; pointer-events: none; }
-.mp-root .mp-lock-hint {
+.mp-root .mp-ctrl-grp.is-locked, .vx-root .vx-field.is-locked { opacity: 0.45; }
+.mp-root .mp-ctrl-grp.is-locked .mp-slider, .vx-root .vx-field.is-locked .mp-slider { cursor: not-allowed; pointer-events: none; }
+.mp-root .mp-lock-hint, .vx-root .mp-lock-hint {
   margin-left: 6px;
   font-size: var(--font-size-xs);
   text-transform: uppercase;
@@ -3181,7 +3185,7 @@
 }
 
 /* sliders */
-.mp-root .mp-slider {
+.mp-root .mp-slider, .vx-root .mp-slider {
   -webkit-appearance: none; appearance: none;
   width: 100%; height: 4px; border-radius: 2px;
   cursor: pointer; outline: none;
@@ -3190,7 +3194,7 @@
     var(--mp-type-color) var(--fill, 50%),
     var(--ui-border) var(--fill, 50%) 100%);
 }
-.mp-root .mp-slider::-webkit-slider-thumb {
+.mp-root .mp-slider::-webkit-slider-thumb, .vx-root .mp-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 14px; height: 14px; border-radius: 50%;
   background: var(--mp-type-color);
@@ -3198,7 +3202,7 @@
   box-shadow: 0 0 0 1.5px var(--mp-type-color);
   cursor: pointer;
 }
-.mp-root .mp-slider::-moz-range-thumb {
+.mp-root .mp-slider::-moz-range-thumb, .vx-root .mp-slider::-moz-range-thumb {
   width: 14px; height: 14px; border-radius: 50%;
   background: var(--mp-type-color);
   border: 2.5px solid var(--ui-panel, var(--ui-bg));
@@ -3207,8 +3211,8 @@
 }
 
 /* mode tile 3-up */
-.mp-root .mp-mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.mp-root .mp-mode-tile {
+.mp-root .mp-mode-row, .vx-root .mp-mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mp-root .mp-mode-tile, .vx-root .mp-mode-tile {
   background: var(--ui-ctrl);
   border: 1px solid var(--ui-border);
   border-radius: var(--radius-sm);
@@ -3218,27 +3222,27 @@
   transition: background-color 0.12s, color 0.12s, border-color 0.12s;
   color: var(--ui-text-2);
 }
-.mp-root .mp-mode-tile:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
-.mp-root .mp-mode-tile.active {
+.mp-root .mp-mode-tile:hover, .vx-root .mp-mode-tile:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
+.mp-root .mp-mode-tile.active, .vx-root .mp-mode-tile.active {
   border-color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 14%, var(--ui-ctrl));
   color: var(--mp-type-color);
 }
-.mp-root .mp-mode-tile svg {
+.mp-root .mp-mode-tile svg, .vx-root .mp-mode-tile svg {
   width: 32px; height: 32px;
   stroke-width: 1.4; fill: none;
 }
-.mp-root .mp-mode-tile .mp-mt-name {
+.mp-root .mp-mode-tile .mp-mt-name, .vx-root .mp-mode-tile .mp-mt-name {
   font-size: var(--font-size-xs); font-weight: 600;
   text-transform: uppercase; letter-spacing: 0.04em;
 }
 
 /* angle dial */
-.mp-root .mp-dial-row {
+.mp-root .mp-dial-row, .vx-root .vx-dial-row {
   display: grid; grid-template-columns: 56px 1fr; gap: 10px;
   align-items: center;
 }
-.mp-root .mp-dial {
+.mp-root .mp-dial, .vx-root .vx-dial {
   position: relative;
   width: 50px; height: 50px;
   border-radius: 50%;
@@ -3249,19 +3253,19 @@
   touch-action: none;
   user-select: none;
 }
-.mp-root .mp-dial.is-dragging { cursor: grabbing; }
-.mp-root .mp-dial-row.is-locked .mp-dial {
+.mp-root .mp-dial.is-dragging, .vx-root .vx-dial.is-dragging { cursor: grabbing; }
+.mp-root .mp-dial-row.is-locked .mp-dial, .vx-root .vx-dial-row.is-locked .vx-dial {
   opacity: 0.45;
   cursor: not-allowed;
   pointer-events: none;
 }
-.mp-root .mp-dial::after {
+.mp-root .mp-dial::after, .vx-root .vx-dial::after {
   content: ''; position: absolute; inset: 5px;
   border-radius: 50%;
   border: 1px dashed var(--ui-border-hi, var(--ui-border));
   pointer-events: none;
 }
-.mp-root .mp-dial-pin {
+.mp-root .mp-dial-pin, .vx-root .vx-dial-pin {
   position: absolute;
   width: 2px; height: 20px;
   background: var(--mp-type-color);
@@ -3272,12 +3276,12 @@
   box-shadow: 0 0 6px var(--mp-type-color);
   pointer-events: none;
 }
-.mp-root .mp-dial-knob {
+.mp-root .mp-dial-knob, .vx-root .mp-dial-knob {
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--ui-text);
   z-index: 2; pointer-events: none;
 }
-.mp-root .mp-dial-tick {
+.mp-root .mp-dial-tick, .vx-root .mp-dial-tick {
   position: absolute;
   width: 1px; height: 4px;
   background: var(--ui-border-hi, var(--ui-border));
@@ -3286,13 +3290,13 @@
   transform: translate(-50%, -50%) rotate(0deg) translateY(-21px);
   pointer-events: none;
 }
-.mp-root .mp-dial-tick.mp-tick-90  { transform: translate(-50%, -50%) rotate(90deg)  translateY(-21px); }
-.mp-root .mp-dial-tick.mp-tick-180 { transform: translate(-50%, -50%) rotate(180deg) translateY(-21px); }
-.mp-root .mp-dial-tick.mp-tick-270 { transform: translate(-50%, -50%) rotate(270deg) translateY(-21px); }
+.mp-root .mp-dial-tick.mp-tick-90, .vx-root .mp-dial-tick.mp-tick-90  { transform: translate(-50%, -50%) rotate(90deg)  translateY(-21px); }
+.mp-root .mp-dial-tick.mp-tick-180, .vx-root .mp-dial-tick.mp-tick-180 { transform: translate(-50%, -50%) rotate(180deg) translateY(-21px); }
+.mp-root .mp-dial-tick.mp-tick-270, .vx-root .mp-dial-tick.mp-tick-270 { transform: translate(-50%, -50%) rotate(270deg) translateY(-21px); }
 
 /* side tiles (binary pair) */
-.mp-root .mp-side-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.mp-root .mp-side-tile {
+.mp-root .mp-side-row, .vx-root .mp-side-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mp-root .mp-side-tile, .vx-root .mp-side-tile {
   background: var(--ui-ctrl);
   border: 1px solid var(--ui-border);
   border-radius: var(--radius-sm);
@@ -3303,43 +3307,45 @@
   transition: background-color 0.12s, color 0.12s, border-color 0.12s;
   color: var(--ui-text-2);
 }
-.mp-root .mp-side-tile:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
-.mp-root .mp-side-tile.active {
+.mp-root .mp-side-tile:hover, .vx-root .mp-side-tile:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
+.mp-root .mp-side-tile.active, .vx-root .mp-side-tile.active {
   border-color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 14%, var(--ui-ctrl));
   color: var(--mp-type-color);
 }
-.mp-root .mp-side-tile svg { width: 24px; height: 24px; stroke-width: 1.4; fill: none; }
-.mp-root .mp-side-tile .mp-st-name {
+.mp-root .mp-side-tile svg, .vx-root .mp-side-tile svg { width: 24px; height: 24px; stroke-width: 1.4; fill: none; }
+.mp-root .mp-side-tile .mp-st-name, .vx-root .mp-side-tile .mp-st-name {
   font-size: 11px; font-weight: 600;
 }
-.mp-root .mp-side-tile--text { grid-template-columns: 1fr; padding: 8px 6px; }
-.mp-root .mp-side-tile--text .mp-st-name { text-align: center; }
+.mp-root .mp-side-tile--text, .vx-root .mp-side-tile--text { grid-template-columns: 1fr; padding: 8px 6px; }
+.mp-root .mp-side-tile--text .mp-st-name, .vx-root .mp-side-tile--text .mp-st-name { text-align: center; }
 
 /* wallpaper atlas */
-.mp-root .mp-atlas-head {
+.mp-root .mp-atlas-head, .vx-root .mp-atlas-head {
   display: flex; align-items: center; justify-content: space-between;
   padding: 6px 0 4px;
   margin-top: 4px;
   border-top: 1px solid var(--ui-border);
 }
-.mp-root .mp-atlas-head:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
-.mp-root .mp-ash-title {
+.mp-root .mp-atlas-head:first-of-type, .vx-root .mp-atlas-head:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+.mp-root .mp-ash-title, .vx-root .mp-ash-title {
   font-size: var(--font-size-xs); font-weight: 700;
   color: var(--ui-text-2);
   letter-spacing: 0.08em; text-transform: uppercase;
   display: inline-flex; align-items: center; gap: 6px;
 }
-.mp-root .mp-ash-count {
+.mp-root .mp-ash-count, .vx-root .mp-ash-count {
   font-family: var(--font-mono); font-size: var(--font-size-xs);
   color: var(--ui-muted);
 }
 .mp-root .mp-atlas-head.is-active-family .mp-ash-title,
-.mp-root .mp-atlas-head.is-active-family .mp-ash-count { color: var(--mirror-wall-hue); }
-.mp-root .mp-atlas-grid {
+.mp-root .mp-atlas-head.is-active-family .mp-ash-count,
+.vx-root .mp-atlas-head.is-active-family .mp-ash-title,
+.vx-root .mp-atlas-head.is-active-family .mp-ash-count { color: var(--mirror-wall-hue); }
+.mp-root .mp-atlas-grid, .vx-root .mp-atlas-grid {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
 }
-.mp-root .mp-atlas-cell {
+.mp-root .mp-atlas-cell, .vx-root .mp-atlas-cell {
   aspect-ratio: 1;
   background: var(--ui-bg);
   border: 1px solid var(--ui-border);
@@ -3352,33 +3358,33 @@
   color: var(--ui-text-2);
   padding: 0;
 }
-.mp-root .mp-atlas-cell:hover {
+.mp-root .mp-atlas-cell:hover, .vx-root .mp-atlas-cell:hover {
   border-color: var(--ui-border-hi, var(--ui-border));
   transform: scale(1.04);
   z-index: 1;
 }
-.mp-root .mp-atlas-cell.active {
+.mp-root .mp-atlas-cell.active, .vx-root .mp-atlas-cell.active {
   border-color: var(--mirror-wall-hue);
   box-shadow: 0 0 0 1px var(--mirror-wall-hue) inset, 0 0 14px rgba(92, 217, 154, 0.18);
   color: var(--mirror-wall-hue);
 }
-.mp-root .mp-atlas-cell svg {
+.mp-root .mp-atlas-cell svg, .vx-root .mp-atlas-cell svg {
   width: 100%; height: 100%;
   stroke: currentColor; stroke-width: 1; fill: currentColor;
   fill-opacity: 0.85;
 }
-.mp-root .mp-atlas-cell .mp-ac-code {
+.mp-root .mp-atlas-cell .mp-ac-code, .vx-root .mp-atlas-cell .mp-ac-code {
   position: absolute; bottom: 1px; right: 3px;
   font-family: var(--font-mono); font-size: 8px;
   color: var(--ui-muted);
 }
-.mp-root .mp-atlas-cell.active .mp-ac-code { color: var(--mirror-wall-hue); }
+.mp-root .mp-atlas-cell.active .mp-ac-code, .vx-root .mp-atlas-cell.active .mp-ac-code { color: var(--mirror-wall-hue); }
 
 /* wallpaper composable-symmetry chip rows (lattice / rotation / mirrors) */
-.mp-root .mp-chip-row {
+.mp-root .mp-chip-row, .vx-root .mp-chip-row {
   display: flex; flex-wrap: wrap; gap: 4px;
 }
-.mp-root .mp-chip {
+.mp-root .mp-chip, .vx-root .mp-chip {
   font-size: 11px; font-weight: 600;
   background: var(--ui-ctrl);
   border: 1px solid var(--ui-border);
@@ -3388,23 +3394,23 @@
   cursor: pointer;
   transition: background-color 0.12s, color 0.12s, border-color 0.12s;
 }
-.mp-root .mp-chip:hover:not(:disabled) { border-color: var(--ui-border-hi, var(--ui-border)); }
-.mp-root .mp-chip.is-active {
+.mp-root .mp-chip:hover:not(:disabled), .vx-root .mp-chip:hover:not(:disabled) { border-color: var(--ui-border-hi, var(--ui-border)); }
+.mp-root .mp-chip.is-active, .vx-root .mp-chip.is-active {
   border-color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 14%, var(--ui-ctrl));
   color: var(--mp-type-color);
 }
-.mp-root .mp-chip:disabled {
+.mp-root .mp-chip:disabled, .vx-root .mp-chip:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.mp-root .mp-wall-desc {
+.mp-root .mp-wall-desc, .vx-root .mp-wall-desc {
   font-size: var(--font-size-xs);
   color: var(--ui-muted);
   padding: 4px 0 0;
   line-height: 1.35;
 }
-.mp-root .mp-wall-badge {
+.mp-root .mp-wall-badge, .vx-root .mp-wall-badge {
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   color: var(--mirror-wall-hue);
@@ -3579,7 +3585,7 @@
 .morph-panel .morph-toggle:focus-visible { outline: 2px solid var(--morph-accent); outline-offset: 2px; }
 
 /* info trigger + popover */
-.mp-root .mp-info-trigger {
+.mp-root .mp-info-trigger, .vx-root .mp-info-trigger {
   width: 14px; height: 14px;
   border: 1px solid color-mix(in srgb, var(--mp-type-color) 40%, var(--ui-border));
   border-radius: 50%;
@@ -3594,12 +3600,12 @@
   transition: background-color 0.14s, color 0.14s, border-color 0.14s;
   flex-shrink: 0;
 }
-.mp-root .mp-info-trigger:hover {
+.mp-root .mp-info-trigger:hover, .vx-root .mp-info-trigger:hover {
   background: var(--mp-type-color);
   color: #141417;
   border-color: var(--mp-type-color);
 }
-.mp-root .mp-info-backdrop {
+.mp-root .mp-info-backdrop, .vx-root .mp-info-backdrop {
   position: absolute; inset: 0;
   background: rgba(8, 8, 10, 0.65);
   backdrop-filter: blur(2px);
@@ -3607,8 +3613,8 @@
   display: none;
   cursor: pointer;
 }
-.mp-root .mp-info-backdrop.is-open { display: block; }
-.mp-root .mp-info-popover {
+.mp-root .mp-info-backdrop.is-open, .vx-root .mp-info-backdrop.is-open { display: block; }
+.mp-root .mp-info-popover, .vx-root .mp-info-popover {
   position: absolute;
   top: 12px; left: 12px; right: 12px;
   z-index: 50;
@@ -3625,15 +3631,15 @@
   max-height: calc(100% - 24px);
   overflow-y: auto;
 }
-.mp-root .mp-info-popover.is-open { display: block; }
-.mp-root .mp-ip-head {
+.mp-root .mp-info-popover.is-open, .vx-root .mp-info-popover.is-open { display: block; }
+.mp-root .mp-ip-head, .vx-root .mp-ip-head {
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: 12px;
   margin-bottom: 10px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--ui-border);
 }
-.mp-root .mp-ip-title-tag {
+.mp-root .mp-ip-title-tag, .vx-root .mp-ip-title-tag {
   display: block;
   font-family: var(--font-mono);
   font-size: 9px;
@@ -3643,12 +3649,12 @@
   text-transform: uppercase;
   margin-bottom: 3px;
 }
-.mp-root .mp-ip-title {
+.mp-root .mp-ip-title, .vx-root .mp-ip-title {
   font-size: 13px;
   font-weight: 700;
   color: var(--ui-text);
 }
-.mp-root .mp-ip-close {
+.mp-root .mp-ip-close, .vx-root .mp-ip-close {
   width: 22px; height: 22px;
   background: var(--ui-ctrl);
   border: 1px solid var(--ui-border);
@@ -3660,19 +3666,19 @@
   flex-shrink: 0;
   transition: background-color 0.12s, color 0.12s, border-color 0.12s;
 }
-.mp-root .mp-ip-close:hover {
+.mp-root .mp-ip-close:hover, .vx-root .mp-ip-close:hover {
   background: var(--ui-danger); border-color: var(--ui-danger); color: var(--ui-on-danger);
 }
-.mp-root .mp-ip-close svg {
+.mp-root .mp-ip-close svg, .vx-root .mp-ip-close svg {
   width: 10px; height: 10px;
   stroke: currentColor; fill: none;
   stroke-width: 2.4; stroke-linecap: round;
 }
-.mp-root .mp-ip-body p { margin: 0; }
-.mp-root .mp-ip-body p + p { margin-top: 6px; }
-.mp-root .mp-ip-body strong { color: var(--ui-text); font-weight: 600; }
-.mp-root .mp-ip-body em { color: var(--ui-text-2); font-style: italic; }
-.mp-root .mp-ip-body code {
+.mp-root .mp-ip-body p, .vx-root .mp-ip-body p { margin: 0; }
+.mp-root .mp-ip-body p + p, .vx-root .mp-ip-body p + p { margin-top: 6px; }
+.mp-root .mp-ip-body strong, .vx-root .mp-ip-body strong { color: var(--ui-text); font-weight: 600; }
+.mp-root .mp-ip-body em, .vx-root .mp-ip-body em { color: var(--ui-text-2); font-style: italic; }
+.mp-root .mp-ip-body code, .vx-root .mp-ip-body code {
   font-family: var(--font-mono); font-size: 10.5px;
   background: color-mix(in srgb, var(--mp-type-color) 14%, var(--ui-ctrl));
   border: 1px solid color-mix(in srgb, var(--mp-type-color) 35%, var(--ui-border));
@@ -3681,7 +3687,7 @@
   color: var(--mp-type-color);
   margin: 0 1px;
 }
-.mp-root .mp-ip-note {
+.mp-root .mp-ip-note, .vx-root .mp-ip-note {
   margin-top: 10px;
   padding: 6px 8px;
   background: color-mix(in srgb, var(--mp-type-color) 8%, var(--ui-panel-alt, var(--ui-ctrl)));
@@ -3691,14 +3697,14 @@
   color: var(--ui-text-2);
   line-height: 1.45;
 }
-.mp-root .mp-ip-key {
+.mp-root .mp-ip-key, .vx-root .mp-ip-key {
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid var(--ui-border);
   display: flex; flex-direction: column;
   gap: 6px;
 }
-.mp-root .mp-ip-key h5 {
+.mp-root .mp-ip-key h5, .vx-root .mp-ip-key h5 {
   margin: 0 0 4px;
   font-size: var(--font-size-xs);
   text-transform: uppercase;
@@ -3706,7 +3712,7 @@
   color: var(--ui-muted);
   font-weight: 700;
 }
-.mp-root .mp-ip-key-row {
+.mp-root .mp-ip-key-row, .vx-root .mp-ip-key-row {
   display: grid;
   grid-template-columns: 58px 36px 1fr;
   gap: 8px;
@@ -3715,7 +3721,7 @@
   color: var(--ui-text-2);
   line-height: 1.4;
 }
-.mp-root .mp-ip-key-code {
+.mp-root .mp-ip-key-code, .vx-root .mp-ip-key-code {
   font-family: var(--font-mono);
   font-size: 10.5px;
   background: color-mix(in srgb, var(--mp-type-color) 14%, var(--ui-ctrl));
@@ -3727,7 +3733,7 @@
   white-space: nowrap;
   font-weight: 700;
 }
-.mp-root .mp-ip-key-svg {
+.mp-root .mp-ip-key-svg, .vx-root .mp-ip-key-svg {
   width: 36px; height: 24px;
   stroke: var(--mp-type-color);
   stroke-width: 1.4;
@@ -3739,7 +3745,7 @@
 }
 
 /* ── Wallpaper Styles/Build mode toggle ───────────────────────────────────── */
-.mp-root .mp-wallmode {
+.mp-root .mp-wallmode, .vx-root .mp-wallmode {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -3748,7 +3754,7 @@
   border-radius: var(--radius-md);
   align-self: flex-start;
 }
-.mp-root .mp-wallmode-btn {
+.mp-root .mp-wallmode-btn, .vx-root .mp-wallmode-btn {
   font-size: 11px; font-weight: 600;
   padding: 4px 12px;
   border: none; border-radius: var(--radius-sm);
@@ -3757,16 +3763,16 @@
   cursor: pointer;
   transition: background-color 0.12s, color 0.12s;
 }
-.mp-root .mp-wallmode-btn.is-active {
+.mp-root .mp-wallmode-btn.is-active, .vx-root .mp-wallmode-btn.is-active {
   background: color-mix(in srgb, var(--mp-type-color) 18%, var(--ui-ctrl));
   color: var(--mp-type-color);
 }
 
 /* ── Wallpaper Styles gallery (cards + dice) ──────────────────────────────── */
-.mp-root .mp-wallgrid-bar {
+.mp-root .mp-wallgrid-bar, .vx-root .mp-wallgrid-bar {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
 }
-.mp-root .mp-wallgrid-dice {
+.mp-root .mp-wallgrid-dice, .vx-root .mp-wallgrid-dice {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 12px; font-weight: 600;
   padding: 6px 12px;
@@ -3777,22 +3783,22 @@
   cursor: pointer;
   transition: background-color 0.14s, border-color 0.14s, transform 0.08s;
 }
-.mp-root .mp-wallgrid-dice:hover {
+.mp-root .mp-wallgrid-dice:hover, .vx-root .mp-wallgrid-dice:hover {
   background: color-mix(in srgb, var(--mp-type-color) 22%, var(--ui-ctrl));
 }
-.mp-root .mp-wallgrid-dice:active { transform: scale(0.96); }
-.mp-root .mp-wallgrid-dice-glyph { font-size: 15px; line-height: 1; }
-.mp-root .mp-wallgrid-dice-hint {
+.mp-root .mp-wallgrid-dice:active, .vx-root .mp-wallgrid-dice:active { transform: scale(0.96); }
+.mp-root .mp-wallgrid-dice-glyph, .vx-root .mp-wallgrid-dice-glyph { font-size: 15px; line-height: 1; }
+.mp-root .mp-wallgrid-dice-hint, .vx-root .mp-wallgrid-dice-hint {
   font-size: var(--font-size-xs);
   color: var(--ui-muted);
 }
-.mp-root .mp-wallgrid-section {
+.mp-root .mp-wallgrid-section, .vx-root .mp-wallgrid-section {
   font-size: 10px; font-weight: 700;
   letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ui-text-2, var(--ui-muted));
   margin-top: 2px;
 }
-.mp-root .mp-wallgrid {
+.mp-root .mp-wallgrid, .vx-root .mp-wallgrid {
   container-type: inline-size;
   container-name: mp-wallgrid;
   display: grid;
@@ -3801,12 +3807,12 @@
 }
 /* Responsive grid via container query (panel width, not viewport). */
 @container mp-wallgrid (min-width: 300px) {
-  .mp-root .mp-wallgrid { grid-template-columns: repeat(4, 1fr); }
+  .mp-root .mp-wallgrid, .vx-root .mp-wallgrid { grid-template-columns: repeat(4, 1fr); }
 }
 @container mp-wallgrid (min-width: 420px) {
-  .mp-root .mp-wallgrid { grid-template-columns: repeat(5, 1fr); }
+  .mp-root .mp-wallgrid, .vx-root .mp-wallgrid { grid-template-columns: repeat(5, 1fr); }
 }
-.mp-root .mp-stylecard {
+.mp-root .mp-stylecard, .vx-root .mp-stylecard {
   position: relative;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 6px 4px 5px;
@@ -3817,19 +3823,19 @@
   color: var(--ui-text-2);
   transition: border-color 0.12s, background-color 0.12s, box-shadow 0.12s, transform 0.08s;
 }
-.mp-root .mp-stylecard:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
-.mp-root .mp-stylecard:active { transform: scale(0.97); }
-.mp-root .mp-stylecard:focus-visible {
+.mp-root .mp-stylecard:hover, .vx-root .mp-stylecard:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
+.mp-root .mp-stylecard:active, .vx-root .mp-stylecard:active { transform: scale(0.97); }
+.mp-root .mp-stylecard:focus-visible, .vx-root .mp-stylecard:focus-visible {
   outline: 2px solid var(--mp-type-color);
   outline-offset: 2px;
 }
-.mp-root .mp-stylecard.is-active {
+.mp-root .mp-stylecard.is-active, .vx-root .mp-stylecard.is-active {
   border-color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 16%, var(--ui-ctrl));
   box-shadow: 0 0 0 1px var(--mp-type-color), 0 0 9px -3px var(--mp-type-color);
 }
 /* Unmistakable "selected" badge on the active card. */
-.mp-root .mp-stylecard.is-active::after {
+.mp-root .mp-stylecard.is-active::after, .vx-root .mp-stylecard.is-active::after {
   content: '✓';
   position: absolute; top: 4px; right: 4px;
   width: 14px; height: 14px;
@@ -3839,23 +3845,23 @@
   color: var(--ui-bg);
   pointer-events: none;
 }
-.mp-root .mp-stylecard--preset {
+.mp-root .mp-stylecard--preset, .vx-root .mp-stylecard--preset {
   border-color: color-mix(in srgb, var(--mp-type-color) 30%, var(--ui-border));
 }
-.mp-root .mp-stylecard-thumb {
+.mp-root .mp-stylecard-thumb, .vx-root .mp-stylecard-thumb {
   width: 100%; aspect-ratio: 1 / 1;
   border-radius: 4px;
   overflow: hidden;
   background: var(--ui-bg);
   display: block;
 }
-.mp-root .mp-stylecard-thumb canvas { display: block; width: 100%; height: 100%; }
-.mp-root .mp-stylecard-name {
+.mp-root .mp-stylecard-thumb canvas, .vx-root .mp-stylecard-thumb canvas { display: block; width: 100%; height: 100%; }
+.mp-root .mp-stylecard-name, .vx-root .mp-stylecard-name {
   font-size: 10px; font-weight: 600;
   text-align: center; line-height: 1.2;
   color: var(--ui-text);
 }
-.mp-root .mp-stylecard-sub {
+.mp-root .mp-stylecard-sub, .vx-root .mp-stylecard-sub {
   font-size: 9px;
   letter-spacing: 0.04em;
   color: var(--ui-text-2, var(--ui-muted));
@@ -4057,7 +4063,7 @@
 }
 
 /* ── Snapping feedback (auto-changed chips + transient line) ───────────────── */
-.mp-root .mp-snap-line {
+.mp-root .mp-snap-line, .vx-root .mp-snap-line {
   font-size: var(--font-size-xs);
   color: var(--mp-type-color);
   background: color-mix(in srgb, var(--mp-type-color) 10%, transparent);
@@ -4066,11 +4072,11 @@
   padding: 5px 8px;
   line-height: 1.35;
 }
-.mp-root .mp-wall-badge-id {
+.mp-root .mp-wall-badge-id, .vx-root .mp-wall-badge-id {
   font-family: var(--font-mono);
   opacity: 0.7;
 }
-.mp-root .mp-lock-note {
+.mp-root .mp-lock-note, .vx-root .mp-lock-note {
   font-size: var(--font-size-xs);
   color: var(--ui-muted);
   line-height: 1.35;
@@ -4078,7 +4084,7 @@
 }
 
 /* Mirror panel — reorder drag + multiplier warning */
-.mp-root .mp-stack-warn {
+.mp-root .mp-stack-warn, .vx-root .vx-stack-warn {
   font-family: var(--font-mono); font-size: 9px;
   letter-spacing: 0.04em;
   color: var(--ui-danger);
@@ -4090,13 +4096,13 @@
   text-transform: uppercase;
   font-weight: 700;
 }
-.mp-root .mp-row { cursor: grab; }
-.mp-root .mp-row[draggable="true"]:active { cursor: grabbing; }
-.mp-root .mp-row--dragging {
+.mp-root .mp-row, .vx-root .vx-row { cursor: grab; }
+.mp-root .mp-row[draggable="true"]:active, .vx-root .vx-row[draggable="true"]:active { cursor: grabbing; }
+.mp-root .mp-row--dragging, .vx-root .mp-row--dragging {
   opacity: 0.5;
   outline: 1px dashed var(--mp-row-color, var(--ui-accent));
 }
-.mp-root .mp-drop-indicator {
+.mp-root .mp-drop-indicator, .vx-root .mp-drop-indicator {
   height: 2px;
   border-radius: 999px;
   background: var(--ui-accent);
@@ -14899,7 +14905,7 @@ body:not(.mobile-layout) .workspace-shell:has(> #tool-bar.toolbar-docked-top) > 
   }
   /* Per-class variants of the visual only. */
   [data-ui-skin] input.pen-sld[type='range']:not(.tux-nope) { --tux-track: var(--touch-slider-track-pen); }
-  [data-ui-skin] .mp-root input.mp-slider[type='range']:not(.tux-nope) { --tux-fill-color: var(--mp-type-color); }
+  [data-ui-skin] .mp-root input.mp-slider[type='range']:not(.tux-nope), [data-ui-skin] .vx-root input.mp-slider[type='range']:not(.tux-nope) { --tux-fill-color: var(--mp-type-color); }
   [data-ui-skin] .morph-panel input.morph-slider[type='range']:not(.tux-nope) { --tux-fill-color: var(--morph-accent); }
   /* Draw-order: gradient reveal track, 6px, white thumb with a tinted halo ring. */
   [data-ui-skin] input.draw-order-slider[type='range']:not(.tux-nope) { --tux-track: 6px; }
@@ -15196,7 +15202,8 @@ body .lvl-layer-list, body #pen-list, body .pen-pick-list, body .vtp-fp-list, bo
 body .gm-module-menu, body .settings-panel-body, body .right-panel-section-scroll,
 body .palette-picker-menu, body .hg-preset-popover, body .mp-root .mp-info-popover,
 body .ctxbar-menu, body .ctxbar-align-flyout, body .ctxbar-algo-flyout, body .ctxbar-scene-flyout,
-body .vtp-size-pop, body .lvl-algo-submenu, body .algo-draw-picker {
+body .vtp-size-pop, body .lvl-algo-submenu, body .algo-draw-picker,
+body .vx-root .mp-info-popover {
   overscroll-behavior: contain;
 }
 /* === END TUX-002 === */
@@ -15571,10 +15578,10 @@ body.touch-ui .petal-designer-window:not(.petal-designer-inline) .petal-hist { d
  * (0,2,0) `.mp-root .mp-icon-btn` 22px rule above. The gap keeps the hit rects apart. */
 /* Three 44px buttons beside the thumb leave the name ~52px wide in a 290px pane. The actions drop
  * to their own right-aligned line so the name keeps >= 96px (no viewport media query, Q1). */
-body.touch-ui .mp-root .mp-row { grid-template-columns: 36px minmax(0, 1fr); }
-body.touch-ui .mp-root .mp-row-name-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-body.touch-ui .mp-root .mp-row-actions { grid-column: 1 / -1; justify-content: flex-end; gap: 2px; }
-body.touch-ui .mp-root .mp-row-actions .mp-icon-btn {
+body.touch-ui .mp-root .mp-row, body.touch-ui .vx-root .vx-row { grid-template-columns: 36px minmax(0, 1fr); }
+body.touch-ui .mp-root .mp-row-name-text, body.touch-ui .vx-root .vx-row-name-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+body.touch-ui .mp-root .mp-row-actions, body.touch-ui .vx-root .vx-row-actions { grid-column: 1 / -1; justify-content: flex-end; gap: 2px; }
+body.touch-ui .mp-root .mp-row-actions .mp-icon-btn, body.touch-ui .vx-root .vx-row-actions .vx-icon-btn {
   width: var(--touch-target-min); height: var(--touch-target-min);
   min-width: var(--touch-target-min); min-height: var(--touch-target-min);
 }
@@ -16165,7 +16172,8 @@ body.touch-ui .ctxbar.ctxbar--fill { margin-top: calc(-1 * var(--safe-bottom, 0p
   .mp-ctrl-lbl,
   .vtp-scrub-name,
   .vtp-field-cap label,
-  [data-reset-hold] {
+  [data-reset-hold],
+.vx-field-lbl {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
@@ -16178,28 +16186,28 @@ body.touch-ui .ctxbar.ctxbar--fill { margin-top: calc(-1 * var(--safe-bottom, 0p
  * panning the pane. Unscoped (0,1,0) beats the `button` rules. Hit boxes extend with a ::before
  * so the 14x20 visual stays. The extension goes left and up/down only, away from the title,
  * toggle and delete buttons. */
-.noise-grip, .pen-grip, .optimization-grip, .mp-row-grip, .angle-dial { touch-action: none; }
-.mp-root .mp-row-grip {
+.noise-grip, .pen-grip, .optimization-grip, .mp-row-grip, .angle-dial, .vx-row-grip { touch-action: none; }
+.mp-root .mp-row-grip, .vx-root .vx-row-grip {
   background: transparent; border: none; padding: 2px; cursor: grab;
   display: grid; grid-template-columns: repeat(2, 4px); gap: 2px; place-content: center;
   align-self: center; justify-self: start; position: relative;
 }
-.mp-root .mp-row-grip .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ui-muted); }
-.mp-root .mp-row-grip:active { cursor: grabbing; }
-.mp-root .mp-row { grid-template-columns: auto 36px 1fr auto; }
-.mp-root .mp-row.dragging { opacity: 0.6; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); transform: scale(1.01); }
+.mp-root .mp-row-grip .dot, .vx-root .vx-row-grip .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ui-muted); }
+.mp-root .mp-row-grip:active, .vx-root .vx-row-grip:active { cursor: grabbing; }
+.mp-root .mp-row, .vx-root .vx-row { grid-template-columns: auto 36px 1fr auto; }
+.mp-root .mp-row.dragging, .vx-root .vx-row.dragging { opacity: 0.6; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); transform: scale(1.01); }
 .noise-card.dragging, .image-effect-card.dragging, .optimization-card.dragging { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
 @media (pointer: coarse) {
-  .optimization-grip, .mp-row-grip { position: relative; }
-  .optimization-grip::before, .mp-root .mp-row-grip::before {
+  .optimization-grip, .mp-row-grip, .vx-row-grip { position: relative; }
+  .optimization-grip::before, .mp-root .mp-row-grip::before, .vx-root .vx-row-grip::before {
     content: ''; position: absolute; left: 50%; top: 50%;
     width: var(--touch-target-min); height: var(--touch-target-min);
     transform: translate(-50%, -50%);
   }
 }
-body.touch-ui .mp-root .mp-row { grid-template-columns: auto 36px minmax(0, 1fr); }
-body.touch-ui .optimization-grip, body.touch-ui .mp-root .mp-row-grip { position: relative; }
-body.touch-ui .optimization-grip::before, body.touch-ui .mp-root .mp-row-grip::before {
+body.touch-ui .mp-root .mp-row, body.touch-ui .vx-root .vx-row { grid-template-columns: auto 36px minmax(0, 1fr); }
+body.touch-ui .optimization-grip, body.touch-ui .mp-root .mp-row-grip, body.touch-ui .vx-root .vx-row-grip { position: relative; }
+body.touch-ui .optimization-grip::before, body.touch-ui .mp-root .mp-row-grip::before, body.touch-ui .vx-root .vx-row-grip::before {
   content: ''; position: absolute; left: 50%; top: 50%;
   width: var(--touch-target-min); height: var(--touch-target-min);
   transform: translate(-50%, -50%);
@@ -16883,17 +16891,17 @@ body.touch-ui #left-pane :is(.pathfinder-panel-grid-shape-modes, .pathfinder-pan
 body.touch-ui #left-pane .pathfinder-panel-shape-modes { flex-wrap: wrap; }
 body.touch-ui #left-pane :is(.pf-btn, .pf-mode-btn, .pf-expand-btn) { height: var(--touch-target-min); }
 /* Mirror modifier panel. */
-body.touch-ui .mp-root :is(.mp-stack-add, .mp-change-cta, .mp-side-tile) { min-height: var(--touch-target-min); box-sizing: border-box; }
-body.touch-ui .mp-root .mp-change-cta { height: var(--touch-target-min); }
-body.touch-ui .mp-root .mp-row { grid-template-columns: var(--touch-target-min) 1fr auto; }
-body.touch-ui .mp-root .mp-row-thumb { width: var(--touch-target-min); height: var(--touch-target-min); aspect-ratio: auto; }
-body.touch-ui .mp-root .mp-ctrl-row-2 { grid-template-columns: 1fr; }
-body.touch-ui .mp-root .mp-info-trigger { position: relative; }
-body.touch-ui .mp-root .mp-info-trigger::before {
+body.touch-ui .mp-root :is(.mp-stack-add, .mp-change-cta, .mp-side-tile), body.touch-ui .vx-root :is(.vx-stack-add, .vx-change-cta, .mp-side-tile) { min-height: var(--touch-target-min); box-sizing: border-box; }
+body.touch-ui .mp-root .mp-change-cta, body.touch-ui .vx-root .vx-change-cta { height: var(--touch-target-min); }
+body.touch-ui .mp-root .mp-row, body.touch-ui .vx-root .vx-row { grid-template-columns: var(--touch-target-min) 1fr auto; }
+body.touch-ui .mp-root .mp-row-thumb, body.touch-ui .vx-root .vx-row-thumb { width: var(--touch-target-min); height: var(--touch-target-min); aspect-ratio: auto; }
+body.touch-ui .mp-root .mp-ctrl-row-2, body.touch-ui .vx-root .vx-paired { grid-template-columns: 1fr; }
+body.touch-ui .mp-root .mp-info-trigger, body.touch-ui .vx-root .mp-info-trigger { position: relative; }
+body.touch-ui .mp-root .mp-info-trigger::before, body.touch-ui .vx-root .mp-info-trigger::before {
   content: ''; position: absolute; left: 50%; top: 50%;
   width: var(--touch-target-min); height: var(--touch-target-min); transform: translate(-50%, -50%);
 }
-body.touch-ui .mp-root .mp-ctrl-lbl:has(> .mp-info-trigger) { min-height: var(--touch-target-min); }
+body.touch-ui .mp-root .mp-ctrl-lbl:has(> .mp-info-trigger), body.touch-ui .vx-root .vx-field-lbl:has(> .mp-info-trigger) { min-height: var(--touch-target-min); }
 /* === END TUX-041 slice B4 === */
 
 /* === TUX-046 follow-up: scroll cue on long modals ===
@@ -17803,7 +17811,9 @@ html[data-sp-boot] .sp, .sp[data-no-fx] { animation: none; }
 .top-menu-recent .recent-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; text-align: left; }
 .top-menu-recent .recent-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; line-height: 1.2; }
 .top-menu-recent .recent-meta { font: 400 10px/1.2 var(--font-mono); color: var(--ui-muted); white-space: nowrap; }
-body.phone-layout #top-menubar .top-menu-subpanel {
+/* Touch (phone and iPad): submenus open inline under their row. The iPad panel scrolls (overflow-y: auto), which clips a
+   flyout hung outside its box, so taps on it fell through to the canvas (F1, review W4 P1-1). */
+body.touch-ui #top-menubar .top-menu-subpanel {
   position: static; min-width: 0; width: 100%; box-sizing: border-box; box-shadow: none; border: 0; border-radius: 0; padding: 0 0 0 12px;
 }
 body.phone-layout #top-menubar .top-menu-recent .recent-name { max-width: 55vw; }
@@ -19024,6 +19034,718 @@ body.touch-ui .pen-studio .pen-studio-matrix-row { min-height: calc(var(--touch-
 .vs3-markspace-hint { margin: -2px 0 6px; padding: 0 2px; font-size: 11px; line-height: 1.3; color: var(--text-dim, var(--text-muted, inherit)); opacity: 0.85; }
 .vs3-markspace-hint[data-level-s="1"]::before { content: "\2713\00a0"; }
 .vs3-row.vs3-row-long-lbl .vs3-lbl { white-space: normal; overflow-wrap: break-word; line-height: 1.2; }
+
+/* ==== Layer Effects: per-unit CSS regions (W0 scaffold). Write only inside your own region. ==== */
+
+/* ==== FX-REGION FX-COMPONENTS BEGIN ==== */
+/* Shared design-system components (src/ui/components/{stack-row,type-picker,picture-toggle,paired-slider,
+   dial-slider,falloff-block}.js). The Mirror look lives in the .mp-root rules above, aliased to the
+   generic .vx-root / .vx-* selectors; this region holds only what is new for non-Mirror clients. */
+.vx-root { --mp-type-color: var(--vx-type-color, var(--ui-accent)); }
+
+/* Category glyph beside the color dot on a stack row (color is never the only carrier). */
+.vx-root .vx-row-cat {
+  display: inline-flex; align-items: center; flex: none;
+  color: var(--vx-row-color, var(--ui-accent));
+}
+.vx-root .vx-row-cat svg { width: 12px; height: 12px; display: block; }
+.vx-root .vx-row[data-fx-keyscope]:focus-visible {
+  outline: 2px solid var(--vx-row-color, var(--ui-accent)); outline-offset: 1px;
+}
+
+/* Type picker: grouped, searchable grid. */
+.vx-root .vx-picker-group { display: flex; flex-direction: column; gap: 6px; }
+.vx-root .vx-picker-group[hidden], .vx-root .vx-type-card[hidden], .vx-root .vx-picker-empty[hidden] { display: none; }
+.vx-root .vx-picker-group-label {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.vx-root .vx-picker-search {
+  width: 100%; box-sizing: border-box; min-height: 30px; padding: 4px 10px;
+  background: var(--ui-ctrl); color: var(--ui-text);
+  border: 1px solid var(--ui-border); border-radius: 6px;
+  font: inherit; font-size: 12px;
+}
+.vx-root .vx-picker-search:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.vx-root .vx-picker-empty { color: var(--ui-muted); font-size: 12px; padding: 6px 2px; }
+
+/* On-color ink for the category-colored controls (the editor sets --vx-type-ink / --vx-card-ink from the
+   skin's --fx-cat-<id>-ink). Unset, they fall back to Mirror's own near-black, so Mirror is unchanged. */
+.vx-root .vx-change-cta { color: var(--vx-type-ink, #141417); }
+.vx-root .vx-change-cta:hover { background: color-mix(in srgb, var(--vx-cta-hover-mix, white) 12%, var(--mp-type-color)); }
+.vx-root .vx-change-cta.is-cancel { color: var(--ui-on-danger); }
+.vx-root .vx-change-cta.is-cancel:hover { background: var(--ui-danger); }
+.vx-root .vx-current-marker { color: var(--vx-card-ink, #1a1a1a); }
+
+/* Picture toggles in the effect editor: sentence case, like Mirror's Outer / Inner. */
+.fx-editor .mp-mode-tile .mp-mt-name { text-transform: none; letter-spacing: 0; font-size: 11px; white-space: nowrap; }
+.fx-editor .mp-mode-row { gap: 4px; }
+.fx-editor .mp-mode-tile { padding: 6px 2px 4px; min-width: 0; }
+
+/* Falloff block. */
+.vx-root .vx-falloff { display: flex; flex-direction: column; gap: 8px; }
+.vx-root .vx-fo-card {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 8px; border: 1px solid var(--ui-border); border-radius: 8px;
+  background: var(--ui-panel-alt, var(--ui-ctrl));
+}
+.vx-root .vx-fo-inert { opacity: .45; pointer-events: none; } /* Threshold / Feather while Amount is 0 */
+.vx-root .vx-fo-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px; }
+.vx-root .vx-fo-title { font-size: 12px; font-weight: 600; color: var(--ui-text); }
+/* Five modes in two even rows (3 + 2), one selected style shared with the side / axis toggles. */
+.vx-root .vx-fo-modes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; min-width: 0; }
+.vx-root .vx-fo-mode:nth-child(-n+3) { grid-column: span 2; }
+.vx-root .vx-fo-mode:nth-child(n+4) { grid-column: span 3; }
+.vx-root .vx-fo-modes:has(.vx-fo-mode:nth-child(-n+4):last-child) .vx-fo-mode { grid-column: span 3; }
+.vx-root .vx-fo-mode {
+  min-height: 28px; padding: 3px 4px; border-radius: 6px; cursor: pointer; min-width: 0;
+  background: var(--ui-ctrl); color: var(--ui-text-2);
+  border: 1px solid var(--ui-border);
+  font: inherit; font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.vx-root .vx-fo-mode:hover { border-color: var(--ui-border-hi, var(--ui-border)); }
+.vx-root .vx-fo-mode.active {
+  border-color: var(--mp-type-color); color: var(--mp-type-color);
+  background: color-mix(in srgb, var(--mp-type-color) 14%, var(--ui-ctrl));
+}
+.vx-root .vx-fo-mode:focus-visible { outline: 2px solid var(--mp-type-color); outline-offset: 1px; }
+/* Left | Right | Both (and Axis) sit in one even row. */
+.vx-falloff .mp-side-row--text { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.vx-falloff .mp-side-tile--text { padding: 6px 4px; }
+.vx-root .vx-fo-remove { flex: none; }
+.vx-root .vx-fo-invert { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ui-text-2); cursor: pointer; }
+.vx-root .vx-falloff > .vx-fo-add { align-self: stretch; }
+
+/* Touch: the new controls keep 44 px targets. */
+body.touch-ui .vx-root :is(.vx-fo-mode, .vx-fo-remove, .vx-fo-add, .vx-picker-search, .vx-fo-invert) {
+  min-height: var(--touch-target-min); box-sizing: border-box;
+}
+body.touch-ui .vx-root .vx-fo-remove { min-width: var(--touch-target-min); }
+body.touch-ui .vx-root .vx-fo-mode { white-space: normal; line-height: 1.15; padding: 4px 2px; }
+/* The Mirror panel's own axis stack looks exactly like base (spec 11.5: Mirror shows no visual change).
+   The Effects tab restyles every .vx-row (hover-reveal actions, sentence-case summary, selection toggled
+   by the tab on all rows), so these rules, at higher specificity, restore base inside .fx-mirror-panel.
+   The selected axis is also marked .mp-selected, which the tab never touches. */
+body:not(.touch-ui) .fx-tab .fx-mirror-panel .vx-row.mp-row { position: static; }
+.fx-tab .fx-mirror-panel .mp-row.mp-selected {
+  background: var(--ui-ctrl-hov, var(--ui-ctrl));
+  box-shadow: 0 0 0 1px var(--mp-row-color, var(--ui-accent));
+}
+.fx-tab .fx-mirror-panel .mp-row-thumb { color: var(--ui-text); }
+.fx-tab .fx-mirror-panel .mp-row-summary { text-transform: uppercase; letter-spacing: 0.04em; }
+body:not(.touch-ui) .fx-tab .fx-mirror-panel .mp-row-actions :is([data-act="delete"], [data-act="menu"], [data-act="lock"]:not(.active)) {
+  position: static; opacity: 1; pointer-events: auto; background: none;
+}
+/* Type picker header (step label, title, Cancel) stays visible while the picker's grid scrolls under it: the
+   Noise type picker, an effect's Change type and Mirror's Change type. An editor box that holds an open picker
+   (and every editor box around it) clips with overflow:clip (same look as hidden, but not a scroll container),
+   so the header sticks to the panel's own scroller instead of to a box that never scrolls. Editors with no
+   picker open keep overflow:hidden, so Mirror's resting look is untouched. The gradient sits on an opaque panel color so the cards do not show
+   through; at rest the pixels are unchanged. */
+.vx-editor:has(.vx-editor-hdr.is-picker) { overflow: clip; }
+.mp-root .mp-editor-hdr.is-picker, .vx-root .vx-editor-hdr.is-picker {
+  position: sticky; top: var(--fx-sticky-top, 0px); z-index: 3;
+  background-color: var(--ui-panel-alt, var(--ui-ctrl));
+}
+/* The left pane's own Algorithm | Effects tab bar is sticky too: the picker header parks right below it. */
+#left-panel-content:has(#left-tabs:not([hidden])) { --fx-sticky-top: 36px; }
+body.touch-ui #left-panel-content:has(#left-tabs:not([hidden])) { --fx-sticky-top: var(--touch-target-min); }
+
+/* POL: the shared DialSlider inside a control that already prints its own label (Pendulum, Petalis shading,
+   Scene3D rows). The dial row's duplicate label is hidden; the dial keeps its 50 px (44 px touch) face. */
+.fx-dial-slot .vx-field-lbl { display: none; }
+.fx-dial-slot .vx-dial-row { padding: 0; }
+.vs3-ctl .fx-dial-slot { width: 100%; min-width: 0; }
+.petal-dial-row { grid-column: 1 / -1; }
+.algo-band-pic .algo-band-zone-soft { opacity: .08; }
+/* Noise type picker header: Cancel stays right-aligned on the first line and the title wraps beside it (review P3-9). */
+.fx-noise-picker.vx-root .vx-editor-hdr.is-picker { flex-wrap: nowrap; align-items: flex-start; }
+.fx-noise-picker.vx-root .vx-editor-hdr-left { flex: 1 1 0; min-width: 0; }
+.fx-noise-picker.vx-root .vx-type-chip { white-space: normal; overflow-wrap: anywhere; }
+.fx-noise-picker.vx-root .vx-change-cta { flex: none; margin-left: auto; }
+.vtp-angle-mount.fx-dial-slot { display: block; width: 100%; }
+.paint-bucket-row-angle > .fx-dial-slot { grid-column: 2 / -1; min-width: 0; }
+.ctxbar-fly-ctl .fx-dial-slot { min-width: 0; width: 100%; }
+.petal-dial-row .vx-dial-row { padding: 2px 0; }
+/* ==== FX-REGION FX-COMPONENTS END ==== */
+/* ---- end of FX-COMPONENTS region marker ---- */
+
+/* ==== FX-REGION FX-TAB BEGIN ==== */
+/* Left pane Algorithm | Effects tabs, the Effects stack, the "Editing" panel (src/ui/effects/effects-tab.js,
+   effect-editor.js). Stack rows, picker, sliders and the editor frame come from the shared vx-* rules. */
+.fx-tabs {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: stretch; gap: 0;
+  background: var(--ui-panel); border-bottom: 1px solid var(--ui-border);
+}
+.fx-tabs[hidden], .left-section-effects[hidden] { display: none; }
+.fx-tab-btn {
+  flex: 1; min-height: 36px; padding: 0 10px;
+  background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  color: var(--ui-text-2); font-family: var(--font-ui); font-size: var(--font-size-sm); font-weight: 600;
+  cursor: pointer; transition: color 0.12s, border-color 0.12s, background 0.1s;
+}
+.fx-tab-btn:hover { color: var(--ui-text); background: var(--ui-ctrl-hov); }
+.fx-tab-btn.active { color: var(--ui-accent-text, var(--ui-accent)); border-bottom-color: var(--ui-accent); }
+.fx-tab-btn:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.fx-tab-btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+.fx-tab-btn[aria-disabled="true"]:hover { background: none; color: var(--ui-text-2); }
+.fx-tab-count { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--fx-cat-extra, var(--ui-accent)); }
+.fx-tab-btn:not(.active) .fx-tab-count { color: var(--ui-muted); }
+
+.left-section-effects { padding: var(--spacing-md, 12px); }
+.fx-tab { gap: 12px; }
+.fx-tab .vx-stack-add { width: 100%; }
+.fx-editor-host[hidden] { display: none; }
+.fx-editor { scroll-margin-top: 44px; }
+
+/* Row additions: order number, glyph thumbnail, flash, drag states. */
+.fx-tab .vx-row { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.fx-tab .vx-row-grip { touch-action: none; cursor: grab; }
+.fx-tab .vx-row:not([data-act]) { cursor: grab; }
+.fx-tab .vx-row .vx-row-actions, .fx-tab .vx-row [data-act] { cursor: pointer; }
+.fx-tab .fx-row-num {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600; color: var(--ui-muted);
+  min-width: 10px; text-align: right; flex: none;
+}
+.fx-tab .fx-thumb-glyph { display: inline-flex; width: 60%; height: 60%; }
+.fx-tab .fx-thumb-glyph svg { width: 100%; height: 100%; }
+.fx-tab .vx-row-thumb { color: var(--vx-row-color, var(--ui-accent)); }
+.fx-tab .vx-row-thumb svg { stroke-width: 1; }
+.fx-tab .vx-row-summary { text-transform: none; letter-spacing: 0; }
+/* The Source-tab noise rack row reads like the effect rack row: sentence case, not the Mirror caps style. */
+.vx-root .vx-row-summary.noise-card-summary { text-transform: none; letter-spacing: 0; }
+.fx-tab .vx-row.is-flash { animation: fx-row-flash 0.6s ease-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  /* No animated fade: the same ring shows statically for the flash duration, then the class is removed. */
+  .fx-tab .vx-row.is-flash { animation: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--vx-row-color, var(--ui-accent)) 70%, transparent); }
+}
+@keyframes fx-row-flash {
+  0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vx-row-color, var(--ui-accent)) 70%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.fx-tab .fx-ph {
+  border: 1.5px dashed var(--ui-accent); border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
+  box-sizing: border-box;
+}
+.fx-ghost { opacity: 0.92; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); border-radius: var(--radius-sm); gap: 0; }
+html.fx-dragging, html.fx-dragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+
+/* Banners and notes. */
+.fx-banner {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  padding: 8px 10px; border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm); color: var(--ui-text-2);
+  background: var(--ui-ctrl); border: 1px solid var(--ui-border);
+}
+.fx-banner-off { border-color: color-mix(in srgb, var(--ui-accent) 50%, var(--ui-border)); }
+.fx-banner-btn {
+  background: none; border: none; padding: 0; cursor: pointer;
+  color: var(--ui-accent-text, var(--ui-accent)); font: inherit; font-weight: 700; text-decoration: underline;
+}
+.fx-banner-btn:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; border-radius: 2px; }
+.fx-empty-note, .fx-locked-note { color: var(--ui-muted); font-size: var(--font-size-sm); line-height: 1.45; }
+.fx-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Editor body: envelope, switch rows, seed. */
+.fx-editor .fx-type-controls { display: flex; flex-direction: column; gap: var(--spacing-md, 12px); }
+.fx-editor .fx-ctl[hidden] { display: none; }
+.fx-editor .fx-unit { color: var(--ui-muted); font-weight: 500; margin-left: 2px; text-transform: none; }
+.fx-editor .fx-envelope {
+  display: flex; flex-direction: column; gap: var(--spacing-md, 12px);
+  padding-top: var(--spacing-md, 12px); border-top: 1px solid var(--ui-border);
+}
+.fx-editor .fx-sec-lbl {
+  font-size: var(--font-size-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ui-text-2); font-family: var(--font-ui);
+}
+.fx-editor .fx-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fx-editor .fx-switch-lbl { font-size: var(--font-size-sm); color: var(--ui-text); }
+.fx-editor .fx-seed-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.fx-editor .fx-seed-dice { width: 30px; height: 30px; }
+.fx-editor .fx-seed-dice svg { width: 16px; height: 16px; }
+
+/* Add-effect popover. */
+.fx-add-menu {
+  position: fixed; z-index: 10001; gap: 0; padding: 6px;
+  background: var(--ui-panel); border: 1px solid var(--ui-border-hi, var(--ui-border));
+  border-radius: var(--radius-md); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+  max-height: min(70vh, 460px); overflow-y: auto;
+}
+.fx-add-hdr {
+  padding: 8px 8px 4px; font-size: var(--font-size-xs); font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ui-muted);
+}
+.fx-add-hdr:first-child { padding-top: 4px; }
+.fx-add-item {
+  display: block; width: 100%; text-align: left; min-height: 30px; padding: 4px 10px;
+  background: none; border: none; border-radius: 5px; cursor: pointer;
+  color: var(--ui-text); font: inherit; font-size: var(--font-size-sm);
+}
+.fx-add-item:hover, .fx-add-item:focus-visible { background: var(--ui-ctrl-hov); outline: none; }
+.fx-add-item:focus-visible { box-shadow: inset 0 0 0 2px var(--ui-accent); }
+.fx-add-item[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+
+/* Stack row: the name is the primary information, so it gets the width. Like Mirror's row it carries
+   dot + name over the summary; the order number and category glyph are dropped (order is visual, the
+   dot color and the type name carry the category). Eye stays; lock (when unlocked), trash and the
+   more menu appear on hover or keyboard focus. Touch keeps every action, in its own 44 px row. */
+.fx-tab .fx-row-num, .fx-tab .vx-row-cat { display: none; }
+.fx-tab .vx-row-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fx-tab .vx-row-actions { flex: none; }
+@media (hover: hover) and (pointer: fine) {
+  /* Overlay, not reflow: the revealed buttons float over the summary side of the row, so the name never
+     shifts or truncates on hover. A locked effect keeps its lock in the flow beside the eye. */
+  body:not(.touch-ui) .fx-tab .vx-row { position: relative; --fx-act-shift: 0px; }
+  body:not(.touch-ui) .fx-tab .vx-row:has([data-act="lock"].active) { --fx-act-shift: 22px; }
+  body:not(.touch-ui) .fx-tab .vx-row-actions :is([data-act="delete"], [data-act="menu"], [data-act="lock"]:not(.active)) {
+    position: absolute; bottom: 4px; opacity: 0; pointer-events: none;
+    background: var(--ui-ctrl-hov, var(--ui-ctrl));
+  }
+  body:not(.touch-ui) .fx-tab .vx-row-actions [data-act="lock"]:not(.active) { right: calc(8px + 22px * 3 + var(--fx-act-shift)); }
+  body:not(.touch-ui) .fx-tab .vx-row-actions [data-act="delete"] { right: calc(8px + 22px * 2 + var(--fx-act-shift)); }
+  body:not(.touch-ui) .fx-tab .vx-row-actions [data-act="menu"] { right: calc(8px + 22px + var(--fx-act-shift)); }
+  body:not(.touch-ui) .fx-tab .vx-row:is(:hover, :focus-within) .vx-row-actions :is([data-act="delete"], [data-act="menu"], [data-act="lock"]:not(.active)) {
+    opacity: 1; pointer-events: auto;
+  }
+}
+/* Effects hidden (master eye off or Hide all): the rows keep their last thumbnail, dimmed. */
+.fx-tab:has(.fx-banner-off) .vx-row-thumb, .fx-tab .vx-row.is-fx-hidden .vx-row-thumb { opacity: 0.45; }
+/* iPad: one compact line per effect: grip, name over summary, eye, more. The pane is ~236 px, so the
+   thumbnail drops out on touch (the category dot and name carry identity; the row itself is the tap target)
+   and the names keep ~110 px. Eye and more keep full 44 px targets. Trash lives in the more menu (Delete) and
+   lock was already folded in there, so nothing wraps. The grip is narrow with its 44 px ::before hit area. */
+body.touch-ui .fx-tab .vx-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; padding: 2px 2px 2px 0; }
+body.touch-ui .fx-tab .vx-row-thumb { display: none; }
+body.touch-ui .fx-tab .vx-row-actions { grid-column: auto; gap: 0; }
+body.touch-ui .fx-tab .vx-row-actions [data-act="delete"] { display: none; }
+body.touch-ui #left-pane .fx-tab .vx-row .vx-row-grip { min-width: 24px; width: 24px; }
+body.touch-ui .fx-tab-btn { min-height: var(--touch-target-min); }
+body.touch-ui .fx-add-item { min-height: var(--touch-target-min); }
+/* ==== FX-REGION FX-TAB END ==== */
+/* ---- end of FX-TAB region marker ---- */
+
+/* ==== FX-REGION FX-LAYERS BEGIN ==== */
+/* Layers panel: fx badge, Effects sub-row, effect rows, hint row, drag feedback (src/ui/effects/{layers-effect-rows,fx-drag}.js). */
+#layer-list:focus { outline: none; }
+.lvl-card[tabindex]:focus-visible, .lvl-grp-hdr[tabindex]:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.l6-fxcat { flex: none; display: flex; width: 12px; height: 12px; margin: 0 5px 0 -2px; color: var(--fx-row-color, var(--ui-accent)); }
+.l6-fxcat svg { width: 12px; height: 12px; }
+.l6-sub.l6-fxr { padding-left: 40px; }
+body.touch-ui .l6-sub.l6-fxr { padding-left: 26px; }
+body.touch-ui .lvl-r2 > .l6-fx { margin-left: 4px; }
+body.touch-ui .lvl-card.has-fx .lvl-algo-label { display: none; }
+.lvl-card[data-drop-layer], .lvl-grp-hdr[data-drop-layer] { position: relative; }
+.l6-fxblock { display: flex; flex-direction: column; margin: 0 0 2px; min-width: 0; }
+.l6-row {
+  position: relative; display: flex; align-items: center; min-width: 0; border-radius: 4px; margin: 1px 0;
+  cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+}
+.l6-row:hover { background: color-mix(in srgb, var(--ui-text) 5%, transparent); }
+.l6-row:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.l6-sub { height: 24px; font-size: 11.5px; color: var(--ui-text); padding-left: 26px; }
+.l6-sub .spk { width: 14px; flex: none; display: flex; color: var(--ui-text-2); margin: 0 4px 0 2px; }
+.l6-sub .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l6-sub.efx .nm { color: var(--ui-text-2); }
+.l6-eye {
+  width: 20px; height: 100%; flex: none; display: flex; align-items: center; justify-content: center;
+  border: 0; background: none; padding: 0; color: var(--ui-text-2); cursor: pointer; border-radius: 3px;
+}
+.l6-eye:hover { color: var(--ui-text); }
+.l6-eye.off svg { opacity: 0; }
+.l6-eye.off:focus-visible svg, .l6-row:focus-visible .l6-eye.off svg { opacity: .45; }
+@media (hover: hover) { .l6-eye.off:hover svg { opacity: .45; } }
+@media (hover: none) { .l6-eye.off svg { opacity: .45; } }
+.l6-fxdot { flex: none; width: 7px; height: 7px; border-radius: 50%; margin: 0 6px 0 4px; background: var(--fx-row-color, var(--ui-accent)); }
+.l6-fxr.dis .nm { color: var(--ui-muted); opacity: .6; }
+.l6-fxr.dis .l6-fxdot { opacity: .4; }
+.l6-fxr.moff, .l6-sub.moff-row { opacity: .45; }
+.l6-fxr.is-selected { background: color-mix(in srgb, var(--fx-row-color, var(--ui-accent)) 10%, transparent); box-shadow: inset 2px 0 0 var(--fx-row-color, var(--ui-accent)); }
+.l6-fxlock { flex: none; display: flex; color: var(--ui-muted); margin-right: 4px; }
+.l6-grip {
+  flex: none; display: flex; align-items: center; justify-content: center; width: 16px; height: 100%; margin-right: 5px;
+  color: var(--ui-muted); opacity: 0; cursor: grab; touch-action: none; -webkit-user-drag: none;
+}
+.l6-fxr:focus-visible .l6-grip, .l6-fxr:focus-within .l6-grip { opacity: 1; }
+@media (hover: hover) { .l6-fxr:hover .l6-grip { opacity: 1; } }
+@media (pointer: coarse) { .l6-grip { opacity: 1; width: 28px; } .l6-sub { height: 32px; } }
+body.touch-ui .l6-grip { opacity: 1; width: 28px; }
+body.touch-ui .l6-sub { height: 32px; padding-left: 12px; }
+.l6-fx {
+  flex: none; height: 22px; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  padding: 0 5px; margin: 0 2px 0 4px; border-radius: 4px; border: 1px solid transparent; background: none;
+  color: var(--ui-text-2); font-size: 11px; line-height: 1; cursor: grab; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+}
+/* A group row that carries effects: the fx badge and the three row actions leave the name ~55 px at 1280, so
+   compact them and give the name a floor before it ellipsizes. */
+.lvl-grp-hdr.has-fx .lvl-grp-content { gap: 1px; padding-right: 4px; }
+.lvl-grp-hdr.has-fx .l6-fx { min-width: 0; padding: 0 3px; margin: 0 0 0 2px; gap: 2px; }
+body:not(.touch-ui) .lvl-grp-hdr.has-fx :is(.lvl-ib, .lvl-ab) { width: 17px; }
+body:not(.touch-ui) .lvl-grp-hdr.has-fx .lvl-grp-acts { gap: 0; }
+.l6-fx:hover { border-color: var(--ui-border-hi); background: var(--ui-ctrl-hov); color: var(--ui-text); }
+.l6-fx:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.l6-fxt { font-family: var(--font-mono, ui-monospace, monospace); font-style: italic; font-weight: 600; }
+.l6-fxn { font-size: 10px; color: var(--ui-muted); }
+.l6-fx svg { flex: none; transition: transform .12s; }
+.l6-fx.col svg { transform: rotate(-90deg); }
+.l6-fx.moff { opacity: .55; }
+body.touch-ui .l6-fx { height: 30px; min-width: 44px; }
+.l6-hint {
+  position: relative; display: flex; align-items: center; min-height: 20px; padding: 2px 6px 2px 26px;
+  font-size: 10px; line-height: 1.3; color: var(--ui-accent); animation: l6-hp 1.4s ease-in-out infinite;
+}
+@keyframes l6-hp { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .l6-hint { animation: none; } }
+/* Drag feedback */
+[data-drop-layer].fx-drop-ok, [data-drop-layer].fx-drop-warn { outline: 1.5px solid var(--ui-accent); outline-offset: -1.5px; background: color-mix(in srgb, var(--ui-accent) 14%, transparent); }
+[data-drop-layer].fx-drop-warn { outline-color: #eab308; }
+[data-drop-layer].fx-drop-bad { outline: 1.5px solid var(--ui-danger, #f87171); outline-offset: -1.5px; background: color-mix(in srgb, var(--ui-danger, #f87171) 14%, transparent); }
+[data-drop-layer][data-drop]::after {
+  content: attr(data-drop); position: absolute; right: 22px; top: 50%; transform: translateY(-50%); z-index: 5;
+  font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 3px; pointer-events: none; white-space: nowrap;
+  color: var(--ui-on-accent, #fff); background: var(--ui-accent);
+}
+[data-drop-layer].fx-drop-warn[data-drop]::after { background: #eab308; color: #1a1205; }
+[data-drop-layer].fx-drop-bad[data-drop]::after { background: var(--ui-danger, #f87171); color: #1a1205; }
+.l6-fxr.fx-src, .l6-fx.fx-src, .l6-sub.fx-src { opacity: .5; }
+.l6-ins { z-index: 9998; height: 2px; background: var(--ui-accent); border-radius: 1px; pointer-events: none; }
+.l6-ins[hidden] { display: none; }
+.l6-ins::before { content: ''; position: absolute; left: -3px; top: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-accent); }
+.fx-ghost-chip {
+  position: fixed; z-index: 9999; pointer-events: none; transform: translate(-50%, -130%); padding: 3px 9px; border-radius: 5px;
+  background: var(--ui-accent); color: var(--ui-on-accent, #fff); font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px; font-style: italic; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+}
+.fx-ghost { opacity: .9; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.fx-ph { border: 1px dashed var(--ui-accent); border-radius: 6px; background: color-mix(in srgb, var(--ui-accent) 10%, transparent); }
+html.fx-dragging, html.fx-dragging * { cursor: grabbing !important; }
+html.fx-dragging.fx-copying, html.fx-dragging.fx-copying * { cursor: copy !important; }
+html.fx-dragging { user-select: none; -webkit-user-select: none; }
+.fx-chooser {
+  position: fixed; z-index: 10000; display: flex; gap: 2px; padding: 4px; background: var(--ui-panel);
+  border: 1px solid var(--ui-border-hi); border-radius: 9px; box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+}
+.fx-chooser button {
+  min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--ui-ctrl); color: var(--ui-text); font: inherit; font-size: 12px; cursor: pointer;
+}
+.fx-chooser button:hover, .fx-chooser button:focus-visible { background: var(--ui-accent-2); color: var(--ui-accent); }
+.l6-legacy {
+  flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 9px;
+  border: 1px dashed var(--ui-border-hi); color: var(--ui-text-2); font-size: 10px; line-height: 1; white-space: nowrap;
+  user-select: none; -webkit-user-select: none;
+}
+.l6-legacyrow { padding-left: 40px; padding-right: 8px; gap: 6px; cursor: default; }
+body.touch-ui .l6-legacyrow { padding-left: 26px; }
+.l6-legacy-cv {
+  flex: none; height: 20px; padding: 0 8px; border-radius: 4px; border: 1px solid var(--ui-border-hi); background: none;
+  color: var(--ui-text); font: inherit; font-size: 11px; cursor: pointer;
+}
+.l6-legacy-cv:hover { background: var(--ui-ctrl-hov); }
+.l6-legacy-cv:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+body.touch-ui .l6-legacy-cv { height: 28px; min-width: 44px; }
+/* ==== FX-REGION FX-LAYERS END ==== */
+/* ---- end of FX-LAYERS region marker ---- */
+
+/* ==== FX-REGION FX-MENUS BEGIN ==== */
+/* Menu overlay: submenus, reasons, caption rows, check marks (Layer Effects menus) */
+.menu-entry .menu-chevron { flex-shrink: 0; margin-left: -8px; color: var(--ui-muted); font-size: 13px; line-height: 1; }
+.menu-entry.has-sub[aria-expanded="true"] { background: var(--ui-accent-2); color: var(--ui-accent); }
+.menu-entry.is-active { background: var(--ui-accent-2); color: var(--ui-accent); outline: none; }
+.menu-entry .menu-entry-label { flex: 1 1 auto; min-width: 0; }
+.menu-entry.dim.has-reason { pointer-events: auto; cursor: not-allowed; }
+.menu-entry.dim.has-reason:hover { background: transparent; color: var(--ui-text); }
+.menu-entry[role="menuitemcheckbox"] { gap: 6px; }
+.menu-entry[role="menuitemcheckbox"] .menu-check { margin: 0 0 0 auto; }
+.menu-entry[role="menuitemcheckbox"] .msc + .menu-check { margin-left: 0; }
+/* Layer Effects toasts: bottom-centre over the canvas (spec 6.3). Same look as #vectura-toast-host. */
+#vectura-toast-host-fx {
+  position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: var(--z-toast);
+  display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; pointer-events: none;
+  width: max-content; max-width: calc(100vw - 32px);
+}
+#vectura-toast-host-fx .vectura-toast {
+  pointer-events: auto; padding: 8px 14px; min-width: 200px; max-width: 360px;
+  background: var(--ui-panel, #252525); color: var(--ui-text, #e0e0e0);
+  border: 1px solid var(--ui-border, #333); border-left: 3px solid var(--ui-accent, #4e9ee1);
+  border-radius: var(--radius-sm, 4px); font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: var(--font-size-sm, 11px); line-height: 1.4; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); cursor: pointer;
+}
+#vectura-toast-host-fx .vectura-toast.has-action { display: flex; align-items: center; gap: 12px; cursor: default; }
+#vectura-toast-host-fx .vectura-toast-msg { flex: 1 1 auto; }
+.menu-caption {
+  padding: 4px 14px 6px; max-width: 260px; white-space: normal;
+  font: 400 var(--font-size-xs) / 1.3 var(--font-ui); color: var(--ui-muted); font-style: italic;
+}
+.menu-dropdown.menu-submenu { border-top-width: 1px; border-radius: var(--radius-md); min-width: 180px; }
+.menu-dropdown.menu-submenu.is-flipped { border-radius: var(--radius-md); }
+/* Effect menubar submenus */
+.top-menu-subpanel[data-effect-cat] { min-width: 190px; }
+.top-menu-sub-caption { text-transform: none; letter-spacing: 0; font: 400 11px / 1.3 var(--font-ui); padding: 6px 10px; max-width: 240px; white-space: normal; }
+.top-menu-item[disabled][title] { pointer-events: auto; cursor: not-allowed; }
+/* ==== FX-REGION FX-MENUS END ==== */
+/* ---- end of FX-MENUS region marker ---- */
+
+/* ==== FX-REGION FX-STATE BEGIN ==== */
+/* Hide all / master eye: effect rows dim in Layers and in the Effects tab (spec 1.6). */
+body.fx-all-hidden .l6-fxr, body.fx-all-hidden .l6-sub.efx { opacity: .45; }
+body.fx-all-hidden .l6-fx { opacity: .55; }
+.fx-tab.is-fx-hidden .vx-stack-list .vx-row { opacity: .5; }
+/* iPad: keep the Effects-tab row actions on one line (lock folds into the more-menu). */
+body.touch-ui .fx-tab .vx-row-actions { flex-wrap: nowrap; }
+/* ==== FX-REGION FX-STATE END ==== */
+/* ---- end of FX-STATE region marker ---- */
+
+/* ==== FX-REGION FX-CANVAS BEGIN ==== */
+/* "Effects hidden · Show" chip, top right of the canvas (document-wide Hide all effects). */
+.fx-hidden-chip {
+  position: absolute; top: 12px; right: 12px; z-index: 41;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; min-height: 28px;
+  background: color-mix(in srgb, var(--ui-panel) 90%, transparent); color: var(--ui-text);
+  border: 1px solid var(--ui-border-hi); border-radius: 9999px; box-shadow: var(--shadow-lg);
+  font-size: var(--font-size-xs); cursor: pointer;
+}
+.fx-hidden-chip[hidden] { display: none; }
+.fx-hidden-chip:hover { border-color: var(--ui-accent); }
+.fx-hidden-chip:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.fx-hidden-chip__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fx-cat-distort); flex: none; }
+.fx-hidden-chip__sep { color: var(--ui-muted); }
+.fx-hidden-chip__action { color: var(--ui-accent); font-weight: 600; }
+@media (pointer: coarse) { .fx-hidden-chip { min-height: var(--touch-target-min); padding: 6px 16px; } }
+@media (prefers-reduced-motion: no-preference) { .fx-hidden-chip { animation: fx-chip-in 140ms ease-out; } }
+@keyframes fx-chip-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+/* Export dialog: one-line warning while effects are hidden. */
+.export-fx-warning {
+  margin: 0 auto 0 0; align-self: center; font-size: var(--font-size-xs); color: var(--ui-text);
+  display: flex; align-items: center; gap: 6px;
+}
+.export-fx-warning::before { content: '!'; flex: none; width: 16px; height: 16px; border-radius: 50%; text-align: center; line-height: 16px; font-weight: 700; background: var(--fx-cat-distort); color: var(--ui-bg); }
+.export-fx-warning[hidden] { display: none; }
+/* ==== FX-REGION FX-CANVAS END ==== */
+/* ---- end of FX-CANVAS region marker ---- */
+
+/* ==== FX-REGION FX-MIRROR BEGIN ==== */
+/* Mirror effect editor (3A): the Mirror panel hosts its own header, so the generic one is hidden. */
+.fx-editor.fx-editor-mirror { border: 0; background: none; box-shadow: none; padding: 0; }
+.fx-editor-mirror > .mp-editor-hdr { display: none; }
+.fx-editor-mirror > .mp-editor-body { padding: 0; border: 0; background: none; box-shadow: none; }
+.fx-editor-mirror .fx-type-controls { gap: var(--spacing-md, 12px); }
+.fx-mirror-panel .mp-root { padding: 0; }
+.fx-mirror-extras { display: flex; flex-direction: column; gap: 8px; margin-top: var(--spacing-md, 12px); }
+.fx-mirror-center .fx-mirror-hint { margin-top: 6px; font-size: 11px; line-height: 1.4; color: var(--ui-muted); }
+.fx-mirror-caption {
+  margin: 0; padding: 8px 10px; font-size: 11px; line-height: 1.45; color: var(--ui-muted);
+  border-left: 2px solid var(--fx-cat-mirror); background: color-mix(in srgb, var(--fx-cat-mirror) 8%, transparent);
+  border-radius: 0 var(--radius-sm, 6px) var(--radius-sm, 6px) 0;
+}
+.fx-mirror-host.is-locked .fx-mirror-panel .mp-root,
+.fx-mirror-host.is-locked .fx-mirror-extras { opacity: .55; pointer-events: none; }
+/* ==== FX-REGION FX-MIRROR END ==== */
+/* ---- end of FX-MIRROR region marker ---- */
+
+/* ==== FX-REGION FX-NOISE BEGIN ==== */
+/* (owner: FX-NOISE region, empty) */
+/* ==== FX-REGION FX-NOISE END ==== */
+/* ---- end of FX-NOISE region marker ---- */
+
+/* ==== FX-REGION FX-SCALE BEGIN ==== */
+/* Scale effects dialog + Transform "Scale effects" option (3D). */
+.fx-scale-dialog { width: min(360px, calc(100vw - 32px)); }
+.fx-scale-field { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; font-family: var(--font-ui); font-size: var(--font-size-sm, 12px); color: var(--ui-text-2); }
+.fx-scale-input { width: 96px; height: 32px; padding: 0 8px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-bg-2, var(--ui-panel)); color: var(--ui-text); font-family: var(--font-mono); font-size: var(--font-size-sm, 12px); }
+.fx-scale-input:focus { outline: none; border-color: var(--ui-accent); }
+.fx-scale-caption { margin: 0 0 14px; }
+.tk-fx-scale { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 11px; color: var(--ui-text-2); cursor: pointer; }
+@media (pointer: coarse) { .fx-scale-input { height: 44px; } .fx-scale-dialog .vectura-dialog-footer button { min-height: 44px; min-width: 44px; } }
+/* ==== FX-REGION FX-SCALE END ==== */
+/* ---- end of FX-SCALE region marker ---- */
+
+/* ==== FX-REGION FX-NOISE-PICKER BEGIN ==== */
+/* Noise type picker, type trigger, compact layer cards and the Noise Angle dial (layer-effects 4A). The picker
+   itself is the shared TypePicker (.vx-* rules in FX-COMPONENTS); this region only themes it for noise (one
+   category color, the thumbnails are the differentiator) and styles the noise-rack pieces around it. */
+.fx-noise-picker { scroll-margin-top: 64px; --vx-type-color: var(--fx-cat-noise, var(--ui-accent)); margin-top: 2px; }
+.fx-noise-picker .vx-type-preview { color: var(--vx-card-color, var(--fx-cat-noise, var(--ui-accent))); }
+.fx-noise-picker .vx-type-preview svg { width: 88%; height: 88%; }
+.fx-noise-picker .vx-picker-grid { gap: 6px; }
+.fx-noise-picker .vx-type-card { padding: 8px 7px 7px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+[data-ui-skin] .noise-control.noise-type-control::after { display: none; }
+.fx-noise-picker .vx-type-name { font-size: 12px; }
+.fx-noise-picker .vx-type-tag { font-size: 10.5px; }
+.fx-noise-picker .vx-picker-group-label { padding-top: 2px; border-bottom: 1px solid var(--ui-border); padding-bottom: 3px; }
+.fx-noise-picker .vx-type-card:focus-visible { outline: 2px solid var(--vx-card-color, var(--ui-accent)); outline-offset: 1px; }
+.fx-noise-picker .vx-editor-hdr { flex-wrap: wrap; }
+.noise-card.is-picking > .noise-header,
+.noise-card.is-picking > .pendulum-controls { display: none; }
+.noise-card.is-picking { padding: 4px; }
+
+/* The type trigger: thumbnail, name, one-line description, Change. */
+.noise-type-control .fx-type-trigger {
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  width: 100%; box-sizing: border-box; min-height: 44px; padding: 5px 10px 5px 5px; text-align: left;
+  background: var(--ui-bg); color: var(--ui-text);
+  border: 1px solid var(--ui-border); border-radius: var(--radius-md); cursor: pointer;
+  transition: border-color 0.12s, background-color 0.12s;
+}
+.noise-type-control .fx-type-trigger:hover:not(:disabled) { border-color: var(--fx-cat-noise, var(--ui-accent)); }
+.noise-type-control .fx-type-trigger:focus-visible { outline: 2px solid var(--fx-cat-noise, var(--ui-accent)); outline-offset: 1px; }
+.noise-type-control .fx-type-trigger:disabled { opacity: 0.5; cursor: not-allowed; }
+.noise-type-control .fx-type-thumb {
+  width: 52px; aspect-ratio: 1.6; display: flex; align-items: center; justify-content: center;
+  background: var(--ui-panel-alt, var(--ui-ctrl)); border: 1px solid var(--ui-border); border-radius: var(--radius-sm);
+  color: var(--fx-cat-noise, var(--ui-accent));
+}
+.noise-type-control .fx-type-thumb svg { width: 88%; height: 88%; }
+.noise-type-control .fx-type-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.noise-type-control .fx-type-name { font-size: 12.5px; font-weight: 700; color: var(--ui-text); }
+.noise-type-control .fx-type-desc {
+  font-size: 10.5px; color: var(--ui-muted); line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.noise-type-control .fx-type-change {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--fx-cat-noise, var(--ui-accent));
+  border: 1px solid color-mix(in srgb, var(--fx-cat-noise, var(--ui-accent)) 50%, var(--ui-border)); border-radius: 9999px; padding: 3px 9px;
+}
+/* The native select stays for the write path and assistive tech fallbacks, visually hidden. */
+.noise-type-control .fx-type-select, .fx-type-select {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; opacity: 0; pointer-events: none;
+}
+
+/* Noise Angle: the DialSlider row carries the control label (and its info trigger) to the dial's right, as in Mirror. */
+.noise-control .fx-noise-dial .vx-dial-row { padding: 0; }
+.noise-control .fx-noise-dial .vx-field-lbl { justify-content: flex-start; gap: 6px; }
+
+/* The rack is one Mirror stack (layer-effects F2): "NOISE STACK n" header, a Mirror stack row per layer, a
+   dashed "+ Add noise", and the open layer's controls in a panel attached under its row. The same markup serves
+   the Source racks and the rack inside Noise displace; only the effect rack collapses layers (one open). */
+.noise-stack { --mp-type-color: var(--fx-cat-noise, var(--ui-accent)); --vx-type-color: var(--fx-cat-noise, var(--ui-accent)); }
+[data-ui-skin] .noise-stack .noise-card {
+  border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none;
+}
+[data-ui-skin] .noise-stack .noise-card.noise-disabled { opacity: 1; }
+[data-ui-skin] .noise-stack .noise-card.noise-disabled > .pendulum-controls { opacity: 0.5; }
+.noise-stack .noise-header { margin: 0; cursor: default; }
+.noise-stack .noise-header .vx-row-thumb { color: var(--fx-cat-noise, var(--ui-accent)); }
+.noise-stack .noise-card.is-compact .noise-header { cursor: pointer; }
+.noise-stack .noise-card:not(.is-collapsed) > .noise-header { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.noise-stack .noise-card > .pendulum-controls {
+  padding: 10px 10px 12px; background: var(--ui-panel, var(--ui-bg));
+  border: 1px solid var(--ui-border); border-top: 0;
+  border-left: 3px solid color-mix(in srgb, var(--fx-cat-noise, var(--ui-accent)) 45%, var(--ui-border));
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+/* Collapse (drag-bar click, or the effect rack's one-open row): grid-template-rows 1fr -> 0fr, no display swap.
+   The panel keeps its place in the grid; padding and border fold with it and visibility hides it from focus. */
+.noise-stack .noise-card { display: grid; grid-template-rows: auto 1fr; transition: grid-template-rows 0.2s ease; }
+.noise-stack .noise-card > .pendulum-controls { min-height: 0; transition: padding 0.2s ease, border-width 0.2s ease, visibility 0s; }
+.noise-stack .noise-card.is-animating > .pendulum-controls { overflow: hidden; }
+.noise-stack .noise-card.is-collapsed { grid-template-rows: auto 0fr; }
+.noise-stack .noise-card.is-collapsed > .pendulum-controls {
+  overflow: hidden; visibility: hidden; padding-top: 0; padding-bottom: 0; border-bottom-width: 0;
+  transition: padding 0.2s ease, border-width 0.2s ease, visibility 0s 0.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .noise-stack .noise-card, .noise-stack .noise-card > .pendulum-controls,
+  .noise-stack .noise-card.is-collapsed > .pendulum-controls { transition: none; }
+}
+[data-ui-skin] .noise-stack .noise-add.vx-stack-add {
+  height: auto; padding: 8px; background: transparent; border: 1px dashed var(--ui-border);
+  border-radius: var(--radius-sm); color: var(--ui-text-2); font-size: var(--font-size-sm); font-weight: 600;
+}
+[data-ui-skin] .noise-stack .noise-add.vx-stack-add:hover { border-color: var(--mp-type-color); color: var(--mp-type-color); background: color-mix(in srgb, var(--mp-type-color) 12%, transparent); }
+.noise-stack .noise-stack-label { font: inherit; }
+[data-ui-skin] .noise-stack .noise-header .noise-title { font-family: var(--font-ui); font-size: var(--font-size-sm); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ui-text); }
+.noise-stack .image-effects-header { padding-top: 10px; }
+.noise-stack .image-effects .noise-header { margin: 0; }
+
+/* Reset / Randomize: the shared icon buttons (the dice is Jitter's). */
+.noise-tools { display: flex; justify-content: flex-end; gap: 4px; margin: -2px 0 2px; }
+.noise-tools .mp-icon-btn, .noise-control--seed .fx-seed-dice { width: 30px; height: 30px; }
+.noise-tools .mp-icon-btn svg, .noise-control--seed .fx-seed-dice svg { width: 16px; height: 16px; }
+.noise-tools .mp-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Seed: Jitter's seed row. */
+.noise-control--seed .fx-seed-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.noise-control--seed .fx-seed-dice { border-color: color-mix(in srgb, var(--fx-cat-noise, var(--ui-accent)) 55%, var(--ui-border)); color: var(--fx-cat-noise, var(--ui-accent)); }
+
+/* Selects (Blend mode, Tile mode ...): one control, no second value readout. */
+.noise-control .fx-noise-select { min-height: 34px; border-radius: var(--radius-sm); font-size: 12px; }
+.noise-control--pair, .noise-control--seed { margin: 0; }
+
+body.touch-ui .noise-type-control .fx-type-trigger { min-height: var(--touch-target-min); }
+body.touch-ui .noise-tools .mp-icon-btn, body.touch-ui .noise-control--seed .fx-seed-dice, body.touch-ui .noise-control .fx-noise-select { min-width: var(--touch-target-min); min-height: var(--touch-target-min); }
+body.touch-ui .fx-noise-picker .vx-type-card { min-height: var(--touch-target-min); }
+/* ==== FX-REGION FX-NOISE-PICKER END ==== */
+/* ---- end of FX-NOISE-PICKER region marker ---- */
+
+/* ==== FX-REGION FX-ALGO BEGIN ==== */
+/* Algorithm panels (layer-effects 4C): shared Falloff block, DialSlider rows, Center-band drawing. */
+.control-inline-row.is-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.control-inline-row.is-pair .slider-row { gap: 6px; }
+/* Paired sliders keep the full 6-char chip so decimals are never clipped; the track gives way instead. */
+.control-inline-row.is-pair .slider-val, .control-inline-row.is-pair .slider-val-inp { min-width: calc(6ch + 8px); flex: 0 0 auto; }
+.algo-falloff { margin-bottom: 14px; }
+.algo-falloff .vx-falloff { gap: 8px; }
+.algo-dial { margin-bottom: 14px; }
+.algo-dial .vx-dial-row { align-items: center; }
+.algo-dial .vx-field-lbl { display: flex; align-items: center; gap: 6px; }
+.algo-dial .vx-field-lbl .control-label { margin: 0; }
+.algo-band-pic {
+  margin-top: 8px; height: 34px; border: 1px solid var(--vx-border, var(--color-border, rgba(128,128,128,.35)));
+  border-radius: 6px; overflow: hidden; background: var(--vx-surface-2, transparent);
+}
+.algo-band-pic svg { display: block; width: 100%; height: 100%; }
+.algo-band-zone { fill: var(--fx-cat-noise, #6ce4fe); opacity: .16; }
+.algo-band-ghost { fill: none; stroke: var(--fx-cat-noise, #6ce4fe); stroke-width: 1; opacity: .4; vector-effect: non-scaling-stroke; stroke-dasharray: 3 3; }
+.algo-band-line { fill: none; stroke: var(--fx-cat-noise, #6ce4fe); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+/* ==== FX-REGION FX-ALGO END ==== */
+/* ---- end of FX-ALGO region marker ---- */
+
+/* ==== FX-REGION FX-EDITORS BEGIN ==== */
+/* Bespoke effect editors (4B): info notes, hints, seed row first, falloff overlay is canvas-drawn. */
+.fx-editor .mp-ctrl-lbl .mp-info-trigger.fx-info,
+.fx-editor .fx-switch-lbl .mp-info-trigger.fx-info,
+.fx-editor .vx-field-lbl .mp-info-trigger.fx-info { margin-left: 6px; vertical-align: middle; }
+.fx-editor .fx-info-note,
+.fx-editor .fx-hint {
+  margin: 6px 0 0;
+  font-size: var(--font-size-xs, 11px);
+  line-height: 1.45;
+  color: var(--ui-muted);
+}
+.fx-editor .fx-info-note {
+  padding: 6px 8px;
+  border-left: 2px solid var(--vx-type-color, var(--ui-accent));
+  background: color-mix(in srgb, var(--vx-type-color, var(--ui-accent)) 8%, transparent);
+  border-radius: 0 var(--radius-sm, 4px) var(--radius-sm, 4px) 0;
+}
+.fx-editor .fx-info-note[hidden] { display: none; }
+.fx-editor .fx-hint { margin: 0; }
+.fx-editor .fx-ctl[data-fx-kind="seed"] .fx-seed-row { align-items: end; }
+.fx-editor .fx-ctl[data-fx-kind="seed"] .fx-seed-dice { border-color: color-mix(in srgb, var(--vx-type-color, var(--ui-accent)) 55%, var(--ui-border)); color: var(--vx-type-color, var(--ui-accent)); }
+.fx-editor .fx-ctl[data-fx-kind="seed"] .fx-seed-dice:hover { background: color-mix(in srgb, var(--vx-type-color, var(--ui-accent)) 14%, transparent); }
+/* Touch: the info trigger keeps its look but gets a 44 px hit area. */
+.fx-editor .mp-info-trigger.fx-info { position: relative; }
+body.touch-ui .fx-editor .mp-info-trigger.fx-info::after { content: ''; position: absolute; inset: -12px; }
+body.touch-ui .fx-editor .fx-seed-dice { width: var(--touch-target-min, 44px); height: var(--touch-target-min, 44px); }
+/* Falloff mode row (F1): five picture tiles on ONE line; the full names live in title / aria-label. These sit here, scoped to
+   .vx-fo-modes--pics, so the shared FX-COMPONENTS block is untouched. */
+.vx-root .vx-fo-modes.vx-fo-modes--pics { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.vx-root .vx-fo-modes.vx-fo-modes--pics > .vx-fo-mode.vx-fo-mode:nth-child(n) {
+  grid-column: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 4px 1px 3px; min-height: 40px; white-space: nowrap; overflow: hidden;
+}
+.vx-root .vx-fo-modes--pics .vx-fo-mode svg { width: 26px; height: 15px; flex: none; }
+.vx-root .vx-fo-modes--pics .vx-fo-mode-lbl { font-size: 10px; font-weight: 600; line-height: 1.1; letter-spacing: 0; text-overflow: ellipsis; overflow: hidden; max-width: 100%; }
+body.touch-ui .vx-root .vx-fo-modes--pics > .vx-fo-mode.vx-fo-mode:nth-child(n) { min-height: var(--touch-target-min); white-space: nowrap; padding: 4px 1px 3px; }
+/* Invert is a switch row like the other booleans. */
+.vx-root .vx-fo-invert.fx-switch-row { display: flex; align-items: center; justify-content: space-between; cursor: default; }
+body.touch-ui .vx-root .vx-fo-invert.fx-switch-row { min-height: var(--touch-target-min); }
+/* ==== FX-REGION FX-EDITORS END ==== */
+/* ---- end of FX-EDITORS region marker ---- */
 
 /* ==== Send to Plotter (shell) ====
  * Connect / Setup / Plot tabs and the panel shell (src/ui/modals/send-to-plotter.js). The Machine and

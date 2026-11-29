@@ -47,6 +47,40 @@
     return resultPaths.length === 1 ? { region: resultPaths[0] } : { regions: resultPaths };
   };
 
+  // Map the layer's `fill<Prop>` params onto the generator's bare `<prop>` keys, the way
+  // rainfall and halftone do, so every fill sub-control reaches the generator. Fill Density
+  // is the slider value itself (higher = denser); the generator inverts it for spacing-style
+  // fills. Layers saved before format v5 stored 64 / density; see migrateLegacyFillDensity.
+  const buildFillParams = (p) => {
+    const arg = {};
+    Object.keys(p).forEach((k) => {
+      if (k.length > 4 && k.slice(0, 4) === 'fill' && k !== 'fillMode') {
+        arg[k.charAt(4).toLowerCase() + k.slice(5)] = p[k];
+      }
+    });
+    arg.density = p.fillDensity ?? 8;
+    return arg;
+  };
+
+  // Format v4 -> v5: Fill Density used to be inverted twice (the slider was turned into a
+  // spacing, then the generator turned it into a spacing again), so a stored value `d` drew
+  // like a modern value of 64 / d. Rewrite stored layers so saved files keep their look.
+  const migrateLegacyFillDensity = (layers) => {
+    const walk = (list) => {
+      (Array.isArray(list) ? list : []).forEach((layer) => {
+        if (!layer) return;
+        if (layer.type === 'svgDistort' && layer.params) {
+          const d = Number(layer.params.fillDensity);
+          if (Number.isFinite(d) && d > 0) layer.params.fillDensity = 64 / d; // unrounded: the generator then sees the exact spacing it used to
+        }
+        if (Array.isArray(layer.children)) walk(layer.children);
+      });
+    };
+    walk(layers);
+    return layers;
+  };
+  window.Vectura.SvgDistortMigrations = { migrateLegacyFillDensity };
+
   window.Vectura.AlgorithmRegistry.svgDistort = {
     generate(p, rng, noise, bounds) {
       if (!Array.isArray(p.importedGroups) || !p.importedGroups.length) return [];
@@ -99,23 +133,10 @@
         if (group.isClosed && p.fillMode && p.fillMode !== 'none' && generateFill) {
           const validPaths = scaledPaths.filter((path) => path.length >= 3);
           if (validPaths.length > 0) {
-            const spacing = 64 / (p.fillDensity ?? 8);
             const fillArgs = buildFillArgs(validPaths);
             const fills = generateFill({
+              ...buildFillParams(p),
               fillType: p.fillMode,
-              density: spacing,
-              angle: p.fillAngle ?? 0,
-              amplitude: p.fillAmplitude ?? 1.0,
-              waveSmoothing: p.fillWaveSmoothing ?? 1.0,
-              waveFrequency: p.fillWaveFrequency ?? 1.0,
-              dotSize: p.fillDotSize ?? 1.0,
-              padding: p.fillPadding ?? 0,
-              shiftX: p.fillShiftX ?? 0,
-              shiftY: p.fillShiftY ?? 0,
-              dotPattern: p.fillDotPattern ?? 'brick',
-              radialSkip: p.fillRadialSkip ?? 0,
-              axes: p.fillAxes ?? 3,
-              polyTile: p.fillPolyTile ?? 'grid',
               ...fillArgs,
             });
             fills.forEach((fp) => fillPathsList.push(fp));

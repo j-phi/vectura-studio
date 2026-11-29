@@ -254,17 +254,19 @@ test.describe('TUX-044 off-bridge swap, cancel, auto-scroll', () => {
   });
 });
 
+// The first .mp-dial here is the shared DialSlider (Noise Angle in the noise rack). The Mirror panel's
+// dial is the same component and is covered explicitly in mirror.spec.js (T9, T10).
 test.describe('TUX-044 angle dial', () => {
   const dialSetup = async (page) => {
     await setup(page, 'noise');
-    await page.evaluate(() => document.querySelector('#left-panel-content .angle-dial').scrollIntoView({ block: 'center' }));
+    await page.evaluate(() => document.querySelector('#left-panel-content .mp-dial').scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(200);
   };
-  const angleOf = (page) => page.evaluate(() => document.querySelector('#left-panel-content .angle-dial').getAttribute('aria-valuenow'));
+  const angleOf = (page) => page.evaluate(() => document.querySelector('#left-panel-content .mp-dial').getAttribute('aria-valuenow'));
 
   test('dial: touch-action none and finger-sized', async ({ page }) => {
     await dialSetup(page);
-    const loc = page.locator('#left-panel-content .angle-dial').first();
+    const loc = page.locator('#left-panel-content .mp-dial').first();
     expect(await loc.evaluate((el) => getComputedStyle(el).touchAction)).toBe('none');
     const hit = await hitArea(page, loc);
     expect(hit.w).toBeGreaterThanOrEqual(44);
@@ -273,7 +275,7 @@ test.describe('TUX-044 angle dial', () => {
 
   test('dial: pointercancel restores the start angle', async ({ page }) => {
     await dialSetup(page);
-    const b = await page.locator('#left-panel-content .angle-dial').first().boundingBox();
+    const b = await page.locator('#left-panel-content .mp-dial').first().boundingBox();
     const cx = b.x + b.width / 2; const cy = b.y + b.height / 2;
     const a0 = await angleOf(page);
     // Left (270 deg) unless the dial already sits there, then right (90 deg).
@@ -290,7 +292,7 @@ test.describe('TUX-044 angle dial', () => {
   test('dial: a vertical finger drag turns it and does not scroll the pane', async ({ page }) => {
     await dialSetup(page);
     if (!engineSupports(page, 'nativeDefaultActions')) return;
-    const sel = '#left-panel-content .angle-dial';
+    const sel = '#left-panel-content .mp-dial';
     const b = await page.locator(sel).first().boundingBox();
     const cx = b.x + b.width / 2; const cy = b.y + b.height / 2;
     const a0 = await angleOf(page);

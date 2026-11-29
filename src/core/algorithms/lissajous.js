@@ -242,16 +242,54 @@
       const scale = baseScale * (p.scale ?? 1);
       const lPath = [];
       const tMax = 200;
-      const steps = Math.max(10, Math.floor(p.resolution));
-      const tStep = tMax / steps;
-      for (let t = 0; t < tMax; t += tStep) {
+      // Resolution is detail per cycle, not a flat point count. The old fixed budget
+      // (resolution points over 200 rad) gave ~2 samples per cycle at the default, so the
+      // plotted/exported chords were 100 mm stars while only the canvas curve-smoothing hid it.
+      // Now each cycle of the faster axis gets resolution * 0.4 samples (24 minimum at the
+      // slider floor, 240 at its ceiling), and tight loop tips are bisected, so no turn exceeds ~12 degrees.
+      const fastest = Math.max(Math.abs(p.freqX) || 0, Math.abs(p.freqY) || 0, 0.05);
+      const perCycle = clamp(Math.floor(Number(p.resolution) || 200) * 0.4, 24, 240);
+      const tStep = (Math.PI * 2) / (fastest * perCycle);
+      const maxPoints = 60000;
+      const count = Math.min(maxPoints, Math.ceil(tMax / tStep));
+      const sampleAt = (t) => {
         const amp = Math.exp(-p.damping * t);
-        if (amp < 0.01) break;
-        const lx = Math.sin(p.freqX * t + p.phase);
-        const ly = Math.sin(p.freqY * t);
-        lPath.push({ x: lcx + lx * scale * amp, y: lcy + ly * scale * amp });
+        return {
+          x: lcx + Math.sin(p.freqX * t + p.phase) * scale * amp,
+          y: lcy + Math.sin(p.freqY * t) * scale * amp,
+        };
+      };
+      // Where the curve turns tightly (the tips of each loop) a uniform step still leaves a visible
+      // corner, so an interval whose chords bend more than ~6 degrees is bisected, up to 3 levels.
+      const TURN_LIMIT = 0.105;
+      const refine = (t0, t1, a, b, depth, out) => {
+        if (depth <= 0 || out.length >= maxPoints) return;
+        const tm = (t0 + t1) / 2;
+        const m = sampleAt(tm);
+        const ux = m.x - a.x;
+        const uy = m.y - a.y;
+        const vx = b.x - m.x;
+        const vy = b.y - m.y;
+        const turn = Math.abs(Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy));
+        if (turn <= TURN_LIMIT || (Math.abs(ux) + Math.abs(uy) + Math.abs(vx) + Math.abs(vy)) < 1e-6) return;
+        refine(t0, tm, a, m, depth - 1, out);
+        out.push(m);
+        refine(tm, t1, m, b, depth - 1, out);
+      };
+      let prev = null;
+      let prevT = 0;
+      for (let i = 0; i < count; i++) {
+        const t = i * tStep;
+        if (Math.exp(-p.damping * t) < 0.01) break;
+        const pt = sampleAt(t);
+        if (prev) refine(prevT, t, prev, pt, 3, lPath);
+        lPath.push(pt);
+        prev = pt;
+        prevT = t;
       }
       const truncatedPath = applyEndpointTruncation(lPath, p.truncateStart, p.truncateEnd);
+      // Truncating everything leaves nothing to draw: emit no path, never an empty one.
+      if (truncatedPath.length < 2) return [];
       if (p.closeLines && truncatedPath.length > 3) return [trimPathAtEndpoints(truncatedPath, { x: lcx, y: lcy })];
       return [truncatedPath];
     },

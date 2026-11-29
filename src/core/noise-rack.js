@@ -13,6 +13,62 @@
     return (referenceZoom * referenceZoom) / rawZoom;
   };
 
+  // Per-octave decorrelation offsets for the Fractal (fbm) type (noise space, non-lattice values).
+  const FRACTAL_OFFSET_X = 17.31;
+  const FRACTAL_OFFSET_Y = 41.73;
+
+  // Format v4: Fractal (`fbm`) became a real type. Before it, `fbm` rendered exactly as Simplex
+  // (octaves applied by sampleScalar). Anything saved before v4 with type 'fbm' must keep that look,
+  // so it is rewritten to 'simplex' with every other param untouched. Walks plain data (layer params,
+  // effects, nested modifier stacks) in place and returns the number of layers rewritten. A noise layer
+  // is recognised by `type: 'fbm'` next to at least one noise-layer key.
+  const NOISE_LAYER_KEYS = ['zoom', 'amplitude', 'octaves', 'blend', 'freq', 'lacunarity', 'gain'];
+  const migrateLegacyFbm = (node, seen = new Set()) => {
+    if (!node || typeof node !== 'object' || seen.has(node)) return 0;
+    seen.add(node);
+    let count = 0;
+    if (Array.isArray(node)) {
+      node.forEach((item) => { count += migrateLegacyFbm(item, seen); });
+      return count;
+    }
+    if (node.type === 'fbm' && NOISE_LAYER_KEYS.some((k) => k in node)) {
+      node.type = 'simplex';
+      count += 1;
+    }
+    Object.keys(node).forEach((key) => {
+      if (key === 'paths' || key === 'sourcePaths') return;
+      const child = node[key];
+      if (child && typeof child === 'object') count += migrateLegacyFbm(child, seen);
+    });
+    return count;
+  };
+
+  // A stored preset entry ({ params, formatVersion? }) older than the current format carries values the
+  // engine now reads differently. Rewrites them in place and stamps the entry so it is never migrated twice.
+  //   v4: pre-Fractal 'fbm' layers (they drew as Simplex).
+  //   v5: svgDistort Fill Density `d` becomes 64 / d (needs the preset's system: `system` argument,
+  //       else entry.preset_system / entry.system; without one the entry is stamped 4 only, so a later
+  //       call that knows the system still applies the v5 step).
+  // Entries already at v5 (saved after both changes) are untouched.
+  const FRACTAL_FORMAT_VERSION = 4;
+  const FILL_DENSITY_FORMAT_VERSION = 5;
+  const migrateLegacyPresetEntry = (entry, system) => {
+    if (!entry || typeof entry !== 'object') return entry;
+    const sys = system || entry.preset_system || entry.system || null;
+    let version = Number(entry.formatVersion);
+    if (!(version >= FRACTAL_FORMAT_VERSION)) {
+      migrateLegacyFbm(entry.params);
+      version = FRACTAL_FORMAT_VERSION;
+      entry.formatVersion = version;
+    }
+    if (sys && !(version >= FILL_DENSITY_FORMAT_VERSION)) {
+      const mig = window.Vectura && window.Vectura.SvgDistortMigrations;
+      if (sys === 'svgDistort' && entry.params && mig) mig.migrateLegacyFillDensity([{ type: 'svgDistort', params: entry.params }]);
+      entry.formatVersion = FILL_DENSITY_FORMAT_VERSION;
+    }
+    return entry;
+  };
+
   const combineBlend = ({ combined, value, blend = 'add', maxAmplitude = 1 }) => {
     if (combined === undefined) return value;
 
@@ -343,9 +399,36 @@
       return Math.max(-1, Math.min(1, val * 1.414));
     };
 
+    // Fractal (fbm): a genuine fractal sum, owned by `evaluate` so EVERY consumer gets its
+    // Octaves / Lacunarity / Gain (including the algorithms that call `evaluate` directly).
+    // Each octave samples the base noise at lacunarity^i times the frequency, through a fixed
+    // per-octave offset so the octaves are decorrelated (they are not rescaled copies of one
+    // field, which is what Simplex + octaves is). `sampleScalar` does not loop octaves for this
+    // type: the loop lives here, once. Output stays in [-1, 1] (weights are normalised).
+    const fractalNoise = (x, y, noiseDef) => {
+      const octaves = Math.max(1, Math.floor(noiseDef?.octaves ?? 1));
+      const gain = Math.max(0.05, Math.min(1, noiseDef?.gain ?? 0.5));
+      const lacunarity = Math.max(1.05, noiseDef?.lacunarity ?? 2);
+      let total = 0;
+      let amp = 1;
+      let freq = 1;
+      let norm = 0;
+      for (let i = 0; i < octaves; i++) {
+        total += baseNoise(x * freq + FRACTAL_OFFSET_X * (i + 1), y * freq + FRACTAL_OFFSET_Y * (i + 1)) * amp;
+        norm += amp;
+        amp *= gain;
+        freq *= lacunarity;
+      }
+      return norm ? total / norm : total;
+    };
+
     const evaluate = (x, y, noiseDef, meta = {}) => {
       const noiseType = noiseDef?.type || 'simplex';
+      if (noiseType === 'fbm') return fractalNoise(x, y, noiseDef);
       const n = baseNoise(x, y);
+      // Plain simplex falls through the switch to `default: return n`; skip the
+      // derived-parameter setup below (hot path of every displacement).
+      if (noiseType === 'simplex') return n;
       const patternScale = Math.max(0.1, noiseDef?.patternScale ?? 1);
       const warpStrength = Math.max(0, noiseDef?.warpStrength ?? 1);
       const cellScale = Math.max(0.1, noiseDef?.cellularScale ?? 1);
@@ -562,7 +645,8 @@
       const shiftY = noiseDef?.shiftY ?? 0;
       const gain = Math.max(0.05, Math.min(1, noiseDef?.gain ?? 0.5));
       const lacunarity = Math.max(1.05, noiseDef?.lacunarity ?? 2);
-      const layeredOctaves = Math.max(1, Math.floor(noiseDef?.octaves ?? 1));
+      // Fractal runs its own octave loop inside `evaluate`; looping here too would apply them twice.
+      const layeredOctaves = noiseDef?.type === 'fbm' ? 1 : Math.max(1, Math.floor(noiseDef?.octaves ?? 1));
       let total = 0;
       let amp = 1;
       let freq = 1;
@@ -572,7 +656,12 @@
         const ty = y * zoom * baseFreq * freq + shiftY;
         const rx = tx * cosA - ty * sinA;
         const ry = tx * sinA + ty * cosA;
-        total += evaluate(rx, ry, noiseDef, { ...meta, worldX: meta.worldX ?? x, worldY: meta.worldY ?? y }) * amp;
+        // Callers that already carry worldX/worldY (displacePaths) pass their meta
+        // straight through: evaluate only reads it, so no per-octave copy is needed.
+        const m = meta.worldX !== undefined && meta.worldY !== undefined
+          ? meta
+          : { ...meta, worldX: meta.worldX ?? x, worldY: meta.worldY ?? y };
+        total += evaluate(rx, ry, noiseDef, m) * amp;
         norm += amp;
         amp *= gain;
         freq *= lacunarity;
@@ -693,13 +782,70 @@
     }
   };
 
+  // Path displacement: the Noise Rack kernel extracted from svgdistort.js
+  // (which stays the parity oracle). Every point moves by the stack's x/y
+  // samples; the y sample reads at (x + offset, y + offset). Returns new
+  // paths (meta carried by reference), never mutating the input. Used by the
+  // Noise displace effect.
+  //   opts: { noise (SimpleNoise), seed, offset = 4000, limitExtremes }
+  const displacePaths = (paths, noises, opts = {}) => {
+    const layers = (Array.isArray(noises) ? noises : []).filter((nl) => nl && nl.enabled !== false);
+    if (!layers.length) return (paths || []).map((p) => {
+      const out = p.map((pt) => ({ x: pt.x, y: pt.y }));
+      if (p.meta) out.meta = p.meta;
+      return out;
+    });
+    const offset = Number.isFinite(opts.offset) ? opts.offset : 4000;
+    const rack = createEvaluator({ noise: opts.noise, seed: opts.seed ?? 0 });
+    const maxAmp = layers.reduce((sum, nl) => sum + Math.abs(nl.amplitude ?? 0), 0) || 1;
+    // Per-layer setup hoisted out of the per-point loop; one shared meta object
+    // (sampleScalar/evaluate only read it) instead of two allocations per sample.
+    const amps = layers.map((nl) => nl.amplitude ?? 1);
+    const blends = layers.map((nl) => nl.blend || 'add');
+    const meta = { worldX: 0, worldY: 0 };
+    return (paths || []).map((path) => {
+      const out = path.map((pt) => {
+        const { x, y } = pt;
+        let cx;
+        let cy;
+        meta.worldX = x;
+        meta.worldY = y;
+        for (let li = 0; li < layers.length; li += 1) {
+          const nl = layers[li];
+          const amp = amps[li];
+          const dx = rack.sampleScalar(x, y, nl, meta) * amp;
+          const dy = rack.sampleScalar(x + offset, y + offset, nl, meta) * amp;
+          cx = cx === undefined ? dx : combineBlend({ combined: cx, value: dx, blend: blends[li], maxAmplitude: maxAmp });
+          cy = cy === undefined ? dy : combineBlend({ combined: cy, value: dy, blend: blends[li], maxAmplitude: maxAmp });
+        }
+        let mx = cx ?? 0;
+        let my = cy ?? 0;
+        if (opts.limitExtremes) {
+          const mag = Math.hypot(mx, my);
+          if (mag > 1e-9) {
+            const k = (maxAmp * Math.tanh(mag / maxAmp)) / mag;
+            mx *= k;
+            my *= k;
+          }
+        }
+        return pt.c ? { x: x + mx, y: y + my, c: 1 } : { x: x + mx, y: y + my };
+      });
+      if (path.meta) out.meta = path.meta;
+      return out;
+    });
+  };
+
   window.Vectura.NoiseRack = {
     name: 'Noise Rack',
     version: 1,
     combineBlend,
+    migrateLegacyFbm,
+    migrateLegacyPresetEntry,
     createEvaluator,
     createImageLumaSampler,
     resolveEffectiveZoom,
     defaultConfigFor,
+    baseLayerShape,
+    displacePaths,
   };
 })();

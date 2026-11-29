@@ -315,36 +315,6 @@
     return pts;
   };
 
-  const sampleQuadratic = (p0, c, p1, segments = 10) => {
-    const pts = [];
-    for (let i = 1; i <= segments; i++) {
-      const t = i / segments;
-      const u = 1 - t;
-      pts.push({
-        x: u * u * p0.x + 2 * u * t * c.x + t * t * p1.x,
-        y: u * u * p0.y + 2 * u * t * c.y + t * t * p1.y,
-      });
-    }
-    return pts;
-  };
-
-  const resampleCurvedPath = (path) => {
-    if (!Array.isArray(path) || path.length < 3) return path;
-    const newPath = [path[0]];
-    let current = path[0];
-    for (let i = 1; i < path.length - 1; i++) {
-      const ctrl = path[i];
-      const next = path[i + 1];
-      const end = { x: (ctrl.x + next.x) / 2, y: (ctrl.y + next.y) / 2 };
-      const pts = sampleQuadratic(current, ctrl, end, 8);
-      pts.forEach((p) => newPath.push(p));
-      current = end;
-    }
-    newPath.push(path[path.length - 1]);
-    if (path.meta) newPath.meta = path.meta;
-    return newPath;
-  };
-
   const clipPathToRect = (path, rect) => {
     if (!Array.isArray(path) || path.length < 2) return [];
     if (!rect || !Number.isFinite(rect.w) || !Number.isFinite(rect.h) || rect.w <= 0 || rect.h <= 0) return [];
@@ -466,25 +436,95 @@
     return getRawExportPaths(layer, options);
   };
 
+  // Margin crop. A path that lies wholly inside the margin keeps its meta, so
+  // bezier-by-construction geometry still exports as its own native cubics.
+  // A path the margin actually cuts is clipped in CURVE space: the drawn curve
+  // (native anchors, or the Curves-toggle quadratic) is flattened with the same
+  // PathDraw the canvas uses, clipped, and each surviving piece is refitted to
+  // native cubics. A piece must never inherit the parent's anchors /
+  // forceCurves / circle fields: PathDraw.classify would then re-emit the WHOLE
+  // original curve for every piece (duplicates, geometry outside the margin,
+  // multi-MB SVGs).
+  const CLIP_FLATTEN_TOL = 0.05; // mm, matches the plot-polyline tolerance
+  const CLIP_REFIT_TOL = 0.03; // mm
+  const CLIP_EDGE_EPS = 0.02; // mm a refitted curve may bulge past the margin
+  const PIECE_STRIP_META = ['anchors', 'forceCurves', 'kind', 'cx', 'cy', 'x', 'y', 'r', 'rx', 'ry', 'rotation'];
+
+  const pointsInsideRect = (pts, rect, eps = 0) =>
+    pts.every((p) => p.x >= rect.x - eps && p.x <= rect.x + rect.w + eps && p.y >= rect.y - eps && p.y <= rect.y + rect.h + eps);
+
+  const flattenDrawnCurve = (path, sharpEdges) => {
+    const PD = window.Vectura.PathDraw;
+    const drawOpts = { useCurves: true, sharpEdges: Boolean(sharpEdges) };
+    const poly = PD.toPolyline(path, drawOpts, CLIP_FLATTEN_TOL);
+    if (!Array.isArray(poly) || poly.length < 2) return null;
+    const cmds = PD.commands(path, drawOpts);
+    if (cmds.length && cmds[cmds.length - 1][0] === 'Z') {
+      const a = poly[0];
+      const b = poly[poly.length - 1];
+      if (a.x !== b.x || a.y !== b.y) poly.push({ x: a.x, y: a.y });
+    }
+    return poly;
+  };
+
+  // Refit a clipped polyline piece to native cubics (the same fitter the effect
+  // stack uses). Falls back to the plain polyline if the fit would bulge past
+  // the margin, so a piece never leaves the crop rect.
+  const refitClippedPieces = (pieces, rect) => {
+    const fit = window.Vectura.Effects?.anchorPaths;
+    if (typeof fit !== 'function' || !pieces.length) return pieces;
+    const fitted = fit(pieces, CLIP_REFIT_TOL);
+    return fitted.map((piece, i) => {
+      if (!piece.meta || !Array.isArray(piece.meta.anchors)) return piece;
+      const drawn = window.Vectura.PathDraw.toPolyline(piece, { useCurves: false }, CLIP_FLATTEN_TOL);
+      if (Array.isArray(drawn) && drawn.length >= 2 && pointsInsideRect(drawn, rect, CLIP_EDGE_EPS)) return piece;
+      const plain = pieces[i];
+      return plain;
+    });
+  };
+
   const hardClipExportPaths = (paths, rect, options = {}) => {
-    const { useCurves = false } = options;
+    const { useCurves = false, sharpEdges = false } = options;
     if (!rect) return clonePathsWithMeta(paths);
+    const PD = window.Vectura.PathDraw;
     const clipped = [];
     (paths || []).forEach((path) => {
       if (!Array.isArray(path) || path.length < 2) return;
-      const baseMeta = path.meta ? clone(path.meta) : {};
-      const geometry =
-        path.meta?.kind === 'circle'
-          ? expandCirclePath(path.meta, UI_CONSTANTS.CIRCLE_EXPORT_STEPS ?? 72)
-          : useCurves
-          ? resampleCurvedPath(path)
-          : cloneExportPath(path);
-      const segments = clipPathToRect(geometry, rect);
-      segments.forEach((segment) => {
-        if (!Array.isArray(segment) || segment.length < 2) return;
-        segment.meta = { ...baseMeta, exportClipped: true, closed: false };
-        clipped.push(segment);
-      });
+      const meta = path.meta || null;
+      const baseMeta = meta ? clone(meta) : {};
+      const isCircle = meta?.kind === 'circle';
+      const verbatim = !isCircle && PD.isVerbatim(path);
+      const anchors = meta && Array.isArray(meta.anchors) ? meta.anchors : null;
+      const nativeCurve = !isCircle && !verbatim && (meta?.forceCurves === true || useCurves)
+        && anchors && anchors.length >= 2 && anchors.some((a) => a && (a.in || a.out));
+      const quadCurve = !isCircle && !verbatim && !nativeCurve && useCurves && path.length >= 3;
+
+      const raw = isCircle
+        ? expandCirclePath(meta, UI_CONSTANTS.CIRCLE_EXPORT_STEPS ?? 72)
+        : cloneExportPath(path);
+      const curveGeometry = nativeCurve || quadCurve ? flattenDrawnCurve(path, sharpEdges) : null;
+
+      // Wholly inside the margin and already exporting right: unchanged.
+      if (!quadCurve && pointsInsideRect(curveGeometry || raw, rect)) {
+        // A native curve inside the margin keeps its whole control polyline: its control points can poke past the
+        // edge while the drawn curve does not, and clipping them would cut the polyline short of the anchors it keeps.
+        const whole = curveGeometry ? [raw] : clipPathToRect(raw, rect);
+        whole.filter((segment) => Array.isArray(segment) && segment.length >= 2).forEach((segment) => {
+          segment.meta = { ...baseMeta, exportClipped: true, closed: false };
+          clipped.push(segment);
+        });
+        return;
+      }
+
+      const geometry = curveGeometry || raw;
+      const pieceMeta = { ...baseMeta };
+      PIECE_STRIP_META.forEach((key) => { delete pieceMeta[key]; });
+      pieceMeta.exportClipped = true;
+      pieceMeta.closed = false;
+      let pieces = clipPathToRect(geometry, rect).filter((seg) => Array.isArray(seg) && seg.length >= 2);
+      pieces.forEach((seg) => { seg.meta = { ...pieceMeta }; });
+      if ((nativeCurve || quadCurve) && !sharpEdges) pieces = refitClippedPieces(pieces, rect);
+      pieces.forEach((seg) => clipped.push(seg));
     });
     return clipped;
   };
@@ -1807,6 +1847,23 @@
   }
   if (window.Vectura?.UI?.LayersPanel?.installOn) {
     window.Vectura.UI.LayersPanel.installOn(UI.prototype);
+  }
+
+  // Layer Effects (W0 scaffold): guarded so stubs without installOn are no-ops.
+  if (typeof window.Vectura?.UI?.EffectsCommands?.installOn === 'function') {
+    window.Vectura.UI.EffectsCommands.installOn(UI.prototype);
+  }
+  if (typeof window.Vectura?.UI?.EffectsTab?.installOn === 'function') {
+    window.Vectura.UI.EffectsTab.installOn(UI.prototype);
+  }
+  if (typeof window.Vectura?.UI?.LayersEffectRows?.installOn === 'function') {
+    window.Vectura.UI.LayersEffectRows.installOn(UI.prototype);
+  }
+  if (typeof window.Vectura?.UI?.LayerClipboard?.installOn === 'function') {
+    window.Vectura.UI.LayerClipboard.installOn(UI.prototype);
+  }
+  if (typeof window.Vectura?.UI?.EffectMenus?.installOn === 'function') {
+    window.Vectura.UI.EffectMenus.installOn(UI.prototype);
   }
 
   // Phase 2 step 4: hand legacy IIFE-locals to panels/pens-panel.js.

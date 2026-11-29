@@ -13,6 +13,16 @@ const makeRandom = (seed = 1) => {
 const average = (list) => list.reduce((sum, value) => sum + value, 0) / Math.max(1, list.length);
 
 describe('Randomization bias profiles', () => {
+  test('Flowfield bias keeps Minimum Steps reachable inside the paper (a long step with 24 minimum steps drew nothing)', () => {
+    const layer = { type: 'flowfield', params: { stepLen: 21.5, maxSteps: 190, minSteps: 24, minLength: 12 } };
+    applyAlgorithmBias(layer, makeRandom(7));
+    expect(layer.params.minSteps * layer.params.stepLen).toBeLessThanOrEqual(60);
+    expect(layer.params.minSteps).toBeGreaterThanOrEqual(2);
+    const long = { type: 'flowfield', params: { stepLen: 2, maxSteps: 400, minSteps: 200, minLength: 200 } };
+    applyAlgorithmBias(long, makeRandom(7));
+    expect(long.params.minLength).toBeLessThanOrEqual(60);
+  });
+
   test('Shape Pack bias favors denser scenes', () => {
     const rng = makeRandom(101);
     const counts = [];

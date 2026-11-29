@@ -428,8 +428,8 @@ describe('toolbar subtool submenus', () => {
       'btn-undo', 'btn-redo', 'btn-group-layers', 'btn-ungroup-layers',
       // View menu
       'btn-reset-view', 'btn-view-grid-toggle', 'btn-view-grid-settings',
-      // Insert menu
-      'btn-insert-mirror-modifier',
+      // Insert menu (Mirror is an Effect now; Morph stays)
+      'btn-insert-morph-modifier',
       // Help menu
       'btn-help', 'btn-tour',
     ];

@@ -24,6 +24,18 @@
    * by every layer ever created, so handing a layer the preset's own `noises` array
    * would let the first edit rewrite the preset in memory for the rest of the session.
    */
+  // Born-with values that differ from ALGO_DEFAULTS because ALGO_DEFAULTS is also what legacy
+  // presets and saved documents merge onto (a missing key must keep its old meaning there).
+  // curves:true on the sampled-curve algorithms: their raw polylines (5 mm flowfield steps, 3 mm hyphae
+  // and spirograph chords, 4 mm attractor runs) read as visible facets, and the stroke rule is straight
+  // lines or smooth beziers. Curve fitting turns them into real bezier anchors on canvas and export.
+  const NEW_LAYER_OVERRIDES = {
+    flowfield: { baseFlow: 'drift', baseFlowWeight: 1, curves: true },
+    hyphae: { curves: true },
+    attractor: { curves: true },
+    spirograph: { curves: true },
+  };
+
   const factoryParams = (type) => {
     const base = JSON.parse(JSON.stringify(ALGO_DEFAULTS[type] || ALGO_DEFAULTS.flowfield || {}));
     const defaultId = base.preset;
@@ -35,7 +47,7 @@
         Object.assign(base, JSON.parse(JSON.stringify(preset.params)));
       }
     }
-    return base;
+    return Object.assign(base, NEW_LAYER_OVERRIDES[type] || {});
   };
 
   class Layer {
@@ -94,6 +106,12 @@
       this.groupParams = null;
       this.groupCollapsed = false;
       this.modifier = null;
+      // Layer Effects (format v3). Stored top-level, NOT in params: an algorithm
+      // switch replaces params wholesale and presets carry params only, so
+      // effects survive both. Top to bottom = run order.
+      this.effects = [];
+      this.effectsEnabled = true;
+      this.effectsCollapsed = false;
       this.mask = {
         enabled: false,
         sourceIds: [],

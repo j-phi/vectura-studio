@@ -214,18 +214,23 @@
   // Replays onto any duck-typed 2D context — no DOM dependency, so this is
   // headless-testable with a recording stub. Does NOT call beginPath()/stroke():
   // callers batch many paths into one canvas path, as they always have.
+  // Returns how many subpaths it closed, so a batching caller can bound the
+  // closed-subpath count of one canvas path (Chrome's closePath is O(subpaths
+  // already in the path), so one giant batch of closed loops is quadratic).
   const toCanvas = (ctx, path, opts = {}) => {
-    if (!ctx) return;
+    if (!ctx) return 0;
+    let closed = 0;
     commands(path, opts).forEach((cmd) => {
       switch (cmd[0]) {
         case 'M': ctx.moveTo(cmd[1], cmd[2]); break;
         case 'L': ctx.lineTo(cmd[1], cmd[2]); break;
         case 'Q': ctx.quadraticCurveTo(cmd[1], cmd[2], cmd[3], cmd[4]); break;
         case 'C': ctx.bezierCurveTo(cmd[1], cmd[2], cmd[3], cmd[4], cmd[5], cmd[6]); break;
-        case 'Z': if (typeof ctx.closePath === 'function') ctx.closePath(); break;
+        case 'Z': if (typeof ctx.closePath === 'function') { ctx.closePath(); closed++; } break;
         default: break;
       }
     });
+    return closed;
   };
 
   // SVG `d` string. `precision` is decimal places, matching the exporter.

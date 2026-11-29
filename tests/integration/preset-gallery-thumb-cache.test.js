@@ -44,9 +44,20 @@ describe('preset gallery thumbnail caching', () => {
   });
   afterAll(() => runtime.cleanup());
 
+  // Thumbnails are drawn when the popover opens (a closed popover draws none), so a rebuild plus an open is
+  // what evaluates (or reuses cached) preset geometry.
+  const buildAndOpen = () => {
+    app.ui.buildControls();
+    const trigger = window.document.querySelector('.hg-preset-trigger');
+    trigger.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  };
+
   test('a panel rebuild reuses cached preset thumbnails instead of regenerating them', () => {
     counts.rasterPlane = 0;
     app.ui.buildControls();
+    expect(counts.rasterPlane).toBeLessThanOrEqual(2); // a closed popover draws no preset thumbnails
+    counts.rasterPlane = 0;
+    buildAndOpen();
     const first = counts.rasterPlane;
 
     // The first build must actually evaluate presets (otherwise this test proves
@@ -54,7 +65,7 @@ describe('preset gallery thumbnail caching', () => {
     expect(first).toBeGreaterThan(1);
 
     counts.rasterPlane = 0;
-    app.ui.buildControls();
+    buildAndOpen();
     const second = counts.rasterPlane;
 
     // A rebuild re-renders the same preset thumbnails: they must come from cache.
@@ -76,19 +87,19 @@ describe('preset gallery thumbnail caching', () => {
     // Start from a cold cache for this epoch (an earlier test warmed the old one).
     window.Vectura.bumpAssetEpoch();
     counts.rasterPlane = 0;
-    app.ui.buildControls();
+    buildAndOpen();
     const cold = counts.rasterPlane;
     expect(cold).toBeGreaterThan(1); // a thumbnail per preset was actually evaluated
 
     counts.rasterPlane = 0;
-    app.ui.buildControls();
+    buildAndOpen();
     expect(counts.rasterPlane).toBeLessThanOrEqual(2); // now served from cache
 
     // An async asset (a web font, a decoded picture) has just landed.
     window.Vectura.bumpAssetEpoch();
 
     counts.rasterPlane = 0;
-    app.ui.buildControls();
+    buildAndOpen();
     // The thumbnails must be re-evaluated against the now-loaded asset, not served
     // from the entries computed while it was still missing.
     expect(counts.rasterPlane).toBe(cold);

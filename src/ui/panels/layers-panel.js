@@ -15,7 +15,7 @@
  * DI bag: { SETTINGS, escapeHtml, Layer, clone, getEl }.
  *
  * `bindLayerListListeners()` is a grouped installer for the layer-list
- * buttons (`btn-add-layer`, `btn-insert-mirror-modifier`, `btn-group-layers`,
+ * buttons (`btn-add-layer`, `btn-group-layers`,
  * `btn-ungroup-layers`, `btn-undo`, `btn-redo`) and the layer-bar palette
  * picker (`layer-bar-palette-trigger`/menu/name/preview).
  *
@@ -1224,7 +1224,7 @@
           const on = layer.modifier?.enabled !== false;
           b.className = 'lvl-ib' + (on ? '' : ' vis-off');
           b.innerHTML = on ? this._LVL_I.eye() : this._LVL_I.eyeOff();
-          const modLabel = `${layer.modifier?.type === 'morph' ? 'morph' : 'mirror'} modifier`;
+          const modLabel = layer.modifier?.type === 'morph' ? 'morph modifier' : 'legacy mirror';
           b.title = (on ? 'Disable ' : 'Enable ') + modLabel;
           b.setAttribute('aria-label', b.title);
           b.addEventListener('click', (e) => {
@@ -1752,6 +1752,8 @@
 
       // ── Render ──────────────────────────────────────────────────
       _lvlBuildChildren(null, list);
+      // Layer Effects: fx badge, Effects sub-row, effect rows and hint (one call; see layers-effect-rows.js).
+      try { G.Vectura?.UI?.LayersEffectRows?.decorateList?.(this, list); } catch (err) { console.error(err); }
       list.classList.toggle('lvl-list-multi', (renderer.selectedLayerIds?.size ?? 0) > 1);
       _lvlBuildStatusBar();
 
@@ -1909,6 +1911,10 @@
     });
     if (!groupsToDissolve.size && !childrenToExtract.length) return;
     if (this.app.pushHistory) this.app.pushHistory();
+    // Group effects live on the group, so dissolving it removes them (spec 1.5d).
+    let removedGroupEffects = 0;
+    groupsToDissolve.forEach((gid) => { removedGroupEffects += (this.getLayerById(gid)?.effects || []).length; });
+    const ungroupToken = this.app.history ? this.app.history[this.app.history.length - 1] : null;
     groupsToDissolve.forEach((groupId) => {
       const group = this.getLayerById(groupId);
       const dest = group?.parentId ?? null;
@@ -1935,6 +1941,12 @@
     this.normalizeGroupOrder();
     this.renderLayers();
     this.app.render();
+    if (removedGroupEffects > 0 && this.effects && typeof this.effects._toast === 'function') {
+      const TT = Vectura.EFFECTS_UI || {};
+      const what = TT.plural ? TT.plural(removedGroupEffects, 'groupEffect') : `${removedGroupEffects} group effects`;
+      const msg = TT.format ? TT.format(TT.toasts.ungrouped, { effects: what }) : `Ungrouped. ${what} removed`;
+      this.effects._toast(msg, { token: ungroupToken });
+    }
   }
 
   // Bake paint-bucket fills on `layer` into a sibling group via
@@ -2155,20 +2167,19 @@
    * Grouped installer for the layer-list buttons and the layer-bar palette
    * picker.
    *
-   * Element scope: `btn-add-layer`, `btn-insert-mirror-modifier`,
+   * Element scope: `btn-add-layer`,
    * `btn-group-layers`, `btn-ungroup-layers`, `btn-undo`, `btn-redo`,
    * `layer-bar-palette-trigger`/`-menu`/`-name`/`-preview`. `this` is the
    * UI instance — handlers reach for `this.app`, `this.renderLayers`,
    * `this.getPreferredNewLayerType`, `this.rememberDrawableLayerType`,
    * `this.getLayerById`, `this.isModifierLayer`, `this.assignLayersToParent`,
-   * `this.groupSelection`, `this.ungroupSelection`, `this.insertMirrorModifier`,
+   * `this.groupSelection`, `this.ungroupSelection`,
    * `this._refreshAlgoSubmenuColors`, `this._refreshAlgoPickerColors`,
    * `this._syncModuleDisplay` via the prototype.
    */
   function bindLayerListListeners() {
     const { SETTINGS, getEl } = requireDeps('bindLayerListListeners');
     const addLayer = getEl('btn-add-layer');
-    const insertMirrorModifier = getEl('btn-insert-mirror-modifier');
     const moduleSelect = getEl('generator-module');
     const btnUndo = getEl('btn-undo', { silent: true });
     const btnRedo = getEl('btn-redo', { silent: true });
@@ -2204,11 +2215,6 @@
     }
     if (btnGroupLayers) btnGroupLayers.onclick = () => this.groupSelection();
     if (btnUngroupLayers) btnUngroupLayers.onclick = () => this.ungroupSelection();
-    if (insertMirrorModifier) {
-      insertMirrorModifier.onclick = () => {
-        this.insertMirrorModifier();
-      };
-    }
 
     // 3D review: Insert menu entries for Scene 3D. Object / Light need a scene selected; Boolean group
     // needs two objects. The enabled state is refreshed whenever the Insert menu opens.
@@ -3186,8 +3192,35 @@
     });
   };
 
+  // Roving tabindex (P2-2): layer rows are focusable so Shift+F10 / the Menu key open the row's own menu.
+  // One row (the active one, else the first) is tabindex 0, the rest -1. A row click re-renders the list,
+  // so focus that was on the list or on a row is put back on the (new) active row.
+  const _lvlRovingFocus = (ui, wasRow) => {
+    const list = document.getElementById('layer-list');
+    if (!list) return;
+    const rows = [...list.querySelectorAll('.lvl-card[data-lvl-id], .lvl-grp-hdr[data-lvl-id]')];
+    if (!rows.length) return;
+    const activeId = ui.app?.engine?.activeLayerId;
+    const rove = (wasRow && rows.find((r) => r.dataset.lvlId === wasRow)) || rows.find((r) => r.dataset.lvlId === activeId) || rows[0];
+    rows.forEach((r) => r.setAttribute('tabindex', r === rove ? '0' : '-1'));
+    return rove;
+  };
+
   function renderLayersWithContextMenu() {
+    const list0 = document.getElementById('layer-list');
+    const ae = document.activeElement;
+    const rowEl = list0 && ae && ae.closest ? ae.closest('.lvl-card[data-lvl-id], .lvl-grp-hdr[data-lvl-id]') : null;
+    const refocus = !!(list0 && ae && (ae === list0 || (rowEl && ae === rowEl)));
     const result = renderLayers.call(this);
+    try {
+      const rove = _lvlRovingFocus(this, null);
+      if (refocus && rove && document.activeElement !== rove) {
+        const sel = this.app?.renderer?.selectedLayerIds;
+        const target = (rowEl && sel && sel.has(rowEl.dataset.lvlId)
+          && [...document.querySelectorAll('#layer-list [data-lvl-id]')].find((r) => r.dataset.lvlId === rowEl.dataset.lvlId)) || rove;
+        target.focus({ preventScroll: true });
+      }
+    } catch (_) { /* non-fatal */ }
     try { _lvlBindTouchHold(this); } catch (_) { /* non-fatal */ }
     try {
       if (G.Vectura?.UI?.Menus?.LayerContext?.attach) {

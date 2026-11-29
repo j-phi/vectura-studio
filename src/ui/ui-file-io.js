@@ -13,10 +13,10 @@
   // Phase 3 closure: toast helper. UI.overlays.Toast is a Phase 1 primitive
   // composed throughout the file-I/O surface for save/open/import/export
   // success and failure feedback.
-  const toast = (message, variant = 'info', duration = 3500) => {
+  const toast = (message, variant = 'info', duration = 3500, placement) => {
     const T = window.Vectura?.UI?.overlays?.Toast;
     if (T && typeof T.show === 'function') {
-      try { T.show({ message, variant, duration }); } catch (_) { /* noop */ }
+      try { T.show(placement ? { message, variant, duration, placement } : { message, variant, duration }); } catch (_) { /* noop */ }
     }
   };
 
@@ -319,6 +319,22 @@
       const opened = typeof name === 'string' ? name.replace(/\.vectura$/i, '').trim() : '';
       this.app.documentName = opened || null;
       if (!quiet) toast('Project loaded', 'success');
+      // Layer Effects: tell the user what the v2 -> v3 Mirror container migration did (spec 3.6.4).
+      const migrated = this.app.engine && this.app.engine.migrationReport;
+      if (migrated && (migrated.converted || migrated.kept)) {
+        const parts = [];
+        if (migrated.converted) {
+          parts.push(migrated.converted === 1
+            ? 'Converted 1 mirror group to a group effect.'
+            : `Converted ${migrated.converted} mirror groups to group effects.`);
+        }
+        if (migrated.kept) {
+          parts.push(migrated.kept === 1
+            ? '1 mirror group kept as legacy because its result would change.'
+            : `${migrated.kept} mirror groups kept as legacy because their results would change.`);
+        }
+        toast(parts.join(' '), migrated.kept ? 'warning' : 'info', 7000, 'canvas-bottom');
+      }
       return true;
     },
 
@@ -747,6 +763,8 @@
     // Recents thumbnail share this). Returns { svg, pathCount, snapshot }. The markup itself comes
     // from ExportSvgBuilder, which the Start Page art renderer also uses.
     buildSvgDocument() {
+      // A time-sliced effects release in flight finishes first: the export reads final geometry only.
+      try { this.app && this.app.engine && this.app.engine.flushPendingEffects && this.app.engine.flushPendingEffects(); } catch (_) { /* */ }
       const snapshot =
         typeof this.getExportSnapshot === 'function'
           ? this.getExportSnapshot()

@@ -131,13 +131,19 @@ describe('Scene3D panel style controls: angle dial / density domain / leaf borde
   };
 
   // ── Job 1 — leaf fill-angle dial ──────────────────────────────────────────
-  describe('leaf fill angle is a circular AngleDial (0-360)', () => {
-    test('the leaf Style tab Angle row is a 0-360 AngleDial', () => {
+  describe('leaf fill angle is the shared DialSlider (0-360)', () => {
+    const leafDial = (container) => container.querySelector('.mp-dial[data-dial-param="fillAngle"]');
+    const leafSlider = (container) => leafDial(container).closest('.mp-dial-row').querySelector('input[type="range"]');
+
+    test('the leaf Style tab Angle row is a 0-360 compass DialSlider, not the legacy AngleDial', () => {
       const { container } = mountLeaf('hatch');
       clickTab(container, 'style');
-      // RGR pin: the OLD leaf control was this exact slider.
-      expect(container.querySelector('input.ctrl-slider[aria-label="Fill angle"]')).toBeFalsy();
-      const dial = container.querySelector('.angle-ctrl svg.angle-dial');
+      // RGR pin: the OLD leaf control was a bare slider, then the legacy AngleDial. The DialSlider's own slider
+      // carries the same aria-label, so a bare slider is told apart by living outside the dial row.
+      expect(container.querySelector('.mp-dial-row input.ctrl-slider[aria-label="Fill angle"]')).toBeTruthy();
+      expect(container.querySelector('.mp-dial-row ~ input.ctrl-slider[aria-label="Fill angle"]')).toBeFalsy();
+      expect(container.querySelector('.angle-ctrl svg.angle-dial')).toBeFalsy();
+      const dial = leafDial(container);
       expect(dial).toBeTruthy();
       expect(dial.getAttribute('aria-valuemin')).toBe('0');
       expect(dial.getAttribute('aria-valuemax')).toBe('360');
@@ -149,22 +155,33 @@ describe('Scene3D panel style controls: angle dial / density domain / leaf borde
       // hand (0=up/clockwise) is drawn 90 ahead, i.e. pointing east.
       const { container } = mountLeaf('hatch', { fillAngle: 0 });
       clickTab(container, 'style');
-      const dial = container.querySelector('.angle-ctrl svg.angle-dial');
-      expect(dial.getAttribute('aria-valuenow')).toBe('0');
-      const needle = container.querySelector('.angle-ctrl line.dial-needle');
-      expect(Number(needle.getAttribute('x2'))).toBeGreaterThan(Number(needle.getAttribute('x1')) + 10);
-      expect(Math.abs(Number(needle.getAttribute('y2')) - Number(needle.getAttribute('y1')))).toBeLessThan(1);
+      // The readout and slider carry the STORED angle; the pin carries the +90 draw offset (compass, 0 = up).
+      expect(leafDial(container).getAttribute('aria-valuenow')).toBe('0');
+      expect(leafSlider(container).value).toBe('0');
+      expect(leafDial(container).querySelector('.mp-dial-pin').style.getPropertyValue('--angle')).toBe('90deg');
     });
 
-    test('rotating the dial (keyboard nudge) writes style.params.fillAngle back through the same offset', () => {
+    test('moving the slider writes style.params.fillAngle back through the same offset', () => {
       const { container, layer } = mountLeaf('hatch', { fillAngle: 45 });
       clickTab(container, 'style');
-      const dial = container.querySelector('.angle-ctrl svg.angle-dial');
-      const ev = new window.Event('keydown', { bubbles: true, cancelable: true });
-      ev.key = 'ArrowRight';
-      dial.dispatchEvent(ev);
-      // ArrowRight = +1deg of the stored angle (45 -> 46).
+      const slider = leafSlider(container);
+      slider.value = '46';
+      fire(slider, 'input');
+      fire(slider, 'change');
+      // The slider is in the stored unit: 46 is written as 46, and the pin follows at 46 + 90.
       expect(layer.params.style.params.fillAngle).toBe(46);
+      expect(leafDial(container).getAttribute('aria-valuenow')).toBe('46');
+      expect(leafDial(container).querySelector('.mp-dial-pin').style.getPropertyValue('--angle')).toBe('136deg');
+    });
+
+    test('the scene/object style editor Angle (descriptor dial) is the same DialSlider', () => {
+      const { container } = mountGroupObjectScope();
+      clickTab(container, 'style');
+      setHatchMapper(container);
+      expect(container.querySelector('.angle-ctrl svg.angle-dial')).toBeFalsy();
+      const dial = container.querySelector('.mp-dial[data-dial-param="fillAngle"]');
+      expect(dial).toBeTruthy();
+      expect(dial.getAttribute('aria-valuemax')).toBe('360');
     });
   });
 

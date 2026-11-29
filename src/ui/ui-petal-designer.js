@@ -1620,26 +1620,18 @@
           return wrap;
         };
 
-        // Angle-type defs (currently just 'Hatch Angle') mount the shared
-        // UI.AngleDial radial dial instead of a linear slider, matching the
-        // conversion of the same param on the non-inline Petalis Shading
-        // stack (algo-config-panel.js buildShadingAngleControl). The dial's
-        // own `.angle-ctrl` root isn't a direct <input>/<select> child, so
-        // its grid-area must be set explicitly to land in the shared
-        // 'label value' / 'input input' .petal-slider-label layout.
+        // Angle-type defs (currently just 'Hatch Angle') mount the shared UI.DialSlider (dial + slider + value
+        // box), the same control as the same param on the Petalis Shading stack (algo-config-panel.js
+        // buildShadingAngleControl). The row carries its own label, so there is no separate label span.
+        // -90..90 is a half turn, so it is the Mirror-style range gauge; a full-circle def would be compass.
         const makeAngle = (def) => {
-          const wrap = document.createElement('label');
-          wrap.className = 'petal-slider-label';
-          const AngleDialCtor = window.Vectura?.UI?.AngleDial;
+          const wrap = document.createElement('div');
+          wrap.className = 'petal-dial-row vx-root';
+          const DialSlider = window.Vectura?.UI?.DialSlider;
           const stored = clamp(shade[def.key] ?? def.min, def.min, def.max);
           shade[def.key] = stored;
-          const labelText = decorateLabelForUnits(def.label);
-          if (labelText != null) {
-            const labelEl = document.createElement('span');
-            labelEl.textContent = labelText;
-            wrap.appendChild(labelEl);
-          }
-          if (typeof AngleDialCtor !== 'function') return wrap;
+          const labelText = decorateLabelForUnits(def.label) || 'Angle';
+          if (!DialSlider || !DialSlider.mount) return wrap;
           const onAngle = (deg, live) => {
             if (!Number.isFinite(deg)) return;
             shade[def.key] = clamp(deg, def.min, def.max);
@@ -1648,20 +1640,24 @@
             onApply({ live });
           };
           const baseline = Number(shadeDefaults[def.key]);
-          const dial = AngleDialCtor(wrap, {
+          DialSlider.mount(wrap, {
+            param: def.key,
+            label: labelText,
+            ariaLabel: labelText,
             value: stored,
             min: def.min,
             max: def.max,
-            ariaLabel: labelText || 'Angle',
+            step: def.step || 1,
+            fmt: 'deg',
+            mode: (def.max - def.min) <= 180 && def.min < 0 ? 'range' : 'compass',
             defaultValue: Number.isFinite(baseline) ? clamp(baseline, def.min, def.max) : undefined,
             onChange: (deg) => onAngle(deg, true),
             onCommit: (deg) => onAngle(deg, false),
           });
-          dial.el.style.gridArea = 'input';
           if (!shade.enabled) {
-            dial.dialEl.style.pointerEvents = 'none';
-            dial.dialEl.tabIndex = -1;
-            if (dial.inputEl) dial.inputEl.disabled = true;
+            const face = wrap.querySelector('.mp-dial');
+            if (face) { face.style.pointerEvents = 'none'; face.tabIndex = -1; face.setAttribute('aria-disabled', 'true'); }
+            wrap.querySelectorAll('input, button').forEach((el) => { el.disabled = true; });
           }
           return wrap;
         };

@@ -92,3 +92,23 @@
 [data-ui-skin="meridian-lark"] .light-pad {
   background: #ffffff;
 }
+
+/* Layer Effects category colors (dark): >= 4.5:1 on every panel/control surface of this skin,
+   colorblind-checked, and clear of Mirror's four type hues. Always paired with a category glyph. */
+:root,
+[data-ui-skin="lark"],
+[data-ui-skin="meridian-lark"] {
+  --fx-cat-distort: #f38372;
+  --fx-cat-shape: #c9a800;
+  --fx-cat-clip: #eca2cc;
+  --fx-cat-mirror: #2da498;
+  --fx-cat-noise: #6ce4fe;
+  --fx-cat-extra: #a5e828;
+  --fx-cat-distort-ink: #141417;
+  --fx-cat-shape-ink: #141417;
+  --fx-cat-clip-ink: #141417;
+  --fx-cat-mirror-ink: #141417;
+  --fx-cat-noise-ink: #141417;
+  --fx-cat-extra-ink: #141417;
+  --fx-cta-hover-mix: white;
+}

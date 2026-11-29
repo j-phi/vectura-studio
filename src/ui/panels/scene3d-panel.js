@@ -434,7 +434,7 @@
     { value: 'silhouette', label: 'Silhouette' }, { value: 'boundary', label: 'Boundary' },
     { value: 'crease', label: 'Crease' }, { value: 'interior', label: 'Interior' },
   ];
-  // fillAngle is stored screen-atan2 style (0 = east, clockwise), the AngleDial
+  // fillAngle is stored screen-atan2 style (0 = east, clockwise), the shared DialSlider
   // draws 0 = up, so the HAND is offset by 90 (handOffset) while the number the
   // user reads and types is always the stored value.
   const FILL_ANGLE_HAND_OFFSET = 90;
@@ -872,13 +872,13 @@
         min: 0.1, max: 3, step: 0.05, defaultValue: 0.7, ariaLabel: 'Dot size',
         onCommit: (v) => writeLawKey('dotSize', Math.round(v * 100) / 100),
       });
-      if (UI.AngleDial) {
-        comps.push(UI.AngleDial(o.row('Dot angle'), {
-          value: Number.isFinite(styleParamBag.dotAngle) ? styleParamBag.dotAngle : 0,
-          ariaLabel: 'Dot angle', defaultValue: 0,
-          onCommit: (v) => writeLawKey('dotAngle', ((Math.round(v) % 360) + 360) % 360),
-        }));
-      }
+      const dotDial = mountDialRow(o.row('Dot angle'), {
+        param: 'dotAngle',
+        value: Number.isFinite(styleParamBag.dotAngle) ? styleParamBag.dotAngle : 0,
+        min: 0, max: 360, step: 1, ariaLabel: 'Dot angle', defaultValue: 0,
+        onCommit: (v) => writeLawKey('dotAngle', ((Math.round(v) % 360) + 360) % 360),
+      });
+      if (dotDial) comps.push(dotDial);
     }
 
     // The measured caveat of a demoted law stays OUTSIDE the hover popover,
@@ -1061,6 +1061,32 @@
     row.appendChild(ctl);
     host.appendChild(row);
     return ctl;
+  };
+
+  // layer-effects W5 (POL): one dial for every angle. Mounts the shared DialSlider (dial + slider + value box)
+  // into a labeledRow control host; the row's own label is the only label (the dial row's is hidden by CSS,
+  // .fx-dial-slot). A full-circle span is a compass dial, a half turn or less is the range gauge, anything
+  // wider cannot be shown on a dial and falls back to a plain slider (same rule as the algorithm panels).
+  // Returns the component instance, or null when DialSlider is not loaded.
+  const mountDialRow = (ctl, o) => {
+    const UI = Vectura.UI;
+    const min = o.min != null ? o.min : 0;
+    const max = o.max != null ? o.max : 360;
+    const span = max - min;
+    const label = o.ariaLabel || o.label || 'Angle';
+    if (span > 180 && span !== 360) {
+      return UI.Slider(ctl, { value: o.value, min, max, step: o.step || 1, defaultValue: o.defaultValue, ariaLabel: label, onChange: o.onChange, onCommit: o.onCommit });
+    }
+    if (!UI.DialSlider || !UI.DialSlider.mount) return null;
+    const slot = document.createElement('div');
+    slot.className = 'fx-dial-slot vx-root';
+    ctl.appendChild(slot);
+    return UI.DialSlider.mount(slot, {
+      param: o.param || 'angle', label, ariaLabel: label,
+      value: o.value, min, max, step: o.step || 1, fmt: 'deg',
+      mode: span <= 180 && min < 0 ? 'range' : 'compass', // a 0..N span is a compass bearing, as AngleDial was
+      defaultValue: o.defaultValue, offset: o.offset, onChange: o.onChange, onCommit: o.onCommit,
+    });
   };
 
   // Per-object / ground RECEIVE-shadow rows (objects plan C4). Help is one sentence, on the row's hover title.
@@ -1916,29 +1942,29 @@
   };
 
   // The ONE Angle row. Every surface that offers a dial (descriptor rows, the
-  // Object 3D leaf) mounts it here, so the number always shows the STORED value,
-  // the descriptor's min/max reach the dial (Slice Tilt -180..180, Cross angle
-  // 10..170) and the hand offset (fillAngle only) is applied in one place.
-  // Falls back to a slider when the dial component is absent.
+  // Object 3D leaf, the Boolean group panel) mounts it here, so the number always
+  // shows the STORED value, the descriptor's min/max reach the dial (Slice Tilt
+  // -180..180, Cross angle 10..170) and the hand offset (fillAngle only) is
+  // applied in one place. Mounts the shared DialSlider (mountDialRow, compass
+  // orientation) with the hand offset as its pin offset, so the slider and the
+  // value box stay in the stored unit. Falls back to a slider when the dial
+  // component is absent.
   const angleDialRow = (host, comps, o) => {
     const UI = Vectura.UI;
     const min = Number.isFinite(o.min) ? o.min : 0;
     const max = Number.isFinite(o.max) ? o.max : 360;
     const clampV = (v) => Math.min(max, Math.max(min, v));
     const value = Number.isFinite(o.value) ? o.value : (Number.isFinite(o.defaultValue) ? o.defaultValue : 0);
-    if (UI.AngleDial) {
-      comps.push(UI.AngleDial(host, {
-        value, min, max, handOffset: o.handOffset || 0,
-        ariaLabel: o.ariaLabel, defaultValue: o.defaultValue,
-        onChange: o.onChange ? (v) => o.onChange(clampV(v)) : undefined,
-        onCommit: (v) => o.onCommit(clampV(v)),
-      }));
-    } else {
-      comps.push(UI.Slider(host, {
-        value, min, max, step: o.step || 1, defaultValue: o.defaultValue, ariaLabel: o.ariaLabel,
-        onCommit: (v) => o.onCommit(v),
-      }));
-    }
+    const inst = mountDialRow(host, {
+      param: o.param || 'angle', value, min, max, step: o.step || 1,
+      ariaLabel: o.ariaLabel, defaultValue: o.defaultValue, offset: o.handOffset || 0,
+      onChange: o.onChange ? (v) => o.onChange(clampV(v)) : undefined,
+      onCommit: (v) => o.onCommit(clampV(v)),
+    });
+    comps.push(inst || UI.Slider(host, {
+      value, min, max, step: o.step || 1, defaultValue: o.defaultValue, ariaLabel: o.ariaLabel,
+      onCommit: (v) => o.onCommit(v),
+    }));
   };
 
   const moduleSliderRow = (host, comps, label, props) => {
@@ -1992,7 +2018,7 @@
       }
     } else if (d.kind === 'dial') {
       angleDialRow(o.row(d.label), o.comps, {
-        value: Number.isFinite(raw) ? raw : d.default, min: d.min, max: d.max, step: d.step,
+        param: d.key, value: Number.isFinite(raw) ? raw : d.default, min: d.min, max: d.max, step: d.step,
         defaultValue: d.default, ariaLabel: aria, handOffset: d.handOffset,
         onCommit: (v) => write(v),
       });
@@ -2673,7 +2699,7 @@
         const leafAngleVerdict = gateVerdict('fillAngle', styleGateCtx(shape.primitive, style.mapper, style.params));
         const angleKit = liveSlider((v) => { if (typeof leafAngleVerdict === 'string') return; style.params.fillAngle = Math.round(v); });
         angleDialRow(angleHost, comps, {
-          value: storedAngle, min: D_ANGLE.min, max: D_ANGLE.max, step: D_ANGLE.step,
+          param: 'fillAngle', value: storedAngle, min: D_ANGLE.min, max: D_ANGLE.max, step: D_ANGLE.step,
           defaultValue: D_ANGLE.default, handOffset: D_ANGLE.handOffset, ariaLabel: 'Fill angle',
           onChange: angleKit.onChange, onCommit: angleKit.onCommit,
         });

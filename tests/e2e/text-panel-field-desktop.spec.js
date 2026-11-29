@@ -11,6 +11,7 @@ test('desktop: first click on the Text field keeps it focused during a live Type
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForFunction(() => window.app.textEdit.isActive());
   await page.evaluate(() => window.app.textEdit.insertText('Abc'));   // NO textEdit.end()
+  await page.click('#fx-tab-algorithm'); // text layers open on the Effects tab (spec 11.1); the Text field lives on the first tab
   const field = page.locator(FIELD);
   await field.scrollIntoViewIfNeeded();
   const h0 = await page.evaluate(() => window.app.history.length);
@@ -39,6 +40,7 @@ test('desktop: field click in a blank session-created layer keeps the layer and 
   const box = await page.locator('#main-canvas').boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForFunction(() => window.app.textEdit.isActive());   // NO insertText
+  await page.click('#fx-tab-algorithm'); // text layers open on the Effects tab (spec 11.1); the Text field lives on the first tab
   const field = page.locator(FIELD);
   await field.scrollIntoViewIfNeeded();
   const handle = await field.elementHandle();
@@ -65,6 +67,7 @@ test('desktop: field click then blur without typing discards the blank layer and
   const box = await page.locator('#main-canvas').boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForFunction(() => window.app.textEdit.isActive());
+  await page.click('#fx-tab-algorithm'); // text layers open on the Effects tab (spec 11.1); the Text field lives on the first tab
   const field = page.locator(FIELD);
   await field.scrollIntoViewIfNeeded();
   await field.click();
@@ -82,6 +85,7 @@ test('desktop: typed field session undoes in two steps (text, then layer)', asyn
   const box = await page.locator('#main-canvas').boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForFunction(() => window.app.textEdit.isActive());
+  await page.click('#fx-tab-algorithm'); // text layers open on the Effects tab (spec 11.1); the Text field lives on the first tab
   const field = page.locator(FIELD);
   await field.scrollIntoViewIfNeeded();
   await field.click();

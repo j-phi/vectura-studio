@@ -194,14 +194,23 @@
   const loadUserPresets = (system) => {
     try {
       const raw = typeof localStorage !== 'undefined' && localStorage.getItem(LS_KEY(system));
-      return raw ? JSON.parse(raw) : [];
+      const list = raw ? JSON.parse(raw) : [];
+      // Entries saved before format v4 (no formatVersion) may hold pre-Fractal 'fbm' layers, which
+      // drew as Simplex: pin that look. Stamped entries are left alone.
+      const rack = window.Vectura && window.Vectura.NoiseRack;
+      if (Array.isArray(list) && rack && rack.migrateLegacyPresetEntry) list.forEach((e) => rack.migrateLegacyPresetEntry(e, system));
+      return list;
     } catch (_) { return []; }
   };
 
   const saveUserPresets = (system, presets) => {
     try {
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(LS_KEY(system), JSON.stringify(presets));
+        const fv = (window.Vectura || {}).VECTURA_FORMAT_VERSION;
+        const stamped = fv && Array.isArray(presets)
+          ? presets.map((e) => (e && typeof e === 'object' && e.formatVersion === undefined ? { ...e, formatVersion: fv } : e))
+          : presets;
+        localStorage.setItem(LS_KEY(system), JSON.stringify(stamped));
       }
     } catch (_) { /* quota or security error — silently ignore */ }
   };
@@ -339,12 +348,31 @@
       if (ka.length !== kb.length) return false;
       return ka.every((k) => deepEqual(a[k], b[k]));
     };
+    // ensure*Noises normalizes a layer's noise stack (adds ~40 keys per entry), so a
+    // stack that still carries every value the preset states IS on the preset: compare
+    // only the keys the preset lists, entry by entry.
+    const NOISE_STACK_KEYS = new Set(['noises', 'driftNoises']);
+    const noiseStackMatches = (actual, expected) => {
+      if (!Array.isArray(actual) || !Array.isArray(expected) || actual.length !== expected.length) return false;
+      return expected.every((entry, i) => {
+        const have = actual[i];
+        if (!entry || !have || typeof entry !== 'object') return deepEqual(have, entry);
+        return Object.keys(entry).every((k) => deepEqual(have[k], entry[k]));
+      });
+    };
     const isOnPreset = (presetId) => {
       const p = presetMap[presetId];
       if (!p || !layer || !layer.params) return false;
-      const expected = { ...defaults, ...(p.params || {}) };
+      // The factory preset is what a NEW layer gets (factoryParams adds new-layer
+      // overrides such as Flowfield's base flow drift on top of defaults + preset),
+      // so a layer applied to / created on it must compare against that state.
+      const V = (typeof window !== 'undefined' ? window : globalThis)?.Vectura;
+      const expected = presetId === defaultPresetId && V && typeof V.factoryParams === 'function'
+        ? { ...defaults, ...V.factoryParams(layer.type), ...(p.params || {}) }
+        : { ...defaults, ...(p.params || {}) };
       for (const k of Object.keys(expected)) {
         if (IGNORED_KEYS.has(k)) continue;
+        if (NOISE_STACK_KEYS.has(k) && noiseStackMatches(layer.params[k], expected[k])) continue;
         if (!deepEqual(layer.params[k], expected[k])) return false;
       }
       return true;
@@ -441,6 +469,11 @@
       }
     };
 
+    const rebuildPopover = () => {
+      buildPopoverDom();
+      if (!popover.hidden) drawPendingThumbs();
+    };
+
     const open = () => {
       // Re-derive divergence + rebuild on open so the list always reflects the
       // latest params (the "Custom" row appears/disappears and the right option
@@ -449,6 +482,7 @@
       updateTrigger(activeId);
       rebuildPopover();
       popover.hidden = false;
+      drawPendingThumbs();
       trigger.setAttribute('aria-expanded', 'true');
       outsideHandler = (e) => { if (!wrap.contains(e.target)) close(); };
       document.addEventListener('pointerdown', outsideHandler, true);
@@ -474,7 +508,11 @@
     });
 
     // ── Popover rebuild (called on init, after import, after delete) ──────────
-    const rebuildPopover = () => {
+    const pendingThumbs = [];
+    const drawPendingThumbs = () => {
+      pendingThumbs.splice(0).forEach(([thumb, params]) => drawThumb(thumb, params, system, THUMB_SIZE));
+    };
+    const buildPopoverDom = () => {
       // Re-sync merged preset list and map (deduped: localStorage overrides win).
       userPresets = system ? loadUserPresets(system) : [];
       const builtInIds = new Set(builtInPresets.map((p) => p.id));
@@ -494,6 +532,7 @@
       const userIds = new Set(userPresets.map((p) => p.id));
 
       popover.innerHTML = '';
+      pendingThumbs.length = 0;
 
       // ── Option factory ──────────────────────────────────────────────────────
       const makeOption = (presetId, label, params, isUser) => {
@@ -510,7 +549,9 @@
           thumb.className = 'hg-preset-option-thumb';
           thumb.setAttribute('aria-hidden', 'true');
           opt.appendChild(thumb);
-          drawThumb(thumb, params, system, THUMB_SIZE);
+          // Thumbnails generate each preset's curve (about 1 s for Petalis), so a closed popover draws none:
+          // they are drawn when it opens (drawPendingThumbs).
+          pendingThumbs.push([thumb, params]);
         } else {
           const ph = document.createElement('span');
           ph.className = 'hg-preset-option-thumb hg-preset-option-thumb--placeholder';
@@ -918,6 +959,7 @@
           group: cat,
           params: stripParams(src.params),
           savedAt: ts,
+          formatVersion: (window.Vectura || {}).VECTURA_FORMAT_VERSION,
         };
         list.push(entry);
       }
@@ -971,6 +1013,7 @@
         group: cat,
         params,
         savedAt: ts,
+        formatVersion: (window.Vectura || {}).VECTURA_FORMAT_VERSION,
       };
       if (idx >= 0) list[idx] = entry; else list.push(entry);
       saveUserPresets(system, list);

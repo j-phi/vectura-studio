@@ -4,6 +4,8 @@
 (() => {
   const Vectura = (window.Vectura = window.Vectura || {});
   window.Vectura.AlgorithmRegistry = window.Vectura.AlgorithmRegistry || {};
+  // Upper bound on dashes one layer may emit in dashed render mode (all thickened copies together).
+  const MAX_DASHES = 20000;
   window.Vectura.AlgorithmRegistry.harmonograph = {
       generate: (p, rng, noise, bounds) => {
         const { width, height } = bounds;
@@ -136,7 +138,17 @@
             const last = points[points.length - 1];
             if (!last || last.x !== pt.x || last.y !== pt.y) points.push(pt);
           };
-          for (let i = 0; i < data.segs.length; i++) {
+          // Dashes are requested in increasing order, so jump straight to the first segment that
+          // can overlap [start, end] instead of rescanning from the top (that rescan was
+          // O(dashes x segments), 10+ s for a Randomize with thick sinusoidal dashes).
+          let lo = 0;
+          let hi = data.segs.length;
+          while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (data.segs[mid].start + data.segs[mid].len < start) lo = mid + 1;
+            else hi = mid;
+          }
+          for (let i = lo; i < data.segs.length; i++) {
             const seg = data.segs[i];
             const segStart = seg.start;
             const segEnd = seg.start + seg.len;
@@ -239,20 +251,32 @@
 
         if (renderMode === 'dashed') {
           const segments = [];
-          const dash = Math.max(0.5, p.dashLength ?? 4);
-          const gap = Math.max(0, p.dashGap ?? 2) + gapSize;
-          basePaths.forEach((basePath) => {
-            const data = buildSegmentData(basePath);
+          let dash = Math.max(0.5, p.dashLength ?? 4);
+          let gap = Math.max(0, p.dashGap ?? 2) + gapSize;
+          // Total dash budget across every thickened copy. Thick sinusoidal strokes made up to
+          // 199k dashes (7-25 s per regenerate). Past the budget the dash pattern is scaled up
+          // proportionally (same dash:gap rhythm, fewer marks); documents under budget are untouched.
+          const datas = basePaths.map(buildSegmentData);
+          const estimated = datas.reduce(
+            (sum, data) => sum + Math.max(0, data.total - gapOffset) / Math.max(0.1, dash + gap),
+            0
+          );
+          if (estimated > MAX_DASHES) {
+            const factor = estimated / MAX_DASHES;
+            dash *= factor;
+            gap *= factor;
+          }
+          let budget = MAX_DASHES * 1.25;
+          datas.forEach((data) => {
             let cursor = gapOffset;
-            let guard = 0;
-            while (cursor < data.total && guard < 100000) {
+            while (cursor < data.total && budget > 0) {
               const dashEnd = cursor + dash;
               const dashSeg = slicePathByDistance(data, cursor, Math.min(dashEnd, data.total));
               if (dashSeg) segments.push(dashSeg);
+              budget -= 1;
               const jitter = gapRandomness ? (rng.nextFloat() * 2 - 1) * gapRandomness : 0;
               const gapLen = Math.max(0.1, gap * (1 + jitter));
               cursor = dashEnd + gapLen;
-              guard += 1;
             }
           });
           if (p.showPendulumGuides) {

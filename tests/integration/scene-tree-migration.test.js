@@ -94,11 +94,11 @@ describe('Scene-tree Increment F — load-time monolith → tree migration', () 
 
   afterAll(() => runtime.cleanup());
 
-  // ── (format) the engine format version is 2 ────────────────────────────────
-  test('VECTURA_FORMAT_VERSION is bumped to 2 and exportState stamps it', () => {
-    expect(V.VECTURA_FORMAT_VERSION).toBe(2);
+  // ── (format) the engine format version is 4 (Fractal; v3 Layer Effects; v2 added the scene tree) ──
+  test('VECTURA_FORMAT_VERSION is bumped to 5 and exportState stamps it', () => {
+    expect(V.VECTURA_FORMAT_VERSION).toBe(5);
     const engine = new V.VectorEngine();
-    expect(engine.exportState().formatVersion).toBe(2);
+    expect(engine.exportState().formatVersion).toBe(5);
   });
 
   // ── (a) a LEGACY v1 monolith expands to a tree on import, ids preserved, and
@@ -171,7 +171,7 @@ describe('Scene-tree Increment F — load-time monolith → tree migration', () 
     const beforePaths = projectPaths(engine.getRenderablePaths(engine.getLayerById(gid)));
 
     const state = engine.exportState();
-    expect(state.formatVersion).toBe(2);
+    expect(state.formatVersion).toBe(5);
 
     const engine2 = new V.VectorEngine();
     engine2.importState(state);

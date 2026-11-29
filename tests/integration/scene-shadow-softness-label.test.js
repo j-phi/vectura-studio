@@ -182,7 +182,7 @@ describe('Shadow copy: "Softness" (not "Falloff"), and Angle is a fill angle (no
     expect(fly.textContent).not.toMatch(/\bsun\b/i);
     expect(ariaTextOf(fly)).not.toMatch(/\bsun\b/i);
     // The dial's accessible name is the CONFIG string, not a local literal.
-    // (AngleDial suffixes its numeric input's accessible name with "(degrees)".)
+    // (The DialSlider's face carries the config aria string.)
     const arias = Array.from(fly.querySelectorAll('[aria-label]')).map((el) => el.getAttribute('aria-label'));
     expect(arias.some((a) => a.startsWith(cfg.angle.aria))).toBe(true);
     expect(arias).toContain(cfg.follow.aria);

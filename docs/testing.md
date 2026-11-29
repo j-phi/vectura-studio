@@ -63,6 +63,12 @@ Notes:
 - `PW_TOUCH_PROJECTS=0` drops the 11 touch projects from a local Playwright run.
 - `PRESET_CORPUS_RT=all` runs the save-and-reopen check on all bundled presets, not only on the
   factory default of each system.
+- `tests/integration/effects-preset-corpus.test.js` (Layer Effects x presets) checks the first preset of
+  every system by default. `PRESET_CORPUS_RT=all` sweeps every bundled preset; run it when touching
+  effects, presets or import/export.
+- Layer Effects perf guards in `tests/perf` (`effects-pipeline.perf.test.js`, `effects-adaptive-perf.test.js`,
+  `effects-drag-preview-perf.test.js`, `effects-drag-slice-perf.test.js`) count points and kernel calls
+  instead of timing, except the pipeline budget (836 ms x 1.5), so they stay stable under load.
 - The `pre-push` hook can be skipped with `SKIP_PREPUSH=1 git push`. CI still gates. Under Rosetta
   the hook re-enters native arm64, because an x64 Chromium hangs on the browser journey.
 
@@ -217,6 +223,14 @@ The same workflow runs on every push to `main` and nightly at 08:00 UTC.
   real file path and compares a geometry summary with
   `tests/baselines/golden-values/legacy-vectura-corpus.json`. `KNOWN_EMPTY` works like
   `KNOWN_DEFECTS`.
+- **Mirror migration corpus.** `tests/fixtures/mirror-migration/` holds 15 generated format-2 files
+  (line, radial, arc and wallpaper leaves, chains, branching, masked and Morph nestings, disabled
+  and hidden cases). `tests/integration/mirror-migration.test.js` opens each through the real file
+  path and checks per-leaf ink-set parity at 0.01 mm, or that the expected legacy mirror is kept.
+  The three `legacy-vectura/*-mixed.vectura` files feed the same migration.
+- **Falloff golden.** `tests/fixtures/falloff/wavetable-dampening-golden.json` pins the wavetable
+  Edge and Vertical Noise Dampening output (104 cases) through `Vectura.Falloff`
+  (`tests/unit/falloff.test.js`).
 - **Scene3D golden corpus.** `tests/audit/scene3d-golden-corpus.test.js` renders 35 small canonical
   scenes and pins one hash per output path in
   `tests/baselines/golden-values/scene3d-golden-corpus.json`. It is a broad drift canary. It does

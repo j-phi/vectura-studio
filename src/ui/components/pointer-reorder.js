@@ -12,6 +12,7 @@
  *   indicatorClass,   // class for the drop indicator element
  *   onCommit(newIndex, startIndex), // called only when the index changed
  *   scroller,         // optional scroll container (default: nearest overflow-y ancestor)
+ *   onTap(event),     // optional: pointer released within TAP_MS and never past SLOP (no drag, no reorder)
  * }) -> { destroy }
  *
  * Phases are named (down / move / end / abort) so TUX-018's bindPointerDrag can adopt them.
@@ -22,6 +23,7 @@
   const UI = (Vectura.UI = Vectura.UI || {});
 
   const SLOP = 6;
+  const TAP_MS = 300; // press-and-release inside this window, without passing SLOP, is a tap (opts.onTap)
   const EDGE = 48;
   const MAX_SPEED = 18;
 
@@ -132,6 +134,7 @@
       const newIndex = wasLifted && s.indicator ? indexOfIndicator(container, itemSelector, s.indicator, dragEl) : s.startIndex;
       cleanup(s);
       if (wasLifted && newIndex !== s.startIndex && typeof onCommit === 'function') onCommit(newIndex, s.startIndex);
+      else if (!wasLifted && typeof opts.onTap === 'function' && Date.now() - s.t0 <= TAP_MS) opts.onTap(e);
     };
 
     // phase: abort (pointercancel / capture lost without up): nothing changes
@@ -148,6 +151,7 @@
         startX: e.clientX,
         startY: e.clientY,
         lastY: e.clientY,
+        t0: Date.now(),
         lifted: false,
         indicator: null,
         raf: 0,
@@ -181,5 +185,5 @@
     };
   };
 
-  UI.PointerReorder = { bind, SLOP, EDGE, MAX_SPEED, placeIndicator, indexOfIndicator };
+  UI.PointerReorder = { bind, SLOP, TAP_MS, EDGE, MAX_SPEED, placeIndicator, indexOfIndicator };
 })();

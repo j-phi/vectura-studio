@@ -311,9 +311,9 @@
           { value: 'hexagonal', label: 'Hexagonal' }
         ]
       },
-      { id: 'tileSpacingX', label: 'Tile Spacing X', type: 'range', min: -100, max: 500, step: 1 },
-      { id: 'tileSpacingY', label: 'Tile Spacing Y', type: 'range', min: -100, max: 500, step: 1 },
-      { id: 'removeSeams', label: 'Remove seams at join', type: 'checkbox' },
+      { id: 'tileSpacingX', inlineGroup: 'pair-tileSpacingX-1', label: 'Tile Spacing X', type: 'range', min: -100, max: 500, step: 1 },
+      { id: 'tileSpacingY', inlineGroup: 'pair-tileSpacingX-1', label: 'Tile Spacing Y', type: 'range', min: -100, max: 500, step: 1 },
+      { id: 'removeSeams', label: 'Remove seams at join', type: 'checkbox', showIf: (p) => p.tileMethod !== 'off' },
       { id: 'curves', label: 'Curves', type: 'checkbox' },
       { id: 'tileEdgeCurves', label: 'Curves at tile edges', type: 'checkbox', showIf: (p) => !!p.curves },
       { type: 'patternSubPens' },
@@ -330,6 +330,41 @@
         infoKey: 'flowfield.flowMode',
       },
       { type: 'noiseList' },
+      { type: 'section', label: 'Base flow' },
+      { type: 'sectionHint', text: 'Underlying flow; noise layers add on top' },
+      {
+        id: 'baseFlow',
+        label: 'Type',
+        type: 'select',
+        options: [
+          { value: 'drift', label: 'Drift' },
+          { value: 'waves', label: 'Waves' },
+          { value: 'swirl', label: 'Swirl' },
+          { value: 'none', label: 'None' },
+        ],
+        infoKey: 'flowfield.baseFlow',
+      },
+      {
+        id: 'baseFlowScale',
+        label: 'Scale',
+        type: 'range',
+        min: 0.25,
+        max: 4,
+        step: 0.05,
+        showIf: (p) => (p.baseFlow || 'none') !== 'none' && (p.baseFlow || 'none') !== 'swirl',
+        infoKey: 'flowfield.baseFlowScale',
+      },
+      {
+        id: 'baseFlowWeight',
+        label: 'Weight',
+        type: 'range',
+        min: 0,
+        max: 2,
+        step: 0.05,
+        showIf: (p) => (p.baseFlow || 'none') !== 'none',
+        infoKey: 'flowfield.baseFlowWeight',
+      },
+      { type: 'section', label: 'Flow' },
       {
         id: 'density',
         label: 'Density',
@@ -339,7 +374,7 @@
         step: 100,
         confirmAbove: 6000,
         confirmMessage: 'High density can be slow. Continue?',
-        randomMax: 4000,
+        randomMax: 1500,
         infoKey: 'flowfield.density',
       },
       { id: 'stepLen', label: 'Step Length', type: 'range', min: 0.5, max: 30, step: 0.5, infoKey: 'flowfield.stepLen' },
@@ -352,7 +387,7 @@
         step: 10,
         confirmAbove: 1000,
         confirmMessage: 'Large step counts can be slow. Continue?',
-        randomMax: 600,
+        randomMax: 250,
         infoKey: 'flowfield.maxSteps',
       },
       { id: 'force', label: 'Flow Force', type: 'range', min: 0.1, max: 6.0, step: 0.1, infoKey: 'flowfield.force' },
@@ -367,18 +402,19 @@
         infoKey: 'flowfield.angleOffset',
       },
       { id: 'chaos', label: 'Chaos', type: 'range', min: 0, max: 3.0, step: 0.05, infoKey: 'flowfield.chaos' },
-      { id: 'minSteps', label: 'Minimum Steps', type: 'range', min: 2, max: 200, step: 2, infoKey: 'flowfield.minSteps' },
-      { id: 'minLength', label: 'Minimum Length', type: 'range', min: 0, max: 200, step: 2, infoKey: 'flowfield.minLength' },
+      // Randomize caps: traces shorter than minSteps/minLength are discarded, so the full slider range blanked 37% of runs (F7).
+      { id: 'minSteps', label: 'Minimum Steps', type: 'range', min: 2, max: 200, step: 2, randomMax: 30, infoKey: 'flowfield.minSteps' },
+      { id: 'minLength', label: 'Minimum Length', type: 'range', min: 0, max: 200, step: 2, randomMax: 40, infoKey: 'flowfield.minLength' },
     ],
     lissajous: [
-      { id: 'freqX', label: 'Freq X', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqX' },
-      { id: 'freqY', label: 'Freq Y', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqY' },
+      { id: 'freqX', inlineGroup: 'pair-freqX-2', label: 'Freq X', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqX' },
+      { id: 'freqY', inlineGroup: 'pair-freqX-2', label: 'Freq Y', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqY' },
       { id: 'damping', label: 'Damping', type: 'range', min: 0, max: 0.01, step: 0.0001, infoKey: 'lissajous.damping' },
       { id: 'phase', label: 'Phase', type: 'range', min: 0, max: 6.28, step: 0.1, infoKey: 'lissajous.phase' },
       { id: 'resolution', label: 'Resolution', type: 'range', min: 50, max: 800, step: 10, infoKey: 'lissajous.resolution' },
       { id: 'scale', label: 'Scale', type: 'range', min: 0.2, max: 1.2, step: 0.05, infoKey: 'lissajous.scale' },
-      { id: 'truncateStart', label: 'Truncate Start', type: 'range', min: 0, max: 100, step: 1, infoKey: 'lissajous.truncateStart' },
-      { id: 'truncateEnd', label: 'Truncate End', type: 'range', min: 0, max: 100, step: 1, infoKey: 'lissajous.truncateEnd' },
+      { id: 'truncateStart', inlineGroup: 'pair-truncateStart-3', label: 'Truncate Start', type: 'range', min: 0, max: 100, step: 1, infoKey: 'lissajous.truncateStart' },
+      { id: 'truncateEnd', inlineGroup: 'pair-truncateStart-3', label: 'Truncate End', type: 'range', min: 0, max: 100, step: 1, infoKey: 'lissajous.truncateEnd' },
       { id: 'closeLines', label: 'Close Lines', type: 'checkbox', infoKey: 'lissajous.closeLines' },
     ],
     harmonograph: [
@@ -422,6 +458,8 @@
         min: 1,
         max: 6,
         step: 1,
+        // Thickened copies multiply path (and dash) counts; 6 froze the app for up to 25 s (F4).
+        randomMax: 3,
         infoKey: 'harmonograph.widthMultiplier',
       },
       {
@@ -433,6 +471,7 @@
           { value: 'sinusoidal', label: 'Sinusoidal' },
         ],
         infoKey: 'harmonograph.thickeningMode',
+        showIf: (p) => (p.widthMultiplier ?? 1) > 1,
       },
       {
         id: 'loopDrift',
@@ -756,8 +795,8 @@
       },
       { id: 'spiralTightness', label: 'Spiral Tightness', type: 'range', min: 0.5, max: 50, step: 0.1, showIf: (p) => (p.layoutMode || 'whorl') === 'spiral', infoKey: 'petalis.spiralTightness' },
       { id: 'radialGrowth', label: 'Radial Growth', type: 'range', min: 0.05, max: 20, step: 0.05, showIf: (p) => (p.layoutMode || 'whorl') === 'spiral', infoKey: 'petalis.radialGrowth' },
-      { id: 'spiralStart', label: 'Spiral Start', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (p.layoutMode || 'whorl') === 'spiral', infoKey: 'petalis.spiralStart' },
-      { id: 'spiralEnd', label: 'Spiral End', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (p.layoutMode || 'whorl') === 'spiral', infoKey: 'petalis.spiralEnd' },
+      { id: 'spiralStart', inlineGroup: 'pair-spiralStart-4', label: 'Spiral Start', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (p.layoutMode || 'whorl') === 'spiral', infoKey: 'petalis.spiralStart' },
+      { id: 'spiralEnd', inlineGroup: 'pair-spiralStart-4', label: 'Spiral End', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (p.layoutMode || 'whorl') === 'spiral', infoKey: 'petalis.spiralEnd' },
       { type: 'section', label: 'Center Morphing' },
       { id: 'centerSizeMorph', label: 'Size Morph', type: 'range', min: -100, max: 100, step: 1, infoKey: 'petalis.centerSizeMorph' },
       { id: 'centerSizeCurve', label: 'Size Morph Curve', type: 'range', min: 0.5, max: 2.5, step: 0.05, infoKey: 'petalis.centerSizeCurve' },
@@ -872,9 +911,15 @@
         infoKey: 'wavetable.continuity',
       },
       { type: 'noiseList' },
+      // layer-effects 4C: shared Falloff component, saved keys unchanged (edgeFade*, verticalFade*).
       { type: 'section', label: 'Edge Noise Dampening' },
+      { type: 'falloffBlock', kind: 'edges', randomize: false, label: 'Edge falloff', infoKey: 'wavetable.edgeFade' },
+      { type: 'section', label: 'Vertical Noise Dampening' },
+      { type: 'falloffBlock', kind: 'vertical', randomize: false, label: 'Vertical falloff', infoKey: 'wavetable.verticalFade' },
+      // Legacy defs stay (hidden) so Randomize keeps drawing the same keys in the same order.
       {
         id: 'edgeFadeMode',
+        uiHidden: true,
         label: 'Edge Noise Dampening Mode',
         type: 'select',
         options: [
@@ -887,6 +932,7 @@
       },
       {
         id: 'edgeFade',
+        uiHidden: true,
         label: 'Edge Noise Dampening Amount',
         type: 'range',
         min: 0,
@@ -896,6 +942,7 @@
       },
       {
         id: 'edgeFadeThreshold',
+        uiHidden: true,
         label: 'Edge Noise Dampening Threshold',
         type: 'range',
         min: 0,
@@ -905,6 +952,7 @@
       },
       {
         id: 'edgeFadeFeather',
+        uiHidden: true,
         label: 'Edge Noise Dampening Feather',
         type: 'range',
         min: 0,
@@ -912,9 +960,9 @@
         step: 1,
         infoKey: 'wavetable.edgeFadeFeather',
       },
-      { type: 'section', label: 'Vertical Noise Dampening' },
       {
         id: 'verticalFadeMode',
+        uiHidden: true,
         label: 'Vertical Noise Dampening Mode',
         type: 'select',
         options: [
@@ -927,6 +975,7 @@
       },
       {
         id: 'verticalFade',
+        uiHidden: true,
         label: 'Vertical Noise Dampening Amount',
         type: 'range',
         min: 0,
@@ -936,6 +985,7 @@
       },
       {
         id: 'verticalFadeThreshold',
+        uiHidden: true,
         label: 'Vertical Noise Dampening Threshold',
         type: 'range',
         min: 0,
@@ -945,6 +995,7 @@
       },
       {
         id: 'verticalFadeFeather',
+        uiHidden: true,
         label: 'Vertical Noise Dampening Feather',
         type: 'range',
         min: 0,
@@ -976,8 +1027,8 @@
       { id: 'gapCurveEnd', label: 'Outer Gap', type: 'range', min: 0.3, max: 3.0, step: 0.05, infoKey: 'rings.gapCurveEnd' },
       { id: 'spacingVariance', label: 'Spacing Variance', type: 'range', min: 0, max: 1, step: 0.05, infoKey: 'rings.spacingVariance' },
       { type: 'section', label: 'Growth Character' },
-      { id: 'offsetX', label: 'Center Offset X', type: 'range', min: -200, max: 200, step: 1, infoKey: 'rings.offsetX' },
-      { id: 'offsetY', label: 'Center Offset Y', type: 'range', min: -200, max: 200, step: 1, infoKey: 'rings.offsetY' },
+      { id: 'offsetX', inlineGroup: 'pair-offsetX-5', label: 'Center Offset X', type: 'range', min: -200, max: 200, step: 1, infoKey: 'rings.offsetX' },
+      { id: 'offsetY', inlineGroup: 'pair-offsetX-5', label: 'Center Offset Y', type: 'range', min: -200, max: 200, step: 1, infoKey: 'rings.offsetY' },
       { id: 'centerDrift', label: 'Center Drift', type: 'range', min: 0, max: 5, step: 0.1, infoKey: 'rings.centerDrift' },
       { id: 'biasStrength', label: 'Bias Strength', type: 'range', min: 0, max: 1, step: 0.05, infoKey: 'rings.biasStrength' },
       { id: 'biasAngle', label: 'Bias Direction', type: 'angle', min: 0, max: 360, step: 1, displayUnit: '°', infoKey: 'rings.biasAngle', showIf: (p) => (p.biasStrength ?? 0) > 0 },
@@ -1086,11 +1137,12 @@
       // bounds stay below the slider max (same idiom as flowfield density/
       // maxSteps) so Randomize can't land on a multi-second pathological combo
       // — observed up to 7.4s locally (60s+ on CI) at resolution 215 × levels 35.
-      { id: 'resolution', label: 'Resolution', type: 'range', min: 40, max: 240, step: 5, randomMax: 150, infoKey: 'topo.resolution' },
-      { id: 'levels', label: 'Contour Levels', type: 'range', min: 4, max: 60, step: 1, randomMax: 30, infoKey: 'topo.levels' },
+      { id: 'resolution', label: 'Resolution', type: 'range', min: 40, max: 240, step: 5, randomMax: 90, infoKey: 'topo.resolution' },
+      { id: 'levels', label: 'Contour Levels', type: 'range', min: 4, max: 60, step: 1, randomMax: 20, infoKey: 'topo.levels' },
       { type: 'noiseList' },
       { id: 'sensitivity', label: 'Sensitivity', type: 'range', min: 0.3, max: 2.5, step: 0.05, infoKey: 'topo.sensitivity' },
-      { id: 'thresholdOffset', label: 'Threshold Offset', type: 'range', min: -1, max: 1, step: 0.05, infoKey: 'topo.thresholdOffset' },
+      // Randomize stays within +/-0.5: +/-1 pushes every contour level off the field and blanks the layer (F16).
+      { id: 'thresholdOffset', label: 'Threshold Offset', type: 'range', min: -1, max: 1, step: 0.05, randomMin: -0.5, randomMax: 0.5, infoKey: 'topo.thresholdOffset' },
       {
         id: 'mappingMode',
         label: 'Mapping Mode',
@@ -1167,6 +1219,7 @@
         displayUnit: '°',
         inlineGroup: 'rainfallAngles',
         infoKey: 'rainfall.windAngle',
+        showIf: (p) => (p.windStrength ?? 0) > 0,
       },
       {
         id: 'dropRotate',
@@ -1181,7 +1234,7 @@
         showIf: (p) => p.dropShape !== 'none',
       },
       { id: 'windStrength', label: 'Wind Strength', type: 'range', min: 0, max: 1.5, step: 0.05, infoKey: 'rainfall.windStrength' },
-      { id: 'dropSize', label: 'Droplet Size', type: 'range', min: 0, max: 12, step: 0.5, infoKey: 'rainfall.dropSize' },
+      { id: 'dropSize', label: 'Droplet Size', type: 'range', min: 0, max: 12, step: 0.5, infoKey: 'rainfall.dropSize', showIf: (p) => p.dropShape !== 'none' || (p.widthMultiplier ?? 1) > 1 },
       {
         id: 'dropSizeJitter',
         label: 'Drop Size Jitter',
@@ -1236,6 +1289,7 @@
           { value: 'sinusoidal', label: 'Sinusoidal' },
         ],
         infoKey: 'rainfall.thickeningMode',
+        showIf: (p) => (p.widthMultiplier ?? 1) > 1,
       },
       {
         id: 'trailBreaks',
@@ -1405,7 +1459,7 @@
       { id: 'startR', label: 'Inner Radius', type: 'range', min: 0, max: 60, step: 1, infoKey: 'spiral.startR' },
       { type: 'noiseList' },
       { id: 'pulseAmp', label: 'Pulse Amp', type: 'range', min: 0, max: 0.4, step: 0.01, infoKey: 'spiral.pulseAmp' },
-      { id: 'pulseFreq', label: 'Pulse Freq', type: 'range', min: 0.5, max: 8, step: 0.1, infoKey: 'spiral.pulseFreq' },
+      { id: 'pulseFreq', label: 'Pulse Freq', type: 'range', min: 0.5, max: 8, step: 0.1, infoKey: 'spiral.pulseFreq', showIf: (p) => (p.pulseAmp ?? 0) > 0 },
       {
         id: 'angleOffset',
         label: 'Angle Offset',
@@ -1504,7 +1558,7 @@
         descKeyPrefix: 'fill',
       }) || []),
       { type: 'section', label: 'Tone' },
-      { id: 'brightness', label: 'Brightness', type: 'range', min: -100, max: 100, step: 1 },
+      { id: 'brightness', label: 'Brightness', type: 'range', min: -100, max: 100, step: 1, randomMin: -40, randomMax: 40 },
       { id: 'contrast', label: 'Contrast', type: 'range', min: -50, max: 100, step: 1 },
       { id: 'gamma', label: 'Gamma', type: 'range', min: 0.2, max: 3, step: 0.05 },
       { id: 'invert', label: 'Invert', type: 'checkbox' },
@@ -1531,7 +1585,7 @@
       },
       { id: 'drawWhiteAreas', label: 'Draw White Areas', type: 'checkbox' },
       { type: 'section', label: 'Tone' },
-      { id: 'brightness', label: 'Brightness', type: 'range', min: -100, max: 100, step: 1 },
+      { id: 'brightness', label: 'Brightness', type: 'range', min: -100, max: 100, step: 1, randomMin: -40, randomMax: 40 },
       { id: 'contrast', label: 'Contrast', type: 'range', min: -50, max: 100, step: 1 },
       { id: 'blackPoint', label: 'Black Point', type: 'range', min: 0, max: 90, step: 1, displayUnit: '%' },
       { id: 'whitePoint', label: 'White Point', type: 'range', min: 20, max: 100, step: 1, displayUnit: '%' },
@@ -1568,8 +1622,8 @@
       { id: 'fontSize', label: 'Size', type: 'range', min: 4, max: 160, step: 1, showIf: (p) => p.fitToFrame === false },
       { id: 'tracking', label: 'Letter Spacing', type: 'range', min: -4, max: 24, step: 0.5 },
       { id: 'lineHeight', label: 'Line Height', type: 'range', min: 0.8, max: 3, step: 0.05 },
-      { id: 'offsetX', label: 'Offset X', type: 'range', min: -200, max: 200, step: 1 },
-      { id: 'offsetY', label: 'Offset Y', type: 'range', min: -200, max: 200, step: 1 },
+      { id: 'offsetX', inlineGroup: 'pair-offsetX-6', label: 'Offset X', type: 'range', min: -200, max: 200, step: 1 },
+      { id: 'offsetY', inlineGroup: 'pair-offsetX-6', label: 'Offset Y', type: 'range', min: -200, max: 200, step: 1 },
       { id: 'jitter', label: 'Hand Jitter', type: 'range', min: 0, max: 3, step: 0.05 },
       // ── Outline ──────────────────────────────────────────────────────────
       { type: 'section', label: 'Outline' },
@@ -1739,9 +1793,9 @@
       },
       { id: 'scale', label: 'Scale', type: 'range', min: 1, max: 10, step: 0.1, infoKey: 'attractor.scale' },
       { id: 'iter', label: 'Iterations', type: 'range', min: 300, max: 5000, step: 100, infoKey: 'attractor.iter' },
-      { id: 'sigma', label: 'Sigma', type: 'range', min: 1, max: 30, step: 0.1, infoKey: 'attractor.sigma' },
-      { id: 'rho', label: 'Rho', type: 'range', min: 5, max: 50, step: 0.1, infoKey: 'attractor.rho' },
-      { id: 'beta', label: 'Beta', type: 'range', min: 0.5, max: 5, step: 0.1, infoKey: 'attractor.beta' },
+      { id: 'sigma', label: 'Sigma', type: 'range', min: 1, max: 30, step: 0.1, infoKey: 'attractor.sigma', showIf: (p) => (p.type || 'lorenz') === 'lorenz' },
+      { id: 'rho', label: 'Rho', type: 'range', min: 5, max: 50, step: 0.1, infoKey: 'attractor.rho', showIf: (p) => (p.type || 'lorenz') === 'lorenz' },
+      { id: 'beta', label: 'Beta', type: 'range', min: 0.5, max: 5, step: 0.1, infoKey: 'attractor.beta', showIf: (p) => (p.type || 'lorenz') === 'lorenz' },
       { id: 'dt', label: 'Time Step', type: 'range', min: 0.002, max: 0.03, step: 0.001, infoKey: 'attractor.dt' },
     ],
     hyphae: [
@@ -1779,7 +1833,7 @@
       { id: 'padding', label: 'Padding', type: 'range', min: 0, max: 10, step: 0.5, infoKey: 'shapePack.padding' },
       { id: 'attempts', label: 'Attempts', type: 'range', min: 100, max: 5000, step: 100, infoKey: 'shapePack.attempts' },
       { id: 'segments', label: 'Segments', type: 'range', min: 3, max: 64, step: 1, infoKey: 'shapePack.segments' },
-      { id: 'rotationStep', label: 'Rotation Step', type: 'range', min: -30, max: 30, step: 1, infoKey: 'shapePack.rotationStep' },
+      { id: 'rotationStep', label: 'Rotation Step', type: 'range', min: -30, max: 30, step: 1, infoKey: 'shapePack.rotationStep', showIf: (p) => p.shape === 'polygon' },
       {
         id: 'perspectiveType',
         label: 'Perspective',
@@ -1792,9 +1846,9 @@
         ],
         infoKey: 'shapePack.perspectiveType',
       },
-      { id: 'perspective', label: 'Perspective Amt', type: 'range', min: -1, max: 1, step: 0.05, infoKey: 'shapePack.perspective' },
-      { id: 'perspectiveX', label: 'Perspective X', type: 'range', min: -200, max: 200, step: 5, infoKey: 'shapePack.perspectiveX' },
-      { id: 'perspectiveY', label: 'Perspective Y', type: 'range', min: -200, max: 200, step: 5, infoKey: 'shapePack.perspectiveY' },
+      { id: 'perspective', label: 'Perspective Amt', type: 'range', min: -1, max: 1, step: 0.05, infoKey: 'shapePack.perspective', showIf: (p) => (p.perspectiveType || 'none') !== 'none' },
+      { id: 'perspectiveX', inlineGroup: 'pair-perspectiveX-7', label: 'Perspective X', type: 'range', min: -200, max: 200, step: 5, infoKey: 'shapePack.perspectiveX', showIf: (p) => (p.perspectiveType || 'none') !== 'none' },
+      { id: 'perspectiveY', inlineGroup: 'pair-perspectiveX-7', label: 'Perspective Y', type: 'range', min: -200, max: 200, step: 5, infoKey: 'shapePack.perspectiveY', showIf: (p) => (p.perspectiveType || 'none') !== 'none' },
     ],
     horizon: [
       { type: 'section', label: 'Perspective' },
@@ -1840,7 +1894,7 @@
       { id: 'centerDepth', label: 'Depth', type: 'range', min: 0, max: 100, step: 1 },
       { id: 'shoulderLift', label: 'Shoulder Lift', type: 'range', min: 0, max: 100, step: 1 },
       { id: 'ridgeSharpness', label: 'Ridge Sharpness', type: 'range', min: 0, max: 100, step: 1 },
-      { id: 'centerNoiseDampening', label: 'Noise Dampening', type: 'range', min: 0, max: 100, step: 1 },
+      { id: 'centerNoiseDampening', label: 'Noise Dampening', type: 'range', min: 0, max: 100, step: 1, presentation: 'centerBand' },
       { type: 'section', label: 'Terrain Noise' },
       { id: 'terrainNoiseEnabled', label: 'Enable Mountain Surface', type: 'checkbox' },
       { id: 'mountainAmplitude', label: 'Mountain Amplitude', type: 'range', min: 0, max: 100, step: 1 },
@@ -2023,8 +2077,8 @@
     },
     { id: 'mainWidth', label: 'Width', type: 'range', min: 20, max: 220, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'mainHeight', label: 'Height', type: 'range', min: 20, max: 220, step: 1, displayUnit: 'mm', livePreview: true },
-    { id: 'mainCornerRadius', label: 'Corner Radius', type: 'range', min: 0, max: 60, step: 0.5, displayUnit: 'mm', livePreview: true },
-    { id: 'mainPoints', label: 'Points', type: 'range', min: 3, max: 18, step: 1, livePreview: true },
+    { id: 'mainCornerRadius', label: 'Corner Radius', type: 'range', min: 0, max: 60, step: 0.5, displayUnit: 'mm', showIf: (p) => p.mainShape === 'roundedRectangle', livePreview: true },
+    { id: 'mainPoints', label: 'Points', type: 'range', min: 3, max: 18, step: 1, showIf: (p) => ['polygon', 'star'].includes(p.mainShape || 'polygon'), livePreview: true },
     { id: 'mainTeeth', label: 'Main Teeth', type: 'range', min: 4, max: 500, step: 1, livePreview: true },
     { type: 'section', label: 'Gear' },
     {
@@ -2038,10 +2092,12 @@
       ],
     },
     { id: 'gearTeeth', label: 'Gear Teeth', type: 'range', min: 3, max: 499, step: 1, livePreview: true },
-    { id: 'gearAspectX', label: 'Aspect X', type: 'range', min: 40, max: 180, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'gearAspectY', label: 'Aspect Y', type: 'range', min: 40, max: 180, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'gearCornerRadius', label: 'Gear Corner', type: 'range', min: 0, max: 45, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'gearPoints', label: 'Gear Points', type: 'range', min: 3, max: 16, step: 1, livePreview: true },
+    { id: 'gearAspectX', label: 'Aspect X', type: 'range', min: 40, max: 180, step: 1, displayUnit: '%', showIf: (p) => ['oval', 'polygon'].includes(p.gearShape), livePreview: true },
+    { id: 'gearAspectY', label: 'Aspect Y', type: 'range', min: 40, max: 180, step: 1, displayUnit: '%', showIf: (p) => ['oval', 'polygon'].includes(p.gearShape), livePreview: true },
+    // Gear Corner: gated on the polygon gear (the only shape that hands a corner radius to shapeRadius).
+    // Depends on fixC (implement in gearRadiusAt, or remove the control).
+    { id: 'gearCornerRadius', label: 'Gear Corner', type: 'range', min: 0, max: 45, step: 1, displayUnit: '%', showIf: (p) => p.gearShape === 'polygon', livePreview: true },
+    { id: 'gearPoints', label: 'Gear Points', type: 'range', min: 3, max: 16, step: 1, showIf: (p) => p.gearShape === 'polygon', livePreview: true },
     { type: 'section', label: 'Pen' },
     { id: 'penAngle', label: 'Pen Angle', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', livePreview: true },
     { id: 'penOffset', label: 'Pen Offset', type: 'range', min: 0, max: 140, step: 1, displayUnit: '%', livePreview: true },
@@ -2214,6 +2270,8 @@
         { value: 'buckyball', label: 'Buckyball' },
         { value: 'importedMesh', label: 'STL Mesh…' },
       ],
+      // Randomize must not pick the mesh source: with no mesh loaded the layer is blank (F15).
+      randomExclude: ['importedMesh'],
     },
     { id: 'stlImport', type: 'stlImport', showIf: (p) => p.solidType === 'importedMesh' },
     { id: 'sideCount', label: 'Sides', type: 'range', min: 3, max: 180, step: 1, showIf: polyhedronUsesSideCount, livePreview: true },
@@ -2304,6 +2362,7 @@
         { value: 'torusKnot', label: 'Torus Knot' },
         { value: 'stlMesh', label: 'STL Mesh…' },
       ],
+      randomExclude: ['stlMesh'],
     },
     { id: 'stlImport', type: 'stlImport', showIf: (p) => p.sourceMode === 'stlMesh' },
     {
@@ -2316,7 +2375,8 @@
         { value: 'triangleMesh', label: 'Triangle Mesh' },
       ],
     },
-    { id: 'primitiveDetail', label: 'Primitive Detail', type: 'range', min: 4, max: 100, step: 1, livePreview: true },
+    // Randomize cap: pyramid at detail 61 with hatching took 10 s (219 s under jsdom); 32 stays near a second.
+    { id: 'primitiveDetail', label: 'Primitive Detail', type: 'range', min: 4, max: 100, step: 1, randomMax: 32, livePreview: true },
     { id: 'primitiveScaleX', label: 'Scale X', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'primitiveScaleY', label: 'Scale Y', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'primitiveScaleZ', label: 'Scale Z', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
@@ -2382,8 +2442,11 @@
     { id: 'normalFlipY', label: 'Flip Normal Y', type: 'checkbox', showIf: (p) => p.mapType === 'normal' },
     { id: 'clipBlackAreas', label: 'Clip Black Areas', type: 'checkbox' },
     { id: 'artworkSize', label: 'Artwork Size', type: 'range', min: 30, max: 260, step: 1, displayUnit: 'mm', livePreview: true },
-    { id: 'amplitude', label: 'Amplitude', type: 'range', min: 0, max: 160, step: 0.5, displayUnit: 'mm', livePreview: true },
-    { id: 'sampleDetail', label: 'Sample Detail', type: 'range', min: 12, max: 220, step: 1, livePreview: true },
+    // Randomize caps: sampleDetail 176 + amplitude 94 gave 275k paths and froze the app (F4). Hidden-line
+    // clipping grows with relief times grid size (amplitude 25 + detail 28 + 36 columns took 5 s), so the
+    // caps keep a randomized plane near a second.
+    { id: 'amplitude', label: 'Amplitude', type: 'range', min: 0, max: 160, step: 0.5, displayUnit: 'mm', randomMax: 12, livePreview: true },
+    { id: 'sampleDetail', label: 'Sample Detail', type: 'range', min: 12, max: 220, step: 1, randomMax: 24, livePreview: true },
     // Map Blur smooths the sampled height source pre-tone for EVERY mode
     // (lines/mesh/topography/bars), so it is no longer gated to topography.
     { id: 'mapBlur', label: 'Map Blur', type: 'range', min: 0, max: 100, step: 1, livePreview: true },
@@ -2391,8 +2454,8 @@
     { id: 'gamma', label: 'Gamma', type: 'range', min: 0.2, max: 3, step: 0.05, livePreview: true },
     { id: 'contrast', label: 'Contrast', type: 'range', min: -50, max: 100, step: 1, livePreview: true },
     { type: 'section', label: 'Lines / Mesh' },
-    { id: 'rows', label: 'Rows', type: 'range', min: 2, max: 120, step: 1, showIf: (p) => p.mode === 'lines' || p.mode === 'mesh', livePreview: true },
-    { id: 'columns', label: 'Columns', type: 'range', min: 2, max: 120, step: 1, showIf: (p) => p.mode === 'mesh' || p.mode === 'topography', livePreview: true },
+    { id: 'rows', label: 'Rows', type: 'range', min: 2, max: 120, step: 1, randomMax: 50, showIf: (p) => p.mode === 'lines' || p.mode === 'mesh', livePreview: true },
+    { id: 'columns', label: 'Columns', type: 'range', min: 2, max: 120, step: 1, randomMax: 28, showIf: (p) => p.mode === 'mesh' || p.mode === 'topography', livePreview: true },
     { id: 'horizontalLineAngle', label: 'Line Angle', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => p.mode === 'lines', livePreview: true },
     { id: 'horizontalLinesAsPlanes', label: 'Lines as Planes', type: 'checkbox', showIf: (p) => p.mode === 'lines' },
     { id: 'baseHeight', label: 'Base Height', type: 'range', min: 0, max: 10, step: 0.01, showIf: (p) => p.mode === 'lines' && p.horizontalLinesAsPlanes, livePreview: true },
@@ -2401,8 +2464,8 @@
     { type: 'section', label: 'Topography / Bars' },
     { id: 'topographyAngle', label: 'Topo Angle', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => p.mode === 'topography', livePreview: true },
     { id: 'contourSmoothing', label: 'Curve Smoothing', type: 'range', min: 0, max: 100, step: 1, showIf: (p) => p.mode === 'topography' || (p.curves === true && p.mode !== 'bars'), livePreview: true },
-    { id: 'barRows', label: 'Bar Rows', type: 'range', min: 2, max: 120, step: 1, showIf: (p) => p.mode === 'bars', livePreview: true },
-    { id: 'barColumns', label: 'Bar Columns', type: 'range', min: 2, max: 120, step: 1, showIf: (p) => p.mode === 'bars', livePreview: true },
+    { id: 'barRows', label: 'Bar Rows', type: 'range', min: 2, max: 120, step: 1, randomMax: 50, showIf: (p) => p.mode === 'bars', livePreview: true },
+    { id: 'barColumns', label: 'Bar Columns', type: 'range', min: 2, max: 120, step: 1, randomMax: 50, showIf: (p) => p.mode === 'bars', livePreview: true },
     { id: 'barGap', label: 'Bar Gap', type: 'range', min: 0, max: 12, step: 0.1, displayUnit: 'mm', showIf: (p) => p.mode === 'bars', livePreview: true },
     { id: 'barHeightSteps', label: 'Height Steps', type: 'range', min: 0, max: 24, step: 1, showIf: (p) => p.mode === 'bars', livePreview: true },
     { id: 'showBarBase', label: 'Base Outline', type: 'checkbox', showIf: (p) => p.mode === 'bars' },
@@ -2485,7 +2548,17 @@
     def && typeof def === 'object' &&
     ((def.type === 'section' && def.label === 'Presets') || def.id === 'preset');
   const petalisPresetControls = petalisFiltered.filter(isPresetDef);
-  const petalisRest = petalisFiltered.filter((def) => !isPresetDef(def));
+  // The designer engine forces ringMode 'dual' (the layer has no ringMode param), so the
+  // petalis gate `ringMode === 'dual'` never opened and Ring Offset / Ring Spacing were
+  // unreachable (deep-audit F11). Drop that gate for these two in the designer panel.
+  const PETALIS_DESIGNER_ALWAYS_DUAL_IDS = new Set(['ringOffset', 'ringSplit']);
+  const petalisRest = petalisFiltered
+    .filter((def) => !isPresetDef(def))
+    .map((def) => {
+      if (!def || !PETALIS_DESIGNER_ALWAYS_DUAL_IDS.has(def.id)) return def;
+      const { showIf, ...rest } = def;
+      return rest;
+    });
   const petalisDesignerControls = [
     ...petalisPresetControls,
     { type: 'section', label: 'Petal Designer' },

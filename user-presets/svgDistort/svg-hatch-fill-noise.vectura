@@ -1,6 +1,7 @@
 {
   "type": "vectura",
   "version": null,
+  "formatVersion": 5,
   "name": "SVG Hatch Fill + Noise",
   "meta": {
     "presetId": "svg-distort-hatched",
@@ -14,7 +15,7 @@
       "params": {
         "showOutlines": true,
         "fillMode": "hatch",
-        "fillDensity": 6,
+        "fillDensity": 10.666666666666666,
         "autoFit": true,
         "scale": 1,
         "noises": [

@@ -124,6 +124,39 @@
     return { units, label, mmTo, toMm, prec };
   };
 
+  // ── Scale effects option (layer effects, D13) ────────────────────────────
+  const FX_SCALE_KEY = 'vectura_fx_scale_effects';
+  const scaleEffectsOn = () => {
+    const S = G.Vectura && G.Vectura.SETTINGS;
+    if (S && typeof S.scaleEffectsOnTransform === 'boolean') return S.scaleEffectsOnTransform;
+    let v = true;
+    try { if (G.localStorage && G.localStorage.getItem(FX_SCALE_KEY) === '0') v = false; } catch (_e) { /* private mode */ }
+    if (S) S.scaleEffectsOnTransform = v;
+    return v;
+  };
+  const setScaleEffectsOn = (on) => {
+    const S = G.Vectura && G.Vectura.SETTINGS;
+    if (S) S.scaleEffectsOnTransform = !!on;
+    try { if (G.localStorage) G.localStorage.setItem(FX_SCALE_KEY, on ? '1' : '0'); } catch (_e) { /* ignore */ }
+  };
+
+  // With the option off, a committed resize divides the layer's mm-valued effect params by the
+  // factor the layer is scaled by, so the effects keep their absolute size. Wrapped once per
+  // renderer; runs before the original so the layer regenerates once.
+  const hookRenderer = (renderer) => {
+    if (!renderer || renderer.__fxScaleHooked || typeof renderer._applyCommittedTransformToLeaf !== 'function') return;
+    const orig = renderer._applyCommittedTransformToLeaf;
+    renderer._applyCommittedTransformToLeaf = function applyWithEffectScale(layer, mode, ctx) {
+      if (mode === 'resize' && layer && !layer.isGroup && Array.isArray(layer.effects) && layer.effects.length && !scaleEffectsOn()) {
+        const f = Math.sqrt(Math.abs((ctx && ctx.scaleX) * (ctx && ctx.scaleY)));
+        const Ops = G.Vectura && G.Vectura.EffectsOps;
+        if (Ops && Number.isFinite(f) && f > 0 && Math.abs(f - 1) > 1e-9) Ops.scaleEffects(this.engine, [layer.id], 1 / f);
+      }
+      return orig.call(this, layer, mode, ctx);
+    };
+    renderer.__fxScaleHooked = true;
+  };
+
   const controller = {
     mounted: false,
     linked: false,
@@ -134,6 +167,7 @@
 
     // Inject the block once, after #seed-controls inside the Transform body.
     ensureMounted() {
+      hookRenderer(getRenderer());
       if (this.mounted && this.els && this.els.root && this.els.root.isConnected) return true;
       const d = doc();
       if (!d) return false;
@@ -169,6 +203,22 @@
           <button type="button" id="tk-flip-v" class="tk-flip-btn"
             title="${T.flipV || 'Flip Vertical'}" aria-label="${T.flipV || 'Flip Vertical'}">${I.flipV || '⇅'}</button>
         </div>`;
+
+      // "Scale effects" option (layer effects D13): on = effects scale with the layer (the
+      // pipeline runs them before the transform); off = a resize keeps their absolute mm size.
+      const fxRow = d.createElement('label');
+      fxRow.className = 'tk-fx-scale';
+      fxRow.setAttribute('data-tk-row', 'fx-scale');
+      const fxBox = d.createElement('input');
+      fxBox.type = 'checkbox';
+      fxBox.id = 'tk-scale-effects';
+      fxBox.checked = scaleEffectsOn();
+      fxBox.addEventListener('change', () => setScaleEffectsOn(fxBox.checked));
+      const fxTxt = d.createElement('span');
+      fxTxt.textContent = (C && C.labels && C.labels.scaleEffects) || 'Scale effects';
+      fxRow.title = (T.scaleEffects) || 'When on, resizing a layer scales its effects with it. When off, effects keep their size.';
+      fxRow.append(fxBox, fxTxt);
+      root.appendChild(fxRow);
 
       // Insert after the seed controls (or first if seed is absent).
       const seed = d.getElementById('seed-controls');

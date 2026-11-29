@@ -64,6 +64,10 @@
   const buildDoc = (system, preset, now) => {
     const p = preset || {};
     const savedAt = Number(p.savedAt) || (typeof now === 'function' ? now() : Date.now());
+    // An entry with no formatVersion predates v4 (Fractal): its 'fbm' layers drew as Simplex.
+    const rack = (window.Vectura || {}).NoiseRack;
+    const params = JSON.parse(JSON.stringify(p.params || {}));
+    if (rack && rack.migrateLegacyPresetEntry) rack.migrateLegacyPresetEntry({ params, formatVersion: p.formatVersion }, system);
     return {
       type: 'vectura',
       version: (window.Vectura || {}).VERSION,
@@ -72,7 +76,7 @@
       formatVersion: (window.Vectura || {}).VECTURA_FORMAT_VERSION ?? 1,
       name: p.name || system,
       meta: { presetId: p.id || null, group: p.group || 'User', system, savedAt },
-      layers: [{ type: system, params: { ...(p.params || {}) } }],
+      layers: [{ type: system, params }],
     };
   };
 
@@ -91,12 +95,18 @@
     // Prefer the embedded logical save time, but let a newer raw file mtime win so
     // a hand-edit that doesn't bump meta.savedAt is still picked up.
     const savedAt = Math.max(Number(meta.savedAt) || 0, Number(mtime) || 0) || 0;
+    // A doc saved before format v4 may hold pre-Fractal 'fbm' layers (they drew as Simplex).
+    const params = stripParams(layer.params);
+    const rack = (window.Vectura || {}).NoiseRack;
+    const stamp = { params, formatVersion: doc.formatVersion };
+    if (rack && rack.migrateLegacyPresetEntry) rack.migrateLegacyPresetEntry(stamp, system);
     return {
       id: (typeof meta.presetId === 'string' && meta.presetId) ? meta.presetId : null,
       name,
       group: (typeof meta.group === 'string' && meta.group) ? meta.group : 'User',
-      params: stripParams(layer.params),
+      params,
       savedAt,
+      formatVersion: stamp.formatVersion,
     };
   };
 
@@ -120,6 +130,7 @@
         preset_system: system,
         group: entry.group || 'User',
         params: entry.params,
+        formatVersion: entry.formatVersion,
         savedAt: entry.savedAt || 0,
       });
       return 'imported';
@@ -135,6 +146,7 @@
         name: entry.name,
         group: cur.group || entry.group || 'User',
         params: entry.params,
+        formatVersion: entry.formatVersion,
         savedAt: entry.savedAt,
       };
       return 'updated';

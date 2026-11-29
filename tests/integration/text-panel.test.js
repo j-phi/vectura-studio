@@ -285,7 +285,7 @@ describe('Text panel (vtp-)', () => {
     const dens = container.querySelector('#txtfill-fillDensity');
     expect(dens).toBeTruthy();
     expect(dens.value).toBe('21');
-    // The excluded main Angle stays a bespoke 0°-up AngleDial (see text.js −90°).
+    // The excluded main Angle stays a bespoke 0°-up DialSlider (see text.js −90°).
     expect(container.querySelector('#txtfill-fillAngle')).toBeNull();
   });
 
@@ -295,12 +295,14 @@ describe('Text panel (vtp-)', () => {
     expect(container.querySelector('.vtp-scrub[data-field="fillAngle"]')).toBeNull();
     const mnt = container.querySelector('[data-ref="fillAngleMount"]');
     expect(mnt).toBeTruthy();
-    expect(mnt.querySelector('svg.angle-dial')).toBeTruthy();
-    const input = mnt.querySelector('input.angle-inp');
-    expect(input).toBeTruthy();
-    // Typing an angle + blur commits it through the host pattern once.
-    input.value = '45';
-    fire(input, 'blur');
+    expect(mnt.querySelector('svg.angle-dial')).toBeNull();
+    expect(mnt.querySelector('.mp-dial[data-dial-param="fillAngle"]')).toBeTruthy();
+    const slider = mnt.querySelector('input[type="range"]');
+    expect(slider).toBeTruthy();
+    // Moving the slider and releasing commits it through the host pattern once.
+    slider.value = '45';
+    fire(slider, 'input');
+    fire(slider, 'change');
     expect(layer.params.fillAngle).toBe(45);
     expect(pushHistory).toHaveBeenCalledTimes(1);
     expect(regen).toHaveBeenCalledTimes(1);

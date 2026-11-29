@@ -5,6 +5,9 @@
   const Vectura = (window.Vectura = window.Vectura || {});
   window.Vectura.AlgorithmRegistry = window.Vectura.AlgorithmRegistry || {};
   const { frac, applyPad } = window.Vectura.AlgorithmUtils;
+  // Spiral drop fill point budget (deep audit F17): at least 600 points, or 200 per mm of fill radius.
+  const SPIRAL_MIN_STEP_BUDGET = 600;
+  const SPIRAL_STEPS_PER_MM = 200;
   window.Vectura.AlgorithmRegistry.rainfall = {
       generate: (p, rng, noise, bounds) => {
         const T = (window.Vectura.AlgorithmTuning && window.Vectura.AlgorithmTuning.rainfall) || {
@@ -510,7 +513,11 @@
             if (dropFill === 'spiral') {
               const densityFactor = Math.max(0.2, fillDensity);
               const loops = 2.2 + densityFactor * 3.4;
-              const steps = Math.max(40, Math.round(120 * densityFactor));
+              // Point budget scaled to the drop: a high Fill Density used to emit 120 points per unit
+              // of density for every drop (6,000 at density 50). Default and preset densities sit
+              // far below the budget, so their output is unchanged.
+              const stepBudget = Math.max(SPIRAL_MIN_STEP_BUDGET, Math.ceil(SPIRAL_STEPS_PER_MM * fillSize));
+              const steps = Math.min(stepBudget, Math.max(40, Math.round(120 * densityFactor)));
               const path = [];
               for (let i = 0; i <= steps; i++) {
                 const t = i / steps;

@@ -342,10 +342,11 @@ describe('Shadow configuration is reachable and means "restyle", not "move" (RC1
     const box0 = bboxOf(inkOf(grp));
 
     const fly = openShadowFlyout(gid, box.id);
-    const input = flyCtl(fly, 'Angle').querySelector('input');
-    // AngleDial commits its text field on blur / Enter (not 'change').
+    const input = flyCtl(fly, 'Angle').querySelector('input[type="range"]');
+    // The DialSlider's slider commits on release ('change').
     input.value = '120';
-    input.dispatchEvent(new window.Event('blur', { bubbles: false }));
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+    input.dispatchEvent(new window.Event('change', { bubbles: true }));
 
     expect(grp.params.shadow.shadowAngle).toBe(120);
     // The write must not leak into the lights — on a tree the inline array is

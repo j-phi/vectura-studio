@@ -388,6 +388,18 @@
       title: 'Flow Mode',
       description: 'Angle mode maps the stacked Noise Rack field directly to direction. Curl mode derives flow direction from the field gradient.',
     },
+    'flowfield.baseFlow': {
+      title: 'Base flow',
+      description: 'The always-on foundation of the flow field; noise layers are blended on top of it. Drift is a soft, low-frequency simplex field, Waves are sinusoidal bands, Swirl circles the canvas center, None is no base (a uniform field at the angle offset when no noise is active). Hiding every noise layer, or setting every Field weight to 0, leaves just the base flow.',
+    },
+    'flowfield.baseFlowScale': {
+      title: 'Base flow scale',
+      description: 'Zooms the Drift and Waves base flow. Larger values give tighter features.',
+    },
+    'flowfield.baseFlowWeight': {
+      title: 'Base flow weight',
+      description: 'How strongly the base flow contributes before the noise layers are blended on top. 0 removes it, 2 doubles it.',
+    },
     'flowfield.fieldWeight': {
       title: 'Field Weight',
       description: 'Controls how strongly this noise layer contributes to the combined flow field.',
@@ -418,7 +430,7 @@
     },
     'flowfield.force': {
       title: 'Flow Force',
-      description: 'Amplifies the influence of the noise field on direction.',
+      description: 'Amplifies the influence of the active noise layers, or of the base flow when none is active, on direction.',
     },
     'flowfield.angleOffset': {
       title: 'Angle Offset',

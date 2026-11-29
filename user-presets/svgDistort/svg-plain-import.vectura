@@ -1,6 +1,7 @@
 {
   "type": "vectura",
   "version": null,
+  "formatVersion": 5,
   "name": "SVG Plain Import",
   "meta": {
     "presetId": "svg-distort-plain",

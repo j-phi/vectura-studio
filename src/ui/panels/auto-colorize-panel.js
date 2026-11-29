@@ -290,20 +290,25 @@
             config.params[param.id] = Boolean(input.checked);
             applyIfContinuous({ commit: true });
           };
-        } else if (param.type === 'angle' && typeof UI.AngleDial === 'function') {
+        } else if (param.type === 'angle' && UI.DialSlider && typeof UI.DialSlider.mount === 'function') {
           const stored = config.params[param.id] ?? param.min ?? 0;
-          wrapper.innerHTML = `
-            <div class="angle-label">
-              <div class="flex items-center gap-2">
-                <label class="control-label mb-0">${param.label}</label>
-              </div>
-            </div>
-          `;
-          UI.AngleDial(wrapper, {
-            value: stored,
-            min: param.min,
-            max: param.max,
+          const slot = document.createElement('div');
+          slot.className = 'vx-root';
+          wrapper.innerHTML = '';
+          wrapper.appendChild(slot);
+          const lo = Number.isFinite(param.min) ? param.min : 0;
+          const hi = Number.isFinite(param.max) ? param.max : 360;
+          UI.DialSlider.mount(slot, {
+            param: param.id,
+            label: param.label,
             ariaLabel: param.label,
+            value: stored,
+            min: lo,
+            max: hi,
+            step: param.step || 1,
+            fmt: 'deg',
+            mode: hi - lo <= 180 && lo < 0 ? 'range' : 'compass',
+            defaultValue: undefined,
             onChange: (deg) => {
               config.params[param.id] = deg;
               applyIfContinuous({ commit: false });

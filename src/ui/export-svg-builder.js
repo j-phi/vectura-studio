@@ -185,7 +185,7 @@
         from = to;
         // the margin clip builds its own geometry from the source (it never writes to it), so only an unclipped chunk needs a clone
         const paths = destructiveMarginCrop
-          ? window.Vectura._UIExportUtil.hardClipExportPaths(part, marginRect, { useCurves: useCurves && !removeHiddenGeometry })
+          ? window.Vectura._UIExportUtil.hardClipExportPaths(part, marginRect, { useCurves, sharpEdges: useCurves && layer.type === 'pattern' && !layer.params?.tileEdgeCurves })
           : window.Vectura._UIExportUtil.cloneExportPaths(part);
         for (let k = 0; k < paths.length; k++) {
           const path = paths[k];

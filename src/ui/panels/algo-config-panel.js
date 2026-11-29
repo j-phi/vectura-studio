@@ -77,6 +77,30 @@
     });
   }
 
+  /**
+   * Panel-order rule: an algorithm's primary Noise Stack renders LAST among its own controls (directly before
+   * the shared Post-Processing Lab, which is a separate section appended after this list). Layout only: the
+   * registry arrays, param keys, defaults and showIf predicates are untouched. The moved group is the
+   * `noiseList` plus the controls that exist only to introduce it: a directly preceding "...Noise..." section
+   * header (with any plain controls between, e.g. rainfall's Noise Apply) and a Noise Preview block.
+   * The Petalis drift rack (`source: 'petalisDrift'`) is a drift sub-control, not the layer's stack, so it
+   * stays beside Drift Strength.
+   */
+  function orderNoiseStackLast(defs) {
+    if (!Array.isArray(defs)) return defs;
+    const idx = defs.findIndex((d) => d && d.type === 'noiseList' && d.source !== 'petalisDrift');
+    if (idx < 0) return defs;
+    const isNoiseSection = (d) => d && d.type === 'section' && /noise/i.test(String(d.label || ''));
+    let start = idx;
+    let k = idx - 1;
+    while (k >= 0 && defs[k] && defs[k].type !== 'section' && defs[k].type !== 'noisePreview'
+      && defs[k].type !== 'collapsibleGroup' && defs[k].type !== 'collapsibleGroupEnd') k -= 1;
+    if (k >= 0 && isNoiseSection(defs[k])) start = k;
+    while (start > 0 && (defs[start - 1].type === 'noisePreview' || isNoiseSection(defs[start - 1]))) start -= 1;
+    if (!defs.slice(idx + 1).length) return defs;
+    return [...defs.slice(0, start), ...defs.slice(idx + 1), ...defs.slice(start, idx + 1)];
+  }
+
   function buildControls() {
     // Closure-captured legacy IIFE locals — destructured fresh each call so the
     // new file matches the original body's reference set 1:1. The deps bag is
@@ -1580,7 +1604,7 @@
       }
     }
 
-    const algoDefs = isModifier ? [] : this.controls[layer.type] || [];
+    const algoDefs = isModifier ? [] : orderNoiseStackLast(this.controls[layer.type] || []);
     const commonDefs = COMMON_CONTROLS;
     const hasConditionalDefs = algoDefs.some((def) => typeof def.showIf === 'function');
     const hasNoiseConditional = WAVE_NOISE_DEFS.some((def) => typeof def.showIf === 'function');
@@ -1742,11 +1766,11 @@
     globalSection.appendChild(globalBody);
 
     const inlineGroups = new Map();
-    const getInlineGroup = (key) => {
+    const getInlineGroup = (key, parent = container) => {
       if (!inlineGroups.has(key)) {
         const row = document.createElement('div');
-        row.className = 'control-inline-row';
-        container.appendChild(row);
+        row.className = String(key).startsWith('pair-') ? 'control-inline-row is-pair' : 'control-inline-row';
+        parent.appendChild(row);
         inlineGroups.set(key, row);
       }
       return inlineGroups.get(key);
@@ -1886,6 +1910,9 @@
         const raw = typeof localStorage !== 'undefined' && localStorage.getItem(`vectura.user_presets.${type}`);
         const user = raw ? JSON.parse(raw) : [];
         hit = Array.isArray(user) ? user.find((item) => item.id === presetId) : null;
+        // A user preset stored before format v4 may hold pre-Fractal 'fbm' layers (drawn as Simplex).
+        const rack = window.Vectura && window.Vectura.NoiseRack;
+        if (hit && rack && rack.migrateLegacyPresetEntry) rack.migrateLegacyPresetEntry(hit, type);
       } catch (_) { hit = null; }
       return hit || null;
     };
@@ -1904,14 +1931,48 @@
         return;
       }
       const preset = lookupPreset(layer.type, presetId);
-      const base = ALGO_DEFAULTS?.[layer.type] ? clone(ALGO_DEFAULTS[layer.type]) : {};
+      // A preset is applied onto what a NEW layer of this type gets (factoryParams:
+      // ALGO_DEFAULTS + the factory preset + new-layer overrides), never onto the
+      // layer's current params. Merging onto layer.params left every key the preset
+      // and the defaults do not list at whatever Randomize (or an earlier edit) had
+      // put there, while the trigger claimed the preset's name.
+      // For a preset other than the factory one, ALGO_DEFAULTS still wins over the
+      // factory layer so a preset renders exactly as it always has; only the factory
+      // preset itself is the new-layer state (Flowfield's base flow drift included).
+      const algoDefaults = ALGO_DEFAULTS?.[layer.type] ? clone(ALGO_DEFAULTS[layer.type]) : {};
+      const factory = typeof window.Vectura?.factoryParams === 'function'
+        ? window.Vectura.factoryParams(layer.type)
+        : clone(algoDefaults);
+      const base = algoDefaults.preset && presetId === algoDefaults.preset
+        ? factory
+        : { ...factory, ...algoDefaults };
       const preserved = new Set([...TRANSFORM_KEYS, ...OUTPUT_CONTROL_KEYS, ...(EXTRA_PRESERVED[layer.type] || [])]);
-      const nextParams = { ...base, ...(preset?.params || {}) };
+      const nextParams = { ...base, ...clone(preset?.params || {}) };
       preserved.forEach((key) => {
         if (layer.params[key] !== undefined) nextParams[key] = layer.params[key];
       });
       nextParams.preset = presetId;
-      layer.params = { ...layer.params, ...nextParams };
+      // Keys a control registers (and Randomize rolls, ringMode being set by the Petalis bias) that neither the preset nor
+      // the factory defines are not part of the figure the preset names: drop them so
+      // the control falls back to its default, as on a new layer. Content keys (image,
+      // file, SVG import) and keys with no control are kept, as is an Image base layer.
+      const staleKeys = new Set(['noises', 'driftNoises', 'ringMode']);
+      const lookDefs = [...(this.controls?.[layer.type] || []), ...(COMMON_CONTROLS || [])];
+      lookDefs.forEach((def) => {
+        if (!def || ['file', 'image', 'svgImportButton', 'section', 'sectionHint', 'noiseList'].includes(def.type)) return;
+        [def.id, def.minKey, def.maxKey].forEach((key) => { if (key) staleKeys.add(key); });
+      });
+      const carried = {};
+      Object.keys(layer.params).forEach((key) => {
+        if (key in nextParams || preserved.has(key)) return;
+        if (key === 'noises' || key === 'driftNoises') {
+          const imageBase = Array.isArray(layer.params[key]) ? layer.params[key].filter((n) => n && n.type === 'imageSource') : [];
+          if (imageBase.length) carried[key] = imageBase;
+          return;
+        }
+        if (!staleKeys.has(key)) carried[key] = layer.params[key];
+      });
+      layer.params = { ...carried, ...nextParams };
       // A 3D-scene preset is a SAVED SCENE: its params carry their own
       // `sceneVersion`, which overrides the current default on the merge above.
       // Applying one therefore hands the layer a payload from an older schema —
@@ -1991,9 +2052,62 @@
       label.addEventListener('click', (e) => { if (!e.target.closest('.control-modified')) e.preventDefault(); });
     };
 
+    // Which DialSlider mode (if any) a def gets. `angle` defs are compass dials (0 at the top, clockwise), as the
+    // old AngleDial was; the half-circle gauge ('range') is an explicit opt-in (`def.dialMode: 'range'`) or a
+    // degree-valued `range` def (a width or elevation, which never had a compass to match). Spans wider than a
+    // full turn (e.g. +-720 spin amounts) stay plain sliders.
+    const dialModeFor = (def) => {
+      if (!def || def.noDial || !UI.DialSlider) return null;
+      const isDeg = def.type === 'range' && (def.displayUnit === '°' || /\(°\)\s*$/.test(def.label || ''));
+      if (def.type !== 'angle' && !isDeg) return null;
+      const { min, max } = getDisplayConfig(def);
+      const span = max - min;
+      if (span > 360) return null;
+      if (def.dialMode === 'range') return span <= 180 ? 'range' : null;
+      if (def.type === 'angle' || span === 360) return 'compass';
+      return span <= 180 ? 'range' : null;
+    };
+
+    // layer-effects W5 (POL): a card control (Pendulum, Petalis shading) keeps its own label row (with the (i)
+    // button) and mounts the shared DialSlider under it, the same arrangement as the Noise rack's Angle. The
+    // dial row's own label is hidden (CSS, .fx-dial-slot) so the name is not printed twice. Commit contract is
+    // the old dial's: a drag only moves the pin; release / arrows / typed value / double-click reset call
+    // onCommit(displayValue) once, and the caller does history + write + regen.
+    const mountCardDial = (control, def, { value, defaultValue, enabled = true, onCommit }) => {
+      const { min, max, step } = getDisplayConfig(def);
+      const label = getDisplayLabel(def) || 'Angle';
+      const slot = document.createElement('div');
+      slot.className = 'fx-dial-slot vx-root';
+      control.appendChild(slot);
+      const dial = UI.DialSlider.mount(slot, {
+        param: def.key, label, ariaLabel: label, value, min, max, step,
+        fmt: step >= 1 ? 'deg' : undefined,
+        mode: dialModeFor(def) || 'compass',
+        defaultValue,
+        onCommit: (v) => onCommit(clamp(roundToStep(v, step), min, max)),
+      });
+      const face = slot.querySelector('.mp-dial');
+      if (!enabled) {
+        control.classList.add('angle-disabled', 'opacity-60');
+        if (face) { face.style.pointerEvents = 'none'; face.tabIndex = -1; face.setAttribute('aria-disabled', 'true'); }
+        slot.querySelectorAll('input, button').forEach((el) => { el.disabled = true; });
+      } else if (face) {
+        face.tabIndex = 0;
+      }
+      // touch-alt: TUX-038 via attachResetHold - the label long-press resets the angle, like the dial's dblclick
+      if (UI.attachResetHold && enabled && defaultValue !== undefined) {
+        UI.attachResetHold(control.querySelector('.control-label'), {
+          label,
+          reset: () => { dial.setValue(defaultValue); onCommit(defaultValue); },
+        });
+      }
+      return dial;
+    };
+
     const renderDefBase = (def, targetEl) => {
       const target = targetEl || container;
       if (def.showIf && !def.showIf(layer.params)) return;
+      if (def.uiHidden) return; // kept for Randomize / key enumeration; presented by a falloffBlock
       if (def.type === 'section') {
         // Collapsible variant (UX1 / WU10): `{ type:'section', collapsed:true }`
         // renders a closed disclosure whose body collects the controls that
@@ -3018,17 +3132,13 @@
             </div>
           `;
           const defaultVal = getPendulumDefault(idx, def.key);
-          // Drag ('mousemove') only moved the needle — the component owns that —
-          // while release/dblclick/text-entry committed: history + param + regen.
-          const dial = UI.AngleDial(control, {
+          // Drag only moves the pin (component-owned); release / arrows / typed value / dblclick reset commit:
+          // history + param + regen, then the card's linked views (mini trace, ratio, pads) refresh.
+          mountCardDial(control, def, {
             value: displayVal,
-            min,
-            max,
-            ariaLabel: getDisplayLabel(def),
             defaultValue: defaultVal === undefined ? undefined : toDisplayValue(def, defaultVal),
-            onCommit: (deg) => {
-              const clamped = clamp(roundToStep(deg, step), min, max);
-              if (clamped !== dial.getValue()) dial.setValue(clamped, { silent: true });
+            enabled: !!pendulum.enabled,
+            onCommit: (clamped) => {
               if (this.app.pushHistory) this.app.pushHistory();
               pendulum[def.key] = fromDisplayValue(def, clamped);
               this.storeLayerParams(layer);
@@ -3037,12 +3147,6 @@
               afterCommit();
             },
           });
-          if (!pendulum.enabled) {
-            dial.dialEl.classList.add('angle-disabled');
-            dial.dialEl.style.pointerEvents = 'none';
-            dial.dialEl.tabIndex = -1;
-            dial.inputEl.disabled = true;
-          }
           return control;
         };
 
@@ -3676,15 +3780,11 @@
           // contract as buildShadingRangeControl), falling back to def.min.
           const shadingDefaults = createPetalisShading(shade.type);
           const resetTarget = shadingDefaults[def.key] !== undefined ? shadingDefaults[def.key] : (def.min ?? 0);
-          const dial = UI.AngleDial(control, {
+          mountCardDial(control, def, {
             value: displayVal,
-            min,
-            max,
-            ariaLabel: getDisplayLabel(def) || 'Angle',
             defaultValue: toDisplayValue(def, resetTarget),
-            onCommit: (deg) => {
-              const clamped = clamp(roundToStep(deg, step), min, max);
-              if (clamped !== dial.getValue()) dial.setValue(clamped, { silent: true });
+            enabled: !!shade.enabled,
+            onCommit: (clamped) => {
               if (this.app.pushHistory) this.app.pushHistory();
               shade[def.key] = fromDisplayValue(def, clamped);
               this.storeLayerParams(layer);
@@ -3692,12 +3792,6 @@
               this.updateFormula();
             },
           });
-          if (!shade.enabled) {
-            dial.el.classList.add('angle-disabled', 'opacity-60');
-            dial.dialEl.style.pointerEvents = 'none';
-            dial.dialEl.tabIndex = -1;
-            if (dial.inputEl) dial.inputEl.disabled = true;
-          }
           return control;
         };
 
@@ -3981,6 +4075,78 @@
         const simpPoints = stats.simplifiedPoints ?? rawPoints;
         return `Lines ${rawLines}→${simpLines} · Points ${rawPoints}→${simpPoints}`;
       };
+
+      // layer-effects 4C: wavetable's Edge / Vertical Noise Dampening as a locked-mode shared FalloffBlock.
+      // It reads and writes the UNCHANGED edgeFade* / verticalFade* keys through FalloffBlock.legacy, so
+      // saved files, presets and generation are untouched. History: one entry per gesture (before first write).
+      if (def.type === 'falloffBlock') {
+        const kind = def.kind === 'vertical' ? 'vertical' : 'edges';
+        div.className = 'mb-4 algo-falloff';
+        div.innerHTML = '<div class="algo-falloff-host" role="group"></div>';
+        div.firstElementChild.setAttribute('aria-label', getDisplayLabel(def));
+        const host = div.querySelector('.algo-falloff-host');
+        let gestureOpen = false;
+        UI.FalloffBlock.legacy.mount(host, {
+          kind,
+          getParams: () => layer.params,
+          onWrite: (partial, { commit }) => {
+            if (!gestureOpen && this.app.pushHistory) this.app.pushHistory();
+            gestureOpen = !commit;
+            Object.assign(layer.params, partial);
+            this.storeLayerParams(layer);
+            this.app.regen(commit ? undefined : { preview: true });
+            this.updateFormula();
+          },
+        });
+        container.appendChild(div);
+        return;
+      }
+
+      // layer-effects 4C: one dial component for every angle. `angle` defs and `range` defs in degrees
+      // render as the shared DialSlider (dial + slider + chip). Full-circle spans use the compass dial;
+      // spans of 180 or less use the Mirror-style range gauge. Values, keys and commit contract are the
+      // same as the plain slider path (display config handles units).
+      const dialKind = dialModeFor(def);
+      if (dialKind) {
+        const { min, max, step } = getDisplayConfig(def);
+        const displayVal = clamp(toDisplayValue(def, val), min, max);
+        const defaultVal = getDefaultValue(def);
+        const defDisp = (defaultVal === null || defaultVal === undefined) ? undefined : toDisplayValue(def, defaultVal);
+        div.classList.add('algo-dial');
+        div.innerHTML = `<div class="vx-root">${UI.DialSlider.html({
+          param: def.id, label: getDisplayLabel(def), value: displayVal, min, max, step,
+          fmt: step >= 1 ? 'deg' : undefined, mode: dialKind,
+          labelHtml: `<span class="control-label">${getDisplayLabel(def)}</span>${infoBtn}`,
+        })}</div>`;
+        const root = div.firstElementChild;
+        let pushed = false;
+        UI.PairedSlider.hydrate(root, {
+          value: () => displayVal,
+          defaults: () => defDisp,
+          onChange: (p, v) => {
+            UI.DialSlider.sync(root, p, v);
+            if (!def.livePreview) return;
+            if (!pushed && this.app.pushHistory) { this.app.pushHistory(); pushed = true; }
+            layer.params[def.id] = fromDisplayValue(def, v);
+            this.storeLayerParams(layer);
+            this.app.regen({ preview: true });
+            this.updateFormula();
+          },
+          onCommit: (p, v) => {
+            const next = fromDisplayValue(def, clamp(roundToStep(v, step), min, max));
+            if (!pushed && this.app.pushHistory) this.app.pushHistory();
+            pushed = false;
+            layer.params[def.id] = next;
+            this.storeLayerParams(layer);
+            this.app.regen();
+            this.updateFormula();
+            maybeRebuildControls();
+          },
+        });
+        UI.DialSlider.bind(root, { defaultFor: () => defDisp });
+        container.appendChild(div); // a dial row needs the full width; inlineGroup is ignored here
+        return;
+      }
 
       // Free-text parameter (single-line `text`, multi-line `textarea`). The only
       // control that writes a raw string to layer.params; used by the Text
@@ -4753,7 +4919,45 @@
           },
         });
       }
-      const inlineTarget = def.inlineGroup ? getInlineGroup(def.inlineGroup) : target;
+      // layer-effects 4C: Center-band presentation for Horizon's Noise Dampening. Same key, same math. The
+      // kernel calms noise ONLY inside the centre band, so the drawing keeps the full wave outside the band
+      // and flattens it inside as the value rises. The band is sized from the layer's Width (default 28) and its
+      // edges are softened by Edge Softness, so it tracks those two sliders (W5, review P2-5).
+      if (def.presentation === 'centerBand' && def.type === 'range') {
+        const pic = document.createElement('div');
+        pic.className = 'algo-band-pic';
+        pic.setAttribute('aria-hidden', 'true');
+        const num = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== undefined && v !== '' ? Number(v) : d);
+        const draw = (v) => {
+          const calm = Math.max(0, Math.min(1, v / 100));
+          const widthPct = Math.max(0, Math.min(100, num(layer.params.centerWidth, 28)));
+          const soft = Math.max(0, Math.min(100, num(layer.params.centerSoftness, 0))) / 100;
+          const half = (widthPct / 100) * 60; // half the band, in the 120-unit drawing
+          const inner = half * (1 - soft);   // full effect inside this
+          const outer = half;                // none beyond this (softness fades between)
+          const env = (x) => {
+            const d = Math.abs(x - 60);
+            if (d <= inner) return 1;
+            if (d >= outer) return 0;
+            return (outer - d) / Math.max(1e-6, outer - inner);
+          };
+          const wave = (ampAt) => { let d = ''; for (let x = 0; x <= 120; x += 2) d += `${x ? 'L' : 'M'}${x} ${(10 + Math.sin(x / 5) * ampAt(x)).toFixed(1)}`; return d; };
+          const rect = (cls, hw) => `<rect class="${cls}" x="${(60 - hw).toFixed(1)}" y="0" width="${(hw * 2).toFixed(1)}" height="20"/>`;
+          const zone = outer > 0
+            ? (soft > 0 ? rect('algo-band-zone algo-band-zone-soft', outer) : '') + (inner > 0 ? rect('algo-band-zone', inner) : '')
+            : '';
+          pic.innerHTML = `<svg viewBox="0 0 120 20" preserveAspectRatio="none">${zone}<path d="${wave(() => 7)}" class="algo-band-ghost"/><path d="${wave((x) => 7 * (1 - calm * 0.9 * env(x)))}" class="algo-band-line"/></svg>`;
+        };
+        draw(Number(val) || 0);
+        div.appendChild(pic);
+        const input = div.querySelector('input[type="range"]');
+        const redraw = () => setTimeout(() => draw(Number(input ? input.value : val) || 0), 0);
+        if (input) input.addEventListener('input', () => draw(Number(input.value) || 0));
+        // Width and Edge Softness live in sibling rows; follow them when they change.
+        container.addEventListener('change', redraw);
+        container.addEventListener('input', redraw);
+      }
+      const inlineTarget = def.inlineGroup ? getInlineGroup(def.inlineGroup, target) : target;
       if (def.inlineGroup) div.classList.add('control-inline-item');
       inlineTarget.appendChild(div);
     };
@@ -5144,6 +5348,7 @@
   }
 
   UI.AlgoConfigPanel = {
+    orderNoiseStackLast,
     /**
      * Inject closure-captured legacy ui.js IIFE locals.
      * Idempotent. Called once from the legacy ui.js IIFE.

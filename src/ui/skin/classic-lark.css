@@ -102,3 +102,21 @@
 [data-ui-skin="classic-lark"] .sp { --ui-on-accent: #09090b; }
 /* Start Page: near-white accent track, so the on-state switch knob must be dark to stay visible. */
 [data-ui-skin="classic-lark"] { --sp-knob-on: #09090b; }
+
+/* Layer Effects category colors (dark): >= 4.5:1 on every panel/control surface of this skin,
+   colorblind-checked, and clear of Mirror's four type hues. Always paired with a category glyph. */
+[data-ui-skin="classic-lark"] {
+  --fx-cat-distort: #f38372;
+  --fx-cat-shape: #c9a800;
+  --fx-cat-clip: #eca2cc;
+  --fx-cat-mirror: #2da498;
+  --fx-cat-noise: #6ce4fe;
+  --fx-cat-extra: #a5e828;
+  --fx-cat-distort-ink: #141417;
+  --fx-cat-shape-ink: #141417;
+  --fx-cat-clip-ink: #141417;
+  --fx-cat-mirror-ink: #141417;
+  --fx-cat-noise-ink: #141417;
+  --fx-cat-extra-ink: #141417;
+  --fx-cta-hover-mix: white;
+}

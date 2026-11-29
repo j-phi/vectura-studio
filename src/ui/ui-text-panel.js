@@ -810,7 +810,7 @@
     // already shared (text.js → PaintBucketOps.buildFillRecord →
     // _generatePatternFillPaths); this closes the UI gap.
     //
-    // Excluded here: fillAngle (text keeps its own 0°-up AngleDial below — see
+    // Excluded here: fillAngle (text keeps its own 0°-up DialSlider below — see
     // the −90° note in text.js), and fillPadding/fillShiftX/fillShiftY (text's
     // Inset + Offset-pad controls own those roles). onEdit snapshots history
     // once per interaction; onChange previews live (renderSpec) then commits
@@ -1000,11 +1000,16 @@
 
     // ── fill angle radial selector ─────────────────────────────────────────
     const angleMount = ref('fillAngleMount');
-    if (angleMount && Vectura.UI && typeof Vectura.UI.AngleDial === 'function') {
+    if (angleMount && Vectura.UI && Vectura.UI.DialSlider && typeof Vectura.UI.DialSlider.mount === 'function') {
       let angleHist = false;
-      const angleDial = Vectura.UI.AngleDial(angleMount, {
-        value: layer.params.fillAngle || 0,
+      angleMount.classList.add('fx-dial-slot', 'vx-root');
+      const angleDial = Vectura.UI.DialSlider.mount(angleMount, {
+        param: 'fillAngle',
+        label: 'Fill angle',
         ariaLabel: 'Fill angle',
+        value: ((Number(layer.params.fillAngle) || 0) % 360 + 360) % 360,
+        min: 0, max: 360, step: 1, fmt: 'deg', mode: 'compass',
+        defaultValue: 0,
         onChange: (v) => { if (!angleHist) { pushHist(); angleHist = true; } layer.params.fillAngle = Math.round(v); renderSpec(); },
         onCommit: (v) => { layer.params.fillAngle = Math.round(v); flush(); angleHist = false; },
       });

@@ -92,7 +92,7 @@
     domain: 'Warped noise using domain distortion.',
     dunes: 'Sweeping dune bands with long gradients.',
     facet: 'Faceted plateaus with stepped transitions.',
-    fbm: 'Fractal Brownian motion with layered octaves.',
+    fbm: 'Stacked octaves, each finer and fainter.',
     grain: 'Fine high-frequency grain texture.',
     image: 'Uses uploaded image luminance for displacement.',
     marble: 'Swirled marble streaks from sine warping.',
@@ -116,6 +116,78 @@
     warp: 'Noise warped by itself for distortion.',
     weave: 'Woven cross pattern with alternating bands.',
     zigzag: 'Zigzag chevron waves.',
+  };
+
+  // Noise-type picker metadata (layer-effects 4A, spec 11.5). Groups feed the TypePicker's grouped,
+  // searchable grid; every WAVE_NOISE_OPTIONS value is listed exactly once (a type missing here, or a
+  // host-specific extra such as the Raster-Plane "Image (Base)" layer, falls into "Other" / "Image").
+  // Thumbnails are not authored: noise-rack-panel.js samples NoiseRack.createEvaluator for each type, and
+  // NOISE_TYPE_THUMB lets one type override the sampling window (zoom, freq, patternScale...).
+  const NOISE_TYPE_GROUPS = [
+    { id: 'smooth', label: 'Smooth', types: ['simplex', 'perlin', 'value', 'billow', 'dunes'] },
+    { id: 'fractal', label: 'Fractal', types: ['fbm', 'ridged', 'turbulence', 'grain'] },
+    { id: 'cellular', label: 'Cellular', types: ['cellular', 'voronoi', 'crackle', 'facet', 'polygon'] },
+    { id: 'pattern', label: 'Pattern', types: ['stripes', 'checker', 'zigzag', 'sawtooth', 'triangle', 'steps', 'crosshatch', 'weave'] },
+    { id: 'waves', label: 'Waves', types: ['radial', 'ripple', 'pulse', 'spiral', 'swirl', 'moire'] },
+    { id: 'warp', label: 'Warp', types: ['domain', 'warp', 'marble'] },
+    { id: 'image', label: 'Image', types: ['image', 'imageSource'] },
+  ];
+  // Sampling window per type: `span` is how many noise-space units the 64-wide thumbnail covers (the
+  // evaluator's patterns repeat on very different scales), `center` puts the origin mid-thumbnail for the
+  // radial / polygon shapes, and any other key is passed to the evaluator (octaves, polygonRadius...).
+  const NOISE_TYPE_THUMB = {
+    simplex: { span: 3 },
+    perlin: { span: 3.2 },
+    value: { span: 6 },
+    billow: { span: 3 },
+    dunes: { span: 5.5, warpStrength: 0 },
+    fbm: { span: 3, octaves: 5, gain: 0.55, lacunarity: 2 },
+    ridged: { span: 3 },
+    turbulence: { span: 2.6 },
+    grain: { span: 1.2 },
+    cellular: { span: 6 },
+    voronoi: { span: 6 },
+    crackle: { span: 5 },
+    facet: { span: 3, stepsCount: 5 },
+    polygon: { span: 4.6, center: true, polygonSides: 6, polygonRadius: 1.7, polygonEdgeRadius: 0.08, patternScale: 1 },
+    stripes: { span: 6, warpStrength: 0 },
+    checker: { span: 1.6, warpStrength: 0 },
+    zigzag: { span: 3.2, warpStrength: 0 },
+    sawtooth: { span: 3.2, warpStrength: 0 },
+    triangle: { span: 4, warpStrength: 0 },
+    steps: { span: 3, stepsCount: 5 },
+    crosshatch: { span: 4, warpStrength: 0 },
+    weave: { span: 6, warpStrength: 0 },
+    radial: { span: 1.7, center: true, warpStrength: 0 },
+    ripple: { span: 1.1, center: true, warpStrength: 0 },
+    pulse: { span: 6, warpStrength: 0 },
+    spiral: { span: 4, center: true, warpStrength: 0 },
+    swirl: { span: 3, warpStrength: 0 },
+    moire: { span: 7, warpStrength: 0 },
+    domain: { span: 2.2 },
+    warp: { span: 2.2 },
+    marble: { span: 7, warpStrength: 0.5 },
+  };
+  const NOISE_TYPE_IMAGE_DESC = {
+    imageSource: 'The picture this stack starts from.',
+  };
+  // options: [{ value, label }] -> TypePicker groups [{ label, items: [{ id, label, desc }] }]
+  const noiseTypeGroups = (options = WAVE_NOISE_OPTIONS) => {
+    const byValue = new Map((options || []).map((o) => [o.value, o]));
+    const used = new Set();
+    const item = (o) => ({
+      id: o.value,
+      label: o.label,
+      desc: WAVE_NOISE_DESCRIPTIONS[o.value] || NOISE_TYPE_IMAGE_DESC[o.value] || '',
+    });
+    const groups = [];
+    NOISE_TYPE_GROUPS.forEach((g) => {
+      const items = g.types.filter((t) => byValue.has(t)).map((t) => { used.add(t); return item(byValue.get(t)); });
+      if (items.length) groups.push({ id: g.id, label: g.label, items });
+    });
+    const rest = (options || []).filter((o) => !used.has(o.value)).map(item);
+    if (rest.length) groups.push({ id: 'other', label: 'Other', items: rest });
+    return groups;
   };
 
   const IMAGE_NOISE_STYLE_OPTIONS = [
@@ -749,7 +821,42 @@
       step: 0.1,
       showIf: (n) => n.type === 'polygon',
     },
+    // Fractal's own controls. Every algorithm that reads the rack honours them for type 'fbm'
+    // (NoiseRack.evaluate runs the octave loop), so they show wherever Fractal can be picked.
+    // Derived lists that already author their own always-visible Octaves/Lacunarity/Gain drop these
+    // via FRACTAL_NOISE_KEYS below.
+    {
+      key: 'octaves',
+      label: 'Octaves',
+      type: 'range',
+      min: 1,
+      max: 6,
+      step: 1,
+      infoKey: 'topo.octaves',
+      showIf: (n) => n.type === 'fbm',
+    },
+    {
+      key: 'lacunarity',
+      label: 'Lacunarity',
+      type: 'range',
+      min: 1.2,
+      max: 4.0,
+      step: 0.1,
+      infoKey: 'topo.lacunarity',
+      showIf: (n) => n.type === 'fbm',
+    },
+    {
+      key: 'gain',
+      label: 'Gain',
+      type: 'range',
+      min: 0.2,
+      max: 0.9,
+      step: 0.05,
+      infoKey: 'topo.gain',
+      showIf: (n) => n.type === 'fbm',
+    },
   ];
+  const FRACTAL_NOISE_KEYS = ['octaves', 'lacunarity', 'gain'];
 
   const cloneNoiseDef = (def, overrides = {}) => ({
     ...def,
@@ -839,7 +946,7 @@
   ];
 
   const TOPO_NOISE_DEFS = [
-    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode').map((def) => {
+    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode' && !FRACTAL_NOISE_KEYS.includes(def.key)).map((def) => {
       if (def.key === 'amplitude') {
         return cloneNoiseDef(def, {
           label: 'Field Weight',
@@ -927,7 +1034,7 @@
   });
 
   const FLOWFIELD_NOISE_DEFS = [
-    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode').map((def) => {
+    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode' && !FRACTAL_NOISE_KEYS.includes(def.key)).map((def) => {
       if (def.key === 'amplitude') {
         return cloneNoiseDef(def, {
           label: 'Field Weight',
@@ -996,7 +1103,7 @@
   ];
 
   const GRID_NOISE_DEFS = [
-    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode').map((def) => {
+    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode' && !FRACTAL_NOISE_KEYS.includes(def.key)).map((def) => {
       if (def.key === 'amplitude') {
         return cloneNoiseDef(def, {
           label: 'Field Weight',
@@ -1065,7 +1172,7 @@
   ];
 
   const PHYLLA_NOISE_DEFS = [
-    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode').map((def) => {
+    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode' && !FRACTAL_NOISE_KEYS.includes(def.key)).map((def) => {
       if (def.key === 'amplitude') {
         return cloneNoiseDef(def, {
           label: 'Field Weight',
@@ -1134,7 +1241,7 @@
   ];
 
   const PETALIS_DRIFT_NOISE_DEFS = [
-    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode').map((def) => {
+    ...WAVE_NOISE_DEFS.filter((def) => def.key !== 'applyMode' && !FRACTAL_NOISE_KEYS.includes(def.key)).map((def) => {
       if (def.key === 'amplitude') {
         return cloneNoiseDef(def, {
           label: 'Drift Weight',
@@ -1423,6 +1530,9 @@
     // Option / type lists
     WAVE_NOISE_OPTIONS,
     WAVE_NOISE_DESCRIPTIONS,
+    NOISE_TYPE_GROUPS,
+    NOISE_TYPE_THUMB,
+    noiseTypeGroups,
     IMAGE_NOISE_STYLE_OPTIONS,
     WAVE_PATTERN_TYPES,
     WAVE_CELL_TYPES,

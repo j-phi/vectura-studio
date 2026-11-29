@@ -6,7 +6,6 @@
  *
  * Methods lifted verbatim from class UI:
  *   - refreshModifierLayer      (after-edit refresh: compute geom + rebuild)
- *   - insertMirrorModifier      (toolbar action to wrap selection in mirror)
  *   - updatePrimaryPanelMode    (swap left-pane titles for modifier vs algo)
  *   - refreshMaskingViews       (mask-edit refresh: geom + render + stats)
  *   - ensureLayerMaskState      (lazy-init layer.mask object)
@@ -40,22 +39,6 @@
     this.app.computeDisplayGeometry();
     this.renderLayers();
     if (rebuildControls) this.buildControls();
-    this.updateFormula();
-    this.app.render();
-  }
-
-  function insertMirrorModifier() {
-    const { getEl } = requireDeps('insertMirrorModifier');
-    const selectedLayers = this.app.getSelectedLayers().filter((layer) => layer && !layer.isGroup);
-    if (this.app.pushHistory) this.app.pushHistory();
-    const id = this.app.addModifierLayer('mirror');
-    if (selectedLayers.length) {
-      this.assignLayersToParent(id, selectedLayers);
-    }
-    this.app.setSelection([id], id);
-    this.app.engine.setActiveLayerId(id);
-    this.renderLayers();
-    this.buildControls();
     this.updateFormula();
     this.app.render();
   }
@@ -148,7 +131,6 @@
       DEPS = deps;
     },
     refreshModifierLayer,
-    insertMirrorModifier,
     insertMorphModifier,
     updatePrimaryPanelMode,
     refreshMaskingViews,
@@ -157,7 +139,6 @@
     setLayerMaskHidden,
     installOn(proto) {
       proto.refreshModifierLayer = function(layer, options = {}) { return refreshModifierLayer.call(this, layer, options); };
-      proto.insertMirrorModifier = function() { return insertMirrorModifier.call(this); };
       proto.insertMorphModifier = function() { return insertMorphModifier.call(this); };
       proto.updatePrimaryPanelMode = function(layer) { return updatePrimaryPanelMode.call(this, layer); };
       proto.refreshMaskingViews = function() { return refreshMaskingViews.call(this); };

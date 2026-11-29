@@ -13,7 +13,7 @@ const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const FLAGS = [
   'isSelecting', 'isLassoSelecting', 'directDrag', 'penAnchorDrag', 'isPenDragging', 'isPenCloseDragging',
-  'isPan', 'isScissor', 'isDirectMarquee', 'shapeCornerDrag', 'freeformCornerDrag', 'modifierDrag',
+  'isPan', 'isScissor', 'isDirectMarquee', 'shapeCornerDrag', 'freeformCornerDrag', 'modifierDrag', 'effectOverlayDrag',
   '_sceneDrag', '_sceneObjectGizmoDrag', '_sceneLightGizmoDrag', '_sceneResizeDrag', '_sceneFacePullDrag', '_sceneLightDrag',
 ];
 
@@ -149,6 +149,26 @@ describe('TUX-018a: pointercancel aborts the active interaction', () => {
     cancel();
     expect(engine.layers.length).toBe(2);
     expect([...renderer.selectedLayerIds]).toEqual([A.id]);
+    expectClean(n, refs);
+  });
+
+  test('(c2) effect overlay handle (Mirror guide): cancel ends the drag, restores via EffectOverlays.cancel, adds no history', async () => {
+    await setup();
+    renderer.setSelection([A.id], A.id);
+    const calls = [];
+    const EO = win.Vectura.EffectOverlays || (win.Vectura.EffectOverlays = {});
+    EO.hitTest = () => ({ id: 'm:move', at: { x: 60, y: 60 }, ownerId: A.id, effectId: 'fx', locked: false });
+    EO.setHover = () => false;
+    EO.drag = (r, h, pt, phase) => { calls.push(phase); return true; };
+    EO.cancel = () => { calls.push('cancel'); return true; };
+    const n = app.history.length;
+    const refs = app.history.slice();
+    down(60, 60, T);
+    move(80, 80, T);
+    expect(renderer.effectOverlayDrag).toBe(true);
+    cancel(T);
+    expect(calls).toContain('cancel');
+    expect(calls).not.toContain('end');
     expectClean(n, refs);
   });
 

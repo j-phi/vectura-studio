@@ -179,6 +179,21 @@ const addAlgoLayer = async (page, type = 'wavetable') => {
   await page.click(`#lvl-algo-submenu [data-algo-type="${type}"]`);
 };
 
+// Mirror is an Effect now (layer-effects 3A). Legacy mirror containers still load from old files and must
+// keep working, so these tests create one the way a loaded file does.
+const insertLegacyMirror = (page) => page.evaluate(() => {
+  const app = window.app;
+  const selected = app.getSelectedLayers().filter((layer) => layer && !layer.isGroup);
+  app.pushHistory();
+  const id = app.addModifierLayer('mirror');
+  if (selected.length) app.ui.assignLayersToParent(id, selected);
+  app.setSelection([id], id);
+  app.engine.setActiveLayerId(id);
+  app.ui.renderLayers();
+  app.ui.buildControls();
+  app.render();
+});
+
 test.describe('Vectura smoke interactions', () => {
   test('fill-built hero patterns do not retain swallowed subpaths in extracted boundaries', async ({ page }) => {
     await page.goto('/');
@@ -890,7 +905,7 @@ test.describe('Vectura smoke interactions', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('insert menu creates a mirror modifier, reparents the current selection, and opens modifier controls', async ({ page }) => {
+  test('a legacy mirror container reparents the current selection and opens modifier controls', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -898,8 +913,7 @@ test.describe('Vectura smoke interactions', () => {
     await addAlgoLayer(page);
 
     const initialLayers = await page.locator('#layer-list [data-lvl-id]').count();
-    await page.locator('#btn-menu-insert').click();
-    await page.click('#btn-insert-mirror-modifier');
+    await insertLegacyMirror(page);
 
     await expect(page.locator('#layer-list [data-lvl-id]')).toHaveCount(initialLayers + 1);
     await ensurePaneOpen(page, 'left');
@@ -936,8 +950,7 @@ test.describe('Vectura smoke interactions', () => {
 
     await ensurePaneOpen(page, 'left');
     await page.selectOption('#generator-module', 'rings');
-    await page.locator('#btn-menu-insert').click();
-    await page.click('#btn-insert-mirror-modifier');
+    await insertLegacyMirror(page);
 
     // The Algorithm Layer row no longer inserts a "preferred" type by itself; choose it from the chooser.
     await addAlgoLayer(page, 'rings');

@@ -81,6 +81,12 @@
       this.app?.newCanvas?.({ paper: this.app.getNewCanvasPaper?.() }).then((ok) => { if (ok) this.app.startPage?.hide?.({ restoreFocus: false }); });
       return true;
     }
+    // Layer Effects: Shift+Option+E applies the last effect. Matched on e.code because on a Mac Option+E
+    // makes e.key an accent (the same pattern as Shift+Alt+L). Text fields never reach here.
+    if (!e.metaKey && !e.ctrlKey && e.altKey && e.shiftKey && e.code === 'KeyE') {
+      this.triggerTopMenuAction('btn-effect-apply-last');
+      return true;
+    }
     if (primary && !e.shiftKey && !e.altKey && key === 'z') {
       return this.triggerTopMenuAction('btn-undo');
     }
@@ -137,7 +143,17 @@
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
           target.isContentEditable);
-      if (isInput) return;
+      // A range / checkbox / radio / button keeps focus after a drag or click but takes no text, so Undo
+      // and Redo must still reach the app there (text fields keep their native undo).
+      const nonTextControl = !!(target && target.tagName === 'INPUT'
+        && /^(range|checkbox|radio|button|color)$/i.test(target.type || ''));
+      const isUndoRedoKey = (e.metaKey || e.ctrlKey) && !e.altKey && /^(z|y)$/i.test(e.key || '');
+      if (isInput && !(nonTextControl && isUndoRedoKey)) return;
+      // Effect rows and Effects-tab card heads own their keys (Alt+Up/Down reorder, Delete removes the
+      // effect, arrows move focus): they must never nudge the canvas or delete layers. Undo, copy and
+      // the other modifier shortcuts still pass.
+      if (target && target.closest && target.closest('[data-fx-keyscope]')
+        && /^(Delete|Backspace|Arrow(Up|Down|Left|Right))$/.test(e.key)) return;
       // Modal overlays swallow ALL global shortcuts (incl. the top-menu
       // accelerators — Cmd+Z inside a confirm dialog must not undo the layer
       // its pending onConfirm closure points at). Escape/Enter/Tab are handled
@@ -148,6 +164,13 @@
       // page's own listener.
       if (this.app?.startPage?.isOpen?.() && !isStartPageShortcut(e)) return;
       if (this.handleTopMenuShortcut(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+
+      // Layer clipboard: Cmd/Ctrl+C, X and V (skips text fields and canvas text editing).
+      if (UI.LayerClipboard?.handleKey?.(this, e)) {
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -872,9 +895,6 @@
         const id = this.app.engine.addGroupLayer?.();
         if (id && this.app.renderer) this.app.renderer.setSelection([id], id);
         _toast('Added group');
-      } else if (t === 'mirror') {
-        this.insertMirrorModifier();
-        _toast('Added mirror modifier');
       } else if (t === 'morph') {
         this.insertMorphModifier();
         _toast('Added morph modifier');

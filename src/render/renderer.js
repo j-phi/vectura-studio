@@ -24,6 +24,7 @@
     return `${text}${options.spaceBeforeUnit ? ' ' : ''}${unit}`;
   });
   const TAU = Math.PI * 2;
+  const BATCH_CLOSED_LIMIT = 500; // closed subpaths per stroked canvas path (see Renderer#flushDeepBatch)
   // A gizmo axis (move arrow, or scale handle's local axis) keeping < 15% of its nominal
   // screen length is hidden and unpickable: a drag along it would run away (divide by a
   // tiny length) or alias another axis.
@@ -772,6 +773,7 @@
       this.isLightDrag = false;
       this.lightDragOffset = { x: 0, y: 0 };
       this.modifierDrag = null;
+      this.effectOverlayDrag = false;
       this.onSelectLayer = null;
       this.onPenComplete = null;
       this.onShapeComplete = null;
@@ -1441,7 +1443,7 @@
       let hoverHighlight = null;
       let nextCenter = null;
       const busy = this.isLayerDrag || this.isPan || this.isSelecting || this.directDrag
-        || this.penAnchorDrag || this.touchGesture || this.shapeCornerDrag || this.freeformCornerDrag || this.modifierDrag;
+        || this.penAnchorDrag || this.touchGesture || this.shapeCornerDrag || this.freeformCornerDrag || this.modifierDrag || this.effectOverlayDrag;
       if (!busy && this.canvas) {
         const rect = this.canvas.getBoundingClientRect();
         const sx = (e.clientX ?? 0) - rect.left;
@@ -2284,6 +2286,7 @@
       });
       this._cancelRotation3DDrag();
       this._cancelModifierDrag();
+      if (this.effectOverlayDrag) { this.effectOverlayDrag = false; window.Vectura.EffectOverlays?.cancel?.(this); }
       this.cancelActiveInteractionsForTouchGesture();
       this._paintBucketClearHover();
       this.patternFillPreviewPolygon = null;
@@ -5898,6 +5901,7 @@
               return;
             }
             this.traceLayerPath(path, l, temp, useCurves);
+            this.flushDeepBatch();
           });
           this.ctx.stroke();
           // Lane B: clear the layer-level dash so it can't leak into the next
@@ -6001,6 +6005,7 @@
             const revealed = applyReveal(path);
             if (revealed == null) return;
             this.traceLayerPath(revealed, l, temp, useCurves);
+            this.flushDeepBatch();
           });
           this.ctx.stroke();
           this.ctx.restore();
@@ -6454,6 +6459,7 @@
         drawOptimizedOverlay();
         drawHelperOverlays();
         drawModifierGuides();
+        window.Vectura.EffectOverlays?.draw?.(this, this.ctx);
         this.drawMaskPreviewOverlay();
         if (this.patternFillPreviewPolygon) this.drawPatternFillPreview();
         this.drawActiveBatchOutline();
@@ -6489,6 +6495,7 @@
         drawOptimizedOverlay();
         drawHelperOverlays();
         drawModifierGuides();
+        window.Vectura.EffectOverlays?.draw?.(this, this.ctx);
         this.drawMaskPreviewOverlay();
         if (this.patternFillPreviewPolygon) this.drawPatternFillPreview();
         this.drawActiveBatchOutline();
@@ -7321,6 +7328,12 @@
       // the TextEditController (it reads world-space layer.glyphs only).
       if (this.activeTool === 'type') {
         this.handleTypeToolDown(world, e);
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+
+      // Layer Effects: editor-only canvas handles of the focused effect (2D).
+      if (this.activeTool === 'select' && this._effectOverlayDown(world, e)) {
         if (e.cancelable) e.preventDefault();
         return;
       }
@@ -8414,6 +8427,13 @@
         return;
       }
 
+      if (this.effectOverlayDrag) {
+        const rect = this.canvas.getBoundingClientRect();
+        const w = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        window.Vectura.EffectOverlays.drag(this, null, w, 'move');
+        return;
+      }
+
       if (this.modifierDrag) {
         const rect = this.canvas.getBoundingClientRect();
         const sx = e.clientX - rect.left;
@@ -9064,6 +9084,16 @@
         }
         this.isLassoSelecting = false;
         this.lassoPath = null;
+        this.draw();
+        clearActivePointer();
+        return;
+      }
+      if (this.effectOverlayDrag) {
+        const rect = this.canvas.getBoundingClientRect();
+        const w = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+        this.effectOverlayDrag = false;
+        window.Vectura.EffectOverlays.drag(this, null, w, 'end');
+        this.updateCursor();
         this.draw();
         clearActivePointer();
         return;
@@ -9905,7 +9935,22 @@
     //
     // Emits no beginPath/stroke — callers batch many paths into one canvas path.
     tracePath(path, useCurves) {
-      window.Vectura.PathDraw.toCanvas(this.ctx, path, { useCurves });
+      this._batchClosed = (this._batchClosed || 0) + (window.Vectura.PathDraw.toCanvas(this.ctx, path, { useCurves }) || 0);
+    }
+
+    // F5: Chrome's closePath() costs O(subpaths already in the canvas path), so a
+    // layer of N closed loops batched into one path is O(N^2) (17.5k topo
+    // contours took 15 s). Stroke batches call this after each traced path: every
+    // BATCH_CLOSED_LIMIT closed subpaths it strokes what is queued and starts a
+    // fresh path. Same pen state, so the pixels match a single stroke except for
+    // antialiasing where two strokes cross. Skipped below full opacity, where
+    // separate strokes would darken overlaps that a single union stroke does not.
+    flushDeepBatch(ctx = this.ctx) {
+      if (!(this._batchClosed >= (this.batchClosedLimit || BATCH_CLOSED_LIMIT))) return;
+      this._batchClosed = 0;
+      if (!ctx || (Number.isFinite(ctx.globalAlpha) && ctx.globalAlpha < 1)) return;
+      ctx.stroke();
+      ctx.beginPath();
     }
 
     traceCircle(meta) {
@@ -10167,7 +10212,13 @@
       const traceInto = (ctx, path, layer, temp, useCurves) => {
         const prev = self.ctx;
         self.ctx = ctx;
+        const before = self._batchClosed || 0;
         try { self.traceLayerPath(path, layer, temp, useCurves); } finally { self.ctx = prev; }
+        // Hand back how many subpaths this trace closed (ink-renderer chunks its strokes by it) and
+        // leave the main render's closed-subpath counter as it was.
+        const closed = (self._batchClosed || 0) - before;
+        self._batchClosed = before;
+        return closed;
       };
       dest.save();
       dest.setTransform(m);
@@ -10310,7 +10361,11 @@
         const traceInto = (c, path, layer, temp, useCurves) => {
           const prev = self.ctx;
           self.ctx = c;
+          const before = self._batchClosed || 0;
           try { self.traceLayerPath(path, layer, temp, useCurves); } finally { self.ctx = prev; }
+          const closed = (self._batchClosed || 0) - before;
+          self._batchClosed = before;
+          return closed;
         };
         if (!this._glowBloomCache) this._glowBloomCache = new Map();
         const env = {
@@ -10591,6 +10646,28 @@
         : (layer && layer.strokeWidth != null) ? layer.strokeWidth
         : S.strokeWidth;
       return { color, width };
+    }
+
+    // Layer Effects canvas handles (src/render/effect-overlays.js).
+    _effectOverlayDown(world, e) {
+      const EO = window.Vectura.EffectOverlays;
+      if (!EO || !EO.hitTest) return false;
+      const handle = EO.hitTest(this, world, e && e.pointerType);
+      if (!handle || handle.locked) return false;
+      if (!EO.drag(this, handle, world, 'start')) return false;
+      this.effectOverlayDrag = true;
+      this.setCanvasCursor('grabbing');
+      return true;
+    }
+
+    _effectOverlayHover(world, e) {
+      const EO = window.Vectura.EffectOverlays;
+      if (!EO || !EO.hitTest || this.effectOverlayDrag) return false;
+      const handle = EO.hitTest(this, world, e && e.pointerType);
+      if (EO.setHover(this, handle)) this.draw();
+      if (!handle) return false;
+      this.setCanvasCursor(handle.locked ? 'not-allowed' : (handle.cursor || 'move'));
+      return true;
     }
 
     getActiveModifierLayer() {
@@ -17226,7 +17303,7 @@
         this.ctx.lineJoin = 'round';
         this.ctx.strokeStyle = strokeStyle;
         this.ctx.beginPath();
-        (entry.paths || []).forEach((path) => this.traceLayerPath(path, layer, pathTemp, useCurves));
+        (entry.paths || []).forEach((path) => { this.traceLayerPath(path, layer, pathTemp, useCurves); this.flushDeepBatch(); });
         this.ctx.stroke();
         this.ctx.restore();
 
@@ -17240,7 +17317,7 @@
         this.ctx.lineJoin = 'round';
         this.ctx.strokeStyle = strokeStyle;
         this.ctx.beginPath();
-        (entry.paths || []).forEach((path) => this.traceLayerPath(path, layer, pathTemp, useCurves));
+        (entry.paths || []).forEach((path) => { this.traceLayerPath(path, layer, pathTemp, useCurves); this.flushDeepBatch(); });
         this.ctx.stroke();
         this.ctx.restore();
       });
@@ -17338,9 +17415,26 @@
           return;
         }
         if (!Array.isArray(path)) return;
+        if (!temp) {
+          // Same arithmetic as unrotate/addPoint without a closure call and two objects per vertex: the panels ask
+          // for this box every tick, and a dense effect layer carries 100k+ vertices (it cost ~1 s per refresh).
+          const ox = origin.x;
+          const oy = origin.y;
+          for (let i = 0; i < path.length; i += 1) {
+            const pt = path[i];
+            const dx = pt.x - ox;
+            const dy = pt.y - oy;
+            const lx = dx * cosR + dy * sinR;
+            const ly = -dx * sinR + dy * cosR;
+            if (lx < minX) minX = lx;
+            if (ly < minY) minY = ly;
+            if (lx > maxX) maxX = lx;
+            if (ly > maxY) maxY = ly;
+          }
+          return;
+        }
         path.forEach((pt) => {
-          const next = temp ? this.transformPoint(pt, temp) : pt;
-          addPoint(next);
+          addPoint(this.transformPoint(pt, temp));
         });
       });
       // While a text layer is being edited on canvas, fold its glyph em-boxes into
@@ -19277,6 +19371,7 @@
           return;
         }
         this.traceLayerPath(path, l, null, useCurves);
+        this.flushDeepBatch(ctx);
       });
       ctx.stroke();
       if (layerDash) ctx.setLineDash([]);
@@ -20003,6 +20098,7 @@
         this.setCanvasCursor(this.isLightDrag ? 'grabbing' : 'move');
         return;
       }
+      if (this.activeTool === 'select' && this._effectOverlayHover(world, e)) return;
       if (this.activeTool === 'select' && this.getActiveModifierLayer()) {
         const hitGuide = this.hitModifierGuide(world);
         if (hitGuide) {

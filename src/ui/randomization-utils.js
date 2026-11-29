@@ -33,6 +33,31 @@
     return items[Math.floor(random() * items.length)] || null;
   };
 
+  // Output controls (how the finished line is drawn and plotted) are not part of the figure:
+  // presets deliberately preserve them (algo-config-panel OUTPUT_CONTROL_KEYS), so Randomize
+  // leaves them alone too. Otherwise a preset picked after Randomize no longer matches its
+  // thumbnail (deep-audit F24).
+  const OUTPUT_CONTROL_KEYS = new Set(['smoothing', 'simplify', 'curves']);
+
+  // Layers whose noise stack lives in params.noises but has no source-specific rack, so the
+  // wavetable rack and defs drive it (deep-audit F24: terrain and rainfall were never randomized).
+  const WAVE_RACK_LAYER_TYPES = new Set(['terrain', 'rainfall']);
+
+  // Blends that read the field underneath. With nothing under the FIRST layer they cancel the
+  // field (hatch/min) or leave it flat, which blanks the layer (deep-audit F16).
+  const TOPO_FIRST_LAYER_BLENDS = ['add', 'subtract'];
+  const TOPO_FIRST_LAYER_MIN_WEIGHT = 0.4;
+
+  const guardTopoBaseNoise = (noises) => {
+    if (!Array.isArray(noises)) return;
+    const base = noises.find((n) => n && n.enabled !== false);
+    if (!base) return;
+    if (!TOPO_FIRST_LAYER_BLENDS.includes(base.blend)) base.blend = 'add';
+    if (!Number.isFinite(base.amplitude) || Math.abs(base.amplitude) < TOPO_FIRST_LAYER_MIN_WEIGHT) {
+      base.amplitude = base.amplitude < 0 ? -TOPO_FIRST_LAYER_MIN_WEIGHT : TOPO_FIRST_LAYER_MIN_WEIGHT;
+    }
+  };
+
   const randomizeNoise = ({ noise, waveNoiseDefs, random = Math.random }) => {
     if (!noise || typeof noise !== 'object') return;
     (waveNoiseDefs || []).forEach((def) => {
@@ -216,9 +241,47 @@
     });
   };
 
+  // Traces shorter than minSteps / minLength are discarded, so keep both well under what the
+  // layer can actually trace (maxSteps x stepLen). Drawn independently they blanked 37% of runs.
+  const applyFlowfieldBias = (params) => {
+    const maxSteps = Number.isFinite(params.maxSteps) ? params.maxSteps : 200;
+    const stepLen = Number.isFinite(params.stepLen) ? params.stepLen : 4;
+    if (Number.isFinite(params.minSteps)) {
+      params.minSteps = Math.max(2, Math.min(params.minSteps, Math.floor(maxSteps * 0.25)));
+    }
+    if (Number.isFinite(params.minLength)) {
+      params.minLength = Math.max(0, Math.min(params.minLength, maxSteps * stepLen * 0.2));
+    }
+    // A line stops at the paper edge, so it can only be longer than about the paper's width. A Minimum
+    // Steps of 24 at Step Length 21.5 asked for 500 mm lines: every line was dropped and the layer blank.
+    // Keep the minimum within ~60 mm of travel, which a line starting inside the paper can always reach.
+    if (Number.isFinite(params.minSteps) && stepLen > 0) {
+      params.minSteps = Math.max(2, Math.min(params.minSteps, Math.floor(60 / stepLen)));
+    }
+    if (Number.isFinite(params.minLength)) params.minLength = Math.min(params.minLength, 60);
+  };
+
+  // The faces / edges / vertices toggles are the whole drawing: all three off is a blank layer.
+  const applyPolyhedronBias = (params) => {
+    if (params.showFaces === false && params.showEdges === false && params.showVertices === false) {
+      params.showEdges = true;
+    }
+    // A Flat Polygon is one face: seen from behind it has no front face to draw, so with edges and
+    // vertices off it is blank for half of the view angles.
+    if (params.solidType === 'flatPolygon' && params.showEdges === false && params.showVertices === false) {
+      params.showEdges = true;
+    }
+  };
+
   const applyAlgorithmBias = (layer, random = Math.random) => {
     if (!layer || !layer.params) return;
     switch (layer.type) {
+      case 'flowfield':
+        applyFlowfieldBias(layer.params);
+        break;
+      case 'polyhedron':
+        applyPolyhedronBias(layer.params);
+        break;
       case 'shapePack':
         applyShapePackBias(layer.params, random);
         break;
@@ -272,6 +335,7 @@
       if (def.randomize === false) return;
       if ((layer.type === 'harmonograph' || layer.type === 'pendula') && def.id === 'showPendulumGuides') return;
       if (def.type === 'section' || def.type === 'file' || def.type === 'image' || def.type === 'svgImportButton') return;
+      if (def.id && OUTPUT_CONTROL_KEYS.has(def.id)) return;
 
       if (def.type === 'noiseList') {
         if (def.source === 'petalisDrift' && typeof ensurePetalisDriftNoises === 'function') {
@@ -289,6 +353,7 @@
         } else if (layer.type === 'topo' && typeof ensureTopoNoises === 'function') {
           const noises = ensureTopoNoises();
           noises.forEach((noise) => randomizeNoise({ noise, waveNoiseDefs: topoNoiseDefs || waveNoiseDefs, random }));
+          guardTopoBaseNoise(noises);
         } else if (layer.type === 'rasterPlane' && typeof ensureRasterPlaneNoises === 'function') {
           const noises = ensureRasterPlaneNoises();
           noises.forEach((noise) => randomizeNoise({ noise, waveNoiseDefs: topoNoiseDefs || waveNoiseDefs, random }));
@@ -301,6 +366,9 @@
         } else if (layer.type === 'grid' && typeof ensureGridNoises === 'function') {
           const noises = ensureGridNoises();
           noises.forEach((noise) => randomizeNoise({ noise, waveNoiseDefs: gridNoiseDefs || waveNoiseDefs, random }));
+        } else if (WAVE_RACK_LAYER_TYPES.has(layer.type) && typeof ensureWavetableNoises === 'function') {
+          const noises = ensureWavetableNoises();
+          noises.forEach((noise) => randomizeNoise({ noise, waveNoiseDefs, random }));
         } else if (layer.type === 'phylla' && typeof ensurePhyllaNoises === 'function') {
           const noises = ensurePhyllaNoises();
           noises.forEach((noise) => randomizeNoise({ noise, waveNoiseDefs: phyllaNoiseDefs || waveNoiseDefs, random }));
