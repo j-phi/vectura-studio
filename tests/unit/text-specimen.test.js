@@ -321,7 +321,7 @@ describe('TextSpecimen renderer', () => {
     const c = V.UI.TextSpecimen.create(refs);
     c.render(webLayer({ hScale: 120, vScale: 80, charRotation: 10, offsetX: 5 }), { guides: 'none' });
     const tf = refs.specText.style.transform;
-    expect(tf).toContain('scale(1.2,0.8)');
+    expect(tf).toMatch(/scale\(1\.2,\s*0\.8\)/); // jsdom ≥31 serializes with a space
     expect(tf).toContain('rotate(1.5deg)'); // charRotation * 0.15
     c.destroy();
   });

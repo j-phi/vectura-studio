@@ -58,7 +58,15 @@
     topoform:
       'Builds primitive 3D meshes — sphere, torus, cube, cone, ellipsoid, cylinder, capsule, pyramid, superellipsoid, torus knot, or an imported STL — and renders them as projected wireframes or plane-sliced topographic contours, with curve smoothing and orthographic or perspective view.',
     scene3d:
-      'Composes a full 3D scene — parametric primitives on a ground plane under a shared camera — into plotter-ready line art with flat-face hidden-line removal, classified edges (silhouette, crease, boundary), and per-object or per-face style targets for pens and fills.',
+      'A 3D scene turned into plotter-ready line art. Add shapes, a light and a ground, pose the camera, and the scene draws clean outlines with hidden lines removed: silhouette, boundary and crease edges plus hatching, each assignable to its own pen.',
+    object3d:
+      'One 3D shape in a scene: a box, sphere, torus or any other primitive, or an imported model. Move, turn and scale it, then choose how its surface is drawn (hatching, contours, spirals, stipple or plain outlines) and which pen draws each part.',
+    sceneLight3d:
+      'A light for the scene. It never prints on its own: its direction sets where shading, highlights and cast shadows fall on every object. Aim it by dragging its handle on the canvas, or set its angle and strength here.',
+    sceneGround3d:
+      'A flat ground plane for the scene. Objects can sit on it and cast shadows across it. Give it a pattern, a plain outline or leave it empty so only the shadows print.',
+    booleanGroup3d:
+      'Combines the objects inside it into one solid by union, subtraction or intersection, so you can cut holes or carve shapes. Add objects to it and give each one a role; the result is drawn as a single object.',
     rasterPlane:
       'Samples a height source — a built-in relief, a preloaded noise image, an imported picture, or a canvas you paint by hand — and projects it as line relief, deformed mesh, raster topography, or extruded bars.',
   };

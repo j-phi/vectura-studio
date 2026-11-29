@@ -2234,7 +2234,7 @@
       transform: { x: 0, y: 20, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1 },
       visibility: 'solid', // 'solid' | 'xray'
       role: 'solid',       // 'solid' | 'hole' (a hole subtracts inside a boolean group)
-      shadow: { enabled: null }, // per-object cast override: null = inherit (casts)
+      shadow: { enabled: null, receive: null }, // per-object: enabled = cast (null/true cast, false never); receive = null follows the scene default, true/false forces
       border: { enabled: false, strength: 1, penId: null }, // silhouette emphasis (off)
       emissive: { enabled: false, intensity: 1, penId: null, halo: 'burst', haloCount: 16, haloRings: 3, coreBlank: true },
       // A fresh 3D object comes up under the HATCH mapper (supersedes I11's
@@ -2271,7 +2271,9 @@
       preset: 'booleangroup3d-default',
       op: 'subtract', // 'union' | 'subtract' | 'intersect'
       visibility: 'solid',
-      style: { penId: null, mapper: 'wireframe', params: {} },
+      // No default `style`: a group only restyles its fused body once the user
+      // sets one (see groupFusedStyle in scene3d/boolean.js). The panel seeds an
+      // in-memory wireframe placeholder when it opens the Style tab.
       // Fused-result tone (mirrors the scene3d default tone ladder).
       tone: {
         enabled: true,
@@ -2616,7 +2618,7 @@
     // Fidelity of the live regen while a 3D layer is dragged/transformed.
     // 'draft' = fastest/coarsest, 'high' = near-final. Consumed by the 3D
     // algorithms via bounds.preview3dQuality (see Geometry3D.previewDetailScale).
-    preview3dQuality: 'balanced',
+    preview3dQuality: 'draft',
     // Scene3D spin ring (a pre-baked yaw turntable: Scene3D.SpinRing + the renderer's drag blit). Memory budgets PER SCENE LAYER, in MB:
     // vector frames (a few exact Float64 frames that install byte for byte, every other angle as quarter-size playback ink; 72 angles take 11-22 MB
     // for a sphere, a box and two mezzotint objects) + the sharp drag rasters (a window of a few frames) + the low-res raster of every angle.

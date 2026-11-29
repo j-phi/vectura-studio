@@ -51,7 +51,7 @@ const settledInk = async (page) => {
 test('box Receive shadows Off drops the sphere shadow from the box; Follow scene restores it', async ({ page }) => {
   const { boxId } = await open(page);
   await page.locator(`#layer-list [data-layer-id="${boxId}"]`).first().click({ force: true });
-  const row = page.locator('.seg-ctrl[aria-label="Object receives shadows"]').first();
+  const row = page.locator('.seg-ctrl[aria-label="Object receives shadows from other objects"]').first();
   await expect(row).toBeAttached();
   const shadowed = await settledInk(page);
 
@@ -60,7 +60,7 @@ test('box Receive shadows Off drops the sphere shadow from the box; Follow scene
   const unshadowed = await settledInk(page);
   expect(unshadowed).not.toBe(shadowed);
 
-  await row.locator('.seg-opt[data-value="inherit"]').dispatchEvent('click');
-  await expect.poll(() => page.evaluate((id) => 'receive' in (window.app.engine.getLayerById(id).params.shadow || {}), boxId)).toBe(false);
+  await row.locator('.seg-opt[data-value="auto"]').dispatchEvent('click');
+  await expect.poll(() => page.evaluate((id) => (window.app.engine.getLayerById(id).params.shadow || {}).receive != null, boxId)).toBe(false);
   expect(await settledInk(page)).toBe(shadowed);
 });

@@ -43,7 +43,7 @@ describe('Object 3D Style tab - tone bands, chaining and folded rows', () => {
     const { layer, container } = mountLeaf('hatch', { toneLaw: 'ladder' });
     expect(layer.params.style.params.toneBands).toBeUndefined();
     expect(labels(container)).not.toContain('Band 1 pen');
-    click(rowByLabel(container, 'Tone bands'), '3');
+    click(rowByLabel(container, 'Pen bands'), '3');
     const sp = layer.params.style.params;
     expect(sp.toneBands).toBe(3);
     expect(sp.tierPens).toHaveLength(3);
@@ -61,14 +61,14 @@ describe('Object 3D Style tab - tone bands, chaining and folded rows', () => {
 
   test('Off clears the bands and the pens', () => {
     const { layer, container } = mountLeaf('hatch', { toneLaw: 'ladder', toneBands: 3, tierPens: ['t-pen-0', 't-pen-1', 't-pen-2'] });
-    click(rowByLabel(container, 'Tone bands'), 'Off');
+    click(rowByLabel(container, 'Pen bands'), 'Off');
     expect(layer.params.style.params.toneBands).toBe(0);
     expect(layer.params.style.params.tierPens).toBeNull();
   });
 
   test('a three-pen law greys Tone bands and offers per-tier pickers', () => {
     const { layer, container } = mountLeaf('hatch', { toneLaw: 'penInterleave', tierPens: ['t-pen-0', 't-pen-1', 't-pen-2'] });
-    expect(rowByLabel(container, 'Tone bands').classList.contains('is-disabled')).toBe(true);
+    expect(rowByLabel(container, 'Pen bands').classList.contains('is-disabled')).toBe(true);
     expect(labels(container)).toEqual(expect.arrayContaining(['Tier 1 pen', 'Tier 2 pen', 'Tier 3 pen']));
     const sel = rowByLabel(container, 'Tier 3 pen').querySelector('select');
     sel.value = 't-pen-3';

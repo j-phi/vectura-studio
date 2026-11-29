@@ -72,6 +72,59 @@ Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and 
 - **Pattern Remove seams at join** shows only when a tile method is on; with Tile Method off there is nothing to join. Output is unchanged.
 - **Ink renderer strokes in chunks.** Closed contours drawn with ink (halo, glow, bloom and weighted lines) are stroked 500 at a time, like the plain render, so thousands of loops no longer slow quadratically. Reduced-opacity strokes stay one path so overlaps do not darken.
 - **Falloff controls dim at Amount 0.** In every falloff block (Wavetable Edge and Vertical, effect envelopes) Threshold and Feather are disabled while Amount is 0, since they only shape the fade. Their values are kept and they work again above 0.
+### Scene 3D review (v1.5.46)
+
+**Fixes**
+- **Switching to 3D Scene builds a full scene.** Changing any layer's algorithm to 3D Scene now gives the same scene tree as Add Layer > 3D Scene (scene, Object, Sun and Ground rows) in one undo step. It no longer builds a dense wireframe sphere with the old layer's pen. Scene children can't be switched to another algorithm.
+- **The 3D gizmo tracks your cursor.** Move arrows follow the pointer exactly in any view. Arrows that point at the camera hide. Rotate rings turn about the axis they show. Scale handles follow the object's own axes and mark the limit. Box face push-pull moves 1:1. Edge-on rings stay usable, and handles win over the orbit pad and the sun disc. Hit areas are touch-sized.
+- **Boolean groups really combine shapes.** Union, Subtract and Intersect all drew a subtraction before. Now each draws its own result, a style set on the group applies to the fused shape, and Solid/Hole roles apply only to Subtract (the panel says so). A notice explains when a result is empty or too detailed. **+ New Group** works.
+- **Faster and safer.** Contour fill on boolean groups and large imported meshes no longer hangs. Saved files with extreme values load fast and draw a sensible object. An OBJ whose faces all collapse gives a clear error.
+- **Dragging in the Layers panel.** Moving an object between scenes redraws both. Lights and the ground can't be dragged out of their scene (you see a red cue and a status message). A scene can't be ungrouped into loose layers that draw nothing. A scene keeps one Ground. Duplicates are offset so they don't stack.
+- **Honest controls.** Fill Angle shows one value everywhere, and angle dials reach their full range. Contour Step and Spiral Pitch start from the real auto value when you switch from Auto to Set. Cast shadow is On or Off (Auto acted as On). Lights, ground and objects no longer show Presets, Randomize or Expand. The Output tab with "later phase" text and the fake STL button are gone.
+- **Drag preview quality** in Document Setup now applies to 3D Scene drags.
+
+**Also fixed after review**
+- **Boolean groups redraw on edit and draw correctly.** Union draws one clean outline, Intersect only the overlap, and Subtract a filled scoop. Fused faces were nearly empty before, even for Subtract. The larger shape is Solid by default. The panel shows "Box 1 - Sphere 1" with a Swap button, and a hint when the shapes don't overlap yet.
+- **Names and spawning.** Objects are named by shape ("Sphere 1", "Box 2"), lights by type, the ground "Ground" and groups by operation. New objects appear beside existing ones.
+- **Face push-pull** works in Direct Selection too, with a face highlight.
+- **Keyboard menus.** Arrow keys, Home, End, Tab and Escape work in every top menu. Focus returns to the canvas after a menu action.
+- **Escape and clicks.** Escape first clears an object, light or ground selection, then the scene. Clicking outside the scene clears everything.
+- **Orbit** runs at a calmer rate, and Alt-drag orbits the view while an object is selected.
+- Dev note: shadow golden values changed only for scenes with Receive shadow on.
+
+**New**
+- **Receive shadow.** Each object has Receive shadow (Auto / On / Off) next to Cast, in the Object tab, the Shadow flyout and the Boolean group panel. The scene setting is now called **Objects receive shadows**. Shadows on objects are clipped to the face and fall from every light. On flat faces they show with Hatch and Crosshatch only. With 10 objects the render costs about 1.4x (was 2.1x).
+- **Camera section** on the Scene tab: Projection, focal length or distance, Zoom, Yaw, Pitch, Roll (synced with the orbit control) and Reset view.
+- **Orbit control label** reads "Orbit view" or "Rotate object", so you can tell what a drag does.
+- **Insert menu** gains 3D Scene, Object, Light, Boolean group and Import 3D Model. Add Layer > Algorithm Layer opens a 2D / 3D / Image chooser.
+- **Object leaf** has Emissive, per-axis Scale and Appearance, shared with the scene inspector. The scene bar leads with Add (Light, Ground, shapes) and works from the keyboard. A Boolean group button appears when 2 or more objects are selected. Panel "+ Sun / Point / Spot / Area / Ambient" create real layers.
+- **About text** for 3D Scene, Object, Light, Ground and Boolean group.
+
+**Changed**
+- **Plainer labels:** Mesh detail, Line sampling, Pen bands, Outline only, Silhouette / Boundary / Crease / Interior, Highlight density, Highlight pen, Center, Quantized, Line type, "Same as layer". Edge weight 0 means Inherit (max 5). Mesh detail is limited to 4 to 100.
+- **Scales:** Density and Object Scale / Zoom use log sliders (stored values unchanged). Light intensity goes to 4. Light Range 0 shows an infinity sign. Smoothing and Simplify grey out when Curves is off.
+- **Less clutter:** Seed and Transform rows are hidden where they do nothing. The selected scene row shows its full name, with actions on hover or focus. Document Setup has a "3D Scenes" section with "3D drag preview quality".
+- **Morph Modifier wording.** Morph blends the outlines of 2D layers. It does not blend 3D Scene parameters.
+
+### Dev dependencies: vitest 5, jsdom 31, Playwright 1.65.1 (v1.5.45)
+
+Consolidates Dependabot PRs #175, #176, #177 and #180. No runtime code changes; the app has no runtime dependencies.
+
+#### Changed
+- **vitest and `@vitest/coverage-v8` 4.1 → 5.1, together.** The two are peer-locked, so the separate bumps (#176, #177) each failed `npm ci` with ERESOLVE.
+- **jsdom 24.1 → 31.0.** Playwright 1.65.0 → 1.65.1 (the pinned CI image in `.github/workflows/test.yml` moves to `v1.65.1-noble` with it, as R-38 requires). Minor/patch bumps of autoprefixer, eslint, postcss, prettier, tailwindcss and vite.
+- **Tests adjusted for jsdom 31's spec-correct CSS and focus handling** (same contracts): `scale(1.2, 0.8)` is serialized with a space, `inset()` drops a redundant 4th value, a computed `maskImage` reports `none` instead of `''`, and focus is refused inside a `[hidden]` subtree, so the Send to Plotter specs-panel tests now show the Connect pane first.
+
+### Cloudflare deploy: compact example files and a `dist/` build (v1.5.44)
+
+Prepares the site for Cloudflare Workers static assets, which reject any file over 25 MiB.
+
+#### Changed
+- **Example files re-encoded.** `rain-nice-silhouette` (81 MB), `wavetable-portrait` (6.7 MB) and `spiral-wavestar` (5.8 MB) were legacy saves that wrote every image byte as a JSON number and kept noise images no layer used. They now use ImageCodec's lossless base64 form with the unused images dropped (about 94 MB to 2.4 MB in total). Document state is unchanged, kept images round-trip byte-identical, and each file renders the same as before.
+
+#### Added
+- **`npm run build`** (`scripts/build-dist.sh`) copies the runtime tree (`index.html`, `src`, `assets`, `patterns`, `user-presets`, `examples`) into `dist/`, which `wrangler.jsonc` serves. A file over 25 MiB fails the build instead of being dropped. `dist/` is gitignored.
+- Tests: `tests/unit/example-files-compact.test.js` (size cap, no legacy pixel arrays, no unreferenced images) and `tests/unit/build-dist.test.js` (the build ships every script `index.html` loads, nothing over the cap, no dev-only trees, and matches wrangler's assets directory).
 
 ### Scene3D: surface-locked fills stay wrapped, Etf Kang wrap origin, smooth carved hatching (v1.5.43)
 

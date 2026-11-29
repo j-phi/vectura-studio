@@ -149,25 +149,29 @@ describe('Scene3D panel style controls: angle dial / density domain / leaf borde
       expect(dial.getAttribute('aria-valuemax')).toBe('360');
     });
 
-    test('dial-space matches the documented +90 offset for a screen-atan2 fillAngle', () => {
+    test('the readout is the stored angle; only the HAND carries the +90 offset for a screen-atan2 fillAngle', () => {
       // fillAngle 0 = hatch runs due EAST (hatchPolygon: dirX=cos(0)=1). The
-      // dial is 0=up/clockwise, so east reads as 90 on the dial face.
+      // number stays 0 (what is stored, what every surface shows); the dial
+      // hand (0=up/clockwise) is drawn 90 ahead, i.e. pointing east.
       const { container } = mountLeaf('hatch', { fillAngle: 0 });
       clickTab(container, 'style');
-      expect(leafDial(container).getAttribute('aria-valuenow')).toBe('90');
-      expect(leafSlider(container).value).toBe('90');
+      // The readout and slider carry the STORED angle; the pin carries the +90 draw offset (compass, 0 = up).
+      expect(leafDial(container).getAttribute('aria-valuenow')).toBe('0');
+      expect(leafSlider(container).value).toBe('0');
+      expect(leafDial(container).querySelector('.mp-dial-pin').style.getPropertyValue('--angle')).toBe('90deg');
     });
 
     test('moving the slider writes style.params.fillAngle back through the same offset', () => {
       const { container, layer } = mountLeaf('hatch', { fillAngle: 45 });
       clickTab(container, 'style');
       const slider = leafSlider(container);
-      slider.value = '136';
+      slider.value = '46';
       fire(slider, 'input');
       fire(slider, 'change');
-      // dial-space 136 -> param 46.
+      // The slider is in the stored unit: 46 is written as 46, and the pin follows at 46 + 90.
       expect(layer.params.style.params.fillAngle).toBe(46);
-      expect(leafDial(container).getAttribute('aria-valuenow')).toBe('136');
+      expect(leafDial(container).getAttribute('aria-valuenow')).toBe('46');
+      expect(leafDial(container).querySelector('.mp-dial-pin').style.getPropertyValue('--angle')).toBe('136deg');
     });
 
     test('the scene/object style editor Angle (descriptor dial) is the same DialSlider', () => {
@@ -197,8 +201,9 @@ describe('Scene3D panel style controls: angle dial / density domain / leaf borde
       setHatchMapper(container);
       const density = container.querySelector('input.ctrl-slider[aria-label="Fill density"]');
       expect(density).toBeTruthy();
-      expect(density.min).toBe('1');
-      expect(density.max).toBe('500');
+      // log track: 2^min = 1, 2^max = 500 (the stored range is unchanged)
+      expect(2 ** Number(density.min)).toBeCloseTo(1, 3);
+      expect(2 ** Number(density.max)).toBeCloseTo(500, 1);
     });
 
     test('leaf panel Density slider declares min 1 / max 500', () => {
@@ -206,8 +211,9 @@ describe('Scene3D panel style controls: angle dial / density domain / leaf borde
       clickTab(container, 'style');
       const density = container.querySelector('input.ctrl-slider[aria-label="Fill density"]');
       expect(density).toBeTruthy();
-      expect(density.min).toBe('1');
-      expect(density.max).toBe('500');
+      // log track: 2^min = 1, 2^max = 500 (the stored range is unchanged)
+      expect(2 ** Number(density.min)).toBeCloseTo(1, 3);
+      expect(2 ** Number(density.max)).toBeCloseTo(500, 1);
     });
   });
 

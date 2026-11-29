@@ -1297,6 +1297,15 @@
   // small steps are much cheaper than one deep cut. `opts.minArea` drops
   // micro-sliver polygons below that area (near-collapse boolean crumbs). Returns
   // a normalized multipolygon, or [] when empty / the boolean lib is unavailable.
+  // Ordinary face/silhouette regions are a few dozen vertices; boolean/CSG
+  // output and dense-mesh silhouettes run into the hundreds. 160 sits well above
+  // every ordinary scene measured (max 4-60) and below the first failing cases.
+  const HEAVY_BOUNDARY_VERTS = 160;
+  // Heavy-boundary simplification tolerance: 16% of the inset step, never more
+  // than 0.8 mm — far below the ring spacing, so the eroded edge moves by less
+  // than a pen width while near-parallel chords are removed.
+  const HEAVY_SIMPLIFY_FRACTION = 0.16;
+  const HEAVY_SIMPLIFY_MAX_MM = 0.8;
   const insetMultiPolygon = (multiPolygon, inset, opts = {}) => {
     const FB = opts.boolean
       || (typeof window !== 'undefined' && window.Vectura && window.Vectura.FillBoolean)
@@ -1360,20 +1369,34 @@
     const consumeErr = (typeof FB.consumeLastOpError === 'function')
       ? () => FB.consumeLastOpError()
       : () => null;
+    // Heavy boundaries (boolean/CSG output, large imported meshes) are
+    // thousands of near-parallel chords with micro-edges: the band union alone
+    // costs seconds per rung and the sweep line throws on the T-junction
+    // slivers. Simplify them from rung 0 (see HEAVY_SIMPLIFY_*) and give up after two
+    // failed rungs instead of replaying the huge op five times. Ordinary
+    // regions (a few dozen vertices) are below the gate and byte-identical.
+    let boundaryVerts = 0;
+    for (const r of boundaryRings) boundaryVerts += r.length;
+    const heavy = boundaryVerts > HEAVY_BOUNDARY_VERTS;
+    const maxRungs = heavy ? 2 : attempts.length;
+    let failedRungs = 0;
     let region = null;
-    for (const [ins, phase, tol] of attempts) {
+    for (const [ins, phase, tolIn] of attempts) {
+      if (failedRungs >= maxRungs) break;
+      const tol = heavy ? Math.max(tolIn, Math.min(inset * HEAVY_SIMPLIFY_FRACTION, HEAVY_SIMPLIFY_MAX_MM)) : tolIn;
       try {
         consumeErr(); // clear anything a prior caller left pending
         const rings = tol > 0
           ? boundaryRings.map((r) => { const s = simplifyPath(r, tol); return (s && s.length >= 4) ? s : r; })
           : boundaryRings;
         const cut = strokeRingsToBand(rings, ins * 2, { boolean: FB, joinSides, diskPhase: phase, joinSkipAngle });
-        if (consumeErr()) { region = null; continue; } // swallowed failure -> next rung
+        if (consumeErr()) { region = null; failedRungs += 1; continue; } // swallowed failure -> next rung
         region = (cut && cut.length) ? (FB.difference(snappedMp, cut) || []) : [];
-        if (consumeErr()) { region = null; continue; }
+        if (consumeErr()) { region = null; failedRungs += 1; continue; }
         break;
-      } catch (_) { region = null; }
+      } catch (_) { region = null; failedRungs += 1; }
     }
+    if (opts.stats && failedRungs && (!region || !region.length)) opts.stats.failed = true;
     consumeErr(); // do not leak a pending error to the next caller
     if (!region || !region.length) return [];
     const minArea = Number.isFinite(opts.minArea) && opts.minArea > 0 ? opts.minArea : 0;

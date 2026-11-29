@@ -4,7 +4,9 @@ test('core browser journey generates geometry, draws canvas, updates control and
   await page.goto('/');
   await expect(page.locator('#main-canvas')).toBeVisible();
   await page.click('#btn-add-layer');
+  // The Algorithm Layer row opens the 2D / 3D / Image chooser; pick the layer from it.
   await page.click('.lvl-add-item[data-add="algo-parent"]');
+  await page.click('#lvl-algo-submenu [data-algo-type="wavetable"]');
   await expect.poll(async () => Number((await page.locator('#stat-lines').innerText()).replace(/[^0-9.-]/g, ''))).toBeGreaterThan(0);
 
   const initial = await page.evaluate(() => ({

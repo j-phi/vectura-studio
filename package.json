@@ -5,6 +5,7 @@
   "description": "Vectura Studio - physics-inspired vector generator",
   "scripts": {
     "version:sync": "node scripts/sync-version.js",
+    "build": "bash scripts/build-dist.sh",
     "profiles:bundle": "node scripts/build-petal-profile-library.js",
     "start-page:picks": "node scripts/build-start-page-picks.js",
     "user-presets:bundle": "node scripts/build-user-presets.js && node scripts/build-user-wallpaper-recipes.js",
@@ -44,17 +45,17 @@
     "test:coverage:merge": "VECTURA_TEST_COVERAGE=1 node scripts/test-queue.js node scripts/run-vitest.js"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.0",
-    "@vitest/coverage-v8": "^4.1.12",
-    "autoprefixer": "^10.6.2",
-    "eslint": "^10.14.0",
+    "@playwright/test": "^1.65.1",
+    "@vitest/coverage-v8": "^5.1.0",
+    "autoprefixer": "^10.7.0",
+    "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
-    "jsdom": "^24.1.1",
-    "postcss": "^8.5.32",
-    "prettier": "^3.9.10",
-    "tailwindcss": "^4.3.4",
-    "vite": "^8.3.6",
-    "vitest": "^4.1.11"
+    "jsdom": "^31.0.1",
+    "postcss": "^8.5.33",
+    "prettier": "^3.10.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
   },
   "engines": {
     "node": ">=20.19.0"

@@ -132,7 +132,9 @@
       finished = pack(fin);
     }
     const bakes = SL && typeof SL.takeFreshBakes === 'function' ? SL.takeFreshBakes({ release: !!(opts && opts.release) }) : [];
-    return { packed, finished, bakes, ms };
+    // booleanStatus rides on the generate result as a non-enumerable property, which pack() drops: hand it back explicitly.
+    const booleanStatus = paths.booleanStatus && typeof paths.booleanStatus === 'object' ? paths.booleanStatus : undefined;
+    return { packed, finished, bakes, ms, booleanStatus };
   };
   // The ArrayBuffers of a bake list (for a transfer).
   const bakeBuffers = (bakes) => {

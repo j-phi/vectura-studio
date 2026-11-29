@@ -31,6 +31,9 @@ describe('scene3d Seed', () => {
     pinLegacySun(engine, gid); // pre-v7 sun + legacy light model: this golden guards the pre-v7 look
     const oid = engine.addObjectToScene(gid, prim);
     const child = engine.getLayerById(oid);
+    // Pin the pre-"spawn beside siblings" position so this file keeps testing
+    // seeding only, not object placement.
+    Object.assign(child.params.transform, { x: 0, y: 20, z: 0 });
     child.params.style = { penId: null, mapper, params };
     // addSceneTree seeds a default sphere that is born surface-locked (W3-E). Its marks are salted by the layer's UUID, so
     // left locked it would make this scene's ink nondeterministic and drift the pre-seed goldens. This file guards the POSE

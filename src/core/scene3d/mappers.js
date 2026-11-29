@@ -74,7 +74,29 @@
   // region boundary itself, passes[k] the k-th inward offset; each pass is an
   // array of closed {x,y} rings. Falls back to per-loop miter offset (treats each
   // loop as a separate solid — no hole carving) when the boolean offset is absent.
-  const insetPasses = (loops, spacing) => {
+  // Upper bound on the inscribed-circle radius of a single CONVEX ring (2A/P),
+  // or Infinity when the ring is not convex (the bound does not hold).
+  const convexInradiusBound = (ring) => {
+    const n = ring.length;
+    let sign = 0;
+    let area2 = 0;
+    let per = 0;
+    for (let i = 0; i < n; i++) {
+      const a = ring[i];
+      const b = ring[(i + 1) % n];
+      const c = ring[(i + 2) % n];
+      const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+      if (Math.abs(cross) > 1e-12) {
+        const sg = cross > 0 ? 1 : -1;
+        if (sign && sg !== sign) return Infinity;
+        sign = sg;
+      }
+      area2 += a.x * b.y - b.x * a.y;
+      per += Math.hypot(b.x - a.x, b.y - a.y);
+    }
+    return per > 0 ? Math.abs(area2) / per : 0;
+  };
+  const insetPasses = (loops, spacing, opts) => {
     const rings0 = (loops || []).map(cleanRing).filter((r) => r.length >= 3);
     if (!rings0.length) return [];
     const inset = GU().insetMultiPolygon;
@@ -89,11 +111,19 @@
       return passes;
     }
     const passes = [rings0];
+    // Cheap exit for the many-tiny-faces case (a dense imported mesh draws one
+    // region per triangle): a lone CONVEX loop whose inscribed circle cannot
+    // exceed 2A/P is eaten entirely by one inset step, so the boolean inset
+    // would return nothing. Skip the heavy machinery (and its sweep-line
+    // failures on micro-triangles) and return the boundary alone — exactly what
+    // the full path yields for a collapsed region.
+    if (rings0.length === 1 && convexInradiusBound(rings0[0]) < step - 1e-6) return passes;
+    const stats = (opts && opts.stats) || {};
     let mp = [rings0]; // one polygon, every loop a ring → even-odd carves holes
     let guard = 0;
     while (guard++ < 300) {
       let out;
-      try { out = inset(mp, step); } catch (_e) { break; }
+      try { out = inset(mp, step, { stats }); } catch (_e) { break; }
       if (!Array.isArray(out) || !out.length) break;
       // out: multiPolygon [ polygon[ ring[ [x,y] ] ] ]. Flatten to {x,y} rings.
       const level = [];
@@ -445,11 +475,14 @@
   const CONTOUR_RETRY_FLOOR_MM = 0.5;
   const contourPassesAdaptive = (loops, spacing) => {
     let sp = spacing;
-    let passes = insetPasses(loops, sp);
+    const stats = {};
+    let passes = insetPasses(loops, sp, { stats });
     let guard = 0;
-    while (passes.length < MIN_CONTOUR_PASSES && sp > CONTOUR_RETRY_FLOOR_MM && guard < 6) {
+    // A boolean failure (not a genuinely thin face) would just fail again at
+    // every halved spacing — don't replay the heavy op six times.
+    while (passes.length < MIN_CONTOUR_PASSES && sp > CONTOUR_RETRY_FLOOR_MM && guard < 6 && !stats.failed) {
       sp = Math.max(CONTOUR_RETRY_FLOOR_MM, sp / 2);
-      passes = insetPasses(loops, sp);
+      passes = insetPasses(loops, sp, { stats });
       guard += 1;
     }
     return passes;

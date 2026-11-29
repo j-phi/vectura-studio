@@ -154,12 +154,12 @@ describe('Scene3D panel: Lock marks to surface', () => {
     expect(pose).toBeTruthy();
     expect(pose.getAttribute('aria-disabled')).not.toBe('true');
   });
-  test('J11: Fidelity is disabled under surface and live under pose', () => {
-    const surf = labelled(mountLeaf('hatch', { markSpace: 'surface' }, 'sphere').container, 'Fidelity');
+  test('J11: Line sampling (was Fidelity) is disabled under surface and live under pose', () => {
+    const surf = labelled(mountLeaf('hatch', { markSpace: 'surface' }, 'sphere').container, 'Line sampling');
     expect(surf).toBeTruthy();
     expect(surf.getAttribute('aria-disabled')).toBe('true');
     expect(surf.getAttribute('title')).toMatch(/locked to the surface/);
-    const pose = labelled(mountLeaf('hatch', { markSpace: 'pose' }, 'sphere').container, 'Fidelity');
+    const pose = labelled(mountLeaf('hatch', { markSpace: 'pose' }, 'sphere').container, 'Line sampling');
     expect(pose).toBeTruthy();
     expect(pose.getAttribute('aria-disabled')).not.toBe('true');
   });

@@ -60,8 +60,9 @@ describe('multi-object transform gizmo (U6)', () => {
     expect(giz.objIds).toEqual([a.id, b.id]);
     const ca = renderer._sceneObjectPathCenter(group, a.id);
     const cb = renderer._sceneObjectPathCenter(group, b.id);
-    expect(giz.center.x).toBeCloseTo((ca.x + cb.x) / 2, 6);
-    expect(giz.center.y).toBeCloseTo((ca.y + cb.y) / 2, 6);
+    // The gizmo sits on the projected transform origins (Scene 3D review), which for these symmetric shapes is the ink centre to ~0.001 mm.
+    expect(giz.center.x).toBeCloseTo((ca.x + cb.x) / 2, 2);
+    expect(giz.center.y).toBeCloseTo((ca.y + cb.y) / 2, 2);
     const s = renderer.worldToScreen(renderer._sceneResizeBBox(group)?.corners?.nw.x ?? 0, 0);
     expect(renderer._sceneResizeBBox(group)).toBeNull();
     expect(renderer.hitSceneResize(s.x, s.y, group)).toBeNull();

@@ -120,7 +120,7 @@
         String(centerPoint.checked)
       );
     }
-    if (preview3dQuality) preview3dQuality.value = SETTINGS.preview3dQuality || 'balanced';
+    if (preview3dQuality) preview3dQuality.value = SETTINGS.preview3dQuality || 'draft';
     if (showDocumentDimensions) showDocumentDimensions.checked = SETTINGS.showDocumentDimensions === true;
     const gridType = SETTINGS.gridType || 'none';
     const showGrid = gridType !== 'none';

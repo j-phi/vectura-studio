@@ -113,7 +113,7 @@ describe('3D panel — Border lines (Object tab) vs Fill lines (Style tab)', () 
   const styleHeadings = (container) => Array.from(stylePage(container).querySelectorAll('.vs3-hl-hdr'))
     .map((e) => e.textContent);
 
-  const FILL_LINE_ROWS = ['Curves', 'Smoothing', 'Simplify', 'Fidelity'];
+  const FILL_LINE_ROWS = ['Curves', 'Smoothing', 'Simplify', 'Line sampling'];
 
   // ── Object tab: the border group is labelled as such ──────────────────────
 
@@ -160,7 +160,7 @@ describe('3D panel — Border lines (Object tab) vs Fill lines (Style tab)', () 
     selectObject(container, 'obj-1');
     clickTab(container, 'style');
     expect(groupRows(container.querySelector('.vs3-style'), 'Fill lines'))
-      .toEqual(['Curves', 'Smoothing', 'Simplify', 'Fidelity']);
+      .toEqual(['Curves', 'Smoothing', 'Simplify', 'Line sampling']);
   });
 
   test('a faceted object gets neither the heading nor the rows', () => {
@@ -211,7 +211,7 @@ describe('3D panel — Border lines (Object tab) vs Fill lines (Style tab)', () 
     // …and NOT onto the object bag, which is the border's home.
     expect(layer.params.objects[0].curves).toBeUndefined();
 
-    const slider = styleRow(container, 'Fidelity').querySelector('input[type="range"]');
+    const slider = styleRow(container, 'Line sampling').querySelector('input[type="range"]');
     slider.value = '2';
     fire(slider, 'input');
     fire(slider, 'change');
@@ -251,7 +251,7 @@ describe('3D panel — Border lines (Object tab) vs Fill lines (Style tab)', () 
     selectObject(container, 'obj-1');
     clickTab(container, 'style');
     expect(styleHeadings(container)).not.toContain('Fill lines');
-    expect(styleLabels(container)).not.toContain('Fidelity');
+    expect(styleLabels(container)).not.toContain('Line sampling');
   });
 
   test('stipple draws dots, not lines — only Simplify is offered (U7), never Curves or Fidelity', () => {
@@ -269,7 +269,7 @@ describe('3D panel — Border lines (Object tab) vs Fill lines (Style tab)', () 
     const lbls = Array.from(container.querySelectorAll('.vs3-page[data-page="style"] .vs3-row .vs3-lbl')).map((l) => l.textContent);
     expect(lbls).toContain('Simplify');
     expect(lbls).not.toContain('Curves');
-    expect(lbls).not.toContain('Fidelity');
+    expect(lbls).not.toContain('Line sampling');
   });
 
   test('a REGION contour keeps Curves/Smoothing/Simplify but drops Fidelity (no chart sampling)', () => {
@@ -285,7 +285,7 @@ describe('3D panel — Border lines (Object tab) vs Fill lines (Style tab)', () 
     clickTab(container, 'style');
     expect(styleHeadings(container)).toContain('Fill lines');
     expect(styleLabels(container)).toContain('Curves');
-    expect(styleLabels(container)).not.toContain('Fidelity');
+    expect(styleLabels(container)).not.toContain('Line sampling');
   });
 
   test('a FLAT-CLIP spiral likewise drops Fidelity', () => {
@@ -300,7 +300,7 @@ describe('3D panel — Border lines (Object tab) vs Fill lines (Style tab)', () 
     selectObject(container, 'obj-1');
     clickTab(container, 'style');
     expect(styleHeadings(container)).toContain('Fill lines');
-    expect(styleLabels(container)).not.toContain('Fidelity');
+    expect(styleLabels(container)).not.toContain('Line sampling');
     // A surface (default) spiral does get it.
     const { container: c2 } = mount({
       objects: [obj(1, 'capsule', CAPSULE)],
@@ -312,7 +312,7 @@ describe('3D panel — Border lines (Object tab) vs Fill lines (Style tab)', () 
     });
     selectObject(c2, 'obj-1');
     clickTab(c2, 'style');
-    expect(styleLabels(c2)).toContain('Fidelity');
+    expect(styleLabels(c2)).toContain('Line sampling');
   });
 
   // ── Scene scope: bound to the curved objects that exist ───────────────────
@@ -411,7 +411,7 @@ describe('object3d leaf panel — the same split', () => {
     const { container, layer } = mountLeaf('capsule');
     clickTab(container, 'style');
     expect(heads(container, 'style')).toContain('Fill lines');
-    ['Curves', 'Smoothing', 'Simplify', 'Fidelity'].forEach((l) => expect(rowLabels(container, 'style')).toContain(l));
+    ['Curves', 'Smoothing', 'Simplify', 'Line sampling'].forEach((l) => expect(rowLabels(container, 'style')).toContain(l));
 
     const curvesRow = Array.from(page(container, 'style').querySelectorAll('.vs3-row'))
       .find((r) => r.querySelector('.vs3-lbl') && r.querySelector('.vs3-lbl').textContent === 'Curves');

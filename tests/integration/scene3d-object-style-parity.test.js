@@ -78,9 +78,9 @@ describe('U3 — Object 3D Style tab parity + honest gating', () => {
       expect(layer.params.style.params.linkFill).toBe(true);
     });
 
-    test('spiral on a sphere: Angle offset, Eccentricity, Centre, Axis snap, Mode rows exist', () => {
+    test('spiral on a sphere: Angle offset, Eccentricity, Center, Axis snap, Mode rows exist', () => {
       const { container } = mountLeaf('spiral', {}, 'sphere');
-      expect(labels(container)).toEqual(expect.arrayContaining(['Angle offset', 'Eccentricity', 'Centre', 'Axis snap', 'Wrap']));
+      expect(labels(container)).toEqual(expect.arrayContaining(['Angle offset', 'Eccentricity', 'Center', 'Axis snap', 'Wrap']));
     });
 
     test('stipple: Dot, Dot size and Jitter rows exist; Dot angle only for an asymmetric mark', () => {
@@ -157,7 +157,7 @@ describe('U3 — Object 3D Style tab parity + honest gating', () => {
     test('Density reaches the engine clamp (500) on the leaf and the scene editor descriptor', () => {
       const { container } = mountLeaf('hatch', {}, 'box');
       const density = rowByLabel(container, 'Density').querySelector('input[type="range"]');
-      expect(density.max).toBe('500');
+      expect(2 ** Number(density.max)).toBeCloseTo(500, 1);
     });
   });
 
@@ -196,7 +196,7 @@ describe('U3 — Object 3D Style tab parity + honest gating', () => {
       expect(opt('restyle').disabled).toBe(true); // U5: Dashed + Dotted are Restyle line
       expect(opt('altFill').disabled).toBe(false);
       expect(opt('burst').disabled).toBe(false);
-      ['Highlight mode', 'Shadow grade', 'HL pen', 'Bands'].forEach((l) => expect(rowByLabel(container, l)).toBeNull());
+      ['Highlight mode', 'Shadow grade', 'Highlight pen', 'Bands'].forEach((l) => expect(rowByLabel(container, l)).toBeNull());
       expect(rowByLabel(container, 'Burst count')).toBeTruthy();
     });
 
@@ -204,7 +204,7 @@ describe('U3 — Object 3D Style tab parity + honest gating', () => {
       const { container } = mountLeaf('hatch', { highlightTreatment: 'restyle' }, 'box');
       expect(rowByLabel(container, 'Highlight mode')).toBeTruthy();
       expect(rowByLabel(container, 'Shadow grade')).toBeTruthy();
-      expect(rowByLabel(container, 'HL pen')).toBeTruthy();
+      expect(rowByLabel(container, 'Highlight pen')).toBeTruthy();
       expect(rowByLabel(container, 'Bands')).toBeNull();
     });
 

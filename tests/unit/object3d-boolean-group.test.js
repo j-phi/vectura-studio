@@ -51,7 +51,7 @@ describe('Scene-tree Increment A — object3d + booleanGroup3d types', () => {
       expect(d.transform).toMatchObject({ x: 0, y: 20, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1 });
       expect(d.visibility).toBe('solid');
       expect(d.role).toBe('solid');
-      expect(d.shadow).toEqual({ enabled: null });
+      expect(d.shadow).toEqual({ enabled: null, receive: null });
       expect(d.border).toMatchObject({ enabled: false });
       expect(d.emissive).toMatchObject({ enabled: false });
       // W3-E: a NEW object is born surface-locked (creation default, contract §12); saved files stay pose.
@@ -63,7 +63,8 @@ describe('Scene-tree Increment A — object3d + booleanGroup3d types', () => {
       const d = ALGO.booleanGroup3d;
       expect(d).toBeTruthy();
       expect(d.op).toBe('subtract');
-      expect(d.style).toMatchObject({ mapper: expect.any(String), params: {} });
+      // No default style: a group only restyles its fused body once the user sets one.
+      expect(d.style).toBeUndefined();
       expect(d.tone).toBeTruthy();
       expect(d.tone.enabled).toBe(true);
       expect(d.border).toMatchObject({ enabled: false });

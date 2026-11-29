@@ -57,7 +57,8 @@ describe('U3 — scene Tone / Shadow honesty', () => {
     const { container, layer } = mountScene('sphere', 'hatch', 'ladder');
     const spec = rowIn(tone(container), 'Specular');
     expect(spec.classList.contains('is-disabled')).toBe(true);
-    expect(spec.getAttribute('title')).toMatch(/PRH-027/);
+    expect(spec.getAttribute('title')).toMatch(/Curved shapes do not draw it/);
+    expect(spec.getAttribute('title')).not.toMatch(/PRH-/);
     expect(rowIn(tone(container), 'Highlight size')).toBeNull();
     // A disabled row does not write.
     const off = Array.from(spec.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Off');

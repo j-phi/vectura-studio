@@ -37,21 +37,22 @@ describe('Scene3D panel — receive shadows rows', () => {
     return { layer, container };
   };
 
-  test('monolith object inspector: the Takes shadow row sits with Cast shadow and writes obj.shadow.receive only when non-null', () => {
+  test('monolith object inspector: the Receive row sits with Cast and writes obj.shadow.receive only when non-null', () => {
     const { layer, container } = mountMonolith();
     fire(container.querySelector('.vs3-tree-row'), 'click');
     expect(seg(container, 'Object casts shadow')).toBeTruthy();
-    expect(seg(container, 'Object receives shadows')).toBeTruthy();
+    expect(seg(container, 'Object receives shadows from other objects')).toBeTruthy();
     const labels = [...container.querySelectorAll('.vs3-inspector .vs3-lbl')].map((l) => l.textContent);
-    expect(labels.indexOf('Takes shadow')).toBe(labels.indexOf('Cast shadow') + 1);
+    // Cast / Receive sit together under the Shadow subhead (Scene 3D review labels; the ground row keeps 'Takes shadow')
+    expect(labels.indexOf('Receive')).toBe(labels.indexOf('Cast') + 1);
     const obj = layer.params.objects[0];
     expect(obj.shadow && 'receive' in obj.shadow).toBeFalsy();
-    click(container, 'Object receives shadows', 'off');
+    click(container, 'Object receives shadows from other objects', 'off');
     expect(layer.params.objects[0].shadow.receive).toBe(false);
-    click(container, 'Object receives shadows', 'on');
+    click(container, 'Object receives shadows from other objects', 'on');
     expect(layer.params.objects[0].shadow.receive).toBe(true);
-    click(container, 'Object receives shadows', 'inherit');
-    expect('receive' in layer.params.objects[0].shadow).toBe(false);
+    click(container, 'Object receives shadows from other objects', 'auto');
+    expect(layer.params.objects[0].shadow.receive ?? null).toBe(null); // Auto: no override (the Scene 3D review UI writes null; normalization drops it)
   });
 
   test('monolith ground inspector: Receives shadows Off writes receiveShadows:false, On removes the key', () => {
@@ -78,11 +79,12 @@ describe('Scene3D panel — receive shadows rows', () => {
     document.body.appendChild(container);
     window.Vectura.UI.Scene3DPanel.build(ui, layer, container);
     const labels = [...container.querySelectorAll('.vs3-lbl')].map((l) => l.textContent);
-    expect(labels.indexOf('Takes shadow')).toBe(labels.indexOf('Cast shadow') + 1);
-    click(container, 'Object receives shadows', 'off');
+    // Cast / Receive sit together under the Shadow subhead (Scene 3D review labels; the ground row keeps 'Takes shadow')
+    expect(labels.indexOf('Receive')).toBe(labels.indexOf('Cast') + 1);
+    click(container, 'Object receives shadows from other objects', 'off');
     expect(layer.params.shadow.receive).toBe(false);
-    click(container, 'Object receives shadows', 'inherit');
-    expect('receive' in layer.params.shadow).toBe(false);
+    click(container, 'Object receives shadows from other objects', 'auto');
+    expect(layer.params.shadow.receive ?? null).toBe(null);
   });
 
   test('focused ground leaf panel has the On/Off row', () => {
