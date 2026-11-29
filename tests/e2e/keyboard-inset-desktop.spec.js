@@ -11,6 +11,7 @@ test.describe('TUX-032 desktop parity (mouse)', () => {
       window.app.regen();
       window.app.ui.buildControls();
     });
+    await page.click('#fx-tab-algorithm'); // text layers open on the Effects tab (spec 11.1)
     await page.waitForSelector('.vtp-fontpick-trigger');
   });
   const inset = (page) => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kb-inset').trim());

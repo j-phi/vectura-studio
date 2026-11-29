@@ -108,7 +108,9 @@ test.describe('Mirror as an effect', () => {
     await page.keyboard.press('Escape');
     await page.click('#btn-menu-insert');
     const items = await page.locator('#btn-menu-insert ~ [data-top-menu-panel] .top-menu-item:visible').allTextContents();
-    expect(items.map((t) => t.trim())).toEqual(['Morph Modifier']);
+    // Morph is the only modifier entry; main's 3D entries sit after it, and no Mirror item is offered.
+    expect(items.map((t) => t.trim())).toEqual(['Morph Modifier', '3D Scene', 'Object', 'Light', 'Boolean group', 'Import 3D Model…']);
+    expect(items.join('|')).not.toMatch(/Mirror/);
   });
 
   test('canvas handles: drag the angle handle and the center puck edit the axis, one undo step each', async ({ page }) => {

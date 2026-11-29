@@ -70,6 +70,8 @@ const state = (page) => page.evaluate(() => {
   };
 });
 const unite = async (page) => {
+  // Shape layers open on the Effects tab (spec 11.1); the Pathfinder buttons live on the Path tab.
+  await page.click('#fx-tab-algorithm');
   await page.locator('.pf-btn[data-pf-op="unite"]').click();
   await page.waitForTimeout(250);
 };
