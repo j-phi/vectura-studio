@@ -29,11 +29,11 @@ describe('Layer Effects serialization (format v3)', () => {
     return layer;
   };
 
-  test('stamps formatVersion 4 and round-trips effects deep-equal', () => {
+  test('stamps formatVersion 5 and round-trips effects deep-equal', () => {
     const layer = addLayerWithEffects();
     const state = engine.exportState();
     expect(V.VECTURA_FORMAT_VERSION).toBe(5);
-    expect(state.formatVersion).toBe(4);
+    expect(state.formatVersion).toBe(5);
     const saved = state.layers.find((l) => l.id === layer.id);
     expect(saved.effects).toHaveLength(3);
     expect(saved.effectsEnabled).toBe(true);

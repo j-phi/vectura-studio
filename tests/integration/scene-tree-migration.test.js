@@ -98,7 +98,7 @@ describe('Scene-tree Increment F — load-time monolith → tree migration', () 
   test('VECTURA_FORMAT_VERSION is bumped to 5 and exportState stamps it', () => {
     expect(V.VECTURA_FORMAT_VERSION).toBe(5);
     const engine = new V.VectorEngine();
-    expect(engine.exportState().formatVersion).toBe(4);
+    expect(engine.exportState().formatVersion).toBe(5);
   });
 
   // ── (a) a LEGACY v1 monolith expands to a tree on import, ids preserved, and
@@ -171,7 +171,7 @@ describe('Scene-tree Increment F — load-time monolith → tree migration', () 
     const beforePaths = projectPaths(engine.getRenderablePaths(engine.getLayerById(gid)));
 
     const state = engine.exportState();
-    expect(state.formatVersion).toBe(4);
+    expect(state.formatVersion).toBe(5);
 
     const engine2 = new V.VectorEngine();
     engine2.importState(state);
