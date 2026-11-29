@@ -6,7 +6,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Scene 3D review (v1.5.45)
+### Scene 3D review (v1.5.46)
 
 **Fixes**
 - **Switching to 3D Scene builds a full scene.** Changing any layer's algorithm to 3D Scene now gives the same scene tree as Add Layer > 3D Scene (scene, Object, Sun and Ground rows) in one undo step. It no longer builds a dense wireframe sphere with the old layer's pen. Scene children can't be switched to another algorithm.
@@ -39,6 +39,15 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Scales:** Density and Object Scale / Zoom use log sliders (stored values unchanged). Light intensity goes to 4. Light Range 0 shows an infinity sign. Smoothing and Simplify grey out when Curves is off.
 - **Less clutter:** Seed and Transform rows are hidden where they do nothing. The selected scene row shows its full name, with actions on hover or focus. Document Setup has a "3D Scenes" section with "3D drag preview quality".
 - **Morph Modifier wording.** Morph blends the outlines of 2D layers. It does not blend 3D Scene parameters.
+
+### Dev dependencies: vitest 5, jsdom 31, Playwright 1.65.1 (v1.5.45)
+
+Consolidates Dependabot PRs #175, #176, #177 and #180. No runtime code changes; the app has no runtime dependencies.
+
+#### Changed
+- **vitest and `@vitest/coverage-v8` 4.1 → 5.1, together.** The two are peer-locked, so the separate bumps (#176, #177) each failed `npm ci` with ERESOLVE.
+- **jsdom 24.1 → 31.0.** Playwright 1.65.0 → 1.65.1 (the pinned CI image in `.github/workflows/test.yml` moves to `v1.65.1-noble` with it, as R-38 requires). Minor/patch bumps of autoprefixer, eslint, postcss, prettier, tailwindcss and vite.
+- **Tests adjusted for jsdom 31's spec-correct CSS and focus handling** (same contracts): `scale(1.2, 0.8)` is serialized with a space, `inset()` drops a redundant 4th value, a computed `maskImage` reports `none` instead of `''`, and focus is refused inside a `[hidden]` subtree, so the Send to Plotter specs-panel tests now show the Connect pane first.
 
 ### Cloudflare deploy: compact example files and a `dist/` build (v1.5.44)
 

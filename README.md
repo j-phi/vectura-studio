@@ -780,9 +780,12 @@ CI lives in `.github/workflows/test.yml`:
 
 ## Release Notes
 
-### 1.5.45 - Scene 3D review
+### 1.5.46 - Scene 3D review
 - **Receive shadow, Camera, Insert entries.** Each 3D object has Receive shadow (Auto / On / Off). The Scene tab has a Camera section. Insert adds 3D Scene, Object, Light, Boolean group and Import 3D Model. The orbit control says Orbit view or Rotate object.
 - **Fixes.** Switching a layer to 3D Scene builds a full scene tree. Boolean Union, Subtract and Intersect now differ, and group Style applies. The 3D gizmo follows the cursor. Contour fill on big meshes no longer hangs. Details: `CHANGELOG.md`.
+
+### 1.5.45 - Test tooling refresh
+- **Dev dependencies updated:** vitest 5.1 (with matching coverage), jsdom 31 and Playwright 1.65.1. No change to the app itself.
 
 ### 1.5.44 - Ready for Cloudflare
 - **Much smaller example files.** The three largest examples are re-encoded losslessly (the 81 MB rain example is now 0.7 MB) and look the same.

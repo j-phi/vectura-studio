@@ -456,6 +456,9 @@ describe('Send to Plotter v2 flow', () => {
   describe('manufacturer specs panel', () => {
     const panelEl = () => document.getElementById('stp-specs');
     const profileId = () => STP.getPanel().profile().id;
+    // The specs buttons live in the Connect pane. Show it so focus assertions run on
+    // rendered controls (jsdom >=31, like browsers, won't focus inside a [hidden] pane).
+    beforeEach(() => { click('[data-tab="connect"]'); });
 
     test('opens from the summary row, renders dual units and the speed table, closes with Escape and restores focus', () => {
       const S = window.Vectura.SETTINGS; const prev = S.documentUnits;
