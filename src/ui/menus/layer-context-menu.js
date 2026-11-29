@@ -340,10 +340,15 @@
     renderer.setSelection([id], id);
     if (app.engine) app.engine.activeLayerId = id;
     ui.lastLayerClickId = id;
-    ui.buildControls?.();
-    ui.updateFormula?.();
+    // setSelection fires renderer.onSelectLayer, which already re-renders the layer list, rebuilds the
+    // controls and updates the formula. Rebuilding again doubled the cost of every row menu open
+    // (about 2.4 s for a Petalis row). Only do the work yourself when no handler is wired.
+    if (typeof renderer.onSelectLayer !== 'function') {
+      ui.buildControls?.();
+      ui.updateFormula?.();
+      ui.renderLayers?.();
+    }
     app.render?.();
-    ui.renderLayers?.();
   };
 
   const _itemsFor = (ui, layer) => {

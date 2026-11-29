@@ -362,4 +362,30 @@ describe('UI.Menus.LayerContext (compile gate)', () => {
     LC._runAction(ui, layer, 'toggle-lock');
     expect(ui.layerLockedIds.has('L9')).toBe(false);
   });
+
+  // TUX-012 perf: opening a row menu on an unselected row selects it. setSelection already fires
+  // onSelectLayer (list, controls, formula), so the menu must not rebuild the controls a second time.
+  test('opening a row menu on an unselected row rebuilds the controls once', () => {
+    const LC = runtime.window.Vectura.UI.Menus.LayerContext;
+    LC.bind({});
+    const calls = { buildControls: 0, renderLayers: 0, updateFormula: 0 };
+    const ui = {
+      layerLockedIds: new Set(),
+      buildControls: () => { calls.buildControls += 1; },
+      renderLayers: () => { calls.renderLayers += 1; },
+      updateFormula: () => { calls.updateFormula += 1; },
+    };
+    const renderer = {
+      selectedLayerIds: new Set(),
+      setSelection(ids) {
+        this.selectedLayerIds = new Set(ids);
+        this.onSelectLayer({ id: ids[0] });
+      },
+    };
+    renderer.onSelectLayer = () => { ui.renderLayers(); ui.buildControls(); ui.updateFormula(); };
+    ui.app = { renderer, engine: { layers: [], getLayerById: () => null }, render: () => {} };
+    try { LC.openForLayer(ui, { id: 'L1', type: 'wavetable', visible: true, isGroup: false }, 10, 10); } catch (e) { /* menu DOM is out of scope here */ }
+    expect(renderer.selectedLayerIds.has('L1')).toBe(true);
+    expect(calls).toEqual({ buildControls: 1, renderLayers: 1, updateFormula: 1 });
+  });
 });
