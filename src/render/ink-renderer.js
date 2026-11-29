@@ -234,11 +234,28 @@
       ctx.ellipse(cx, cy, rx, ry, meta.rotation || 0, 0, Math.PI * 2);
       return;
     }
-    if (Vectura.PathDraw && Vectura.PathDraw.toCanvas) Vectura.PathDraw.toCanvas(ctx, path, { useCurves });
-    else if (Array.isArray(path) && path.length) {
+    if (Vectura.PathDraw && Vectura.PathDraw.toCanvas) return Vectura.PathDraw.toCanvas(ctx, path, { useCurves }) || 0;
+    if (Array.isArray(path) && path.length) {
       ctx.moveTo(path[0].x, path[0].y);
       for (let i = 1; i < path.length; i += 1) ctx.lineTo(path[i].x, path[i].y);
     }
+    return 0;
+  };
+
+  // Chrome's closePath() costs O(subpaths already in the canvas path), so thousands of closed loops
+  // traced into one path are quadratic (the renderer's flushDeepBatch pattern, deep audit F5). Strokes
+  // `items` in chunks of BATCH_CLOSED_LIMIT closed subpaths. traceItem returns how many it closed.
+  // Below full opacity separate strokes would darken overlaps, so those stay one stroke.
+  const BATCH_CLOSED_LIMIT = 500;
+  const strokeItems = (ctx, items, traceItem) => {
+    const full = !(Number.isFinite(ctx.globalAlpha) && ctx.globalAlpha < 1);
+    let closed = 0;
+    ctx.beginPath();
+    items.forEach((it) => {
+      closed += Number(traceItem(ctx, it)) || 0;
+      if (full && closed >= BATCH_CLOSED_LIMIT) { ctx.stroke(); ctx.beginPath(); closed = 0; }
+    });
+    ctx.stroke();
   };
 
   const flatten = (path, useCurves = false, trace = null, knownSig = null) => {
@@ -1025,9 +1042,7 @@
         native.forEach((it, i) => { if (i % batches !== b) return; const k = it.weightScale || 1; if (!byW.has(k)) byW.set(k, []); byW.get(k).push(it); });
         byW.forEach((list, k) => {
           ctx.lineWidth = t.laidW * k;
-          ctx.beginPath();
-          list.forEach((it) => fr.traceItem(ctx, it));
-          ctx.stroke();
+          strokeItems(ctx, list, fr.traceItem);
         });
       }
       ctx.restore();
@@ -1332,7 +1347,7 @@
     });
     return (ctx) => {
       ctx.stroke(p);
-      if (loose.length) { ctx.beginPath(); loose.forEach((it) => traceItem(ctx, it)); ctx.stroke(); }
+      if (loose.length) strokeItems(ctx, loose, traceItem);
     };
   };
 
@@ -1464,9 +1479,7 @@
         [[2, 0.22], [4, 0.1]].forEach(([k, a]) => {
           ctx.globalAlpha = a * strength;
           ctx.lineWidth = t.laidW + k * halo;
-          ctx.beginPath();
-          shown.forEach((it) => traceItem(ctx, it));
-          ctx.stroke();
+          strokeItems(ctx, shown, traceItem);
         });
         res.halo = true;
       }
@@ -1476,9 +1489,7 @@
         ctx.globalAlpha = 0.25 * strength;
         ctx.strokeStyle = fx.neon || t.color;
         ctx.lineWidth = t.laidW * 0.5;
-        ctx.beginPath();
-        shown.forEach((it) => traceItem(ctx, it));
-        ctx.stroke();
+        strokeItems(ctx, shown, traceItem);
       }
     }
 
@@ -1686,7 +1697,7 @@
     const shown = env && env.view ? cullItems(items, env.view, t.laidW * 3 + bloomPx / ppm * 3 + 1, env.trace) : items;
     if (!shown.length) return false;
     const stroker = strokerFor(shown, env && env.trace, traceItem);
-    const strokeAll = (c) => { if (stroker) stroker(c); else { c.beginPath(); shown.forEach((it) => traceItem(c, it)); c.stroke(); } };
+    const strokeAll = (c) => { if (stroker) stroker(c); else strokeItems(c, shown, traceItem); };
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'round';

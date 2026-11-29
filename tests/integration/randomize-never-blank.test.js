@@ -5,10 +5,8 @@
  * times with a seeded RNG, regenerates the layer through the real engine and
  * checks: non-empty, finite output, within a time budget.
  *
- * Some failures are algorithm-side fixes owned by other units (fixC: algorithm
- * math; fixF: fill perf budgets). Those runs are listed in DEPENDS_ON so this
- * test reports them as soft (console warning) until the owning unit lands, then
- * they become hard checks by deleting the entry.
+ * DEPENDS_ON lists the one known soft failure (jsdom-only wavetable timing); every
+ * other run is a hard check.
  */
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
@@ -16,17 +14,11 @@ const RUNS = Number(process.env.RANDOMIZE_RUNS || 10);
 const BUDGET_MS = Number(process.env.RANDOMIZE_BUDGET_MS || 3000);
 const SEED = 20260728;
 
-// algorithm -> { check: 'blank' | 'slow' | 'nan', owner, why }. Checks listed here only warn.
+// algorithm -> { check: 'blank' | 'slow' | 'nan' }. Checks listed here only warn. Everything the other
+// units owned (fixC, fixF) has landed, so only the jsdom-only wavetable timing remains.
 const DEPENDS_ON = {
-  harmonograph: { slow: 'fixC: harmonograph dash/segment budget (F4)' },
-  pendula: { slow: 'fixC: harmonograph-core dash/segment budget (F4)' },
-  attractor: { nan: 'fixC: attractor integrator / Aizawa (F3, F10)' },
-  topoform: { slow: 'fixF: topoform generation budget (F4)' },
-  rasterPlane: { slow: 'fixF: raster-plane hidden-line/occlusion cost (F4)', blank: 'fixF: raster-plane blank draw' },
   // Not audited as slow in a browser; jsdom runs the wavetable noise stack several times slower.
   wavetable: { slow: 'jsdom-only: not slow in the browser audit' },
-  pattern: { slow: 'fixF: pattern fill/tile budgets (F17, F19)', blank: 'ui-randomization.js applyPatternRandomBias picks patterns with no geometry (not fixD-owned)' },
-  halftone: { slow: 'fixF: fill perf budgets (F17)' },
 };
 
 const NON_RANDOMIZABLE = new Set(['expanded', 'text', 'group', 'shape', 'object3d', 'scene3d', 'sceneGround3d']);

@@ -259,6 +259,11 @@
     if (params.showFaces === false && params.showEdges === false && params.showVertices === false) {
       params.showEdges = true;
     }
+    // A Flat Polygon is one face: seen from behind it has no front face to draw, so with edges and
+    // vertices off it is blank for half of the view angles.
+    if (params.solidType === 'flatPolygon' && params.showEdges === false && params.showVertices === false) {
+      params.showEdges = true;
+    }
   };
 
   const applyAlgorithmBias = (layer, random = Math.random) => {
