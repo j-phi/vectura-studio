@@ -6,13 +6,19 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Feature punchlist wave 0 (v1.5.55)
+### Feature punchlist wave 0 (v1.5.56)
 
 #### Fixed
 - **Lock marks to surface stays live on objects that receive shadows.** In a 3D Scene using the current light model, the row was greyed with "this object receives cast shadows" even though the engine already locks those fills (PRH-130). The panel now asks the engine, so only scenes on the legacy light model keep the reason.
 
 #### Under the hood
 - Shared building blocks for upcoming features, with no visible change yet: a field and brush model for painted density and angle maps (`FieldMap`), a tone engine that turns an image or a field into ink coverage plus a style registry with a reference hatch (`ToneMap`, `ToneStyles`), a declarative parameter schema that respects the existing padlocks (`ParamSchema`), and a latest-wins preview scheduler with draft-then-refine (`PreviewScheduler`). APIs: `docs/foundation-interfaces.md`.
+
+### About panel (v1.5.55)
+
+#### Added
+- **Help ▸ About Vectura Studio.** A skin-token modal with a slowly drifting wavetable "rolling hills" header, the `VECTURA.STUDIO` wordmark, version, developer and source rows, **View on GitHub** and **Copy version info**. The version is `Vectura.APP_VERSION`, which `version:sync` keeps equal to `package.json` (the version on GitHub `main`); copy lives in `src/config/about.js`. Esc, the backdrop, × and Close dismiss it; the animation stops on close and under reduced motion.
+- **Easter egg.** Shift+Click the wordmark to swap the panel for a late-90s splash box (bevelled window, strange-attractor art, credits roll); Shift+Click its "Vectura Studio" wordmark to swap back.
 
 ### Main CI fixes (v1.5.54)
 

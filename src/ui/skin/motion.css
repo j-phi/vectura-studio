@@ -384,3 +384,7 @@ html[data-sp-motion="still"] .sp-hfx-glare::before, html[data-start-page-still] 
   transition: opacity 160ms ease, visibility 160ms ease;
 }
 /* === END ISO motion === */
+
+/* Help > About retro credits roll (src/ui/modals/about.js). */
+@keyframes about-retro-roll { from { transform: translateY(72px); } to { transform: translateY(-100%); } }
+@media (prefers-reduced-motion: reduce) { .about-retro-roll { animation: none; } }
