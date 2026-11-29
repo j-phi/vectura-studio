@@ -53,6 +53,29 @@ describe('Effects tab (left pane)', () => {
     expect(doc.getElementById('left-section-effects').hidden).toBe(false);
   });
 
+  it('opens a new text layer on its first (Text) tab with the Text field visible', () => {
+    const id = engine.addLayer('text');
+    select(id);
+    expect(doc.getElementById('fx-tab-algorithm').textContent.trim()).toBe('Text');
+    expect(doc.getElementById('fx-tab-algorithm').getAttribute('aria-selected')).toBe('true');
+    expect(doc.getElementById('fx-tab-effects').getAttribute('aria-selected')).toBe('false');
+    expect(doc.getElementById('left-section-effects').hidden).toBe(true);
+    expect(doc.querySelector('textarea[data-text-content]')).toBeTruthy();
+    expect(doc.querySelector('.left-panel-sections').style.display).not.toBe('none');
+  });
+
+  it('opens a shape layer on its first (Path) tab, and keeps an explicit switch to Effects for that layer', () => {
+    const shape = new win.Vectura.Layer('first-tab-shape', 'shape', 'Path');
+    engine.layers.push(shape);
+    select(shape.id);
+    expect(doc.getElementById('fx-tab-algorithm').textContent.trim()).toBe('Path');
+    expect(doc.getElementById('fx-tab-algorithm').getAttribute('aria-selected')).toBe('true');
+    expect(doc.getElementById('left-section-effects').hidden).toBe(true);
+    doc.getElementById('fx-tab-effects').click();
+    app.ui.buildControls();
+    expect(doc.getElementById('fx-tab-effects').getAttribute('aria-selected')).toBe('true');
+  });
+
   it('adds through the + Add effect menu and mounts the schema controls', async () => {
     const id = engine.addLayer('lissajous');
     select(id);

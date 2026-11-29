@@ -6,12 +6,17 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Text and shape layers open on their first tab (v1.5.53)
+
+#### Changed
+- **Text and shape layers open on Text / Path, not Effects.** Placing text with the Type tool now shows the Text field at once instead of hiding it behind the Text tab. Algorithm layers still open on the tab you last used; groups still open on Effects with a disabled Algorithm tab. Switching to Effects yourself works as before.
+
 ### Layer Effects (v1.5.52)
 
 Non-destructive effects on any layer or group, Mirror rebuilt as an effect, and a design-system pass over the algorithm panels. Saved files move to format v5 (v3 added effects, v4 rewrites old Fractal layers, v5 converts the SVG Import Fill Density).
 
 #### Added
-- **Layer Effects.** Ripple, Noise displace, Jitter, Twist, Taper, Clip · Circle and Mirror stack on a layer or group in a new `Algorithm | Effects` tab pair. Effects keep their own order, eye, lock and seed, run on the drawn curve before the layer transform, and survive an algorithm switch, a preset or the randomizer. Shape and text layers keep a first Path/Text tab but open on Effects; groups have a disabled Algorithm tab.
+- **Layer Effects.** Ripple, Noise displace, Jitter, Twist, Taper, Clip · Circle and Mirror stack on a layer or group in a new `Algorithm | Effects` tab pair. Effects keep their own order, eye, lock and seed, run on the drawn curve before the layer transform, and survive an algorithm switch, a preset or the randomizer. Shape and text layers have a first Path/Text tab; groups have a disabled Algorithm tab and open on Effects.
 - **Strength and falloff.** Point-wise effects (Ripple, Noise displace, Jitter, Twist, Taper) get an envelope Strength and a Falloff block (Edges, Vertical, Radial, Band, Noise) with on-canvas feather and noise-scale handles. Mirror keeps its per-axis Strength and Falloff on arc axes.
 - **Editors and canvas guides.** Mirror-style editors for every effect, guides and handles on the canvas (Ripple, Twist, Taper, Clip, falloffs, Mirror), a per-type illustrated picker, stack thumbnails and category colors (`--fx-cat-*` tokens in every skin).
 - **Noise displace** embeds the full Noise Rack and Limit extremes; its result matches the SVG Distort oracle across 31 types and 7 blends.
