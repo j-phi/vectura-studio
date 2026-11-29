@@ -14,7 +14,7 @@ self.onmessage = (e) => {
       const Job = self.Vectura.Scene3D.ComposeJob;
       const out = Job.run(m.job, { release: true });
       // The MarkSets this compose baked travel back too (transferred: no copy), so the main thread's cache is warm.
-      self.postMessage({ type: 'result', id: m.id, packed: out.packed, finished: out.finished, bakes: out.bakes, ms: out.ms },
+      self.postMessage({ type: 'result', id: m.id, packed: out.packed, finished: out.finished, bakes: out.bakes, ms: out.ms, booleanStatus: out.booleanStatus },
         out.packed.buffers.concat(out.finished ? out.finished.buffers : [], Job.bakeBuffers(out.bakes)));
     }
   } catch (err) {

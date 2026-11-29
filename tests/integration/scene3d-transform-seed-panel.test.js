@@ -48,7 +48,9 @@ describe('Scene 3D Transform & Seed panel', () => {
     ACP.toggleSeedControls('object3d', obj);
     expect(rowsHidden()).toEqual(['none', 'none']);
     expect(rotHidden()).toBe('none');
-    expect(document.getElementById('seed-controls').style.display).toBe('');
+    // The Scene 3D review measured an object's own Seed as inert (the scene's seed drives its marks), so the whole
+    // Transform & Seed section is hidden for an object, like a light or the ground; the Scene keeps its Seed.
+    expect(document.getElementById('seed-controls').style.display).toBe('none');
     expect(document.querySelector('.scene-child-xform-note').textContent).toMatch(/placed by the 3D Scene/);
 
     ACP.toggleSeedControls('sceneLight3d', light);

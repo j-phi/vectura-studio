@@ -155,7 +155,7 @@ describe('W-30c F3/O3 — point/spot/area receive coverage through the full pipe
     expect(ratio).toBeGreaterThanOrEqual(2.0);
   });
 
-  test('guard — [sun] output matches the pre-F3 md5 golden (F3 is a no-op for an all-directional list)', () => {
+  test('guard — [sun] output (Receive ON) matches the committed md5 golden (an all-directional list is unaffected by the per-light footprint code)', () => {
     const paths = runScene(V, [SUN]);
     const md5 = (val) => crypto.createHash('md5').update(JSON.stringify(val)).digest('hex');
     expect(paths.length).toBeGreaterThan(0);

@@ -95,7 +95,7 @@ describe('Object3d docked panel — Style page live sync', () => {
     expect(byAria('Fill type').value).toBe('hatch');
     expect(byAria('Style pen').value).toBe('pen-2');
     expect(byAria('Fill style').value).toBe('etfKang');
-    expect(byAria('Fill density').value).toBe('88');
+    expect(Math.round(2 ** Number(byAria('Fill density').value))).toBe(88);
     expect(child.params.style.params.fillAngle).toBe(137);
   });
 

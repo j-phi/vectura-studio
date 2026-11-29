@@ -52,15 +52,18 @@ describe('boolean group panel — Transform rows (B4)', () => {
     expect(layer.params.transform).toBeUndefined();
   });
 
-  test('Takes shadow label replaces the clipped long one on object panels', () => {
+  test('Receive label (under the Shadow subhead) replaces the clipped long one on object panels', () => {
     const layer = { id: 'o1', type: 'object3d', name: 'Box', visible: true, parentId: null, params: { primitive: 'box', params: { sx: 40, sy: 40, sz: 40 }, transform: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1 }, visibility: 'solid', style: { penId: null, mapper: 'hatch', params: {} } } };
     const ui = { app: { pushHistory: vi.fn(), regen: vi.fn() }, storeLayerParams: vi.fn() };
     const container = document.createElement('div');
     document.body.appendChild(container);
     window.Vectura.UI.Scene3DPanel.build(ui, layer, container);
     const labels = [...container.querySelectorAll('.vs3-lbl')].map((l) => l.textContent);
-    expect(labels).toContain('Takes shadow');
+    // The Scene 3D review put Cast / Receive under one Shadow subhead (short labels, full wording in the tooltip); main's
+    // earlier 'Takes shadow' label is superseded on object panels (the ground row keeps it).
+    expect(labels).toContain('Receive');
+    expect(labels).not.toContain('Takes shadow');
     expect(labels).not.toContain('Receive shadows');
-    expect(container.querySelector('.seg-ctrl[aria-label="Object receives shadows"]')).toBeTruthy();
+    expect(container.querySelector('.seg-ctrl[aria-label="Object receives shadows from other objects"]')).toBeTruthy();
   });
 });

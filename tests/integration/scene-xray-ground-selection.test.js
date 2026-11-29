@@ -166,7 +166,7 @@ describe('Scene X-ray — a ground-quad selection omits object-DEF controls', ()
 
       select(gid, [obj.id]);
       pillByLabel('Shadow').click();
-      expect(rowCtl(openFly(), 'Cast')).toBeTruthy();
+      expect(rowCtl(openFly(), 'Cast shadow')).toBeTruthy();
       outsideClick();
 
       select(gid, ['ground']);
@@ -174,9 +174,9 @@ describe('Scene X-ray — a ground-quad selection omits object-DEF controls', ()
       const fly = openFly();
       // Cast writes obj.shadow.enabled — and the ground RECEIVES shadows rather
       // than casting them, so the row is meaningless as well as inert.
-      expect(rowCtl(fly, 'Cast')).toBeNull();
+      expect(rowCtl(fly, 'Cast shadow')).toBeNull();
       // The scene-wide rows are still there — the flyout is not gutted.
-      expect(rowCtl(fly, 'Style')).toBeTruthy();
+      expect(rowCtl(fly, 'Line type')).toBeTruthy();
       outsideClick();
     });
 

@@ -171,10 +171,12 @@ const closeDrawers = async (page) => {
   });
 };
 
-const addAlgoLayer = async (page) => {
+const addAlgoLayer = async (page, type = 'wavetable') => {
   await ensurePaneOpen(page, 'right');
   await page.click('#btn-add-layer');
+  // The Algorithm Layer row opens the 2D / 3D / Image chooser; pick the layer from it.
   await page.click('.lvl-add-item[data-add="algo-parent"]');
+  await page.click(`#lvl-algo-submenu [data-algo-type="${type}"]`);
 };
 
 test.describe('Vectura smoke interactions', () => {
@@ -937,7 +939,8 @@ test.describe('Vectura smoke interactions', () => {
     await page.locator('#btn-menu-insert').click();
     await page.click('#btn-insert-mirror-modifier');
 
-    await addAlgoLayer(page);
+    // The Algorithm Layer row no longer inserts a "preferred" type by itself; choose it from the chooser.
+    await addAlgoLayer(page, 'rings');
     await expect(page.locator('#left-section-primary-title')).toHaveText('Algorithm');
     await expect(page.locator('#generator-module')).toHaveValue('rings');
 
@@ -1902,7 +1905,7 @@ test.describe('TUX-019 mouse parity (desktop)', () => {
 });
 
 // TUX-035 desktop parity (D6): mouse hover still opens the fly-out, mouse click on the
-// parent row still adds the default layer, and picking from the fly-out closes it (orphan fix).
+// parent row opens the chooser without adding a layer, and picking from the fly-out closes it (orphan fix).
 test.describe('TUX-035 add layer menu (mouse parity)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
@@ -1917,13 +1920,13 @@ test.describe('TUX-035 add layer menu (mouse parity)', () => {
     await expect(page.locator('#lvl-algo-submenu')).toBeVisible();
   });
 
-  test('G2: click on the parent row adds exactly one default layer', async ({ page }) => {
+  test('G2: click on the parent row opens the chooser and adds no layer by itself', async ({ page }) => {
     const n0 = await count(page);
     await page.click('#btn-add-layer');
     await page.click('.lvl-add-item[data-add="algo-parent"]');
-    expect(await count(page)).toBe(n0 + 1);
-    await expect(page.locator('#layer-add-menu')).toBeHidden();
-    await expect(page.locator('#lvl-algo-submenu')).toBeHidden();
+    await expect(page.locator('#lvl-algo-submenu')).toBeVisible();
+    await expect(page.locator('#layer-add-menu')).toBeVisible();
+    expect(await count(page)).toBe(n0);
   });
 
   test('G3: picking a fly-out item adds that type and hides the fly-out', async ({ page }) => {

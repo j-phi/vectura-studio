@@ -85,9 +85,9 @@ describe('Scene3D panel — buildControls dispatch', () => {
 
     const host = controlsHost();
     expect(host.querySelector('.vs3-panel')).toBeTruthy();
-    // Tabs: Scene | Style | Output.
+    // Tabs: Scene | Style (the placeholder Output tab is gone).
     const tabValues = Array.from(host.querySelectorAll('.tab-btn')).map((b) => b.dataset.value);
-    expect(tabValues).toEqual(['scene', 'style', 'output']);
+    expect(tabValues).toEqual(['scene', 'style']);
     // Tree rendered the fixture object (plus the always-present Ground row).
     expect(host.querySelectorAll('.vs3-tree-row:not(.vs3-tree-ground):not(.vs3-tree-light)').length).toBe(1);
     expect(host.querySelector('.vs3-tree-ground')).toBeTruthy();
@@ -119,9 +119,9 @@ describe('Scene3D panel — buildControls dispatch', () => {
     app.ui.buildControls();
     const host = controlsHost();
     expect(host.querySelector('.vs3-panel')).toBeTruthy();
-    // The tabs still mount (scene controls: Scene | Style | Output).
+    // The tabs still mount (scene controls: Scene | Style).
     const tabValues = Array.from(host.querySelectorAll('.tab-btn')).map((b) => b.dataset.value);
-    expect(tabValues).toEqual(['scene', 'style', 'output']);
+    expect(tabValues).toEqual(['scene', 'style']);
     // CONTRACT CHANGE: the "Add Objects" shelf was retired for a scene group,
     // which left the layer right-click menu as the only add path — and that
     // path could make a box or a polyhedron ONLY. The shelf is back, routed
@@ -129,8 +129,9 @@ describe('Scene3D panel — buildControls dispatch', () => {
     // Full coverage in tests/integration/scene3d-add-shape.test.js.
     expect(host.querySelector('.vs3-shelf')).toBeTruthy();
     expect(host.querySelector('.vs3-shelf-btn[data-prim="torus"]')).toBeTruthy();
-    // The monolith-only rungs stay out: the Import stub is a dead end, and
-    // lights are LAYER children added from the "+ Sun / + Point / …" strip.
+    // The monolith-only inline Light rung stays out: lights are LAYER children
+    // added from the "+ Sun / + Point / …" strip. The phase-named Import stub is
+    // gone everywhere (a working Import 3D Model… button replaces it).
     expect(host.querySelector('.vs3-shelf-btn[data-stub="import"]')).toBeFalsy();
     expect(host.querySelector('.vs3-shelf-btn[data-light="add"]')).toBeFalsy();
   });
@@ -334,17 +335,14 @@ describe('Scene3D panel — behavior (vs3-)', () => {
     const { container } = mount();
     expect(typeof window.Vectura.UI.Scene3DPanel.build).toBe('function');
     expect(container.querySelector('.vs3-panel')).toBeTruthy();
-    ['scene', 'style', 'output'].forEach((p) => {
+    ['scene', 'style'].forEach((p) => {
       expect(container.querySelector(`.vs3-page[data-page="${p}"]`)).toBeTruthy();
     });
+    expect(container.querySelector('.vs3-page[data-page="output"]')).toBeFalsy();
     expect(container.querySelector('.vs3-page[data-page="scene"]').classList.contains('active')).toBe(true);
-    // Output tab is a Phase 1 placeholder.
-    expect(container.querySelector('.vs3-page[data-page="output"]').textContent)
-      .toContain('Plot stats arrive in a later phase');
-    // Import shelf stub is still disabled with its phase tooltip.
-    const importBtn = container.querySelector('.vs3-shelf-btn[data-stub="import"]');
-    expect(importBtn.disabled).toBe(true);
-    expect(importBtn.title).toBe('STL import arrives in Phase 4');
+    // No placeholder copy and no disabled phase-named Import stub.
+    expect(container.textContent).not.toMatch(/later phase|Phase 4/);
+    expect(container.querySelector('.vs3-shelf-btn[data-stub="import"]')).toBeFalsy();
     // Phase 2/G: the Light shelf button is activated — it ADDS a directional
     // light (no longer a disabled stub, and no longer a "select the sun" action).
     const lightBtn = container.querySelector('.vs3-shelf-btn[data-light="add"]');
@@ -502,8 +500,8 @@ describe('Scene3D panel — behavior (vs3-)', () => {
     // A real treatment shows the detail rows. U3: the Highlight band count is
     // no longer offered (measured dead in every context, r3 §2b), so only the
     // Tone section's Bands row remains.
-    expect(labels()).toContain('HL density');
-    expect(labels()).toContain('HL pen');
+    expect(labels()).toContain('Highlight density');
+    expect(labels()).toContain('Highlight pen');
     expect(bandsRows()).toBe(1);
     // …and the option list spells the no-highlight choice "None", never "Keep".
     const optLabels = Array.from(rowByLabel('Treatment').querySelectorAll('option')).map((o) => o.textContent);
@@ -516,8 +514,8 @@ describe('Scene3D panel — behavior (vs3-)', () => {
     fire(treatSel, 'change');
     expect(layer.params.styleTable.scene.params.highlightTreatment).toBe(SH.NONE_VALUE);
     expect(selectedLabel()).toBe('None');
-    expect(labels()).not.toContain('HL density');
-    expect(labels()).not.toContain('HL pen');
+    expect(labels()).not.toContain('Highlight density');
+    expect(labels()).not.toContain('Highlight pen');
     expect(bandsRows()).toBe(1);
   });
 
@@ -782,7 +780,7 @@ describe('Scene3D panel — behavior (vs3-)', () => {
     // mappers, so its label is the generic "Fill density").
     const density = container.querySelector('input.ctrl-slider[aria-label="Fill density"]');
     expect(density).toBeTruthy();
-    density.value = '72';
+    density.value = String(Math.log2(72));
     fire(density, 'input');
     fire(density, 'change');
     expect(layer.params.styleTable.byObject['obj-1'].params.fillDensity).toBe(72);
@@ -1164,7 +1162,7 @@ describe('Scene3D panel — behavior (vs3-)', () => {
     const labels = Array.from(container.querySelectorAll('.vs3-lbl')).map((e) => e.textContent);
     expect(labels).toContain('Diameter');
     expect(labels).toContain('Thickness');
-    expect(labels).toContain('Fidelity');
+    expect(labels).toContain('Mesh detail');
   });
 
   test('detaching the panel root self-heals: global listeners + portaled flyout are cleaned up', () => {

@@ -274,7 +274,12 @@
         //   the renderer detects the repeat on a scene layer.
         const sceneShortcutLayer = !e.altKey && this.app.renderer?.getSceneShortcutLayer?.();
         if (sceneShortcutLayer) {
-          if (e.key === 'Tab' && !e.shiftKey) {
+          // Tab belongs to keyboard focus navigation whenever a control (menu
+          // trigger, button, panel row) holds focus; only a bare canvas/body
+          // focus toggles V <-> A.
+          const tabOwnedByFocus = target && target !== document.body && target.tagName !== 'CANVAS'
+            && typeof target.closest === 'function';
+          if (e.key === 'Tab' && !e.shiftKey && !tabOwnedByFocus) {
             e.preventDefault();
             this.setActiveTool?.(this.activeTool === 'direct' ? 'select' : 'direct');
             return;
@@ -846,6 +851,12 @@
         enterDrill();
         return;
       }
+      // The Algorithm Layer row opens the 2D / 3D / Image chooser; it never inserts a layer by itself.
+      if (t === 'algo-parent') {
+        e.stopPropagation();
+        _showAlgoSub();
+        return;
+      }
       closeAddMenu();
       if (t === 'layer') {
         if (this.app.pushHistory) this.app.pushHistory();
@@ -856,8 +867,6 @@
         _doAddAlgoLayer(item.dataset.algoType || this.getPreferredNewLayerType?.() || 'wavetable');
       } else if (!t && item.dataset.algoType) {
         _doAddAlgoLayer(item.dataset.algoType);
-      } else if (t === 'algo-parent') {
-        _doAddAlgoLayer(this.getPreferredNewLayerType?.() || 'wavetable');
       } else if (t === 'group') {
         if (this.app.pushHistory) this.app.pushHistory();
         const id = this.app.engine.addGroupLayer?.();

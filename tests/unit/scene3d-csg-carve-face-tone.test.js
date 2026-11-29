@@ -136,13 +136,16 @@ describe('curved CSG carve per-face tone (U7b)', () => {
 
   // R3 — everything that is not a curved, tone-on, line-mapper carve is byte-identical to the previous build. The
   // signatures were captured from the base commit (Node 24); `sphere new` is the one intended change.
+  // Faceted box-minus-box pins ('boxbox ...') re-pinned for the Scene 3D review's fused-boolean fill fix: the carve used to draw
+  // ~5 mm of hatch (T-junction mis-cancelled outline, self-occluded fill); it now hatches each original flat face (~500 mm).
+  // Curved carves (box minus sphere / cylinder) stay byte-identical to the U7 pins.
   const PIN = {
-    'boxbox hatch 30/20': '8af94019763b',
-    'boxbox crosshatch 30/20': '922001ebd083',
-    'boxbox default 30/20': '8af94019763b',
-    'boxbox hatch -35/30': '3eaea579aa20',
-    'boxbox crosshatch -35/30': '09073974b65e',
-    'boxbox default -35/30': '3eaea579aa20',
+    'boxbox hatch 30/20': '5e7341d4dbf4',
+    'boxbox crosshatch 30/20': '9d5a3f1f5f60',
+    'boxbox default 30/20': '5e7341d4dbf4',
+    'boxbox hatch -35/30': '9e388567f4b6',
+    'boxbox crosshatch -35/30': 'f3dd482e06e2',
+    'boxbox default -35/30': '9e388567f4b6',
     // E2 re-pin: a curved carve now splits per source face + a repaired crack-free mesh (intended look change).
     // U7c/U7d re-pin: the carved curved surface is ruled as rings (a bowl / bore; the dimple by surface arc length) instead of one straight family; flat planes unchanged.
     'sphere toneoff -35/30': '127a357dd1fd',

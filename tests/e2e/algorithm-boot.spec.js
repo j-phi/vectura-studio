@@ -35,7 +35,9 @@ test('every algorithm in the Algorithm control boots without errors and draws', 
   await page.goto('/');
   await expect(page.locator('#main-canvas')).toBeVisible();
   await page.click('#btn-add-layer');
+  // The Algorithm Layer row opens the 2D / 3D / Image chooser; pick the layer from it.
   await page.click('.lvl-add-item[data-add="algo-parent"]');
+  await page.click('#lvl-algo-submenu [data-algo-type="wavetable"]');
   await expect.poll(() => page.evaluate(() => window.app?.engine?.getActiveLayer?.()?.paths?.length || 0)).toBeGreaterThan(0);
   expect(errors, 'errors while booting').toEqual([]);
 
@@ -53,6 +55,14 @@ test('every algorithm in the Algorithm control boots without errors and draws', 
   const failures = [];
   for (const type of types) {
     errors.length = 0;
+    // A 3D Scene switch builds a scene tree whose children cannot change algorithm (the control is disabled):
+    // continue from a fresh layer added through the chooser.
+    if (await control.isDisabled()) {
+      await page.click('#btn-add-layer');
+      await page.click('.lvl-add-item[data-add="algo-parent"]');
+      await page.click('#lvl-algo-submenu [data-algo-type="wavetable"]');
+      await expect(control).toBeEnabled();
+    }
     await control.selectOption(type);
     await expect.poll(() => page.evaluate(() => window.app?.engine?.getActiveLayer?.()?.type)).toBe(type);
     const drawn = await page.evaluate(() => {

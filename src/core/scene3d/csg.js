@@ -521,11 +521,16 @@
   const meshVolume = (mesh) => {
     let sum = 0;
     (mesh.faces || []).forEach((f) => {
+      // Fan-triangulate: fused faces may be n-gons (T-junction repair adds
+      // collinear vertices), and a triangle is just the 3-gon case.
       const a = mesh.vertices[f[0]];
-      const b = mesh.vertices[f[1]];
-      const c = mesh.vertices[f[2]];
-      if (!a || !b || !c) return;
-      sum += dot(a, cross(b, c));
+      if (!a) return;
+      for (let k = 2; k < f.length; k++) {
+        const b = mesh.vertices[f[k - 1]];
+        const c = mesh.vertices[f[k]];
+        if (!b || !c) continue;
+        sum += dot(a, cross(b, c));
+      }
     });
     return sum / 6;
   };

@@ -3,6 +3,10 @@ const { test, expect } = require('@playwright/test');
 /*
  * e2e — B2: the tree object panel has Scale X/Y/Z rows, and the uniform Scale
  * slider keeps a per-axis shape (sx/sy/sz multiplied, not wiped).
+ * The Scale sliders are log2 tracks (the factor 1x sits mid-travel), so the input
+ * position for a factor f is log2(f); the stored value is still the real factor. The
+ * range input snaps to its 0.01 step grid (which starts at log2(min)), so a set value
+ * lands within ~0.7% of the factor rather than exactly on it.
  */
 test('tree object panel: per-axis scale rows exist and the uniform slider preserves them', async ({ page }) => {
   await page.goto('/');
@@ -26,13 +30,17 @@ test('tree object panel: per-axis scale rows exist and the uniform slider preser
     const t = window.app.engine.getLayerById(window.__oid).params.transform;
     return { scale: t.scale, sx: t.sx, sy: t.sy, sz: t.sz };
   });
-  await row('Scale Y').fill('2');
-  await row('Scale Y').dispatchEvent('change');
-  await expect.poll(async () => (await tr()).sy).toBe(2);
-  await row('Uniform scale').fill('2');
-  await row('Uniform scale').dispatchEvent('change');
-  await expect.poll(async () => (await tr()).scale).toBe(2);
+  const setPos = (label, pos) => row(label).evaluate((el, v) => {
+    el.value = String(v);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, pos);
+  await setPos('Scale Y', Math.log2(2));
+  await expect.poll(async () => (await tr()).sy).toBeCloseTo(2, 1);
+  const before = await tr();
+  await setPos('Uniform scale', Math.log2(2));
+  await expect.poll(async () => (await tr()).scale).toBeCloseTo(2, 1);
   const t = await tr();
-  expect(t.sy / t.sx).toBeCloseTo(2, 5);
+  expect(t.sy / t.sx).toBeCloseTo(before.sy / before.sx, 5); // the per-axis shape survives the uniform change
   expect(t.sx).toBeGreaterThan(0);
 });

@@ -18,6 +18,12 @@
  *   onChange(v) — fires on every drag step.
  *   onCommit(v) — fires on pointerup / Enter.
  *   allowOverflow — boolean. Default false (wraps).
+ *   min / max   — the value's real domain (default 0..360). Narrower domains
+ *                 (e.g. -180..180, 10..170) keep every in-range value reachable.
+ *   handOffset  — degrees added ONLY when drawing the hand (and removed again
+ *                 when a drag is mapped back to a value). The numeric field and
+ *                 aria-valuenow always show the stored `value`. Used by
+ *                 fillAngle, stored screen-atan2 style (0 = east): handOffset 90.
  *   defaultValue — optional; double-click on the dial resets to it. On touch, a long-press on
  *                 the row's label opens "Reset to default" (TUX-038, UI.attachResetHold).
  *   labelEl     — optional; the long-press target. Default: the host's only `.control-label`.
@@ -78,7 +84,7 @@
   };
 
   const create = (host, initialProps = {}) => {
-    let props = Object.assign({ allowOverflow: false, min: 0, max: 360 }, initialProps);
+    let props = Object.assign({ allowOverflow: false, min: 0, max: 360, handOffset: 0 }, initialProps);
     const utils = UI.utils || {};
     const motion = UI.motion || {};
     let value = Number.isFinite(props.value) ? props.value : 0;
@@ -153,7 +159,7 @@
     const render = () => {
       const { min, max } = props;
       const display = props.allowOverflow ? value : wrapToDomain(value, min, max);
-      const { x, y } = computePoint(display);
+      const { x, y } = computePoint(display + (Number(props.handOffset) || 0));
       needle.setAttribute('x2', String(x));
       needle.setAttribute('y2', String(y));
       handle.setAttribute('cx', String(x));
@@ -204,7 +210,7 @@
       const cy = rect.top + rect.height / 2;
       const dx = event.clientX - cx;
       const dy = event.clientY - cy;
-      const deg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+      const deg = Math.atan2(dy, dx) * 180 / Math.PI + 90 - (Number(props.handOffset) || 0);
       setValue(deg);
     };
     const onPointerMove = (event) => {

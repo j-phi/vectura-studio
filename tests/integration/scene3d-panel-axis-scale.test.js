@@ -16,7 +16,8 @@ describe('object panels: per-axis scale rows + uniform slider keeps ratios', () 
 
   const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: true }));
   const q = (c, label) => c.querySelector(`input.ctrl-slider[aria-label="${label}"]`);
-  const drag = (el, v) => { el.value = String(v); fire(el, 'input'); fire(el, 'change'); };
+  // The Scale rows are LOG sliders (Scene 3D review): the track runs in log2 space, the stored value is the real factor.
+  const drag = (el, v) => { el.value = String(Math.log2(v)); fire(el, 'input'); fire(el, 'change'); };
 
   const mountLeaf = (primitive = 'box', transform = {}) => {
     const layer = {

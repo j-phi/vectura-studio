@@ -201,6 +201,12 @@ describe('OBJ import — Vectura.ObjImport.parse', () => {
     expect(mesh.warnings.join(' ')).toMatch(/1 face dropped/);
   });
 
+  test('a tiny model whose vertices all weld together says so (not "unknown vertex")', () => {
+    const tiny = 'v 0 0 0\nv 0.00001 0 0\nv 0 0.00001 0\nf 1 2 3\n';
+    expect(() => V.ObjImport.parse(tiny, 'tiny.obj'))
+      .toThrow(/All faces collapsed when merging duplicate vertices — the model may be too small or degenerate\./);
+  });
+
   // D8d — "verts parsed but every face unusable" is its own diagnosis.
   test('D8d: distinguishes "all faces bad" from "unreadable file"', () => {
     expect(() => V.ObjImport.parse('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 50 60 70\n', 'badf.obj'))

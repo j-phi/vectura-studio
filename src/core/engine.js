@@ -592,6 +592,60 @@
     return (table && table[primitive]) ? { ...table[primitive] } : null;
   };
 
+  // Scene-tree naming. Objects are named by SHAPE ("Sphere 1", "Box 2"), lights
+  // by type ("Sun 1", "Point 2"), boolean groups by operation ("Union 1"), each
+  // with its own per-scene counter. A name is "automatic" while it still has the
+  // generated "<Label> <n>" form, which is how a later shape / operation change
+  // knows it may rename; a name the user typed (or any legacy "Object 02") never
+  // matches the label being replaced, so it is left alone.
+  const kindLabel = (key) => String(key || 'Object')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/^./, (c) => c.toUpperCase());
+  const BOOLEAN_OP_LABEL = { union: 'Union', subtract: 'Subtract', intersect: 'Intersect' };
+  const escapeRegExp = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const isAutoName = (name, label) => typeof name === 'string'
+    && new RegExp(`^${escapeRegExp(label)} \\d+$`).test(name);
+
+  // Local-space extents of an object3d leaf AFTER its own scale (rotation is
+  // ignored; a rotated object is treated by its bounding sphere where it
+  // matters). Used for spawn placement and the default boolean roles. Null when
+  // the shape cannot be meshed, so every caller has a plain fallback.
+  const objectExtents = (layer) => {
+    const P = layer && layer.params;
+    if (!P) return null;
+    const Scene = window.Vectura && window.Vectura.Scene3D && window.Vectura.Scene3D.Scene;
+    if (!Scene || typeof Scene.buildPrimitiveMesh !== 'function') return null;
+    let mesh = null;
+    try { mesh = Scene.buildPrimitiveMesh({ primitive: P.primitive || 'box', params: P.params || {} }, 1); } catch (_) { mesh = null; }
+    const verts = mesh && mesh.vertices;
+    if (!Array.isArray(verts) || !verts.length) return null;
+    const t = P.transform || {};
+    const uni = Number.isFinite(t.scale) ? t.scale : 1;
+    const sc = { x: Number.isFinite(t.sx) ? t.sx : uni, y: Number.isFinite(t.sy) ? t.sy : uni, z: Number.isFinite(t.sz) ? t.sz : uni };
+    const min = { x: Infinity, y: Infinity, z: Infinity };
+    const max = { x: -Infinity, y: -Infinity, z: -Infinity };
+    verts.forEach((v) => {
+      ['x', 'y', 'z'].forEach((k) => {
+        const c = (Number(v[k]) || 0) * sc[k];
+        if (c < min[k]) min[k] = c;
+        if (c > max[k]) max[k] = c;
+      });
+    });
+    return { min, max };
+  };
+  // Shared default-role rule: the largest operand (bounding volume; ties keep
+  // list order) is the Solid, every other operand a Hole.
+  const assignRolesBySize = (operands) => {
+    let solidIdx = 0;
+    let bestVol = -1;
+    operands.forEach((op, i) => {
+      const vol = extentsVolume(objectExtents(op));
+      if (vol > bestVol * (1 + 1e-6)) { bestVol = vol; solidIdx = i; }
+    });
+    operands.forEach((op, i) => { op.params.role = i === solidIdx ? 'solid' : 'hole'; });
+  };
+  const extentsVolume = (e) => (e ? Math.max(0, e.max.x - e.min.x) * Math.max(0, e.max.y - e.min.y) * Math.max(0, e.max.z - e.min.z) : 0);
+
   // Line-finish creation seed — a NEW object with a rounded contour is born with
   // Border Curves (`params.curves`) and Fill Curves (`style.params.fillCurves`)
   // ON. Both are otherwise opt-in, and both resolve "absent ⇒ off" in
@@ -979,6 +1033,18 @@
       SETTINGS.globalLayerCount = ++this._layerCounter;
       const num = String(this._layerCounter).padStart(2, '0');
       const layer = new Layer(id, 'scene3d', `3D Scene ${num}`);
+      this._initSceneGroupLayer(layer);
+      this.layers.push(layer);
+      this.activeLayerId = id;
+      this.computeAllDisplayGeometry();
+      return id;
+    }
+
+    // Stamp the three scene-container invariants onto a scene3d layer and empty
+    // its inline scene graph. Shared by addSceneGroup (a brand-new layer) and
+    // convertLayerToSceneTree (an existing layer swapped to Scene 3D) so both
+    // paths produce the identical group.
+    _initSceneGroupLayer(layer) {
       layer.isGroup = true;
       layer.containerRole = 'scene';
       layer.groupType = 'scene';
@@ -994,10 +1060,7 @@
         byObject: {},
         byFace: {},
       };
-      this.layers.push(layer);
-      this.activeLayerId = id;
-      this.computeAllDisplayGeometry();
-      return id;
+      return layer;
     }
 
     // Scene-tree Increment D — the user-facing CREATION entry. Build a whole
@@ -1006,6 +1069,14 @@
     // Scene" adds), and leaves the group active so the panel shows scene controls.
     addSceneTree() {
       const groupId = this.addSceneGroup();
+      this._seedSceneTreeChildren(groupId);
+      return groupId;
+    }
+
+    // Seed an (empty) scene group with the default tree children. Returns the id
+    // of the seeded object3d child (null if it could not be built). Shared by
+    // addSceneTree and convertLayerToSceneTree.
+    _seedSceneTreeChildren(groupId) {
       // Scene-tree Increment E — the whole scene reads as ONE tree: a default
       // object, the sun (a directional light child) and the ground child. Empty
       // the group's inline lights + pre-set inline ground OFF so the CHILDREN are
@@ -1036,7 +1107,54 @@
       this.addGroundToScene(groupId);
       this.activeLayerId = groupId;
       this.computeAllDisplayGeometry();
-      return groupId;
+      return objectId;
+    }
+
+    // Algorithm swap -> Scene 3D. Turn an EXISTING drawable layer into a scene
+    // TREE in place, producing exactly what Add Layer -> 3D Scene produces: the
+    // layer keeps its id / parent / z-order but becomes the scene GROUP (factory
+    // params, random seed + seedMode via a throwaway Layer, "3D Scene NN" name),
+    // seeded with object3d + sceneLight3d + sceneGround3d children via the shared
+    // _seedSceneTreeChildren. The source layer's pen migrates onto the object
+    // child (convertAlgoToScene's adoption pattern). Returns { ok, groupId,
+    // childId } or { ok:false, reason }. Undo is the caller's responsibility
+    // (push history before calling).
+    convertLayerToSceneTree(layerId) {
+      const layer = this.getLayerById(layerId);
+      if (!layer) return { ok: false, reason: 'not-found' };
+      if (layer.isGroup || layer.type === 'object3d' || layer.type === 'sceneLight3d' || layer.type === 'sceneGround3d') {
+        return { ok: false, reason: 'unsupported' };
+      }
+      const src = { penId: layer.penId, color: layer.color, strokeWidth: layer.strokeWidth };
+      SETTINGS.globalLayerCount = ++this._layerCounter;
+      const num = String(this._layerCounter).padStart(2, '0');
+      // A throwaway Layer supplies exactly what a fresh scene layer is born with
+      // (factory params, random seed, seedMode, transform reset, default pen).
+      const fresh = new Layer(layer.id, 'scene3d', `3D Scene ${num}`);
+      layer.type = 'scene3d';
+      layer.name = fresh.name;
+      layer.params = fresh.params;
+      layer.penId = fresh.penId;
+      layer.color = fresh.color;
+      layer.strokeWidth = fresh.strokeWidth;
+      layer.origin = fresh.origin;
+      layer.divisions = fresh.divisions;
+      layer.sourcePaths = null;
+      if (layer.paramStates && typeof layer.paramStates === 'object') delete layer.paramStates.scene3d;
+      this._initSceneGroupLayer(layer);
+      const childId = this._seedSceneTreeChildren(layer.id);
+      const child = childId ? this.getLayerById(childId) : null;
+      if (child) {
+        if (src.penId) child.penId = src.penId;
+        if (typeof src.color === 'string') child.color = src.color;
+        if (Number.isFinite(src.strokeWidth)) child.strokeWidth = src.strokeWidth;
+        if (src.penId && child.params && child.params.style && child.penId !== fresh.penId) {
+          child.params.style.penId = src.penId;
+        }
+      }
+      this.activeLayerId = layer.id;
+      this.computeAllDisplayGeometry();
+      return { ok: true, groupId: layer.id, childId };
     }
 
     // Convert-to-Scene (I1) — turn a STANDALONE polyhedron/topoform layer into a
@@ -1593,6 +1711,46 @@
       return layer.id;
     }
 
+    // Next "<Label> <n>" for a scene: one past the highest n already used with
+    // that label among the scene's descendants (per-kind counter, never reused
+    // while a higher one exists). `type` restricts the scan to one layer type.
+    _nextKindName(sceneOrParentId, label, type) {
+      const scene = this._sceneGroupOf(sceneOrParentId);
+      const rootId = scene ? scene.id : sceneOrParentId;
+      const re = new RegExp(`^${escapeRegExp(label)} (\\d+)$`);
+      let max = 0;
+      this.getLayerDescendants(rootId).forEach((l) => {
+        if (!l || (type && l.type !== type)) return;
+        const m = typeof l.name === 'string' ? re.exec(l.name) : null;
+        if (m) max = Math.max(max, Number(m[1]));
+      });
+      return `${label} ${max + 1}`;
+    }
+
+    // Where a NEW object spawns: beside everything already in the scene (past the
+    // widest right-hand edge plus a gap) and resting on the ground (base at y=0).
+    // Inside a boolean group it keeps the legacy spot so a new operand overlaps
+    // the shapes it combines with.
+    _placeNewObject(layer, sceneGroupId) {
+      const P = layer.params;
+      const t = P.transform || (P.transform = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1 });
+      const own = objectExtents(layer);
+      if (!own) return;
+      t.y = Math.round(-own.min.y * 1000) / 1000;
+      const parent = this.getLayerById(sceneGroupId);
+      if (parent && parent.type === 'booleanGroup3d') return;
+      let edge = -Infinity;
+      this.getLayerDescendants(sceneGroupId).forEach((o) => {
+        if (!o || o.type !== 'object3d' || o.id === layer.id) return;
+        const e = objectExtents(o);
+        const ot = (o.params && o.params.transform) || {};
+        if (e) edge = Math.max(edge, (Number(ot.x) || 0) + e.max.x);
+      });
+      if (!Number.isFinite(edge)) { t.x = 0; return; }
+      const gap = 10;
+      t.x = Math.round((edge + gap - own.min.x) * 1000) / 1000;
+    }
+
     // Add a new object3d LEAF under a scene group (or a booleanGroup3d nested in
     // one). `primitive` defaults to 'box'. The new Layer is born with a real
     // penId (pen-1) via the Layer constructor, so the scene-group compositor
@@ -1602,16 +1760,16 @@
       if (!parent) return null;
       const id = generateId();
       SETTINGS.globalLayerCount = ++this._layerCounter;
-      const num = String(this._layerCounter).padStart(2, '0');
-      const layer = new Layer(id, 'object3d', `Object ${num}`);
       const named = typeof primitive === 'string' ? objectPrimitiveDefaults(primitive) : null;
       const prim = named ? primitive : 'box';
+      const layer = new Layer(id, 'object3d', this._nextKindName(sceneGroupId, kindLabel(prim), 'object3d'));
       layer.params.primitive = prim;
       layer.params.params = named || objectPrimitiveDefaults('box') || {};
       // A rounded contour is born with Border + Fill Curves on (see
       // seedLineFinishDefaults). A box / plane / polyhedron gets neither key.
       seedLineFinishDefaults(layer.params, prim);
       layer.parentId = sceneGroupId;
+      this._placeNewObject(layer, sceneGroupId);
       // A boolean-group parent already implies an operand — seed the role.
       if (parent.type === 'booleanGroup3d') this.applyObject3dBooleanRole(layer, null, parent);
       this._insertUnderParent(layer, sceneGroupId);
@@ -1647,6 +1805,10 @@
       if (!next) return false;
       params.primitive = primitive;
       params.params = next;
+      // The name follows the shape while it is still the generated one.
+      if (isAutoName(layer.name, kindLabel(prevPrim))) {
+        layer.name = this._nextKindName(layer.parentId || layer.id, kindLabel(primitive), 'object3d');
+      }
       // Swapping IS how a user changes shape, so the line-finish default has to
       // land here too — a default that applies on add but not on swap is a half
       // fix. Only a change in ROUNDEDNESS moves the keys, so a rounded → rounded
@@ -1667,9 +1829,8 @@
       if (!parent) return null;
       const id = generateId();
       SETTINGS.globalLayerCount = ++this._layerCounter;
-      const num = String(this._layerCounter).padStart(2, '0');
       const nameFor = { directional: 'Sun', point: 'Point', spot: 'Spot', area: 'Area', ambient: 'Ambient' };
-      const layer = new Layer(id, 'sceneLight3d', `${nameFor[type] || 'Light'} ${num}`);
+      const layer = new Layer(id, 'sceneLight3d', this._nextKindName(sceneGroupId, nameFor[type] || 'Light', 'sceneLight3d'));
       const seed = SCENE_LIGHT_SEED[type] || SCENE_LIGHT_SEED.directional;
       Object.assign(layer.params, JSON.parse(JSON.stringify(seed)));
       layer.parentId = sceneGroupId;
@@ -1692,8 +1853,7 @@
       if (existing) return null;
       const id = generateId();
       SETTINGS.globalLayerCount = ++this._layerCounter;
-      const num = String(this._layerCounter).padStart(2, '0');
-      const layer = new Layer(id, 'sceneGround3d', `Ground ${num}`);
+      const layer = new Layer(id, 'sceneGround3d', 'Ground');
       layer.params.enabled = true;
       layer.parentId = sceneGroupId;
       // The group's inline ground defers to the child now (deleting it ⇒ off).
@@ -1713,7 +1873,8 @@
       if (newParent && newParent.type === 'booleanGroup3d') {
         const others = this.getLayerChildren(newParent.id)
           .filter((c) => c && c.type === 'object3d' && c.id !== obj.id);
-        obj.params.role = others.length === 0 ? 'solid' : 'hole';
+        // Same larger-operand-is-Solid rule as createBooleanGroupFromSelection.
+        assignRolesBySize([...others, obj]);
       } else if (oldParent && oldParent.type === 'booleanGroup3d') {
         obj.params.role = 'solid';
       }
@@ -1735,6 +1896,11 @@
       if (newParentId && this.getLayerById(newParentId)) this._insertUnderParent(obj, newParentId);
       else this.layers.push(obj);
       if (newParent && newParent.isGroup) newParent.groupCollapsed = false;
+      // The object, its old scene and its new scene all change what they draw:
+      // regenerate them so nothing vanishes or lingers until the next edit.
+      const sceneIds = new Set([this._sceneGroupOf(oldParent)?.id, this._sceneGroupOf(newParent)?.id].filter(Boolean));
+      try { this.generate(objectId); } catch (_) { /* keep engine alive */ }
+      sceneIds.forEach((sid) => { try { this.generate(sid); } catch (_) { /* keep engine alive */ } });
       this.computeAllDisplayGeometry();
       return true;
     }
@@ -1755,8 +1921,7 @@
       const parentId = operands[0].parentId ?? null;
       const gid = generateId();
       SETTINGS.globalLayerCount = ++this._layerCounter;
-      const num = String(this._layerCounter).padStart(2, '0');
-      const bl = new Layer(gid, 'booleanGroup3d', `Boolean ${num}`);
+      const bl = new Layer(gid, 'booleanGroup3d', this._nextKindName(parentId || operands[0].id, BOOLEAN_OP_LABEL.subtract, 'booleanGroup3d'));
       bl.isGroup = true;
       bl.containerRole = 'boolean';
       bl.groupType = 'boolean';
@@ -1772,13 +1937,40 @@
       }, this.layers.findIndex((l) => l.id === parentId));
       if (lastOperandIdx < 0) this.layers.push(bl);
       else this.layers.splice(lastOperandIdx + 1, 0, bl);
-      operands.forEach((op, i) => {
-        op.parentId = gid;
-        op.params.role = i === 0 ? 'solid' : 'hole';
-      });
+      // The LARGER operand (by bounding volume) is the Solid and the rest are
+      // Holes, so the natural "cut the small shape out of the big one" is the
+      // default whatever order the layers sit in. A tie keeps Layers order.
+      operands.forEach((op) => { op.parentId = gid; });
+      assignRolesBySize(operands);
       this.activeLayerId = gid;
       this.computeAllDisplayGeometry();
       return gid;
+    }
+
+    // Set a boolean group's operation. The name follows the operation
+    // ("Subtract 1" -> "Union 1") while it is still the generated one.
+    setBooleanGroupOp(groupId, op) {
+      const layer = this.getLayerById(groupId);
+      if (!layer || layer.type !== 'booleanGroup3d' || !BOOLEAN_OP_LABEL[op]) return false;
+      const prev = layer.params.op;
+      if (prev === op) return false;
+      layer.params.op = op;
+      const prevLabel = BOOLEAN_OP_LABEL[prev];
+      if (prevLabel && isAutoName(layer.name, prevLabel)) {
+        layer.name = this._nextKindName(layer.parentId || layer.id, BOOLEAN_OP_LABEL[op], 'booleanGroup3d');
+      }
+      return true;
+    }
+
+    // Swap which operands are cut and which are cut from: every operand's role
+    // flips Solid <-> Hole (for two operands that is "A - B" becoming "B - A").
+    swapBooleanRoles(groupId) {
+      const layer = this.getLayerById(groupId);
+      if (!layer || layer.type !== 'booleanGroup3d') return false;
+      const operands = this.getLayerChildren(groupId).filter((c) => c && c.type === 'object3d');
+      if (operands.length < 2) return false;
+      operands.forEach((o) => { o.params.role = o.params.role === 'hole' ? 'solid' : 'hole'; });
+      return true;
     }
 
     expandModifierLayer(modifierId) {
@@ -2168,6 +2360,8 @@
     duplicateLayer(id) {
       const source = this.layers.find((l) => l.id === id);
       if (!source) return null;
+      // One ground per scene: a copy would be a second, competing ground.
+      if (source.type === 'sceneGround3d' && this._sceneGroupOf(source)) return null;
       const subtreeIds = new Set([source.id]);
       let grew = true;
       while (grew) {
@@ -2212,9 +2406,80 @@
       });
       this.layers.splice(maxIdx + 1, 0, ...copies);
       const root = copies[members.indexOf(source)];
+      // Scene-tree copies land slightly off the original so they do not hide
+      // exactly behind it; each member is nudged exactly once.
+      let touchedScene = false;
+      copies.forEach((c) => { if (this._offsetSceneDuplicate(c)) touchedScene = true; });
       this.activeLayerId = root.id;
+      if (touchedScene) {
+        const scene = this._sceneGroupOf(root) || (root.type === 'scene3d' && root.isGroup ? root : null);
+        if (scene) { try { this.generate(scene.id); } catch (_) { /* keep engine alive */ } }
+      }
       this.computeAllDisplayGeometry();
       return root;
+    }
+
+    // Why a layer can't be ungrouped / pulled out of its group, or null. A scene
+    // group's objects, lights and ground only draw inside the scene, so
+    // dissolving it (or pulling a member out) leaves loose layers drawing nothing.
+    ungroupRefusal(layerOrId) {
+      const l = typeof layerOrId === 'string' ? this.getLayerById(layerOrId) : layerOrId;
+      if (!l) return null;
+      if (l.type === 'scene3d' && l.isGroup) {
+        return "A 3D Scene can't be ungrouped — its objects, lights and ground only draw inside a scene.";
+      }
+      const parent = l.parentId ? this.getLayerById(l.parentId) : null;
+      if (parent && parent.type === 'scene3d' && parent.isGroup
+        && ['object3d', 'booleanGroup3d', 'sceneLight3d', 'sceneGround3d'].includes(l.type)) {
+        return 'Objects, lights and the ground only draw inside a 3D Scene.';
+      }
+      return null;
+    }
+
+    // Engine-level ungroup entry: refuses scene groups (nothing changes, undo
+    // untouched), otherwise dissolves a plain group into its parent.
+    ungroupLayer(id) {
+      const layer = this.getLayerById(id);
+      if (!layer) return { ok: false, message: '' };
+      const message = this.ungroupRefusal(layer);
+      if (message) return { ok: false, message };
+      if (!(layer.isGroup && layer.groupType === 'group')) return { ok: false, message: '' };
+      const dest = layer.parentId ?? null;
+      this.layers.forEach((l) => { if (l.parentId === id) l.parentId = dest; });
+      this.layers = this.layers.filter((l) => l.id !== id);
+      this.computeAllDisplayGeometry();
+      return { ok: true, message: '' };
+    }
+
+    // The scene3d group that owns a layer (walking up parentId), or null.
+    _sceneGroupOf(layerOrId) {
+      let node = typeof layerOrId === 'string' ? this.getLayerById(layerOrId) : layerOrId;
+      const seen = new Set();
+      while (node && !seen.has(node.id)) {
+        seen.add(node.id);
+        if (node.type === 'scene3d' && node.isGroup) return node;
+        node = node.parentId ? this.getLayerById(node.parentId) : null;
+      }
+      return null;
+    }
+
+    // Native duplicate offsets: object x +30, sun azimuth +40, point/spot/area
+    // x +30, ambient unchanged. Returns true when the layer is a scene member.
+    _offsetSceneDuplicate(l) {
+      const p = l && l.params;
+      if (!p) return false;
+      if (l.type === 'object3d') {
+        if (!p.transform || typeof p.transform !== 'object') p.transform = {};
+        p.transform.x = (Number(p.transform.x) || 0) + 30;
+        return true;
+      }
+      if (l.type === 'sceneLight3d') {
+        if (p.type === 'ambient') return true;
+        if (p.position && typeof p.position === 'object') p.position.x = (Number(p.position.x) || 0) + 30;
+        else if (Number.isFinite(Number(p.azimuth))) p.azimuth = (Number(p.azimuth) + 40) % 360;
+        return true;
+      }
+      return l.type === 'sceneGround3d' || l.type === 'booleanGroup3d';
     }
 
     _cloneLayerShallow(source, newId, dupName) {
@@ -3068,6 +3333,7 @@
       }
 
       let paths = [];
+      let statusSource = null;
       this.sceneComposeStats.lastTier = tier;
       if (memoHit) {
         // A worker-composed memo keeps its ink packed until a hit actually needs it.
@@ -3076,6 +3342,7 @@
           memo.lazy = null;
         }
         paths = cloneScenePaths(memo.paths);
+        statusSource = { booleanStatus: memo.booleanStatus };
         this.sceneComposeStats.hits += 1;
       } else {
         // Async settle (generateAsync): hand the compose input to the caller instead of running it.
@@ -3092,6 +3359,9 @@
         const fallbacks0 = SLStats ? SLStats.sceneFallbacks : 0;
         try {
           paths = pre ? pre.paths : (algo.generate(assembled, rng, noise, bounds) || []);
+          // booleanStatus rides on the generate result (non-enumerable) or, for a worker compose, beside the packed ink.
+          // A baked spin frame is a pose of the same scene: it keeps the status the settled compose reported.
+          statusSource = pre ? { booleanStatus: pre.spin ? group.booleanStatus : pre.booleanStatus } : paths;
           // Level S generate fell back to the pose compose (a missing bake): the next frames use the pose machinery.
           if (SLStats && SLStats.sceneFallbacks !== fallbacks0) { group._sceneLevelS = false; group._sceneLevelSFell = true; }
         } catch (err) {
@@ -3113,13 +3383,26 @@
           // A fresh settled measurement re-arms the law tier for the next drag.
           group._sceneLastLawDraftMs = null;
           if (memoKey && !failed && !lodFrame) {
+            const bStatus = statusSource && statusSource.booleanStatus;
             this._sceneComposeMemo.set(group, pre && pre.packed
-              ? { key: memoKey, modules, paths: null, lazy: pre.packed }
-              : { key: memoKey, modules, paths: cloneScenePaths(paths) });
+              ? { key: memoKey, modules, paths: null, lazy: pre.packed, booleanStatus: bStatus }
+              : { key: memoKey, modules, paths: cloneScenePaths(paths), booleanStatus: bStatus });
           }
         } else if (tier === 'law') {
           group._sceneLastLawDraftMs = ms;
         }
+      }
+      // Boolean status (ok|empty|budget|draft per group id) rides on the
+      // generate result when the scene module reports it; mirror it onto the
+      // scene layer and each boolean group so panels can show a notice. Plain
+      // runtime fields — exportState never serializes them.
+      {
+        const status = statusSource && statusSource.booleanStatus;
+        const has = status && typeof status === 'object';
+        group.booleanStatus = has ? status : undefined;
+        this.getLayerDescendants(group.id).forEach((l) => {
+          if (l.type === 'booleanGroup3d') l.booleanStatus = has ? status[l.id] : undefined;
+        });
       }
       // Provenance (mirrors the leaf `layer._pathsFromDraft`): consumers that
       // bake the group's ink (expand / flatten) must force a full recompose.
@@ -3325,7 +3608,7 @@
           const t0 = now();
           while (i < entries.length && now() - t0 < 4) out.push(Job.unpackEntry(entries[i++]));
           if (i < entries.length) setTimeout(step, 0);
-          else resolve({ paths: [], finished: out, packed: res.packed, bakes: res.bakes || [], ms: res.ms });
+          else resolve({ paths: [], finished: out, packed: res.packed, bakes: res.bakes || [], ms: res.ms, booleanStatus: res.booleanStatus });
         };
         setTimeout(step, 0);
       });
@@ -4016,6 +4299,16 @@
         // of a full-quality compose per pointer move.
         if (layer.type === 'scene3d' && layer.containerRole === 'scene') {
           this._composeSceneGroup(layer, { preview: isPreviewRequest(options), holdBakes: options && options.holdBakes === true });
+          return;
+        }
+        // A scene-tree container child (booleanGroup3d) owns no ink of its own,
+        // but its params (op, shadow, style) drive the owning scene. app.regen()
+        // generates the ACTIVE layer, so without this the Operation buttons wrote
+        // the new op and nothing recomposed: the canvas never changed.
+        const owner = this._sceneOwnerGroup(layer);
+        if (owner) {
+          if (isPreviewRequest(options)) this._composeSceneGroup(owner, { preview: true });
+          else this.computeAllDisplayGeometry();
         }
         return;
       }

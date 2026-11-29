@@ -46,8 +46,8 @@
       "mechanism": "Spacing is perfectly even everywhere — one pitch, the sparse-end pitch, over the whole form — and tone is carried entirely by pen weight, one weight per run, instead of by line density: a heavier pen or a doubled pass in the shadow, the strongest possible answer to a request for 100% even spacing.",
       "source": "This repository, weight round; output carries one meta.weightScale per path, read by both the renderer and the SVG export as a stroke-width multiplier.",
       "strengths": "Reaches a genuinely deep shadow (darkest L* 41.5 on sphere·hatch, 4.5 on crosshatch) at the cheapest ink of any tone-carrying law (884.6 mm, 25 paths) and very even spacing.",
-      "weaknesses": "The worst weight discontinuities in the set (up to nearly 4x between neighbouring pieces) and poor linearity (R2 0.122, off-line 28.7%, R2 0.001 on the cylinder).",
-      "chooseWhen": "Choose it when a deep shadow and even spacing at low plot cost are needed and visible weight quantisation is tolerable, or when the plotter has real pen-width control.",
+      "weaknesses": "The worst weight discontinuities in the set (up to nearly 4x between neighboring pieces) and poor linearity (R2 0.122, off-line 28.7%, R2 0.001 on the cylinder).",
+      "chooseWhen": "Choose it when a deep shadow and even spacing at low plot cost are needed and visible weight quantization is tolerable, or when the plotter has real pen-width control.",
       "caveat": null
     },
     {
@@ -67,7 +67,7 @@
       "n": 5,
       "family": "width",
       "singleWeight": false,
-      "mechanism": "Every ruling reserves a constant width w; inside it draws a black core of (1-c)*w with white bands of c*w/2 either side, c the local grey clamped to [c_min, c_max]. Nothing is ever dropped, so no ruling can vanish and no gap can open.",
+      "mechanism": "Every ruling reserves a constant width w; inside it draws a black core of (1-c)*w with white bands of c*w/2 either side, c the local gray clamped to [c_min, c_max]. Nothing is ever dropped, so no ruling can vanish and no gap can open.",
       "source": "Rössl & Kobbelt, Line-art rendering of 3D-models, Pacific Graphics 2000, §7.",
       "strengths": "Round 3's champion and the bar Round 4 was built to clear: R2 0.512, off-line 5.8%, zero free ends, and the best R2 of all twenty-nine README laws on sphere·crosshatch (0.789); its guarantees are structural — it cannot be made to drop a ruling, flood, or leave a hole.",
       "weaknesses": "Bound by the single-family floor (darkest L* 51.4 is not a deep shadow) and the highlight boundary stays visible, with a worst adjacent step of 79.43.",
@@ -103,7 +103,7 @@
       "n": 8,
       "family": "ladder",
       "singleWeight": true,
-      "mechanism": "Line density does not map linearly to perceived grey, so the intensity-to-coverage map is routed through a calibrated tone response (Murray-Davies ink area to CIE L*) and inverted, so apparent darkness is linear in scene radiance; it also divides by local screen pitch to remove foreshortening from the answer.",
+      "mechanism": "Line density does not map linearly to perceived gray, so the intensity-to-coverage map is routed through a calibrated tone response (Murray-Davies ink area to CIE L*) and inverted, so apparent darkness is linear in scene radiance; it also divides by local screen pitch to remove foreshortening from the answer.",
       "source": "Murray-Davies ink-area reflectance, with the perceptual half fitted by Sterzik, Meuschke, Cunningham & Lawonn, IEEE TVCG 30(1) 2024.",
       "strengths": "The only law whose target is stated in the units the eye uses; the plot floor binds on only 11 of 103 rulings on sphere·hatch, the most headroom in the set.",
       "weaknesses": "A correct target does not survive a one-verdict-per-ruling emitter: R2 0.049, L* span 9.4, darkest L* 79.2 on sphere·hatch, and the highest master-grid spacing CoV in the set (0.74).",
@@ -115,7 +115,7 @@
       "n": 9,
       "family": "width",
       "singleWeight": false,
-      "mechanism": "The anti-banding study on weightModulated: reproduces its per-run mean weight exactly but routes it through a 7th-order smoothstep plus a golden-ratio dither (W_DITHER 0.06), so residual quantisation is broken up rather than aligned; it deliberately does not split runs along the line.",
+      "mechanism": "The anti-banding study on weightModulated: reproduces its per-run mean weight exactly but routes it through a 7th-order smoothstep plus a golden-ratio dither (W_DITHER 0.06), so residual quantization is broken up rather than aligned; it deliberately does not split runs along the line.",
       "source": "This repository, weight round; smoothstep/dither anti-banding is standard practice, the comparison against weightModulated is the contribution.",
       "strengths": "Lower off-the-line error than weightModulated on three of five cells, deeper darks on the sphere and ellipsoid, identical ink and path count (884.6 mm, 25 paths), so the improvement is free at the plotter.",
       "weaknesses": "The dither makes the worst weight step worse, not better (4.049 along / 2.051 across, the largest in the table), and inherits every other weightModulated limitation.",
@@ -130,7 +130,7 @@
       "mechanism": "Where the ladder drops a ruling it leaves a tonal residual the next ruling cannot express; lozengeStipple spends that residual as short flicks along the dropped ruling's own track, thickening toward the shadow and tapering to bare paper in the light.",
       "source": "Hendrick Goltzius' dotted lozenge; RISD Museum, The Brilliant Line: Following the Early Modern Engraver, 1480-1650.",
       "strengths": "The most characterful mark in the set with a historical engraving idiom behind it, and it genuinely reaches the darks on the cylinder (darkest L* 28.6, the deepest reading of any grid law there).",
-      "weaknesses": "Real free ends (23.75 mm on sphere·hatch, up to 23.94 mm on crosshatch) — a craft defect, not a rounding artefact — the worst adjacent spacing step in the table (8x), and the highest ink of any law in the roster.",
+      "weaknesses": "Real free ends (23.75 mm on sphere·hatch, up to 23.94 mm on crosshatch) — a craft defect, not a rounding artifact — the worst adjacent spacing step in the table (8x), and the highest ink of any law in the roster.",
       "chooseWhen": "Choose it for the engraved look on a single hero object where the free ends read as deliberate flicks; not for a scene, technical drawing, or bounded plot time.",
       "caveat": null
     },
@@ -145,7 +145,7 @@
       "weaknesses": "It only acts in the deepest 15%, so on a fixture where little of the form is that dark it barely engages: R2 0.014, L* span 7.3, darkest L* 86.6, worst linearity in the table (off-line 88.4%).",
       "chooseWhen": "Choose it as a shadow-region partner to another law, not as the whole tone law — the answer when the deep shadow has gone flat and a second family is not wanted, but only where real deep shadow exists in the drawing.",
       "caveat": "This only shades the very darkest part of the form, so with little deep shadow (a shallow sun angle, a light setup) it can look inactive. That is expected.",
-      "measured": "This is a CONTROL/REFUTATION on this fixture: its poor overall numbers are a fixture artefact because it only acts in the darkest 15% of the tone range, which this scene, at this sun angle, barely reaches.",
+      "measured": "This is a CONTROL/REFUTATION on this fixture: its poor overall numbers are a fixture artifact because it only acts in the darkest 15% of the tone range, which this scene, at this sun angle, barely reaches.",
       "caveatKind": "info"
     },
     {
@@ -191,11 +191,11 @@
       "n": 15,
       "family": "bundle",
       "singleWeight": true,
-      "mechanism": "bundleCount with the N-to-N+1 pass boundary ridden on a smooth low-frequency wave in (ruling index, arc length); the ruling index enters at the golden angle so neighbouring rulings never share a phase and the boundary becomes a ragged curve instead of a traceable contour.",
+      "mechanism": "bundleCount with the N-to-N+1 pass boundary ridden on a smooth low-frequency wave in (ruling index, arc length); the ruling index enters at the golden angle so neighboring rulings never share a phase and the boundary becomes a ragged curve instead of a traceable contour.",
       "source": "Threshold modulation from ordered dithering, applied to a pass-count boundary rather than to a pixel.",
       "strengths": "Second-best off-the-line in the table on cylinder·hatch (5.4%), and it does successfully break the level contour into a ragged edge, as designed.",
-      "weaknesses": "A documented negative result: waving the boundary made long-wave moire worse, not better (3.43 vs bundleCount's 2.90 on sphere·hatch), trading a local artefact for a global one, and R2 also drops.",
-      "chooseWhen": "Don't choose it on this evidence — it is documented so the idea is not tried a third time; if a level contour needs dithering, do it at higher frequency, or change what is quantised instead (bundleEased).",
+      "weaknesses": "A documented negative result: waving the boundary made long-wave moire worse, not better (3.43 vs bundleCount's 2.90 on sphere·hatch), trading a local artifact for a global one, and R2 also drops.",
+      "chooseWhen": "Don't choose it on this evidence — it is documented so the idea is not tried a third time; if a level contour needs dithering, do it at higher frequency, or change what is quantized instead (bundleEased).",
       "caveat": "Dithered bundles can make moire more visible than Count mode. If you see new banding, switch back to Integer pass count.",
       "caveatKind": "warning"
     },
@@ -204,7 +204,7 @@
       "n": 16,
       "family": "bundle",
       "singleWeight": true,
-      "mechanism": "The end geometry made explicit: pass k is inset k steps from both ends of its ruling, so a bundle closes to its single centre line at each end instead of stopping square, and the free ends are staggered by a nib apiece rather than stacked on one contour.",
+      "mechanism": "The end geometry made explicit: pass k is inset k steps from both ends of its ruling, so a bundle closes to its single center line at each end instead of stopping square, and the free ends are staggered by a nib apiece rather than stacked on one contour.",
       "source": "The copperplate lozenge again (Goltzius; RISD, The Brilliant Line), here as a bundle terminus rather than a stipple.",
       "strengths": "The best-looking bundle terminus of the six — the ends taper rather than chop — and the deepest 5th-percentile readings of the non-flooding bundle laws on the cylinder and the ellipsoid.",
       "weaknesses": "The inset removes ink exactly where the bundle was widest, so linearity suffers (R2 as low as 0.499 on the cylinder), and free ends are still 13.3-20.1 mm.",
@@ -277,11 +277,11 @@
       "n": 22,
       "family": "contField",
       "singleWeight": true,
-      "mechanism": "The control for whether continuity is worth anything, or whether 128 levels would do: the same integrated field with the gap quantised to CF_LEVELS discrete sizes, run at 16, 128 and 256 against the continuous original.",
+      "mechanism": "The control for whether continuity is worth anything, or whether 128 levels would do: the same integrated field with the gap quantized to CF_LEVELS discrete sizes, run at 16, 128 and 256 against the continuous original.",
       "source": "This repository, answering Webb, Praun, Finkelstein & Hoppe, NPAR 2002, whose 64 levels settle the tone question.",
       "strengths": "It settles a question and the answer is not the obvious one: R2 barely moves across the levels sweep (0.007 total), so the tone is done at 16 levels, while monotonicity runs 53% to 71% to 84% at 16/128/256 — continuity buys the ease, not the tone.",
       "weaknesses": "By construction it is a control, not a candidate: at 128 levels it is strictly worse-ordered than the continuous field it copies and carries every one of that field's ramp weaknesses.",
-      "chooseWhen": "Choose it to make the argument, not the drawing; if a pipeline must quantise the gap, this is the evidence for how many levels it needs (256, set by the ease, not 16, set by the tone).",
+      "chooseWhen": "Choose it to make the argument, not the drawing; if a pipeline must quantize the gap, this is the evidence for how many levels it needs (256, set by the ease, not 16, set by the tone).",
       "caveat": null
     },
     {
@@ -289,7 +289,7 @@
       "n": 23,
       "family": "threePen",
       "singleWeight": false,
-      "mechanism": "One even grid at the medium nib's own floor — spacing never changes — and tone is carried by the pen mix alone: a broad and a fine nib alternating on neighbouring rulings give an intermediate apparent weight with no width variation along a stroke. The three-pen analogue of weightModulated.",
+      "mechanism": "One even grid at the medium nib's own floor — spacing never changes — and tone is carried by the pen mix alone: a broad and a fine nib alternating on neighboring rulings give an intermediate apparent weight with no width variation along a stroke. The three-pen analogue of weightModulated.",
       "source": "Pen-mix screening; the same idea as interleaved multitone screens in relief printing.",
       "strengths": "The cheapest plot of the three-pen family and the smoothest highlight falloff (8.56 on sphere·hatch, the family's best), because an even grid has no boundary for the ink to stop at; zero free ends on every cell.",
       "weaknesses": "R2 only 0.004-0.154 on the hatch cells — the even grid that buys the smooth highlight also refuses to carry the ramp — and long-wave moire is high (10.34) because two alternating nib widths on a fixed grid is itself periodic.",
@@ -358,7 +358,7 @@
       "n": 28,
       "family": "threePen",
       "singleWeight": false,
-      "mechanism": "Nib per surface region, not per tone: the facing ratio nz (1 at the centre of the form, 0 on the silhouette) picks the nib, so the limb is broad and the crown fine whatever the light is doing; tone stays entirely on spacing.",
+      "mechanism": "Nib per surface region, not per tone: the facing ratio nz (1 at the center of the form, 0 on the silhouette) picks the nib, so the limb is broad and the crown fine whatever the light is doing; tone stays entirely on spacing.",
       "source": "This repository, as the control for whether a pen assignment that ignores tone still reads as form.",
       "strengths": "It does read as form — the broad limb and fine crown give a strong, immediate sense of roundness with no reference to the light at all — and darkest L* 43.1 beats whiteBand's 51.4.",
       "weaknesses": "Carries almost no tone: L* span 4.4 on sphere·hatch and R2 0.000, the lowest R2 of any tone-carrying law in the table, with the highest master-grid spacing CoV in the entire table (0.876).",
@@ -376,7 +376,7 @@
       "source": null,
       "strengths": "Best R2 of the mark-language laws measured on sphere·hatch (0.714, against whiteBand's 0.512) with the widest span among the clean open-stroke group (37.9), and by far the cheapest plot of the round — a whole row is one pen-down, so only 58 paths against whiteBand's 450.",
       "weaknesses": "Saturates lighter than the nesting-outline marks (darkest L* 46.2 versus 4.5 for the lozenge/triangle marks), and, like all twelve mark laws, costs far more ink than whiteBand (4007 mm vs 1192 mm) because a single-weight drawing must lay every unit of tone as length.",
-      "chooseWhen": "Choose it for a fast, single-pen plot that still tracks tone well and a mid-grey floor rather than true black is acceptable.",
+      "chooseWhen": "Choose it for a fast, single-pen plot that still tracks tone well and a mid-gray floor rather than true black is acceptable.",
       "caveat": null
     },
     {
@@ -396,7 +396,7 @@
       "n": 31,
       "family": "mark",
       "singleWeight": true,
-      "mechanism": "One mark language morphing through four states as tone deepens: dot, dash, full unbroken ruling, and past that a band of parallel passes an ink width apart. The period is fixed; only the mark's own extent changes. It realises the dissolution ramp the perceptual literature licenses — hatch, stipple and triangle marks reading as one continuous manifold.",
+      "mechanism": "One mark language morphing through four states as tone deepens: dot, dash, full unbroken ruling, and past that a band of parallel passes an ink width apart. The period is fixed; only the mark's own extent changes. It realizes the dissolution ramp the perceptual literature licenses — hatch, stipple and triangle marks reading as one continuous manifold.",
       "source": "Sterzik, Meuschke, Cunningham & Lawonn, IEEE TVCG 2024 — hatch, stipple and triangles lie on one perceptual manifold.",
       "strengths": "Second-best R2 of the round (0.640) with a wide span (36.6) and clean moire (7.59 RMS), as low as an open-stroke mark despite covering four visual states.",
       "weaknesses": "High path count for its ink (2246 pen-downs against mkScribble's 58) because each dot/dash/ruling/band transition is its own piece, and darkest L* is only 46.0, well short of the nesting-outline marks' true black.",
@@ -408,7 +408,7 @@
       "n": 32,
       "family": "mark",
       "singleWeight": true,
-      "mechanism": "A round dot drawn as a pen-down Archimedean spiral at an ink-width turn pitch — i.e. a filled disc — placed on a hex lattice with alternate rows offset by half a period. Tone is carried by dot SIZE at a fixed count; it reaches black when neighbouring discs grow until they touch. It is mezzotint/aquatint's own tone channel, and the only law in the round with no linear mark at all.",
+      "mechanism": "A round dot drawn as a pen-down Archimedean spiral at an ink-width turn pitch — i.e. a filled disc — placed on a hex lattice with alternate rows offset by half a period. Tone is carried by dot SIZE at a fixed count; it reaches black when neighboring discs grow until they touch. It is mezzotint/aquatint's own tone channel, and the only law in the round with no linear mark at all.",
       "source": "Mezzotint/aquatint tonal convention.",
       "strengths": "Third-best R2 of the round (0.616) with a wide span (36.3) and moire (8.06 RMS) as clean as whiteBand's own (8.93), and it is the round's one genuinely non-linear mark, useful where a linear hatch texture is unwanted.",
       "weaknesses": "844 pen-downs (one per dot) for 3915 mm of ink, and darkest L* only 44.9 — short of the nesting-outline marks' true black.",
@@ -420,9 +420,9 @@
       "n": 33,
       "family": "wave",
       "singleWeight": false,
-      "mechanism": "The baseline of ten Round-6 nested-wave laws. A chart-space lateral serpentine wave is drawn in phase between neighbouring rulings; its amplitude never drops below a floor share of the drawn pitch (so waviness survives into the highlight rather than vanishing, which was Round 5's defect) and is additionally bounded in millimetres (0.34-0.80 mm) so the texture keeps one visual scale everywhere. Tone itself is carried by a continuous SPACING FIELD, eased in pitch space from the ordinary L*-linear target; where the spacing closes to the plot floor, stroke weight silently takes over the remainder of the tone.",
+      "mechanism": "The baseline of ten Round-6 nested-wave laws. A chart-space lateral serpentine wave is drawn in phase between neighboring rulings; its amplitude never drops below a floor share of the drawn pitch (so waviness survives into the highlight rather than vanishing, which was Round 5's defect) and is additionally bounded in millimeters (0.34-0.80 mm) so the texture keeps one visual scale everywhere. Tone itself is carried by a continuous SPACING FIELD, eased in pitch space from the ordinary L*-linear target; where the spacing closes to the plot floor, stroke weight silently takes over the remainder of the tone.",
       "source": "This repository, Round 6 — the amplitude-as-texture / spacing-as-tone split, following the Round 5 negative result on amplitudeOnly.",
-      "strengths": "Cuts unintended bare area to 3.3% (from interlockWeave's 34.1%) and keeps the elongation model within 1.5% of the realised polyline length (1.068 modelled vs 1.050 real) — the round's two headline fixes.",
+      "strengths": "Cuts unintended bare area to 3.3% (from interlockWeave's 34.1%) and keeps the elongation model within 1.5% of the realized polyline length (1.068 modelled vs 1.050 real) — the round's two headline fixes.",
       "weaknesses": "Modest R2 (0.188 on sphere·hatch) and off-the-line 11.7%, and on cylinder·hatch the whole family including this law collapses to R2 near 0 because a cylinder's wide near-constant-radiance band drives spacing to the plot floor everywhere at once and the wave floods it.",
       "chooseWhen": "Choose it as the default Round-6 wave law when a texture needs to stay visibly wavy across the whole tone range rather than straightening in the highlight.",
       "caveat": "Line weight thickens and thins along each line: where the wave spacing gets too tight to draw cleanly, weight carries the shading.",
@@ -448,7 +448,7 @@
       "n": 35,
       "family": "wave",
       "singleWeight": false,
-      "mechanism": "The interlock: neighbouring rulings carry a chart-space lateral wave in ANTI-PHASE, each crest pointing into its neighbour's trough. Amplitude is capped live at the clearance the plot floor allows — the \"minimum open space\" figure the Round 5 study reports.",
+      "mechanism": "The interlock: neighboring rulings carry a chart-space lateral wave in ANTI-PHASE, each crest pointing into its neighbor's trough. Amplitude is capped live at the clearance the plot floor allows — the \"minimum open space\" figure the Round 5 study reports.",
       "source": "This repository, Round 5 nested-serpentine study.",
       "strengths": "The round's anti-phase reference point: darkest L* 50.9 on sphere·hatch with 1253 mm of ink and 752 pen-downs, and a median darks clearance of 1.30 mm.",
       "weaknesses": "Its amplitude collapses to near zero in the lit region (0.3% of the shadow mean retained) because k = wvRamp(I) goes to zero above the light threshold — a straight ruling in the highlight, the defect the whole Round 6 wave family was built to fix — and unintended bare area is the worst of the wave laws measured (34.1%).",
@@ -504,10 +504,10 @@
       "n": 39,
       "family": "mono",
       "singleWeight": true,
-      "mechanism": "Builds a genuine direction field over the body rather than picking a fixed or scheduled ruling angle: the initial tangent is perpendicular to the screen gradient of camera depth, then smoothed by Kang's unsigned rule (the neighbour's contribution is signed by phi = sign(t.t') and weighted by wd = |t.t'|), which stops a plain vector diffusion from manufacturing swirl at a degenerate point. Confidence is the field's own anisotropy, so a place with no preferred direction is dominated by its neighbours. Rulings are then placed as the field's own depth isocontours, at an evenly-spaced separation driven by the tone.",
+      "mechanism": "Builds a genuine direction field over the body rather than picking a fixed or scheduled ruling angle: the initial tangent is perpendicular to the screen gradient of camera depth, then smoothed by Kang's unsigned rule (the neighbor's contribution is signed by phi = sign(t.t') and weighted by wd = |t.t'|), which stops a plain vector diffusion from manufacturing swirl at a degenerate point. Confidence is the field's own anisotropy, so a place with no preferred direction is dominated by its neighbors. Rulings are then placed as the field's own depth isocontours, at an evenly-spaced separation driven by the tone.",
       "source": "Kang, Lee & Chui's edge tangent flow, built here on the body's own depth field rather than on an image.",
       "strengths": "The first law in the mono roster to construct a genuine direction field rather than a fixed or scheduled angle; on sphere·hatch it posts R2 0.470 with a wide span (33.6), and it reaches its darkest at the plot floor on every cell.",
-      "weaknesses": "Confidence weighting can still be dominated by neighbours at a degenerate point; it carries the highest off-the-line deviation of the direction-field group on sphere·hatch (14.0%, against defectSplit’s and mezzoRegion’s 2.1%), and on sphere·crosshatch that rises to 23.1% once a second family is composed on top of the flow.",
+      "weaknesses": "Confidence weighting can still be dominated by neighbors at a degenerate point; it carries the highest off-the-line deviation of the direction-field group on sphere·hatch (14.0%, against defectSplit’s and mezzoRegion’s 2.1%), and on sphere·crosshatch that rises to 23.1% once a second family is composed on top of the flow.",
       "chooseWhen": "Choose it when the body's own depth field should visibly steer the ruling curvature — a form where direction itself should read as shape, not just density.",
       "caveat": null
     },
@@ -516,9 +516,9 @@
       "n": 40,
       "family": "mono",
       "singleWeight": true,
-      "mechanism": "A line field on a closed body must carry a total winding index of +2 and cannot be combed flat; every hatching law leaves the unavoidable singularities wherever the parameterisation happened to put them, typically the chart's poles. This law designs them instead: the +2 is split into four +1/2 defects, two driven onto the silhouette and two buried in the deepest shadow where the ink is closing up anyway, realised as the argument sum theta(p) = sum k_i * arg(p - d_i), with rulings its integral curves at a tone-driven separation.",
+      "mechanism": "A line field on a closed body must carry a total winding index of +2 and cannot be combed flat; every hatching law leaves the unavoidable singularities wherever the parameterization happened to put them, typically the chart's poles. This law designs them instead: the +2 is split into four +1/2 defects, two driven onto the silhouette and two buried in the deepest shadow where the ink is closing up anyway, realized as the argument sum theta(p) = sum k_i * arg(p - d_i), with rulings its integral curves at a tone-driven separation.",
       "source": null,
-      "strengths": "Joint lowest deviation of the whole mono roster on sphere·hatch (2.1%, tied with mezzoRegion) and the best R2 of the direction-field group (0.497), because the unavoidable topological defect is placed deliberately rather than left wherever the chart's parameterisation puts it.",
+      "strengths": "Joint lowest deviation of the whole mono roster on sphere·hatch (2.1%, tied with mezzoRegion) and the best R2 of the direction-field group (0.497), because the unavoidable topological defect is placed deliberately rather than left wherever the chart's parameterization puts it.",
       "weaknesses": "Still a direction-field law with the ordinary hatch ceiling — the plot floor is only reached in isolated pockets — and on sphere·crosshatch deviation still climbs to 29.6% once a second family is added.",
       "chooseWhen": "Choose it whenever a hatched sphere, or a similarly closed body, would otherwise show a visible whorl at the chart's pole — it designs the singularity out of sight instead.",
       "caveat": null
@@ -528,10 +528,10 @@
       "n": 41,
       "family": "mono",
       "singleWeight": true,
-      "mechanism": "The mezzotint route. Instead of a scheduled second and third family at fixed angles, the form is partitioned into irregular regions by a blue-noise scatter, and each region takes its own ruling angle drawn from a set with a 30-degree minimum separation. There is no global direction anywhere, so there is no global period and no lattice for the eye to lock onto — the whole drawing is one texture at one clearance whose orientation decorrelates every few millimetres, with tone carried entirely by the clearance inside each region.",
+      "mechanism": "The mezzotint route. Instead of a scheduled second and third family at fixed angles, the form is partitioned into irregular regions by a blue-noise scatter, and each region takes its own ruling angle drawn from a set with a 30-degree minimum separation. There is no global direction anywhere, so there is no global period and no lattice for the eye to lock onto — the whole drawing is one texture at one clearance whose orientation decorrelates every few millimeters, with tone carried entirely by the clearance inside each region.",
       "source": "The mezzotint route, applied to ruling direction rather than to dot removal.",
       "strengths": "Widest L* span of the mono direction-field group (63.3) and reaches the plot floor in the darks on every cell measured, because there is no scheduled global angle for the tone to run out of room against.",
-      "weaknesses": "Highest moire of the direction-field group (20.95 RMS) — decorrelating the angle every few millimetres removes the classic lattice beat but replaces it with region-boundary noise — and the highest highlight falloff among the four.",
+      "weaknesses": "Highest moire of the direction-field group (20.95 RMS) — decorrelating the angle every few millimeters removes the classic lattice beat but replaces it with region-boundary noise — and the highest highlight falloff among the four.",
       "chooseWhen": "Choose it for a hatched form where a single global ruling angle would produce a visible period, and a mezzotint-like irregular grain is acceptable in its place.",
       "caveat": "On a Superellipsoid, a small blank spot can appear where a region boundary meets a seam in the form. Rare and minor.",
       "measured": "One 3.2 mm bare spot survives on superellipsoid, where a region boundary lands on the chart seam. It is the only mezzoRegion cell over 2.3 mm and it is not the white-gap defect the monoline fix closed — superellipsoid’s unreachable area is 0.00%.",
@@ -554,11 +554,11 @@
       "n": 43,
       "family": "mono",
       "singleWeight": true,
-      "mechanism": "Constant mark count. Every ruling carries the same number of marks wherever it runs, and only the ratio of mark to gap moves — no mark is ever born or killed as tone changes. The period is fixed in screen millimetres and the duty runs from a fifth to unity, so marks lengthen into the shadow until they meet their neighbours (the ruling becomes continuous) and shorten into the light until they are pen-down dots.",
+      "mechanism": "Constant mark count. Every ruling carries the same number of marks wherever it runs, and only the ratio of mark to gap moves — no mark is ever born or killed as tone changes. The period is fixed in screen millimeters and the duty runs from a fifth to unity, so marks lengthen into the shadow until they meet their neighbors (the ruling becomes continuous) and shorten into the light until they are pen-down dots.",
       "source": null,
       "strengths": "No mark is ever born or killed as tone changes, so there is no locus where a mark \"appears\" for the eye to trace — its texture frequency is exactly the same everywhere and only the duty cycle moves.",
-      "weaknesses": "Narrow span (about 18 L* on the light cells) and R2 only 0.393-0.620, because the fixed period caps how dark the drawing can get before neighbouring marks must literally merge into a continuous ruling.",
-      "chooseWhen": "Choose it where a perfectly steady mark frequency (a fixed dots-per-millimetre grain) matters more than reaching a deep shadow.",
+      "weaknesses": "Narrow span (about 18 L* on the light cells) and R2 only 0.393-0.620, because the fixed period caps how dark the drawing can get before neighboring marks must literally merge into a continuous ruling.",
+      "chooseWhen": "Choose it where a perfectly steady mark frequency (a fixed dots-per-millimeter grain) matters more than reaching a deep shadow.",
       "caveat": "Open paper in highlight areas is intentional: marks shrink to dots there, so the gaps are the shading working as designed.",
       "measured": "Its widest bare gaps — 4.5 mm on sphere, 3.9 mm on capsule, 2.6 mm on ellipsoid — are the highlight dots, not holes. At low duty the mark shortens until it is a pen-down dot, so open paper between dots in the light is the duty cycle doing its job. Read the widest-bare-gap row for this law as mark spacing.",
       "caveatKind": "info"
@@ -568,7 +568,7 @@
       "n": 44,
       "family": "mono",
       "singleWeight": true,
-      "mechanism": "Shorten-only ends, at one width. Every ruling of the family exists over the whole form and is never dropped; tone is carried by how far each ruling's two ends are pulled back from the silhouette, continuously, as a smooth function of the local tone at the end itself. Neighbouring rulings' ends are staggered by a low-discrepancy offset so the retraction reads as a soft envelope rather than a row of stops.",
+      "mechanism": "Shorten-only ends, at one width. Every ruling of the family exists over the whole form and is never dropped; tone is carried by how far each ruling's two ends are pulled back from the silhouette, continuously, as a smooth function of the local tone at the end itself. Neighboring rulings' ends are staggered by a low-discrepancy offset so the retraction reads as a soft envelope rather than a row of stops.",
       "source": null,
       "strengths": "Highest R2 of the whole mono roster on the hatch and contour cells (0.826-0.875) — a per-ruling free-end retraction that is a smooth function of the local tone at the end fits the light better than any full-field direction or spacing law measured here — and zero highlight-falloff residual, because the end simply is not there rather than fading.",
       "weaknesses": "Narrowest span of any usable mono law (about 17.8-17.9 on the light cells) — the mechanism can only ever remove ink at the ends, so it never reaches a real shadow (darkest L* 81) — and it produces real, deliberate free ends, the opposite of the roster's usual zero-free-end guarantee.",
@@ -606,9 +606,9 @@
       "n": 47,
       "family": "mono",
       "singleWeight": true,
-      "mechanism": "A perfect maze, carved on a grid whose cell size is the tone, and the maze's walls are the drawing. A perfect maze has exactly one path between any two cells, so its wall set is a connected, dead-end-free network that fills its region completely and evenly with no periodicity at all, because the spanning tree is randomised. Depth comes from the cell-size gradient, which recedes with the surface; it reaches black where the cell drops to about two ink widths and the walls of adjacent cells abut into a solid.",
+      "mechanism": "A perfect maze, carved on a grid whose cell size is the tone, and the maze's walls are the drawing. A perfect maze has exactly one path between any two cells, so its wall set is a connected, dead-end-free network that fills its region completely and evenly with no periodicity at all, because the spanning tree is randomized. Depth comes from the cell-size gradient, which recedes with the surface; it reaches black where the cell drops to about two ink widths and the walls of adjacent cells abut into a solid.",
       "source": null,
-      "strengths": "Like voronoiWeb, lays a connected, dead-end-free network with no periodicity at all because the spanning tree is randomised — a measurable ink area with no direction and no lattice to moire against, and the cell-size gradient alone recedes with the surface.",
+      "strengths": "Like voronoiWeb, lays a connected, dead-end-free network with no periodicity at all because the spanning tree is randomized — a measurable ink area with no direction and no lattice to moire against, and the cell-size gradient alone recedes with the surface.",
       "weaknesses": "Weakest R2 of the entire mono roster in the sweep (0.000-0.027) and the smallest span — the maze-carving mechanism is far more sensitive to overall cell budget than to the local tone target, so it barely tracks the light at all — and among the highest path counts alongside voronoiWeb.",
       "chooseWhen": "Choose it purely for the aperiodic, labyrinthine texture itself — a decorative or puzzle-like fill — not where the drawing needs to track the light.",
       "caveat": null
@@ -629,7 +629,7 @@
     },
     "contField": {
       "label": "Continuous spacing fields",
-      "idea": "A ruling's position is integrated continuously from the tone rather than selected from a grid, so the spacing itself can ease with no quantisation anywhere."
+      "idea": "A ruling's position is integrated continuously from the tone rather than selected from a grid, so the spacing itself can ease with no quantization anywhere."
     },
     "bundle": {
       "label": "Adjacent-pass bundles",
@@ -649,13 +649,13 @@
     },
     "mono": {
       "label": "Monoline depth",
-      "idea": "One constant-width pen line law per depth or perceptual mechanism (direction fields, real black at one pen, diagnosed holes, aperiodic non-lattice fills) rather than a scheduled multi-family texture. These plates and numbers were re-made after the fix to surface-fill-mono.js. The chart inverse used to seed Newton from a lattice uniform in the parameter square, which refused 17.63% of the visible surface on superellipsoid and left white gaps; it now seeds from a screen-uniform lattice, keeps the closest sample it saw and line-searches, and every walk step is verified against the chart, so a walk can no longer jump the parameter square and draw a chord between two valid but non-adjacent points. Ink outside the silhouette is 0.00 mm across all 81 charted cells, where it was 165.4 mm, and superellipsoid’s unreachable area is 0.00%, where etfKang’s was 11.38%. What is left is real and is not a gap: a sub-millimetre seam on superellipsoid, about 0.96 mm wide, along the one curve where the chart’s derivative genuinely does not exist."
+      "idea": "One constant-width pen line law per depth or perceptual mechanism (direction fields, real black at one pen, diagnosed holes, aperiodic non-lattice fills) rather than a scheduled multi-family texture. These plates and numbers were re-made after the fix to surface-fill-mono.js. The chart inverse used to seed Newton from a lattice uniform in the parameter square, which refused 17.63% of the visible surface on superellipsoid and left white gaps; it now seeds from a screen-uniform lattice, keeps the closest sample it saw and line-searches, and every walk step is verified against the chart, so a walk can no longer jump the parameter square and draw a chord between two valid but non-adjacent points. Ink outside the silhouette is 0.00 mm across all 81 charted cells, where it was 165.4 mm, and superellipsoid’s unreachable area is 0.00%, where etfKang’s was 11.38%. What is left is real and is not a gap: a sub-millimeter seam on superellipsoid, about 0.96 mm wide, along the one curve where the chart’s derivative genuinely does not exist."
     }
   },
   "notes": {
     "physicalConstants": "The plot floor is 2.2x the pen width (PLOT_FLOOR_PEN = 2.2), which is 0.66 mm at the shipped 0.3 mm pen: two rulings closer than that do not read as two, the paper bridges, and no law may rule tighter. One ruled family saturates at ink area 0.509 (pitch = 2 x nib / tone bottoms out at the floor), which is L* about 76; no spacing law can go darker than that without breaking the floor rule. Going deeper past 0.509 takes one of four moves: a wider stroke (a swell), a crossed second family, an overdraw, or lowering the floor itself — which contFieldTouch and bundleSubNib do deliberately, and both are counted as flooding by the repository's own definition. Layers also do not superpose linearly, and the error goes both ways: a single family under-delivers (0.408 measured against 0.509 predicted) while a crossed pair over-delivers — XH_DEEP_AREA was measured at 0.72 against a predicted 0.85 — which is Salisbury et al.'s \"lightening factor\" (SIGGRAPH 1997) seen from both sides. There is also a nib-dependent asymmetry: at the document floor the broad nib overlaps and is solid black without any law's help, while the fine nib is floor-bound below solid and can never touch — \"lines touching for pure black\" is a property of which nib is in the holder, not of the algorithm.",
     "blindSpot": "Sterzik, Meuschke, Cunningham & Lawonn (IEEE TVCG 30(1), 2024) fitted psychometric curves to crowd-sourced pairwise comparisons of illustrative textures and found that crosshatched and single-direction textures occupy separated perceptual clusters, with each texture family carrying its own response curve. The consequence is structural: any ramp that crosses between a single-direction texture and a crossed one carries a perceptual step that no coverage match removes — matching ink area across the transition, which is what every law here does, makes the two sides equal in ink and still unequal to a viewer. The measurement rig is blind to this: every metric is computed from ink area in a perceptual window, which is exactly the quantity matched across the boundary, so the residual step falls in the rig's own null space. A law can score a clean R2 and low moire and still show a visible seam where its second family enters. Closing the gap needs a per-family response curve (Sterzik's a and b differ by family) applied before the coverage is composed, not after — that work is not done.",
     "howToReadNumbers": "R2 is the straight-line fit of apparent CIE L* against the scene radiance the fill itself used (apparent L* comes from ink area in a 3 mm window via Murray-Davies reflectance); off-the-line is the worst bin's deviation from that line, as a percentage. L* span is the range of apparent L* the drawing actually covers, and darkest L* is a 5th-percentile 3 mm-window reading — the darkest tone covering a region, not a spot, with a min column for the single darkest window. Monotonic % is the share of adjacent-gap transitions that widen with the light — the property that reads as tone easing. Spacing CoV and the largest adjacent spacing step count line indices on the master grid, which is the right unit for a law that drops rulings from a comb but no unit at all for one that integrates a position (a continuously-placed family tabulates as CoV 0 / step 1x there, which would misleadingly read as perfectly even). That is why the gap is also measured a second, independent way, directly on the paper: scan lines run perpendicular to the dominant ruling direction and every crossing is found analytically against the emitted segments, which is where \"adjacent gap ratio\" comes from; it corroborates the grid-based numbers where both exist, except for the adjacent-pass family, where the paper gap is dominated by the sub-nib step between passes inside a bundle rather than by the bundle pitch. Highlight falloff is the 95th-percentile |gradient of L*| where radiance is at least 0.55 — how abruptly the ink stops at the lit end. Moire RMS / long-wave is the tone residual the light does not explain, measured at the 3 mm window and again after a 5 mm blur.",
-    "refutations": "Three results were judged more valuable than the laws that produced them. First, changing what is quantised beats refining the quantiser: two independent attempts to remove the integer level contour from inside bundleEased by refining the quantiser directly failed, but moving the transfer function from the ink to the white gap — the same integers, a different quantity — took R2 from 0.512 to 0.792 and L* span from 29 to 42.1, with no width channel at all. Second, continuity buys the ease, not the tone: contFieldQuant's levels sweep shows the ramp settled by 16 levels (R2 moves only 0.007 across the whole sweep) while monotonicity keeps climbing, 53% to 71% to 84%, through 256 — Webb et al.'s 64 levels answer the tone question and do not touch the ease question. Third, a seam spread across a band of form disappears, a seam on a boundary does not: the three-pen laws that substitute nibs per ruling on a schedule across a band of form hold the tier seam to 9.3-11.4 L*, below whiteBand's own 28.8, while the three that put the seam on a family boundary score 37.6-53.8 — penCross deliberately put its seam on the perceptual cluster boundary hoping one discontinuity would hide the other, and got the worst seam of the ten, because the two discontinuities add rather than hide each other. Two measurements would not render at all: contFieldTouch on sphere·crosshatch produces no measurable tone — both families flood, the cell renders as a solid black disc, and R2, L* span, moire and highlight falloff all come back 0, which is real evidence for its hatch-only licence but must not be read as \"perfectly even\" or \"no moire\" — there is simply nothing left to measure; and penCross never draws with its fine nib at all — 0 paths at the 0.87x multiplier on all five cells — so a law specified with three nibs emits only two, and the table records its width range as 1.73-3.1x rather than 0.87-3.1x as the visible symptom."
+    "refutations": "Three results were judged more valuable than the laws that produced them. First, changing what is quantized beats refining the quantiser: two independent attempts to remove the integer level contour from inside bundleEased by refining the quantiser directly failed, but moving the transfer function from the ink to the white gap — the same integers, a different quantity — took R2 from 0.512 to 0.792 and L* span from 29 to 42.1, with no width channel at all. Second, continuity buys the ease, not the tone: contFieldQuant's levels sweep shows the ramp settled by 16 levels (R2 moves only 0.007 across the whole sweep) while monotonicity keeps climbing, 53% to 71% to 84%, through 256 — Webb et al.'s 64 levels answer the tone question and do not touch the ease question. Third, a seam spread across a band of form disappears, a seam on a boundary does not: the three-pen laws that substitute nibs per ruling on a schedule across a band of form hold the tier seam to 9.3-11.4 L*, below whiteBand's own 28.8, while the three that put the seam on a family boundary score 37.6-53.8 — penCross deliberately put its seam on the perceptual cluster boundary hoping one discontinuity would hide the other, and got the worst seam of the ten, because the two discontinuities add rather than hide each other. Two measurements would not render at all: contFieldTouch on sphere·crosshatch produces no measurable tone — both families flood, the cell renders as a solid black disc, and R2, L* span, moire and highlight falloff all come back 0, which is real evidence for its hatch-only licence but must not be read as \"perfectly even\" or \"no moire\" — there is simply nothing left to measure; and penCross never draws with its fine nib at all — 0 paths at the 0.87x multiplier on all five cells — so a law specified with three nibs emits only two, and the table records its width range as 1.73-3.1x rather than 0.87-3.1x as the visible symptom."
   }
 }

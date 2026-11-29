@@ -685,7 +685,7 @@
       case 'crossDensityRatio': return clamp(finite(value, 1), 0.25, 2);
       case 'tripleHatch': return value === true;
       // Phase 3 — true-spiral mapper controls.
-      case 'spiralPitch': return clamp(finite(value, 3), 0.5, 20);
+      case 'spiralPitch': return clamp(finite(value, 3), 0.35, 20);
       case 'spiralAngleOffset': return clamp(finite(value, 0), 0, 360);
       case 'spiralCenter': return SPIRAL_CENTERS.includes(value) ? value : 'centroid';
       case 'axisSnap': return value === true;
@@ -699,7 +699,7 @@
       // CONTOUR: region (concentric inset rings, the faceted look) vs surface
       // (parametric parallels, the curved default); an explicit mm step alias.
       case 'contourStyle': return CONTOUR_STYLES.includes(value) ? value : 'surface';
-      case 'contourStep': return clamp(finite(value, 3), 0.5, 40);
+      case 'contourStep': return clamp(finite(value, 3), 0.18, 40);
       // STIPPLE: dot mark shape/size/rotation + deterministic lattice jitter.
       case 'dotSize': return clamp(finite(value, 0.7), 0.1, 3);
       case 'dotShape': return DOT_SHAPES.includes(value) ? value : 'dot';
@@ -1159,12 +1159,20 @@
   const normalizeObjectShadow = (shadow) => {
     const src = isObject(shadow) ? shadow : {};
     const enabled = src.enabled === true ? true : (src.enabled === false ? false : null);
-    // Per-object RECEIVE override: null (absent) follows the scene's "Shadows land on objects"; true receives even
-    // with the scene flag off; false never receives. Written only when non-null so a default file is byte-identical.
+    // `receive` (tri-state like `enabled`): absent/null = follow the scene default
+    // (`shadow.shadowReceiveOnObjects`), true = this object receives shadows from other
+    // objects, false = it never does. Written only when non-null so a default file is byte-identical.
     const out = { enabled };
     if (src.receive === true) out.receive = true;
     else if (src.receive === false) out.receive = false;
     return out;
+  };
+
+  // A boolean group's cast/receive toggles. Absent when both are inherit (null)
+  // so a group without an override keeps its exact pre-existing shape.
+  const groupShadowEntry = (shadow) => {
+    const n = normalizeObjectShadow(shadow);
+    return (n.enabled === null && n.receive === undefined) ? {} : { shadow: n };
   };
   // Cast: only an explicit Off drops the object's shadow (null / Auto / On cast) — onto the ground AND onto other objects.
   const objectCastsShadow = (obj) => !(obj && obj.shadow && obj.shadow.enabled === false);
@@ -1580,6 +1588,7 @@
           name: typeof bp.name === 'string' && bp.name ? bp.name : item.id,
           op: GROUP_OPS.includes(bp.op) ? bp.op : 'none',
           children: (Array.isArray(item.children) ? item.children : []).filter((c) => typeof c === 'string'),
+          ...groupShadowEntry(bp.shadow),
           ...groupTransformEntry(bp.transform),
         });
         // Same inherit-when-unstyled rule as an object3d child.
@@ -1648,6 +1657,7 @@
         name: typeof group.name === 'string' && group.name ? group.name : `Group ${index + 1}`,
         op: GROUP_OPS.includes(group.op) ? group.op : 'none',
         children,
+        ...groupShadowEntry(group.shadow),
         ...groupTransformEntry(group.transform),
       });
     });

@@ -81,7 +81,7 @@ const LABELS = {
   contFieldTouch: 'Continuous Field · Touch',
   contFieldFore: 'Continuous Field · Foreshortened',
   contFieldSurface: 'Continuous Field · Surface',
-  contFieldQuant: 'Continuous Field · Quantised',
+  contFieldQuant: 'Continuous Field · Quantized',
 
   // threePen (all 6 are library — see LIBRARY_IDS)
   penInterleave: 'Pen · Interleave',
@@ -188,7 +188,7 @@ for (const law of doc.laws) {
 // are named after. Relabel them, and say in plain words what their sub-controls reach
 // (the (i) popover and the Fill Style note read `chooseWhen`).
 const SURVIVOR_COPY = {
-  ladder: { label: 'Ladder (default)', extra: 'Spacing switches to a continuous field with smooth easing (Sigmoid or L*-linear curve, Screen / Foreshortened / Surface / Quantised metric, Plot-floor or Touching closest approach). Extra marks adds flicks where rungs drop, or a deep-shadow traverse.' },
+  ladder: { label: 'Ladder (default)', extra: 'Spacing switches to a continuous field with smooth easing (Sigmoid or L*-linear curve, Screen / Foreshortened / Surface / Quantized metric, Plot-floor or Touching closest approach). Extra marks adds flicks where rungs drop, or a deep-shadow traverse.' },
   taperedEnds: { label: 'Width Ribbon', extra: 'Width from picks Tone, Calligraphic nib angle or Isophotes; Ends picks Tapered or Hard.' },
   bundleCount: { label: 'Bundle', extra: 'Closest approach picks Touching or Overlapping (a 0.55 ink step, up to 13 passes); Bundle ends picks Square or Lozenge.' },
   ampSpacing: { label: 'Wave', extra: 'Phase picks In-phase or Interlocked; Waveform picks Serpentine, Loop or Zigzag; Pen down picks one stroke per ruling or one per family (in-phase).' },
@@ -305,7 +305,7 @@ const COLLAPSE = {
         { value: 'screen', label: 'Screen metric', law: 'contFieldSigmoid' },
         { value: 'foreshortened', label: 'Foreshortening-corrected', law: 'contFieldFore' },
         { value: 'surface', label: 'Surface metric', law: 'contFieldSurface' },
-        { value: 'quantised', label: 'Quantised gaps', law: 'contFieldQuant' },
+        { value: 'quantised', label: 'Quantized gaps', law: 'contFieldQuant' },
       ],
     },
     {
@@ -321,7 +321,7 @@ const COLLAPSE = {
     {
       key: 'widthFrom', label: 'Width from', default: 'tone',
       options: [
-        { value: 'tone', label: 'Tone (grey)' },
+        { value: 'tone', label: 'Tone (gray)' },
         { value: 'nibAngle', label: 'Calligraphic nib angle' },
         { value: 'isophote', label: 'Isophotes (shading contours)' },
       ],
