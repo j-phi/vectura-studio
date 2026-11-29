@@ -41,12 +41,20 @@ for (const vp of VIEWPORTS) {
       const { a, s } = await boot(page);
       await rowOf(page, a).locator('.lvl-name').click();
       await rowOf(page, s).locator('.lvl-name').click({ modifiers: ['Control'] });
+      // A toast lives 3 s; on a busy machine the effect regen can hold the page past that, so record every toast
+      // the page shows instead of racing its removal.
+      await page.evaluate(() => {
+        window.__toasts = [];
+        new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach((n) => {
+          if (n.nodeType === 1 && n.matches('.vectura-toast')) window.__toasts.push(n.textContent);
+        }))).observe(document.body, { childList: true, subtree: true });
+      });
       await page.locator('#btn-menu-effect').click();
       await page.hover('#btn-effect-distort');
       await page.click('#effect-sub-distort >> text=Noise displace');
       expect(await types(page, a)).toEqual(['ripple', 'clip', 'mirror', 'noise']);
       expect(await types(page, s)).toEqual(['noise']);
-      await expect(page.locator('.vectura-toast').last()).toContainText('2 layers');
+      await expect.poll(() => page.evaluate(() => window.__toasts.join('|'))).toContain('2 layers');
     });
 
     test('22. right-click targets open the §1.2-1.5 menus (matched by data-cmd); an unselected row is selected first', async ({ page }) => {

@@ -48,7 +48,11 @@ test.describe('Noise displace effect', () => {
 
     await rack(page).locator('.noise-card').nth(0).locator('.noise-card-head').click(); // open layer 1 (one open at a time)
     // real pointer drag on the first layer's amplitude: live canvas, one history entry
+    // Opening a layer animates the rack (is-animating, then a scrollIntoView): measure the slider only once the
+    // rows have settled, or the press lands beside it.
+    await expect(rack(page).locator('.noise-card.is-animating')).toHaveCount(0);
     const slider = rack(page).locator('.noise-card').nth(0).locator('input[data-noise-key="amplitude"]');
+    await slider.scrollIntoViewIfNeeded();
     const bb = await slider.boundingBox();
     const hBefore = await hist(page);
     const sBefore = await sig(page);
@@ -68,6 +72,9 @@ test.describe('Noise displace effect', () => {
 
   test('Reset and Randomize act on the layer; delete keeps one layer', async ({ page }) => {
     await boot(page);
+    // Let the freshly added effect finish building and animating before the first click (a rebuild replaces the buttons).
+    await expect(rack(page).locator('.noise-card')).toHaveCount(1);
+    await expect(rack(page).locator('.noise-card.is-animating')).toHaveCount(0);
     await rack(page).locator('.noise-card').nth(0).locator('.noise-rand').click();
     await expect.poll(async () => JSON.parse(await stack(page))[0][2]).not.toBe(1.5);
     await rack(page).locator('.noise-card').nth(0).locator('.noise-reset').click();

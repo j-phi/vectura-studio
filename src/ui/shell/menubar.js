@@ -419,8 +419,11 @@
       // submenu (the mouseleave used to hide it right after the tap opened it). Touch uses tap-to-toggle
       // and a tap outside the submenu row closes it.
       let touchMode = false;
-      document.addEventListener('pointerdown', (e) => {
-        touchMode = e.pointerType === 'touch';
+      // The outside tap closes the open submenu on its CLICK, not on pointerdown: touch layouts show the submenu
+      // inline, so collapsing it on pointerdown moved the tapped row out from under the finger and the tap on a
+      // later row (Shape after Distort) never became a click.
+      document.addEventListener('pointerdown', (e) => { touchMode = e.pointerType === 'touch'; }, true);
+      document.addEventListener('click', (e) => {
         if (touchMode && !panel.hidden && !wrap.contains(e.target)) hide();
       }, true);
       // A press on the row decides touch vs mouse before any emulated mouseenter/mouseleave arrives.
