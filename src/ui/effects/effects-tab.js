@@ -11,8 +11,8 @@
  *   UI.EffectsTab.get(ui)             the per-UI controller
  *
  * Tab rules (spec 11.1): groups open on Effects and their Algorithm tab is disabled. Shape and text
- * layers open on Effects too; their first tab keeps its own title (Path, Text) because their transform
- * and source controls live there. Algorithm layers keep the tab the person last chose. Changing a
+ * layers open on their first tab (Path, Text), which holds their transform and source controls; Effects
+ * is one click away. Algorithm layers keep the tab the person last chose. Changing a
  * layer's algorithm keeps its effects (they live on the layer, not in params). Legacy Mirror and Morph
  * modifier layers and 3D scene trees show no tabs and keep their own panels.
  *
@@ -131,7 +131,7 @@
       this.layerId = layer.id;
       this.kind = kind;
       this.active = true;
-      if (changed) this.tab = kind === 'algo' ? this.pref : 'effects';
+      if (changed) this.tab = kind === 'group' ? 'effects' : kind === 'algo' ? this.pref : 'algorithm';
       if (kind === 'group') this.tab = 'effects';
       this.applyTab();
     }

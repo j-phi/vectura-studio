@@ -64,8 +64,6 @@ const addDefaultTextLayer = async (page, touch) => {
     window.app.regen();
     window.app.ui.renderLayers && window.app.ui.renderLayers();
     window.app.ui.buildControls();
-    // Text layers open on the Effects tab (spec 11.1); the Text panel lives on the first tab.
-    window.app.ui.showEffectsTab('algorithm');
   });
   await openLeftPane(page, touch);
   await page.waitForSelector('.vtp-fontpick-trigger', { state: 'attached' });
