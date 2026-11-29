@@ -811,6 +811,10 @@ CI lives in `.github/workflows/test.yml`:
 
 ## Release Notes
 
+### 1.5.55 - Feature punchlist wave 0
+- **Lock marks to surface** stays available on 3D objects that receive shadows (current light model).
+- **Groundwork for upcoming features:** shared field and brush maps, a tone engine with a hatch style, a parameter schema and a latest-wins preview scheduler. No visible change yet; APIs in `docs/foundation-interfaces.md`.
+
 ### 1.5.52 - Layer Effects
 - **Effects on any layer or group.** Ripple, Noise displace, Jitter, Twist, Taper, Clip and Mirror stack non-destructively in a new Effects tab, with strength, falloff, canvas guides, an `fx` badge in Layers, an Effect menu, context menus and `Alt/Option`-drag copy.
 - **Mirror is an effect.** Old Mirror containers are migrated on open (a few stay as "legacy mirror" rows you can convert). Files are now format v3; older Vectura versions open them without effects or mirrors.

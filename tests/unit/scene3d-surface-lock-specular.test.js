@@ -186,6 +186,25 @@ describe('SurfaceLock: tone model v2 wiring (H1)', () => {
       expect(SL.explainMarkSpace({ markSpace: 'surface' }, { ...SL.exclusionCtx({ ...p, tone: { model: 'legacy' } }, obj), spec }).reason).toBe('receiveShadow');
     });
 
+    it('PRH-130: receiving the cast shadow changes a v2 locked scene\'s ink like it changes the pose scene (within the ink bar)', () => {
+      // Surface and pose differ in absolute ink by design (separate rulings), so compare the shadow-receive EFFECT: ink(receive) / ink(no receive).
+      const inkOf = (markSpace, receive) => {
+        const s = buildSurfaceLockScene(V, { kind: 'two', ground: false, shadow: true, markSpace });
+        s.group.params.shadow = Object.assign({}, s.group.params.shadow, { shadowReceiveOnObjects: receive });
+        LR.setLightAzEl(s, 90, 8);
+        SL.resetStats();
+        const total = LR.measure(s).totalInk;
+        return { total, levelS: SL.stats.sceneFrames };
+      };
+      const lockedOn = inkOf('surface', true); const lockedOff = inkOf('surface', false);
+      const poseOn = inkOf('pose', true); const poseOff = inkOf('pose', false);
+      expect(lockedOn.levelS).toBeGreaterThan(0); // receiving shadows no longer drops the locked scene to pose
+      expect(poseOff.total).toBeGreaterThan(0);
+      const lockedEffect = lockedOn.total / lockedOff.total; const poseEffect = poseOn.total / poseOff.total;
+      expect(Math.abs(lockedEffect - poseEffect)).toBeLessThan(0.15);
+      expect(lockedOn.total).toBeGreaterThanOrEqual(lockedOff.total * 0.98); // the shadow adds ink, never removes it
+    }, 120000);
+
     it('M8: ink inside the box\'s cast shadow on the sphere is at least the ambient-tone ink', () => {
       const s = build();
       LR.setLightAzEl(s, 90, 8); // toward-light +x: the box (x = 45) shades the sphere
