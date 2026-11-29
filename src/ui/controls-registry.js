@@ -2375,7 +2375,8 @@
         { value: 'triangleMesh', label: 'Triangle Mesh' },
       ],
     },
-    { id: 'primitiveDetail', label: 'Primitive Detail', type: 'range', min: 4, max: 100, step: 1, livePreview: true },
+    // Randomize cap: pyramid at detail 61 with hatching took 10 s (219 s under jsdom); 32 stays near a second.
+    { id: 'primitiveDetail', label: 'Primitive Detail', type: 'range', min: 4, max: 100, step: 1, randomMax: 32, livePreview: true },
     { id: 'primitiveScaleX', label: 'Scale X', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'primitiveScaleY', label: 'Scale Y', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'primitiveScaleZ', label: 'Scale Z', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
@@ -2441,9 +2442,11 @@
     { id: 'normalFlipY', label: 'Flip Normal Y', type: 'checkbox', showIf: (p) => p.mapType === 'normal' },
     { id: 'clipBlackAreas', label: 'Clip Black Areas', type: 'checkbox' },
     { id: 'artworkSize', label: 'Artwork Size', type: 'range', min: 30, max: 260, step: 1, displayUnit: 'mm', livePreview: true },
-    // Randomize caps: sampleDetail 176 + amplitude 94 gave 275k paths and froze the app (F4).
-    { id: 'amplitude', label: 'Amplitude', type: 'range', min: 0, max: 160, step: 0.5, displayUnit: 'mm', randomMax: 60, livePreview: true },
-    { id: 'sampleDetail', label: 'Sample Detail', type: 'range', min: 12, max: 220, step: 1, randomMax: 36, livePreview: true },
+    // Randomize caps: sampleDetail 176 + amplitude 94 gave 275k paths and froze the app (F4). Hidden-line
+    // clipping grows with relief times grid size (amplitude 25 + detail 28 + 36 columns took 5 s), so the
+    // caps keep a randomized plane near a second.
+    { id: 'amplitude', label: 'Amplitude', type: 'range', min: 0, max: 160, step: 0.5, displayUnit: 'mm', randomMax: 12, livePreview: true },
+    { id: 'sampleDetail', label: 'Sample Detail', type: 'range', min: 12, max: 220, step: 1, randomMax: 24, livePreview: true },
     // Map Blur smooths the sampled height source pre-tone for EVERY mode
     // (lines/mesh/topography/bars), so it is no longer gated to topography.
     { id: 'mapBlur', label: 'Map Blur', type: 'range', min: 0, max: 100, step: 1, livePreview: true },
@@ -2452,7 +2455,7 @@
     { id: 'contrast', label: 'Contrast', type: 'range', min: -50, max: 100, step: 1, livePreview: true },
     { type: 'section', label: 'Lines / Mesh' },
     { id: 'rows', label: 'Rows', type: 'range', min: 2, max: 120, step: 1, randomMax: 50, showIf: (p) => p.mode === 'lines' || p.mode === 'mesh', livePreview: true },
-    { id: 'columns', label: 'Columns', type: 'range', min: 2, max: 120, step: 1, randomMax: 50, showIf: (p) => p.mode === 'mesh' || p.mode === 'topography', livePreview: true },
+    { id: 'columns', label: 'Columns', type: 'range', min: 2, max: 120, step: 1, randomMax: 28, showIf: (p) => p.mode === 'mesh' || p.mode === 'topography', livePreview: true },
     { id: 'horizontalLineAngle', label: 'Line Angle', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => p.mode === 'lines', livePreview: true },
     { id: 'horizontalLinesAsPlanes', label: 'Lines as Planes', type: 'checkbox', showIf: (p) => p.mode === 'lines' },
     { id: 'baseHeight', label: 'Base Height', type: 'range', min: 0, max: 10, step: 0.01, showIf: (p) => p.mode === 'lines' && p.horizontalLinesAsPlanes, livePreview: true },

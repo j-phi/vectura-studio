@@ -5,8 +5,8 @@
  * times with a seeded RNG, regenerates the layer through the real engine and
  * checks: non-empty, finite output, within a time budget.
  *
- * DEPENDS_ON lists the one known soft failure (jsdom-only wavetable timing); every
- * other run is a hard check.
+ * DEPENDS_ON lists the jsdom-only gaps (wavetable timing, pattern tiles that need getTotalLength);
+ * every other run is a hard check.
  */
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
@@ -19,6 +19,12 @@ const SEED = 20260728;
 const DEPENDS_ON = {
   // Not audited as slow in a browser; jsdom runs the wavetable noise stack several times slower.
   wavetable: { slow: 'jsdom-only: not slow in the browser audit' },
+  // Chrome runs the same draw (pyramid, triangle mesh, dash hidden lines) in ~0.2 s; jsdom's VM realm makes the
+  // Math-heavy occlusion loop an order of magnitude slower. The 10 s / 219 s real cost was primitiveDetail 61, now capped.
+  topoform: { slow: 'jsdom-only: 0.2 s in Chrome (primitiveDetail is capped for Randomize)' },
+  // jsdom has no SVGGeometryElement.getTotalLength, so the pattern tiles built from SVG circles and paths
+  // (hero_intersecting-circles, hero_moroccan ...) sample to nothing here; in a browser every pick has geometry.
+  pattern: { blank: 'jsdom-only: no getTotalLength, checked in a real browser' },
 };
 
 const NON_RANDOMIZABLE = new Set(['expanded', 'text', 'group', 'shape', 'object3d', 'scene3d', 'sceneGround3d']);
@@ -74,7 +80,8 @@ describe('Randomize never gives blank, NaN or slow output', () => {
     const { window } = runtime;
     window.app = new window.Vectura.App();
     app = window.app;
-    types = Object.keys(window.Vectura.ALGO_DEFAULTS).filter((t) => !NON_RANDOMIZABLE.has(t) && Array.isArray(window.Vectura.UI.CONTROL_DEFS[t]));
+    const only = process.env.RANDOMIZE_TYPES ? new Set(process.env.RANDOMIZE_TYPES.split(',')) : null;
+    types = Object.keys(window.Vectura.ALGO_DEFAULTS).filter((t) => (!only || only.has(t)) && !NON_RANDOMIZABLE.has(t) && Array.isArray(window.Vectura.UI.CONTROL_DEFS[t]));
   });
 
   afterAll(() => {
@@ -117,7 +124,7 @@ describe('Randomize never gives blank, NaN or slow output', () => {
             else failures.push(note);
           }
           if (problems.length && process.env.RANDOMIZE_DUMP) {
-            console.log(type, i, problems.join(','), JSON.stringify(layer.params).slice(0, 1500), before.length);
+            console.log(type, i, problems.join(','), JSON.stringify(layer.params).slice(0, Number(process.env.RANDOMIZE_DUMP) > 1 ? 1e6 : 1500), before.length);
           }
         }
       } finally {
