@@ -185,9 +185,10 @@ describe('Scene3D panel: correctness fixes (tree scenes)', () => {
       expect(density).toBeTruthy();
       density.value = String(Math.log2(80)); fire(density, 'input'); fire(density, 'change');
       expect(layer.params.style.params.fillDensity).toBe(80);
-      const angle = container.querySelector('input.angle-inp[aria-label="Fill angle (degrees)"]');
+      const angle = container.querySelector('.mp-dial[data-dial-param="fillAngle"]');
       expect(angle).toBeTruthy();
-      expect(angle.value).toBe('45');
+      expect(angle.getAttribute('aria-valuenow')).toBe('45');
+      expect(angle.closest('.mp-dial-row').querySelector('input[type="range"]').value).toBe('45');
       expect(container.textContent).toMatch(/Stroke/);
       expect(container.textContent).toMatch(/Highlight/);
     });

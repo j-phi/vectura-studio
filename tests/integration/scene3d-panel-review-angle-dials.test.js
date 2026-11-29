@@ -1,5 +1,5 @@
 /**
- * Scene 3D panel review (items A1/A2): one Angle convention on every surface
+ * Scene 3D panel review (items A1/A2; angle rows are the shared DialSlider since layer effects): one Angle convention on every surface
  * and dials that reach their descriptor's full range.
  *
  *   - The numeric field of every fillAngle dial shows the STORED value
@@ -63,63 +63,76 @@ describe('Scene3D panel: angle dials share one convention and reach their full r
     const sel = [...container.querySelectorAll('select')].find((s) => [...(s.options || [])].some((o) => o.value === 'contour'));
     sel.value = mapper; fire(sel, 'change');
   };
-  const dialOf = (container, aria) => container.querySelector(`input.angle-inp[aria-label="${aria} (degrees)"]`).closest('.angle-ctrl').querySelector('svg.angle-dial');
-  const needleOf = (container) => container.querySelector('.angle-ctrl line.dial-needle');
-  const typeAngle = (container, aria, text) => {
-    const input = container.querySelector(`input.angle-inp[aria-label="${aria} (degrees)"]`);
-    input.value = text; key(input, 'Enter');
+  // The shared DialSlider: the dial carries the aria range and the hand (--angle on the pin), its paired
+  // range input and value box carry the STORED value.
+  const dialOf = (container, param) => container.querySelector(`.mp-dial[data-dial-param="${param}"]`);
+  const rowOf = (container, param) => dialOf(container, param).closest('.mp-dial-row');
+  const sliderOf = (container, param) => rowOf(container, param).querySelector('input[type="range"]');
+  const boxOf = (container, param) => rowOf(container, param).querySelector('.slider-val');
+  const setSlider = (container, param, v) => {
+    const el = sliderOf(container, param);
+    el.value = String(v); fire(el, 'input'); fire(el, 'change');
   };
+  const typeAngle = (container, param, text) => {
+    const input = boxOf(container, param);
+    fire(input, 'focus');
+    input.value = text; fire(input, 'blur');
+  };
+  const pinOf = (container, param) => dialOf(container, param).querySelector('.mp-dial-pin').style.getPropertyValue('--angle');
 
   test('leaf: the numeric field shows the stored angle (45 by default) and typing 0 stores 0', () => {
     const { container, layer } = mountLeaf('hatch');
     clickTab(container, 'style');
-    const input = container.querySelector('input.angle-inp');
-    expect(input.value).toBe('45');
-    typeAngle(container, 'Fill angle', '0');
+    expect(sliderOf(container, 'fillAngle').value).toBe('45');
+    expect(dialOf(container, 'fillAngle').getAttribute('aria-valuenow')).toBe('45');
+    typeAngle(container, 'fillAngle', '0');
     expect(layer.params.style.params.fillAngle).toBe(0);
   });
 
-  const handOf = (c) => { const n = needleOf(c); return [Number(n.getAttribute('x2')) - 19, Number(n.getAttribute('y2')) - 19]; };
   const storedStyle = (layer) => (layer.params.styleTable.byObject['obj-1'] || { params: {} }).params;
 
   test('leaf and scene Style tab agree: same stored value, same hand direction', () => {
     const leaf = mountLeaf('hatch', { fillAngle: 0 });
     clickTab(leaf.container, 'style');
-    const leafHand = handOf(leaf.container);
-    const leafValue = leaf.container.querySelector('input.angle-inp').value;
+    const leafPin = pinOf(leaf.container, 'fillAngle');
+    const leafValue = sliderOf(leaf.container, 'fillAngle').value;
     const scene = mountGroupObjectScope();
     clickTab(scene.container, 'style');
     setMapper(scene.container, 'hatch');
-    typeAngle(scene.container, 'Hatch angle', '0');
+    setSlider(scene.container, 'fillAngle', 0);
     expect(storedStyle(scene.layer).fillAngle).toBe(0);
     expect(leafValue).toBe('0');
-    expect(scene.container.querySelector('input.angle-inp').value).toBe('0');
-    const [sx, sy] = handOf(scene.container);
-    // stored 0 = hatch runs east -> hand points right (+x, ~0 y), on both surfaces
-    expect(leafHand[0]).toBeGreaterThan(10); expect(Math.abs(leafHand[1])).toBeLessThan(1);
-    expect(sx).toBeCloseTo(leafHand[0], 3); expect(sy).toBeCloseTo(leafHand[1], 3);
+    expect(sliderOf(scene.container, 'fillAngle').value).toBe('0');
+    // stored 0 = hatch runs east -> the compass pin sits at 90deg (east) on both surfaces
+    expect(leafPin).toBe('90deg');
+    expect(pinOf(scene.container, 'fillAngle')).toBe('90deg');
   });
 
-  test('Cross angle dial reports its 10..170 domain and Arrow keys stay inside it', () => {
+  test('Cross angle dial reports its 10..170 domain and stays inside it', () => {
     const { container, layer } = mountGroupObjectScope();
     clickTab(container, 'style');
     setMapper(container, 'crosshatch');
-    expect(dialOf(container, 'Crosshatch angle delta').getAttribute('aria-valuemin')).toBe('10');
-    expect(dialOf(container, 'Crosshatch angle delta').getAttribute('aria-valuemax')).toBe('170');
-    for (let i = 0; i < 100; i++) key(dialOf(container, 'Crosshatch angle delta'), 'ArrowRight');
+    expect(dialOf(container, 'crossAngleDelta').getAttribute('aria-valuemin')).toBe('10');
+    expect(dialOf(container, 'crossAngleDelta').getAttribute('aria-valuemax')).toBe('170');
+    expect(sliderOf(container, 'crossAngleDelta').min).toBe('10');
+    expect(sliderOf(container, 'crossAngleDelta').max).toBe('170');
+    setSlider(container, 'crossAngleDelta', 170);
     expect(storedStyle(layer).crossAngleDelta).toBe(170);
-    for (let i = 0; i < 200; i++) key(dialOf(container, 'Crosshatch angle delta'), 'ArrowLeft');
+    setSlider(container, 'crossAngleDelta', 10);
     expect(storedStyle(layer).crossAngleDelta).toBe(10);
+    typeAngle(container, 'crossAngleDelta', '400');
+    expect(storedStyle(layer).crossAngleDelta).toBeLessThanOrEqual(170);
   });
 
   test('Slice Tilt dial reaches negative values (-180..180)', () => {
     const { container, layer } = mountGroupObjectScope();
     clickTab(container, 'style');
     setMapper(container, 'contourSlice');
-    expect(dialOf(container, 'Slice plane tilt').getAttribute('aria-valuemin')).toBe('-180');
-    expect(dialOf(container, 'Slice plane tilt').getAttribute('aria-valuemax')).toBe('180');
-    key(dialOf(container, 'Slice plane tilt'), 'ArrowLeft');
-    key(dialOf(container, 'Slice plane tilt'), 'ArrowLeft');
+    expect(dialOf(container, 'sliceTilt').getAttribute('aria-valuemin')).toBe('-180');
+    expect(dialOf(container, 'sliceTilt').getAttribute('aria-valuemax')).toBe('180');
+    setSlider(container, 'sliceTilt', -2);
     expect(storedStyle(layer).sliceTilt).toBe(-2);
+    setSlider(container, 'sliceTilt', -180);
+    expect(storedStyle(layer).sliceTilt).toBe(-180);
   });
 });
