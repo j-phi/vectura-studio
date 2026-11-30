@@ -62,6 +62,20 @@ const bind = (extra = {}) => {
 };
 
 describe('TouchHold', () => {
+  it('a held touch still gets no compat click when onFire rebuilds the list and detaches the pressed card', () => {
+    const fired = [];
+    bind({ onFire: (d) => { fired.push(d); d.target.remove(); } });
+    const { c, inner } = card('a');
+    inner.dispatchEvent(pe('pointerdown'));
+    advance(510);
+    expect(fired).toHaveLength(1);
+    expect(c.isConnected).toBe(false);
+    // The finger lifts: touchend targets the detached card and never reaches the document.
+    const end = new dom.window.Event('touchend', { bubbles: true, cancelable: true });
+    inner.dispatchEvent(end);
+    expect(end.defaultPrevented).toBe(true);
+  });
+
   it('fires at the configured hold time and dispatches progress then fire', () => {
     const { fired } = bind();
     const { inner } = card('a');

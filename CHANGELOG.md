@@ -6,6 +6,15 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Layer Effects touch fixes (v1.5.59)
+
+#### Fixed
+- **Touch targets of the Layer Effects release.** The Transform "Scale effects" checkbox has a 44 px hit area on touch, and slider rows wrap their value chip under the track when a half-width pair (Tile Spacing X / Y) or a dial row (Fill angle) would leave under 44 px of track.
+- **Escape closes a row's ⋯ menu on a 3D scene child.** Opening the menu now selects the row, and the canvas Escape handler cleared that selection before the menu saw the key. It now leaves Escape to any open menu.
+- **The ⋯ button reports its menu.** Opening the menu from an unselected row rebuilt the list and left `aria-expanded` on a detached button; it is set on the live one.
+- **No ghost click after a row long-press.** The touch hold now blocks the browser's compat click on the pressed card even when opening the menu rebuilt the list under the finger.
+- **Tests.** The held-lift case expects the pressed row to be selected (the intended Layer Effects behavior), and the "every ⋯ menu" case runs in four parts so each stays inside its 60 s budget now that each menu selects its row.
+
 ### Feature punchlist wave 0 (v1.5.58)
 
 #### Fixed

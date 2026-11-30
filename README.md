@@ -811,6 +811,9 @@ CI lives in `.github/workflows/test.yml`:
 
 ## Release Notes
 
+### 1.5.59 - Layer Effects touch fixes
+- **Touch.** The Transform "Scale effects" checkbox and the Tile Spacing / Fill angle sliders meet the 44 px target. A row's ⋯ menu closes with Escape on 3D scene children and reports its open state, and a long-press no longer sends a ghost click.
+
 ### 1.5.58 - Feature punchlist wave 0
 - **Lock marks to surface** stays available on 3D objects that receive shadows (current light model).
 - **Groundwork for upcoming features:** shared field and brush maps, a tone engine with a hatch style, a parameter schema and a latest-wins preview scheduler. No visible change yet; APIs in `docs/foundation-interfaces.md`.

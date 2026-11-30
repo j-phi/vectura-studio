@@ -920,6 +920,12 @@
   // `anchorEl` (keyboard opens): the menu hangs off that element's bottom-left and Esc refocuses it.
   const _openTargetAt = (ui, target, x, y, { source = 'mouse', expandedBtn = null, anchorEl = null } = {}) => {
     if (target.ownerId && target.kind !== 'effectCard') _selectAloneIfNeeded(ui, target.ownerId);
+    // Selecting an unselected row re-renders the list, so the ⋯ button that was tapped is gone from the page:
+    // aria-expanded would land on a detached node. Take the live button of the same row instead.
+    if (expandedBtn && !expandedBtn.isConnected && expandedBtn.classList && expandedBtn.classList.contains('lvl-more') && target.ownerId) {
+      const live = document.querySelector(`#layer-list [data-layer-id="${target.ownerId}"] .lvl-more`);
+      if (live) expandedBtn = live;
+    }
     const menu = _ensureMenu();
     const layer = target.ownerId ? _findLayer(ui, target.ownerId) : null;
     const baseItems = _itemsForTarget(ui, target);

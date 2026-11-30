@@ -81,22 +81,29 @@
     };
   };
 
-  // Block native scroll/compat click for the rest of a fired touch.
-  const installBlockers = () => {
+  // Block native scroll/compat click for the rest of a fired touch. `origin` is the element the finger went down on:
+  // touch events keep targeting it for the whole gesture, so when onFire rebuilds the list (a row menu selects its
+  // row) and the element is detached, its touchend never reaches the document. It gets the blockers too.
+  const installBlockers = (origin) => {
     const d = doc();
     const c = cfg();
+    const hosts = origin && origin !== d ? [d, origin] : [d];
     const onMove = (e) => { if (e.cancelable) e.preventDefault(); };
     const onEnd = (e) => { if (e.type === 'touchend' && e.cancelable) e.preventDefault(); off(); };
     let timer = null;
     function off() {
-      d.removeEventListener('touchmove', onMove, true);
-      d.removeEventListener('touchend', onEnd, true);
-      d.removeEventListener('touchcancel', onEnd, true);
+      hosts.forEach((h) => {
+        h.removeEventListener('touchmove', onMove, true);
+        h.removeEventListener('touchend', onEnd, true);
+        h.removeEventListener('touchcancel', onEnd, true);
+      });
       if (timer) clearTimeout(timer);
     }
-    d.addEventListener('touchmove', onMove, { capture: true, passive: false });
-    d.addEventListener('touchend', onEnd, { capture: true, passive: false });
-    d.addEventListener('touchcancel', onEnd, { capture: true, passive: false });
+    hosts.forEach((h) => {
+      h.addEventListener('touchmove', onMove, { capture: true, passive: false });
+      h.addEventListener('touchend', onEnd, { capture: true, passive: false });
+      h.addEventListener('touchcancel', onEnd, { capture: true, passive: false });
+    });
     return { off, expire: () => { timer = setTimeout(off, c.ghostClickMs); } };
   };
 
@@ -165,7 +172,7 @@
       h.ring = null;
       h.fired = true;
       lastFireAt = now();
-      h.blockers = installBlockers();
+      h.blockers = installBlockers(h.target);
       popEl.classList.add('touch-hold-pop');
       popEl.style.setProperty('--th-pop-ms', `${c.popMs}ms`);
       popEl.style.setProperty('--th-pop-scale', String(c.popScale));

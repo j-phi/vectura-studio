@@ -285,11 +285,15 @@ test.describe('TUX-012 layers panel on touch', () => {
     expect(bad, `200px pane:\n${bad.join('\n')}`).toEqual([]);
   });
 
-  test('every desktop action reachable on touch', async ({ page }, testInfo) => {
+  // Opening a row's ⋯ menu selects the row (Layer Effects), and each selection rebuilds the left pane (about a second for a
+  // Petalis row on a loaded runner). One test over all 19 rows ran past its 60 s budget, so the rows run in parts of three, and
+  // the menu actions that change the document run in a test of their own. Every row and action is still covered.
+  const ROW_PARTS = [0, 3, 6, 9, 12, 15, 18].map((from) => [`rows ${from + 1}${from === 18 ? ' onward' : `-${from + 3}`}`, from, from === 18 ? Infinity : from + 3]);
+  for (const [part, from, to] of ROW_PARTS) test(`every desktop action reachable on touch (${part})`, async ({ page }, testInfo) => {
     await setup(page, testInfo);
     await prepViewport(page, testInfo);
     const VW = await page.evaluate(() => window.__VW);
-    const rowIds = await page.evaluate(() => [...document.querySelectorAll('#layer-list [data-lvl-id]')].map((e) => e.dataset.lvlId));
+    const rowIds = (await page.evaluate(() => [...document.querySelectorAll('#layer-list [data-lvl-id]')].map((e) => e.dataset.lvlId))).slice(from, to);
 
     const expectedName = (id) => id.slice(0, 8);
     // Titles the DESKTOP template renders inline for every row, as keys (one round trip, not one per row).
@@ -353,6 +357,11 @@ test.describe('TUX-012 layers panel on touch', () => {
       await page.keyboard.press('Escape');
       await expect(page.locator('.menu-dropdown.open')).toHaveCount(0);
     }
+  });
+
+  test('menu actions change the document (Ungroup, Make clipping mask)', async ({ page }, testInfo) => {
+    await setup(page, testInfo);
+    await prepViewport(page, testInfo);
 
     // Ungroup from the menu re-parents the children.
     const grp = await page.evaluate(() => {
@@ -363,7 +372,7 @@ test.describe('TUX-012 layers panel on touch', () => {
     await grpMore.scrollIntoViewIfNeeded();
     await touch.tap(page, grpMore);
     await tapMenuEntry(page, 'ungroup');
-    await page.waitForTimeout(120);
+    await expect.poll(() => page.evaluate((id) => !window.app.engine.getLayerById(id), grp.id), { message: 'Ungroup ran' }).toBe(true);
     const after = await page.evaluate((g) => ({
       gone: !window.app.engine.getLayerById(g.id),
       kidsParent: g.kids.map((k) => window.app.engine.getLayerById(k)?.parentId ?? null),
@@ -381,8 +390,7 @@ test.describe('TUX-012 layers panel on touch', () => {
     await tgtMore.scrollIntoViewIfNeeded();
     await touch.tap(page, tgtMore);
     await tapMenuEntry(page, 'mask-toggle');
-    await page.waitForTimeout(120);
-    expect(await page.evaluate((id) => window.app.engine.getLayerById(id).mask.enabled, target.id)).toBe(true);
+    await expect.poll(() => page.evaluate((id) => window.app.engine.getLayerById(id).mask.enabled, target.id), { message: 'Make clipping mask ran' }).toBe(true);
   });
 
   test('grip reorders at once', async ({ page }, testInfo) => {

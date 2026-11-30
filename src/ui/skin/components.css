@@ -19570,6 +19570,16 @@ body.touch-ui .fx-tab .vx-row-actions { flex-wrap: nowrap; }
 .fx-scale-caption { margin: 0 0 14px; }
 .tk-fx-scale { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 11px; color: var(--ui-text-2); cursor: pointer; }
 @media (pointer: coarse) { .fx-scale-input { height: 44px; } .fx-scale-dialog .vectura-dialog-footer button { min-height: 44px; min-width: 44px; } }
+/* Transform "Scale effects" checkbox on touch: the row is a finger tall and a centred 44 px ::before is the hit area (the box keeps its look). */
+@media (pointer: coarse) {
+  .tk-fx-scale { min-height: var(--touch-target-min); }
+  /* 4 px of inline-start margin keeps the ::before's left edge inside the section body, which clips it. */
+  .tk-fx-scale input[type="checkbox"] { position: relative; flex: none; margin-inline-start: 4px; }
+  .tk-fx-scale input[type="checkbox"]::before {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: var(--touch-target-min); height: var(--touch-target-min); transform: translate(-50%, -50%);
+  }
+}
 /* ==== FX-REGION FX-SCALE END ==== */
 /* ---- end of FX-SCALE region marker ---- */
 
@@ -19698,6 +19708,13 @@ body.touch-ui .fx-noise-picker .vx-type-card { min-height: var(--touch-target-mi
 .control-inline-row.is-pair .slider-row { gap: 6px; }
 /* Paired sliders keep the full 6-char chip so decimals are never clipped; the track gives way instead. */
 .control-inline-row.is-pair .slider-val, .control-inline-row.is-pair .slider-val-inp { min-width: calc(6ch + 8px); flex: 0 0 auto; }
+/* Touch: the full-size value chip plus a half-width pair column or a dial row leave a sliver of track. A finger needs at least
+ * 44 px of it, so the row wraps and the chip drops under the track when the two do not fit side by side (rows that fit are unchanged). */
+@media (pointer: coarse) {
+  [data-ui-skin] .slider-row:has(> .sld-fx-wrap) { flex-wrap: wrap; row-gap: 0; }
+  [data-ui-skin] .slider-row > .sld-fx-wrap { flex: 1 1 var(--touch-target-min); min-width: var(--touch-target-min); }
+  [data-ui-skin] .slider-row:has(> .sld-fx-wrap) > :is(.slider-val, .slider-val-inp) { margin-inline-start: auto; }
+}
 .algo-falloff { margin-bottom: 14px; }
 .algo-falloff .vx-falloff { gap: 8px; }
 .algo-dial { margin-bottom: 14px; }

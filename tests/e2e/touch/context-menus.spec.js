@@ -236,7 +236,9 @@ test.describe('TUX-034a layer card long-press', () => {
     const after = await layerSnapshot(page);
     expect(after.visible).toEqual(before.visible);
     expect(after.locked).toEqual(before.locked);
-    expect(after.sel).toEqual(before.sel);
+    // Layer Effects: a row menu acts on its row, so opening it on an unselected row selects that row alone (right-click
+    // and hold alike). Lifting the finger then changes nothing more.
+    expect(after.sel).toEqual([id]);
     expect(after.ids).toEqual(before.ids);
     if (touch.engineSupports(page, 'nativeDefaultActions')) {
       const mouse = await page.evaluate(() => window.__mouse);
