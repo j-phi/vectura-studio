@@ -254,7 +254,10 @@
         "name": "Default",
         "preset_system": "spirograph",
         "group": "Classic",
-        "params": {}
+        "params": {
+          "gearTeeth": 61,
+          "penOffset": 82
+        }
       },
       {
         "id": "svgdistort-default",

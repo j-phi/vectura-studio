@@ -3,7 +3,7 @@
  *
  * A tangent-space normal map encodes per-texel surface orientation, not height.
  * mapType:'normal' must recover the relief by integrating the slope field the
- * map encodes (decode RGB → normal, slopes sx = nx/nz and sy = ±ny/nz, scanline
+ * map encodes (decode RGB → normal, slopes sx = nx/nz and sy = ±ny/nz, gradient
  * integration, normalize to [0,1]) — not by differencing the map's luminance
  * against the procedural builtin (the old placeholder).
  *
@@ -156,5 +156,13 @@ describe('Raster-Plane — normal-map height reconstruction', () => {
     const paths = gen({ imageData: { width: w, height: h, data } });
     const heights = rowHeights(paths[1], 0.5);
     expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.05);
+  });
+  test('E: symmetric curved normals recover equal relief at both ends', () => {
+    const width = 33;
+    const map = makeNormalMap(width, 5, (x) => [0.8 * (2 * x / (width - 1) - 1), 0, 0.8]);
+    const heights = rowHeights(gen({ imageData: map })[1], 0.5);
+    expect(heights[0]).toBeCloseTo(1, 2);
+    expect(heights.at(-1)).toBeCloseTo(1, 2);
+    expect(Math.min(...heights)).toBeLessThan(0.005);
   });
 });

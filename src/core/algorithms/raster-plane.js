@@ -254,64 +254,106 @@
     };
   };
 
-  // ---------------------------------------------------------------------------
-  // Normal-map height reconstruction (mapType 'normal').
-  //
-  // A tangent-space normal map stores per-texel surface ORIENTATION, not height,
-  // so the relief must be recovered by integrating the slope field it encodes.
-  //  - Decode per texel: n = byte/127.5 - 1 per channel; nz is clamped away from
-  //    zero so grazing normals cannot blow the slopes up. Bytes within half a
-  //    quantization step of the 0.5 midpoint decode to exactly zero slope, so a
-  //    nominally flat map (128,128,255) does not integrate a spurious drift that
-  //    the final normalization would then amplify to full range.
-  //  - Convention: a positive red/green component tilts the surface UPHILL along
-  //    +x/+y. `normalFlipY` flips the green-channel sign for maps authored with
-  //    the opposite green convention (in normal mode it is NOT a v-coordinate
-  //    flip — see createSampler).
-  //  - Integration: scanline pass — h(0,0) = 0, the first row accumulates the
-  //    x-slope, the first column accumulates the y-slope, and every interior
-  //    texel averages its two one-step predictions (left + sx, up + sy). The
-  //    grid is then normalized to [0,1] (zero range → flat 0.5).
-  // ---------------------------------------------------------------------------
+  // Reconstruct a heightfield by giving horizontal and vertical normal-map
+  // gradients equal weight. Positive red/green points uphill in +x/+y.
+  function reconstructNormalHeightGrid(img, flipY) {
+    const { width, height, data } = img;
+    const grid = new Float32Array(width * height);
+    if (!grid.length) return { width, height, grid };
 
-  // Half a byte quantization step around the 0.5 midpoint: bytes 127/128 both
-  // mean "no tilt" and must decode to a mathematically flat slope.
-  const NORMAL_DEAD_ZONE = 1.5 / 255;
-
-  const reconstructNormalHeightGrid = (img, flipY) => {
-    const w = img.width;
-    const h = img.height;
-    const d = img.data;
-    const grid = new Float32Array(w * h);
+    const integrated = new Float64Array(grid.length);
+    const horizontalProfile = new Float64Array(width);
+    const verticalProfile = new Float64Array(height);
     const ySign = flipY ? -1 : 1;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4;
-        let nx = d[i] / 127.5 - 1;
-        let ny = d[i + 1] / 127.5 - 1;
-        const nz = Math.max(d[i + 2] / 127.5 - 1, 0.08);
-        if (Math.abs(nx) < NORMAL_DEAD_ZONE) nx = 0;
-        if (Math.abs(ny) < NORMAL_DEAD_ZONE) ny = 0;
-        const sx = nx / nz;
-        const sy = ySign * (ny / nz);
-        const k = y * w + x;
-        if (x === 0 && y === 0) grid[k] = 0;
-        else if (y === 0) grid[k] = grid[k - 1] + sx;
-        else if (x === 0) grid[k] = grid[k - w] + sy;
-        else grid[k] = (grid[k - 1] + sx + grid[k - w] + sy) * 0.5;
+
+    function decodeComponent(byte) {
+      if (byte < 127) return byte - 127;
+      if (byte > 128) return byte - 128;
+      return 0;
+    }
+
+    // Keep grazing vectors finite and prevent one near-zero blue value
+    // from dominating the integrated surface. 16 is about 1/8 of full scale.
+    function slope(offset, channel) {
+      return decodeComponent(data[offset + channel]) /
+        Math.max(16, decodeComponent(data[offset + 2]));
+    }
+
+    // Integrate each row with trapezoidal edge slopes, then remove its
+    // arbitrary integration constant. The mean row profile supplies the
+    // horizontal part of the column-first reconstruction.
+    for (let y = 0; y < height; y++) {
+      const row = y * width;
+      let previous = slope(4 * row, 0);
+      let integral = 0;
+      let sum = 0;
+      for (let x = 1; x < width; x++) {
+        const i = row + x;
+        const next = slope(4 * i, 0);
+        integral += (previous + next) * 0.5;
+        integrated[i] = integral;
+        sum += integral;
+        previous = next;
+      }
+      const mean = sum / width;
+      for (let x = 0; x < width; x++) {
+        const centered = integrated[row + x] - mean;
+        integrated[row + x] = centered;
+        horizontalProfile[x] += centered / height;
       }
     }
+
+    // Integrate each column in the same way and add its centered values
+    // to the row integrals. The two routes agree for integrable fields.
+    for (let x = 0; x < width; x++) {
+      let previous = ySign * slope(4 * x, 1);
+      let integral = 0;
+      let sum = 0;
+      for (let y = 1; y < height; y++) {
+        const next = ySign * slope(4 * (y * width + x), 1);
+        integral += (previous + next) * 0.5;
+        sum += integral;
+        previous = next;
+      }
+
+      // Replay the same trapezoids to avoid a full second height buffer.
+      previous = ySign * slope(4 * x, 1);
+      integral = 0;
+      const mean = sum / height;
+      integrated[x] -= mean;
+      verticalProfile[0] -= mean / width;
+      for (let y = 1; y < height; y++) {
+        const i = y * width + x;
+        const next = ySign * slope(4 * i, 1);
+        integral += (previous + next) * 0.5;
+        const centered = integral - mean;
+        integrated[i] += centered;
+        verticalProfile[y] += centered / width;
+        previous = next;
+      }
+    }
+
     let min = Infinity;
     let max = -Infinity;
-    for (let k = 0; k < grid.length; k++) {
-      if (grid[k] < min) min = grid[k];
-      if (grid[k] > max) max = grid[k];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = y * width + x;
+        // Sum both reconstruction routes. The factor 1/2 cancels when normalizing.
+        const value = integrated[i] + horizontalProfile[x] + verticalProfile[y];
+        integrated[i] = value;
+        min = Math.min(min, value);
+        max = Math.max(max, value);
+      }
     }
+
     const range = max - min;
-    if (range < 1e-6) grid.fill(0.5);
-    else for (let k = 0; k < grid.length; k++) grid[k] = (grid[k] - min) / range;
-    return { width: w, height: h, grid };
-  };
+    if (range <= 1e-12) {
+      grid.fill(0.5);
+    } else {
+      for (let i = 0; i < grid.length; i++) grid[i] = (integrated[i] - min) / range;
+    }
+    return { width, height, grid };
+  }
 
   // Bounded cache of reconstructed grids. Cheap content key: dims + byteLength
   // + first/last bytes + a sparse FNV-1a (~1 byte per KiB) + the flip flag — so
