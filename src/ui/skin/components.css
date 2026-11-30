@@ -7957,11 +7957,12 @@
    actions appear (selected-but-idle rows stay clean). Devices without hover keep the old behavior. */
 @media (hover: hover) {
   .lvl-grp-hdr.scene-grp.is-active:not(:hover):not(:focus-within) .lvl-grp-acts { opacity: 0; pointer-events: none }
-  .lvl-grp-hdr.scene-grp:hover .lvl-grp-name,
-  .lvl-grp-hdr.scene-grp:focus-within .lvl-grp-name { padding-right: 112px }
+  .lvl-grp-hdr.scene-grp:not(.lvl-touch-row):hover .lvl-grp-name,
+  .lvl-grp-hdr.scene-grp:not(.lvl-touch-row):focus-within .lvl-grp-name { padding-right: 112px }
   .lvl-grp-hdr.scene-grp:focus-within .lvl-grp-acts { opacity: 1; pointer-events: auto }
 }
-@media (hover: none) { .lvl-grp-hdr.scene-grp.is-active .lvl-grp-name { padding-right: 112px } }
+/* Touch rows (.lvl-touch-row) have no floating strip: their More button is a real flex item, so they never reserve this space. */
+@media (hover: none) { .lvl-grp-hdr.scene-grp.is-active:not(.lvl-touch-row) .lvl-grp-name { padding-right: 112px } }
 /* A refused scene drop (light or ground outside its scene): red dashed outline, no insertion line. */
 .lvl-drop-refuse { outline: 1.5px dashed #f87171; outline-offset: -2px; cursor: not-allowed }
 .lvl-caret {
@@ -14605,6 +14606,14 @@ body.touch-ui.phone-layout #top-menubar .top-menu-panel.open::before { order: -1
 body.touch-ui.phone-layout #top-menubar .top-menu-panel.open::after { order: 99; bottom: 0; margin-top: -28px; background: linear-gradient(to top, var(--ui-bg) 15%, transparent); }
 body.touch-ui.phone-layout #top-menubar .top-menu-panel.open[data-scroll-cue~="above"]::before,
 body.touch-ui.phone-layout #top-menubar .top-menu-panel.open[data-scroll-cue~="below"]::after { opacity: 1; }
+/* A short landscape phone (874x330) has room for about six 44 px rows, and Insert now lists seven with 3D Scene. The drilled
+ * panel lays its items out in two columns there, so every row stays whole on screen; Back and separators take the full width. */
+body.phone-layout.phone-short #top-menubar .top-menu-panel.open {
+  display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; align-content: start; overflow-y: auto;
+}
+body.phone-layout.phone-short #top-menubar .top-menu-panel.open > :is(.top-menu-back, .top-menu-sep, .top-menu-group-label),
+body.touch-ui.phone-layout.phone-short #top-menubar .top-menu-panel.open::before,
+body.touch-ui.phone-layout.phone-short #top-menubar .top-menu-panel.open::after { grid-column: 1 / -1; }
 body.phone-layout #top-menubar .top-menu-back { font-weight: 600; color: var(--ui-text-2); }
 .top-menu-back { display: none; }
 body.phone-layout #top-menubar .top-menu-back { display: flex; align-items: center; }
@@ -16959,6 +16968,8 @@ body.touch-ui .vs3-panel .vs3-tree-addlight { gap: 8px; }
 body.touch-ui .vs3-panel .vs3-tree-row { align-items: center; }
 body.touch-ui .vs3-panel .vs3-grp-kid { min-height: var(--touch-target-min); }
 body.touch-ui .vs3-panel .vs3-row { min-height: var(--touch-target-min); }
+/* Camera "Reset view" is a text button in a flex row: give it a finger-sized box. */
+body.touch-ui .vs3-panel .vs3-btn[data-camera-reset] { min-height: var(--touch-target-min); min-width: var(--touch-target-min); box-sizing: border-box; padding-inline: 14px; }
 body.touch-ui .vs3-panel .vs3-name-input { width: 100%; max-width: 100%; font-size: 16px; }
 /* Main widened .vs3-lbl from 58 to 74 px (U6) so long labels are not cut. On touch that took 16 px from every slider track
    and left WebKit iPad landscape tracks at 42 px. Touch keeps the 58 px column and wraps a long label onto a second line

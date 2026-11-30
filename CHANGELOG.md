@@ -6,6 +6,14 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Touch fixes for the Scene 3D review (v1.5.57)
+
+**Fixes**
+- **Scene row on touch.** The selected 3D Scene row in Layers keeps its More button a full 44 px wide and inside the row. The room kept for hover actions no longer applies to touch rows.
+- **Camera Reset view** is a 44 px target on touch.
+- **Insert menu on a short landscape phone.** The open menu uses two columns, so every item fits on screen.
+- **Touch tests.** Dropped the 3D "Output" tab case (the tab was removed). The add-light tap test counts light layers, which is where scene lights live now.
+
 ### About panel: Shift through the shared reader (v1.5.56)
 
 #### Fixed
