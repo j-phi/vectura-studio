@@ -97,6 +97,48 @@ const startDrag = async (page, from, to, { dy = 3 } = {}) => {
   return q;
 };
 
+// Finger drag from `from` onto `to` inside the scrolling #layer-list. On a short phone (iPhone landscape: the list is
+// about 100 px tall) the target row starts outside the list, so the finger rests at the list edge, as a user does, until
+// the list's edge auto-scroll brings the target under it, then moves onto it and lifts.
+const fingerDragInList = async (page, touch, from, to, { steps = 12, stepDelayMs = 16, maxMs = 8000 } = {}) => {
+  await from.scrollIntoViewIfNeeded();
+  const list = await page.locator('#layer-list').boundingBox();
+  const zone = 28;
+  const safe = async () => {
+    const b = await to.boundingBox();
+    if (!b) return null;
+    const top = Math.max(b.y, list.y + zone);
+    const bottom = Math.min(b.y + b.height, list.y + list.height - zone);
+    return bottom - top >= 10 ? { x: b.x + b.width / 2, y: (top + bottom) / 2 } : null;
+  };
+  const a = await center(from);
+  let dest = await safe();
+  if (dest) {
+    await touch.drag(page, a, dest, { steps, stepDelayMs });
+    return;
+  }
+  const b = await to.boundingBox();
+  const edge = { x: a.x, y: b.y > list.y ? list.y + list.height - 6 : list.y + 6 };
+  await touch.touchPhase(page, 'start', [{ ...a, id: 0 }]);
+  for (let i = 1; i <= steps; i += 1) {
+    await touch.touchPhase(page, 'move', [{ x: a.x + (edge.x - a.x) * i / steps, y: a.y + (edge.y - a.y) * i / steps, id: 0 }]);
+    await page.waitForTimeout(stepDelayMs);
+  }
+  const t0 = Date.now();
+  for (let n = 0; Date.now() - t0 < maxMs; n += 1) {
+    dest = await safe();
+    if (dest) break;
+    await touch.touchPhase(page, 'move', [{ x: edge.x, y: edge.y + (n % 2), id: 0 }]);
+    await page.waitForTimeout(60);
+  }
+  if (!dest) throw new Error('the list never scrolled the drop target under the finger');
+  for (let i = 1; i <= 4; i += 1) {
+    await touch.touchPhase(page, 'move', [{ x: edge.x + (dest.x - edge.x) * i / 4, y: edge.y + (dest.y - edge.y) * i / 4, id: 0 }]);
+    await page.waitForTimeout(stepDelayMs);
+  }
+  await touch.touchPhase(page, 'end', [{ ...dest, id: 0 }]);
+};
+
 const menuEl = (page) => page.locator('.menu-dropdown.open').first();
 const cmd = (scope, name) => scope.locator(`.menu-entry[data-cmd="${name}"]`);
 const effectMenu = async (page, itemId, subId, sub) => {
@@ -107,5 +149,5 @@ const effectMenu = async (page, itemId, subId, sub) => {
 
 module.exports = {
   test, expect, VIEWPORTS, boot, types, sig, center, rowOf, badge, fxRow, dropLabel, histLen, blur,
-  startDrag, menuEl, cmd, effectMenu, ready, isSandboxNoise,
+  startDrag, fingerDragInList, menuEl, cmd, effectMenu, ready, isSandboxNoise,
 };

@@ -25,6 +25,9 @@ test('touch: Effect > Distort > Ripple adds ripple in one undo step, flyout hit-
   });
   const hist = () => page.evaluate(() => window.app.history.length);
   const h0 = await hist();
+  // On a narrow viewport the menubar sits behind the hamburger (as in document-setup.spec.js).
+  const ham = page.locator('#btn-menu-hamburger');
+  if (await ham.isVisible()) await touch.tap(page, ham);
   await touch.tap(page, page.locator('#btn-menu-effect'));
   await touch.tap(page, page.locator('#btn-effect-distort'));
   const item = '#effect-sub-distort .top-menu-item[data-cmd]:not([disabled])';

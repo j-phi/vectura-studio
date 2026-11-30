@@ -518,6 +518,13 @@
         try {
           const touchUi = !!(document.body && document.body.classList.contains('touch-ui'));
           host.scrollIntoView({ block: touchUi ? 'start' : 'nearest', inline: 'nearest' });
+          // A short pane (a phone in landscape) is filled by the sticky header and the reset note, so the first card
+          // would still sit below the fold: bring it into view too.
+          const first = host.querySelector('.vx-type-card');
+          if (first) {
+            const r = first.getBoundingClientRect();
+            if (r.top + Math.min(r.height, 48) > window.innerHeight) first.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }
         } catch (_e) { /* scrolling is a nicety */ }
       };
       reveal();

@@ -4,6 +4,9 @@
 
 The full per-version history. A human-curated summary also lives in [CHANGELOG.md](../CHANGELOG.md).
 
+### 1.5.60 - Touch fixes
+- **Touch.** Pressing a slider label no longer resets the value, the Change type picker shows its first card on a short landscape phone, and a control scrolled to the top of the Generator pane stays clear of the Algorithm / Effects tabs. Fill angle and the legacy Mirror Convert button keep full 44 px targets.
+
 ### 1.5.59 - Layer Effects touch fixes
 - **Touch.** The Transform "Scale effects" checkbox and the Tile Spacing / Fill angle sliders meet the 44 px target. A row's ⋯ menu closes with Escape on 3D scene children and reports its open state, and a long-press no longer sends a ghost click.
 

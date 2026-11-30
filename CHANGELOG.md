@@ -6,6 +6,15 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Touch nightly fixes, round 2 (v1.5.60)
+
+#### Fixed
+- **Long-press on a slider label no longer resets it.** The small "moved off its default" dot kept a 44 px button inside the label, so in a narrow column (Center Offset X / Y) it wrapped under the text and a press near the label was taken as a tap on the dot. The dot now sits at the end of the label, out of the text flow, and keeps its 44 px target.
+- **Change type picker on a short phone.** In landscape the picker's header and note filled the pane and the first card sat below the screen. The first card is now scrolled into view when the picker opens.
+- **Preset gallery tap after a scroll.** Controls scrolled to the top of the Generator pane landed under the sticky Algorithm / Effects tabs, so a tap hit a tab. The pane now keeps that band clear.
+- **Touch targets.** The Fill angle value chip and the legacy Mirror row's "Convert to group effect" button keep a full 44 px hit area.
+- **Tests.** The effect specs open the menu through the hamburger on narrow screens and drag between layers with edge auto-scroll when the layer list is one row tall (a short phone). The journey step table and the J6 mirror step match the Effect menu. "Names and actions fit" is split into a names test and three hit-area parts so WebKit stays inside its 60 s budget.
+
 ### Layer Effects touch fixes (v1.5.59)
 
 #### Fixed

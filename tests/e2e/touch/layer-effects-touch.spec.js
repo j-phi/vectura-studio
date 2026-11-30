@@ -1,4 +1,4 @@
-const { test, expect, boot, types, rowOf, badge, fxRow, center } = require('../helpers/layer-effects');
+const { test, expect, boot, types, rowOf, badge, fxRow, center, fingerDragInList } = require('../helpers/layer-effects');
 const touch = require('../helpers/touch');
 
 // Layer Effects behavior suite, touch: spec section 8 behavior 30. Finger-only input (CDP touch events in
@@ -18,10 +18,14 @@ const openRightPane = async (page) => {
 };
 // Hold a finger on a layer card's name line (clear of its grip, buttons and the lock/eye icon row), then lift.
 const holdOnLayer = async (page, loc, ms = 600) => {
+  await loc.scrollIntoViewIfNeeded(); // a short phone shows about one row of the list
   const b = await loc.boundingBox();
   await touch.longPress(page, { x: b.x + Math.min(b.width * 0.5, 120), y: b.y + 24 }, ms);
 };
-const holdOn = (page, loc, ms = 600) => touch.longPress(page, loc, ms);
+const holdOn = async (page, loc, ms = 600) => {
+  await loc.scrollIntoViewIfNeeded();
+  await touch.longPress(page, loc, ms);
+};
 const menu = (page) => page.locator('.menu-dropdown.open').first();
 
 test.describe('Layer Effects on touch', () => {
@@ -45,7 +49,7 @@ test.describe('Layer Effects on touch', () => {
   test('30b. a touch drag of the badge ends with the Move/Copy chooser, and Copy here copies', async ({ page }) => {
     const { a, s } = await boot(page);
     await openRightPane(page);
-    await touch.drag(page, badge(page, a), rowOf(page, s), { steps: 12, stepDelayMs: 16 });
+    await fingerDragInList(page, touch, badge(page, a), rowOf(page, s));
     const chooser = page.locator('.fx-chooser');
     await expect(chooser).toBeVisible();
     await expect(chooser.locator('button')).toHaveText(['Move here', 'Copy here', 'Cancel']);
@@ -57,7 +61,7 @@ test.describe('Layer Effects on touch', () => {
   test('30c. a touch drag of one effect row by its grip, then Move here, moves just that effect', async ({ page }) => {
     const { a, s } = await boot(page);
     await openRightPane(page);
-    await touch.drag(page, fxRow(page, a, 'ripple').locator('.l6-grip'), rowOf(page, s), { steps: 12, stepDelayMs: 16 });
+    await fingerDragInList(page, touch, fxRow(page, a, 'ripple').locator('.l6-grip'), rowOf(page, s));
     const chooser = page.locator('.fx-chooser');
     await expect(chooser).toBeVisible();
     await touch.tap(page, chooser.locator('[data-choice="move"]'));
@@ -68,7 +72,7 @@ test.describe('Layer Effects on touch', () => {
   test('30d. Cancel in the chooser leaves both layers untouched', async ({ page }) => {
     const { a, s } = await boot(page);
     await openRightPane(page);
-    await touch.drag(page, badge(page, a), rowOf(page, s), { steps: 12, stepDelayMs: 16 });
+    await fingerDragInList(page, touch, badge(page, a), rowOf(page, s));
     await touch.tap(page, page.locator('.fx-chooser [data-choice="cancel"]'));
     await expect(page.locator('.fx-chooser')).toHaveCount(0);
     expect(await types(page, s)).toEqual([]);

@@ -494,6 +494,11 @@ async function spyShare(page) {
   });
 }
 
+// Read-only state read: does any layer carry an effect of this type (Layer Effects, journey J6)?
+async function hasEffectOfType(page, type) {
+  return page.evaluate((t) => window.app.engine.layers.some((l) => (l.effects || []).some((e) => e.type === t)), type);
+}
+
 async function sharedFiles(page) {
   return page.evaluate(() => window.__sharedFiles || []);
 }
@@ -726,6 +731,7 @@ async function readRotateAffordance(page, layerId) {
 module.exports = {
   SELECTORS,
   readSavedPresetNames,
+  hasEffectOfType,
   readRotateAffordance,
   STEP_BUDGET_MS,
   BOOT_BUDGET_MS,

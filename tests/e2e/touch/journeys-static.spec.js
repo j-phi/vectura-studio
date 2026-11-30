@@ -19,6 +19,8 @@ const EVAL_ALLOWED = new Set([
   'readState', 'loadFixture', 'assertInvariants', 'guardTarget', 'activeEditable', 'swipeStart', 'raiseUndoLimit', 'webkitProgrammaticScroll', 'hitAtCenter', 'waitAppReady', 'waitNoToast', 'readSavedPresetNames', 'spyShare', 'sharedFiles', 'readRotateAffordance',
   // TUX-054: read-only save instrumentation (records navigator.share calls; the finger tap stays in the caller).
   'savedFileName',
+  // Layer Effects: read-only effect-presence check for J6.
+  'hasEffectOfType',
 ]);
 const EVAL_MARKER_CAP = 4;
 
