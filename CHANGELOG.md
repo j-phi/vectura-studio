@@ -6,6 +6,12 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Layer hint and touch drag hardening (v1.5.64)
+
+#### Fixed
+- **The "add an effect" layer hint pulses three times, then rests.** It pulsed forever, which kept WebKit repainting the Layers panel (a touch test took 114 s instead of 43 s). It still draws the eye when it appears and stays fully visible afterwards; reduced motion still turns the pulse off.
+- **Tests (touch).** The effect-badge drags and the 30a long-presses run on the frozen page clock on top of #208's break-away move, so a slow runner can no longer let the 500 ms touch hold fire mid-drag (WebKit iPhone landscape 35/40 to 40/40, portrait 40/40 over 40 repeats).
+
 ### Geometry pipeline refinements (v1.5.63)
 
 - **Polyhedron and Scene 3D.** Solid meshes follow connected face edges to build their rings, and vertex masks subtract visible-path intervals directly. Shard keeps its deterministic variation with revised corner sampling.
