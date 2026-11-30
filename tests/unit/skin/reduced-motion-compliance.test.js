@@ -51,6 +51,8 @@ describe('Reduced-motion compliance', () => {
     'spe-turn': ['.spl[data-bgfill], .spl[data-txfill] { animation: none', 'reduce'],
     // Start Page glare-sweep hover effect (reduced motion: the sweep never runs; Still switches it off too).
     'sp-hfx-glare': ['.sp-hfx-glare::before, .sp-hfx-glare.go::before { animation: none', 'reduce'],
+    // Help > About retro credits roll (reduced motion: the credits hold still).
+    'about-retro-roll': ['.about-retro-roll { animation: none', 'reduce'],
   };
 
   test('motion.css declares a prefers-reduced-motion: reduce block', () => {

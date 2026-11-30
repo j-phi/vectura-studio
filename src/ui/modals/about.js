@@ -197,7 +197,9 @@
     const t = e.target && e.target.closest ? e.target : null;
     if (!t) return;
     if (t.closest('[data-about-wordmark]')) {
-      if (e.shiftKey) {
+      // Shift via the shared reader (TUX-045), so the touch modifier bar's Constrain counts as Shift.
+      const mods = Vectura.InputModifiers && Vectura.InputModifiers.readModifiers ? Vectura.InputModifiers.readModifiers(e) : null;
+      if (mods && mods.shift) {
         e.preventDefault();
         toggleVariant();
         // Keep keyboard users on the wordmark (detail 0 = keyboard-activated click).

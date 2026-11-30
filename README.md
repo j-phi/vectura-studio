@@ -811,6 +811,9 @@ CI lives in `.github/workflows/test.yml`:
 
 ## Release Notes
 
+### 1.5.56 - About panel touch fix
+- The About panel's hidden Shift+Click also works with the touch modifier bar's Constrain key.
+
 ### 1.5.55 - About panel
 - **Help ▸ About Vectura Studio** shows the version (matching GitHub `main`), the developer and a GitHub link, with a Copy version info button for bug reports. There is a hidden extra for the curious.
 
