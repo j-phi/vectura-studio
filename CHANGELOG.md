@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Timing budgets move to the perf suite (v1.5.62)
+
+#### Fixed
+- **Tests (coverage-only flakes on main).** Two wall-clock budgets failed intermittently in the coverage-instrumented shards on main (Send to Plotter dense-document slicing 130 ms against 100 ms; receive-shadow map build 419 ms against 400 ms). The budgets, unchanged, now live in `tests/perf/send-to-plotter-dense.test.js` and `tests/perf/scene3d-receive-map.test.js`, which run uninstrumented in the perf job, as the D5 bake timings did in #190. The behaviour checks stay where they were. No change to the app.
+
 ### Touch nightly fixes, round 3 (v1.5.61)
 
 #### Fixed
