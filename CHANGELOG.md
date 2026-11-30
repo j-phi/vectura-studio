@@ -11,6 +11,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Fixed
 - **Scene 3D Passes on touch.** Each pass name now has its own full-width 44 px row with the grip, eye, duplicate and delete buttons under it, so no pass target is under 44 px.
 - **Touch target roster.** The touch audit now lists Image Trace, Moire Curtain, Stitch, Squiggle Spiral and Wave Interference, and checks their panels at 44 px.
+- **Save As on WebKit phones.** Where Save As is unavailable it is hidden through CSS instead of an inline style, and the phone header check skips buttons that are not drawn (WebKit reported the hidden item as visible).
 - **Test shard weights** are measured from the wave 1 run instead of estimated.
 
 ### Feature punchlist wave 1 (v1.5.65)
