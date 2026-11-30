@@ -208,16 +208,13 @@ describe('receive shadow map (SurfaceLockShadow.receiveMap)', () => {
     expect(SH.receiveStats().builds).toBe(2);
   });
 
-  it('perf: map build on a two-object scene', () => {
+  it('map build on a two-object scene yields a populated map that answers 100k visibility queries (timing budgets: tests/perf)', () => {
     const casters = [{ id: 'ball', triangles: sphereMesh(C, R, 96) }, { id: 'torus', triangles: torusMesh(v(60, 15, 0), 20, 8, 96, 48) }, slab()];
-    const t0 = performance.now();
     const map = SH.receiveMap({ lights: [SUN(135, 55)], casters });
-    const ms = performance.now() - t0;
-    // eslint-disable-next-line no-console
-    console.log(`receiveMap build: ${ms.toFixed(1)} ms, ${map.triangles} tris, ${map.res}^2 @ ${map.texel.toFixed(3)} mm`);
-    expect(ms).toBeLessThan(400);
-    const q0 = performance.now();
-    for (let i = 0; i < 100000; i += 1) map.visFn(UP, v((i % 100) - 50, 10, ((i / 100) | 0) % 100 - 50));
-    expect(performance.now() - q0).toBeLessThan(500);
+    expect(map.triangles).toBeGreaterThan(0);
+    let lit = 0; let shadowed = 0;
+    for (let i = 0; i < 100000; i += 1) { const vis = map.visFn(UP, v((i % 100) - 50, 10, ((i / 100) | 0) % 100 - 50)); if (vis === 0) shadowed += 1; else lit += 1; }
+    expect(shadowed).toBeGreaterThan(0); // the torus/ball cast onto the slab
+    expect(lit).toBeGreaterThan(0);
   });
 });
