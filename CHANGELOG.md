@@ -10,7 +10,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 - **Polyhedron and Scene 3D.** Solid meshes follow connected face edges to build their rings, and vertex masks subtract visible-path intervals directly. Shard keeps its deterministic variation with revised corner sampling.
 - **Raster-Plane.** Normal maps integrate slopes in both directions for balanced relief. Flat maps stay flat.
-- **Factory presets.** Adjusted a few starting settings in Polyhedron, Raster-Plane, Spirograph, and Spiralizer. Saved parameter values still load as authored.
+- **Spirograph.** Tuned the factory preset’s gear and pen offset. Saved parameter values still load as authored.
 
 ### Layer Effects touch fixes (v1.5.59)
 

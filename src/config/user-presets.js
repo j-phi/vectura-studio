@@ -108,10 +108,8 @@
         "preset_system": "polyhedron",
         "group": "Classic",
         "params": {
-          "depth": 95,
           "edgeSpacing": 4,
           "showVertices": false,
-          "vertexSize": 4,
           "bulge": -1,
           "expand": 121,
           "rotate": 38.3,
@@ -131,7 +129,6 @@
         "preset_system": "rasterPlane",
         "group": "Classic",
         "params": {
-          "sampleDetail": 88,
           "noises": [
             {
               "type": "imageSource",
@@ -188,11 +185,7 @@
             }
           ],
           "rotate": -130.8,
-          "tilt": 23.2,
-          "rows": 44,
-          "columns": 30,
-          "barRows": 15,
-          "barColumns": 15
+          "tilt": 23.2
         }
       },
       {
@@ -243,12 +236,6 @@
         "preset_system": "spiralizer",
         "group": "Classic",
         "params": {
-          "baseRadius": 70,
-          "coneHeight": 140,
-          "cylinderRadius": 60,
-          "cylinderHeight": 155,
-          "ellipsoidEquatorRadius": 75,
-          "ellipsoidPolarRadius": 50,
           "helixRadius": 12,
           "helixHeight": 214,
           "helixCount": 2,
@@ -268,7 +255,6 @@
         "preset_system": "spirograph",
         "group": "Classic",
         "params": {
-          "mainCornerRadius": 18,
           "gearTeeth": 61,
           "penOffset": 82
         }
