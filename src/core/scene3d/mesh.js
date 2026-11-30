@@ -2,15 +2,8 @@
  * Scene3D.Mesh — tessellators and solid-mesh generators shared by the 3D scene
  * algorithms.
  *
- * Extracted VERBATIM from topoform.js (makeGridMesh / makeBoxMesh / weldMesh /
- * the buildPrimitiveRaw builder core / createPrimitiveMesh) and polyhedron.js
- * (regularRing, mesh helpers, platonic/geodesic/dual builders, createSolidMesh):
- * every expression, iteration order, and sort comparator is preserved
- * byte-for-byte so the precision-3 SVG baselines stay byte-exact.
- *
  * Dependency chain: Geometry3D → Scene3D.Charts → Scene3D.Mesh → algorithms.
- * Projection, deformers, and all hidden-line / silhouette / hatch rendering
- * stay in the algorithms; this module only builds meshes.
+ * This module builds meshes and shares the solid deformers between renderers.
  */
 (() => {
   const globalScope = typeof window !== 'undefined' ? window : globalThis;
@@ -310,35 +303,35 @@
     return indices;
   };
 
-  const projectToTangent = (vector, normal) => sub(vector, mul(normal, dot(vector, normal)));
-
-  const buildNeighborsByVertex = (faces, vertexCount) => {
-    const neighbors = Array.from({ length: vertexCount }, () => []);
-    faces.forEach((face) => {
+  // At each vertex, a face links its outgoing edge to its incoming edge.
+  // Following these links walks the incident faces in winding order.
+  const vertexFans = (vertexCount, faces) => {
+    const fans = Array.from({ length: vertexCount }, () => new Map());
+    faces.forEach((face, faceIndex) => {
       for (let i = 0; i < face.length; i++) {
-        const current = face[i];
         const next = face[(i + 1) % face.length];
         const previous = face[(i + face.length - 1) % face.length];
-        if (!neighbors[current].includes(next)) neighbors[current].push(next);
-        if (!neighbors[current].includes(previous)) neighbors[current].push(previous);
+        fans[face[i]].set(next, { faceIndex, previous });
       }
     });
-    return neighbors;
+    return fans;
   };
 
-  const sortNeighborsAroundVertex = (vertexIndex, neighbors, vertices) => {
-    const origin = vertices[vertexIndex];
-    const normal = normalize(origin);
-    const reference = Math.abs(normal.z) < 0.9 ? v(0, 0, 1) : v(0, 1, 0);
-    const basisX = normalize(cross(reference, normal));
-    const basisY = normalize(cross(normal, basisX));
-    return (neighbors || []).slice().sort((left, right) => {
-      const leftVector = normalize(projectToTangent(sub(vertices[left], origin), normal));
-      const rightVector = normalize(projectToTangent(sub(vertices[right], origin), normal));
-      const leftAngle = Math.atan2(dot(leftVector, basisY), dot(leftVector, basisX));
-      const rightAngle = Math.atan2(dot(rightVector, basisY), dot(rightVector, basisX));
-      return leftAngle - rightAngle;
-    });
+  const walkFan = (fan, select) => {
+    const loop = [];
+    let edge = fan.keys().next().value;
+    for (let i = 0; i < fan.size; i++) {
+      const step = fan.get(edge);
+      if (!step) break;
+      loop.push(select(edge, step));
+      edge = step.previous;
+    }
+    return loop;
+  };
+
+  const startLoopAt = (loop, first) => {
+    const start = loop.indexOf(first);
+    return start > 0 ? loop.slice(start).concat(loop.slice(0, start)) : loop;
   };
 
   // ── Solid generators (from polyhedron.js) ──────────────────────────────────
@@ -367,46 +360,37 @@
   // reason the old clamped divide in scaleMeshToRadius under-scaled it. Split
   // out of createTruncatedIcosahedronMesh so the migration can measure that
   // circumradius directly instead of restating it as a literal.
+  // Cyclic starting corners preserve established face indices for plot order
+  // and vertex-dependent styling. The winding itself comes from connectivity.
+  const BUCKYBALL_PENTAGON_STARTS = [13, 36, 29, 53, 46, 6, 34, 39, 55, 41, 15, 1];
+
   const buildTruncatedIcosahedronRaw = () => {
     const base = createIcosahedronMesh(1);
-    const orientedBaseFaces = base.faces.map((face) => orientFace(face, base.vertices));
-    const directedVertexMap = new Map();
+    const triangles = base.faces.map((face) => orientFace(face, base.vertices));
+    const corners = base.vertices.map(() => new Map());
     const vertices = [];
-
-    const getDirectedVertex = (start, end) => {
-      const key = `${start}:${end}`;
-      if (directedVertexMap.has(key)) return directedVertexMap.get(key);
-      const index = vertices.length;
-      vertices.push(lerp3(base.vertices[start], base.vertices[end], 1 / 3));
-      directedVertexMap.set(key, index);
-      return index;
+    const cornerAt = (from, toward) => {
+      const row = corners[from];
+      if (row.has(toward)) return row.get(toward);
+      const corner = vertices.length;
+      row.set(toward, corner);
+      vertices.push(lerp3(base.vertices[from], base.vertices[toward], 1 / 3));
+      return corner;
     };
 
-    const faces = [];
-    orientedBaseFaces.forEach((face) => {
-      const [a, b, c] = face;
-      faces.push([
-        getDirectedVertex(a, b),
-        getDirectedVertex(b, a),
-        getDirectedVertex(b, c),
-        getDirectedVertex(c, b),
-        getDirectedVertex(c, a),
-        getDirectedVertex(a, c),
-      ]);
+    const faces = triangles.map((triangle) => {
+      const hexagon = [];
+      triangle.forEach((from, index) => {
+        const toward = triangle[(index + 1) % triangle.length];
+        hexagon.push(cornerAt(from, toward), cornerAt(toward, from));
+      });
+      return orientFace(hexagon, vertices);
     });
-
-    const neighborsByVertex = buildNeighborsByVertex(orientedBaseFaces, base.vertices.length);
-    for (let vertexIndex = 0; vertexIndex < base.vertices.length; vertexIndex++) {
-      const neighbors = sortNeighborsAroundVertex(vertexIndex, neighborsByVertex[vertexIndex], base.vertices);
-      if (neighbors.length >= 3) {
-        faces.push(neighbors.map((neighbor) => getDirectedVertex(vertexIndex, neighbor)));
-      }
-    }
-
-    return {
-      vertices,
-      faces: faces.map((face) => orientFace(face, vertices)),
-    };
+    vertexFans(base.vertices.length, triangles).forEach((fan, vertex) => {
+      const pentagon = orientFace(walkFan(fan, (neighbor) => corners[vertex].get(neighbor)), vertices);
+      faces.push(startLoopAt(pentagon, BUCKYBALL_PENTAGON_STARTS[vertex]));
+    });
+    return { vertices, faces };
   };
 
   const createTruncatedIcosahedronMesh = (radius) => scaleMeshToRadius(buildTruncatedIcosahedronRaw(), radius);
@@ -416,29 +400,35 @@
   // of surrounding face-centroids ordered around that vertex). Turns a
   // triangulated sphere into its hexagon/pentagon Goldberg companion, and the
   // icosahedron into the dodecahedron.
-  const dualMesh = (mesh, radius) => {
-    const orientedFaces = mesh.faces.map((face) => orientFace(face, mesh.vertices));
-    const dualVertices = orientedFaces.map((face) => normalize(average3(face.map((idx) => mesh.vertices[idx]))));
-    const facesByVertex = Array.from({ length: mesh.vertices.length }, () => []);
-    orientedFaces.forEach((face, faceIndex) => face.forEach((vertexIndex) => facesByVertex[vertexIndex].push(faceIndex)));
-    const faces = [];
-    for (let vertexIndex = 0; vertexIndex < mesh.vertices.length; vertexIndex++) {
-      const touching = facesByVertex[vertexIndex];
-      if (touching.length < 3) continue;
-      const origin = normalize(mesh.vertices[vertexIndex]);
-      const reference = Math.abs(origin.z) < 0.9 ? v(0, 0, 1) : v(0, 1, 0);
-      const basisX = normalize(cross(reference, origin));
-      const basisY = normalize(cross(origin, basisX));
-      const ordered = touching.slice().sort((left, right) => {
-        const leftVector = normalize(projectToTangent(sub(dualVertices[left], origin), origin));
-        const rightVector = normalize(projectToTangent(sub(dualVertices[right], origin), origin));
-        const leftAngle = Math.atan2(dot(leftVector, basisY), dot(leftVector, basisX));
-        const rightAngle = Math.atan2(dot(rightVector, basisY), dot(rightVector, basisX));
-        return leftAngle - rightAngle;
-      });
-      faces.push(ordered);
+  // Use the projected seam solely to pick the first corner of a dual loop.
+  // This preserves stroke starts while the edge fan determines the winding.
+  const dualSeamCorner = (loop, vertices, origin) => {
+    const axis = Math.abs(origin.z) < 0.9 ? v(0, 0, 1) : v(0, 1, 0);
+    const east = normalize(cross(axis, origin));
+    const north = cross(origin, east);
+    let first = loop[0];
+    let earliest = Infinity;
+    for (const corner of loop) {
+      const offset = sub(vertices[corner], origin);
+      const azimuth = Math.atan2(dot(offset, north), dot(offset, east));
+      if (azimuth < earliest) {
+        first = corner;
+        earliest = azimuth;
+      }
     }
-    return scaleMeshToRadius({ vertices: dualVertices, faces: faces.map((face) => orientFace(face, dualVertices)) }, radius);
+    return first;
+  };
+
+  const dualMesh = (mesh, radius) => {
+    const triangles = mesh.faces.map((face) => orientFace(face, mesh.vertices));
+    const vertices = triangles.map((face) => normalize(average3(face.map((idx) => mesh.vertices[idx]))));
+    const faces = [];
+    vertexFans(mesh.vertices.length, triangles).forEach((fan, vertex) => {
+      if (fan.size < 3) return;
+      const loop = orientFace(walkFan(fan, (_, step) => step.faceIndex), vertices);
+      faces.push(startLoopAt(loop, dualSeamCorner(loop, vertices, normalize(mesh.vertices[vertex]))));
+    });
+    return scaleMeshToRadius({ vertices, faces }, radius);
   };
 
   const createDodecahedronMesh = (radius) => dualMesh(createIcosahedronMesh(1), radius);
@@ -484,61 +474,47 @@
     return withBounds({ vertices, faces: faces.map((face) => orientFace(face, vertices)) });
   };
 
-  // ── Polyhedron deformers (moved VERBATIM from polyhedron.js) ─────────────────
-  // Convert-to-Scene (I2) — the standalone polyhedron algo and the scene
-  // compositor share ONE implementation of these so a converted (live) solid
-  // re-evaluates the deformers exactly as the standalone layer would. hash01,
-  // applyVertexEffects and renderedFace are byte-for-byte the polyhedron.js
-  // originals; polyhedron.js now imports them from here.
-  const SEED = G3.SEED || { salt: 0, phase: 0, off: 0 };
-  const hash01 = (n) => {
-    const s = Math.sin((n + SEED.off) * 127.1) * 43758.5453123; // off = 0 for legacy ⇒ identity
-    return s - Math.floor(s);
-  };
-
-  // Topology-PRESERVING deformers (expand / twist). Operate per vertex on the
-  // shared index mesh so faces keep sharing vertices.
+  // Both standalone and live scene solids use this deformation pipeline.
   const applyVertexEffects = (pt, p, boundsInfo = {}) => {
-    const expand = clamp(finite(p.expand, 100) / 100, 0.5, 1.8);
-    let out = mul(pt, expand);
-    const twist = finite(p.twist, 0);
-    if (Math.abs(twist) > 0.001) {
-      const safeDepth = Math.max(1, boundsInfo.maxDepth || boundsInfo.maxRadius || finite(p.depth, 94));
-      const amount = (out.z / safeDepth) * twist * (Math.PI / 180);
-      const c = Math.cos(amount);
-      const s = Math.sin(amount);
-      out = v(out.x * c - out.y * s, out.x * s + out.y * c, out.z);
-    }
-    return out;
+    const scale = clamp(finite(p.expand, 100) / 100, 0.5, 1.8);
+    const scaled = scale === 1 ? pt : mul(pt, scale);
+    const twist = finite(p.twist);
+    if (!twist || !scaled.z) return scaled;
+    const span = boundsInfo.maxDepth || boundsInfo.maxRadius || finite(p.depth, 94);
+    return G3.rotatePoint(scaled, { roll: twist * scaled.z / Math.max(1, span) });
   };
 
-  // Per-face deformers (explode / extrude / shard) — these BREAK vertex sharing,
-  // so each face is emitted as its own polygon. bulge / faceBands only build
-  // interior bands (line-art) and never touch the `outer` polygon.
-  const renderedFace = (mesh, vertices, face, faceIndex, p, faceBands = 0) => {
-    const base = face.map((idx) => vertices[idx]);
-    const center = average3(base);
-    const normal = faceNormal(base);
-    const outward = normalize(center);
-    const explode = finite(p.explode, 0);
-    const extrude = finite(p.extrude, 0);
-    const shard = clamp(finite(p.shard, 0) / 100, 0, 1);
-    const shiftedCenter = add(center, add(mul(normal, extrude), mul(outward, explode)));
-    const outer = base.map((pt, i) => {
-      const radial = sub(pt, center);
-      const shardScale = 1 + shard * ((hash01(faceIndex * 97 + i * 37) * 2) - 1) * 0.7;
-      return add(shiftedCenter, mul(radial, shardScale));
+  const shardOffset = (faceIndex, vertexIndex) => {
+    // Hash the two mesh indices and the active scene salt independently.
+    let key = (G3.SEED?.salt || 0) ^ Math.imul(faceIndex + 1, 0x9e3779b1);
+    key ^= Math.imul(vertexIndex + 1, 0x85ebca6b);
+    key = Math.imul(key ^ (key >>> 16), 0x7feb352d);
+    key = Math.imul(key ^ (key >>> 15), 0x846ca68b);
+    return ((key ^ (key >>> 16)) >>> 0) / 0x80000000 - 1;
+  };
+
+  const renderedFace = (_mesh, vertices, face, faceIndex, p, faceBands = 0) => {
+    const corners = face.map((index) => vertices[index]);
+    const center = average3(corners);
+    const normal = faceNormal(corners);
+    const lift = finite(p.extrude);
+    const spread = finite(p.explode);
+    const variation = clamp(finite(p.shard), 0, 100) / 150;
+    const translation = add(mul(normal, lift), mul(normalize(center), spread));
+    const shiftedCenter = add(center, translation);
+    const outer = corners.map((corner, index) => {
+      const offset = variation ? mul(sub(corner, center), variation * shardOffset(faceIndex, face[index])) : null;
+      const shifted = lift || spread ? add(corner, translation) : corner;
+      return offset ? add(shifted, offset) : shifted;
     });
-    const bands = [];
-    const bulge = finite(p.bulge, 0);
-    for (let band = 1; band <= faceBands; band++) {
-      const t = band / (faceBands + 1);
-      const bulgeProfile = Math.pow(1 - t, 1.35);
-      bands.push(outer.map((pt) => add(
-        lerp3(shiftedCenter, pt, t),
-        mul(normal, bulge * bulgeProfile)
-      )));
-    }
+    const bulge = finite(p.bulge);
+    // Keep the established profile for existing face-band drawings.
+    const bulgeExponent = 1.35;
+    const bands = Array.from({ length: faceBands }, (_, index) => {
+      const position = (index + 1) / (faceBands + 1);
+      const elevation = mul(normal, bulge * (1 - position) ** bulgeExponent);
+      return outer.map((corner) => add(lerp3(shiftedCenter, corner, position), elevation));
+    });
     return { outer, bands };
   };
 
@@ -778,9 +754,6 @@
     scaleMeshToRadius,
     legacyTruncatedIcosahedronScale,
     orientFace,
-    projectToTangent,
-    buildNeighborsByVertex,
-    sortNeighborsAroundVertex,
     // Solid generators
     createIcosahedronMesh,
     buildTruncatedIcosahedronRaw,

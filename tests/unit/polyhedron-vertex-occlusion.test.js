@@ -119,9 +119,10 @@ describe('Polyhedron — vertexOcclusionMode true face occlusion (audit D1)', ()
     expect(sig).toBe('159|1294|6720.8148');
   });
 
-  it("'outline' is byte-identical between pre/post fix on the self-occluding fixture (occlude-off changes nothing)", () => {
-    // Pinned signature of the fixture under 'outline'. The fix never runs the
-    // occlude drop here, so this must match the pre-change baseline exactly.
-    expect(signature(generate({ ...SELF_OCCLUDING, vertexOcclusionMode: 'outline' }))).toBe('160|1540|17043.5180');
+  it("the self-occluding fixture preserves outline geometry with the mode omitted", () => {
+    const outlines = generate({ ...SELF_OCCLUDING, vertexOcclusionMode: 'outline' });
+    expect(JSON.stringify(outlines)).toBe(JSON.stringify(generate(SELF_OCCLUDING)));
+    // The shard pattern is deterministic, including with the outline mode omitted.
+    expect(signature(outlines)).toBe('160|1540|18393.9659');
   });
 });

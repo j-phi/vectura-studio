@@ -105,170 +105,150 @@
     return inside;
   };
 
-  const dedupeVertexMarkers = (points, epsilon = 0.8) => {
-    const unique = [];
-    points.forEach((point) => {
-      const match = unique.find((existing) => pointDistance(existing, point) <= epsilon);
-      if (!match) {
-        unique.push({ ...point });
-      } else if (point.depth > match.depth + 1e-6) {
-        Object.assign(match, point);
-      } else if (point.front) {
-        match.front = true;
-      }
-    });
-    return unique;
-  };
-
-  const isPointOccludedByFaces = (point, faceRecords, tolerance) => {
-    for (const record of faceRecords) {
-      if (!record.front || record.depth <= point.depth + 0.02) continue;
-      if (distanceToPolygonEdge(point, record.projected) <= tolerance) continue;
-      if (pointInPolygon(point, record.projected)) return true;
-    }
-    return false;
-  };
-
-  const buildVertexMarkers = (faceRecords, p) => {
+  function buildVertexMarkers(faceRecords, p) {
+    const radius = Math.max(0.2, finite(p.vertexSize, 4.2));
+    const ringCount = Math.max(1, Math.round(finite(p.vertexRings, 1)));
+    const maskEnabled = p.vertexOcclusionMode === 'occlude';
+    const fronts = faceRecords.filter(face => face.front);
+    const visibleFaces = p.surfaceMode === 'all' ? faceRecords : fronts;
     const candidates = [];
-    faceRecords.forEach((record) => {
-      if (p.surfaceMode !== 'all' && !record.front) return;
-      record.projected.forEach((screen, index) => {
-        const rotated = record.rotated[index];
-        candidates.push({
-          x: screen.x,
-          y: screen.y,
-          depth: rotated?.z ?? screen.z ?? record.depth,
-          front: record.front,
-        });
-      });
-    });
+    // Merge projected copies within a fraction of a marker. Leave room at
+    // face edges where an incident vertex may project onto the outline.
+    const coincidentDistance = Math.min(0.75, radius / 5);
+    const faceEdgeClearance = radius / 6;
 
-    const size = Math.max(0.2, finite(p.vertexSize, 4.2));
-    const rings = Math.max(1, Math.round(finite(p.vertexRings, 1)));
+    for (const face of visibleFaces) {
+      face.projected.forEach((point, index) => {
+        const z = finite(face.rotated?.[index]?.z, finite(point.z, face.depth));
+        const candidate = { point, z, front: face.front };
+        const duplicate = candidates.findIndex(entry =>
+          pointDistance(point, entry.point) <= coincidentDistance
+        );
+        if (duplicate < 0) {
+          candidates.push(candidate);
+        } else {
+          const current = candidates[duplicate];
+          const depthTolerance = Number.EPSILON * 16 * Math.max(1, Math.abs(z), Math.abs(current.z));
+          if (z > current.z + depthTolerance ||
+              (Math.abs(z - current.z) <= depthTolerance && face.front && !current.front)) {
+            candidates[duplicate] = candidate;
+          }
+        }
+      });
+    }
+
     const loops = [];
     const masks = [];
-    dedupeVertexMarkers(candidates).forEach((point, index) => {
-      if (p.faceOpacityMode === 'opaque' && isPointOccludedByFaces(point, faceRecords, size * 0.16)) return;
-      // D1 — 'Hide Interior' (vertexOcclusionMode === 'occlude'): drop the vertex
-      // glyph entirely when its projected point falls inside a NEARER opaque front
-      // face. isPointOccludedByFaces only counts front faces whose camera depth is
-      // closer than the vertex (with a +0.02 epsilon) and skips faces the vertex
-      // sits on the edge of (size * 0.16 tolerance), so a vertex never occludes
-      // itself or its own incident faces. On convex solids (default buckyball,
-      // platonics) no vertex is behind a nearer face, so this is a no-op there;
-      // the effect only manifests on self-occluding deformations (twist/shard/
-      // explode) or overlapping imported meshes. Default mode is 'outline', so
-      // baseline output is byte-identical.
-      if (p.vertexOcclusionMode === 'occlude') {
-        if (isPointOccludedByFaces(point, faceRecords, size * 0.16)) return;
-        masks.push({ center: { x: point.x, y: point.y }, radius: size * 1.08 });
-      }
-      for (let ring = 0; ring < rings; ring++) {
-        const radius = size * (1 - ring * 0.28);
-        if (radius <= 0.15) continue;
-        const loop = circlePath(point.x, point.y, radius, 18, {
+    const testOcclusion = maskEnabled || p.faceOpacityMode === 'opaque';
+    for (const [vertex, { point, z, front }] of candidates.entries()) {
+      if (testOcclusion && fronts.some(face => {
+        const depthTolerance = Number.EPSILON * 16 * Math.max(1, Math.abs(z), Math.abs(face.depth));
+        return face.depth > z + depthTolerance &&
+          pointInPolygon(point, face.projected) &&
+          distanceToPolygonEdge(point, face.projected) > faceEdgeClearance;
+      })) continue;
+
+      const gap = radius / Math.max(ringCount, 15 / 4);
+      for (let ring = 0; ring < ringCount; ring++) {
+        const path = circlePath(point.x, point.y, radius - ring * gap, 18, {
           algorithm: 'polyhedron',
-          vertex: index,
+          vertex,
           closed: true,
-          straight: true,
+          straight: true
         });
-        if (!point.front && p.faceOpacityMode !== 'opaque') markHidden(loop);
-        loops.push(loop);
+        if (!front && p.faceOpacityMode !== 'opaque') markHidden(path);
+        loops.push(path);
       }
-    });
+      if (maskEnabled) {
+        masks.push({ center: { x: point.x, y: point.y }, radius: radius + radius / 12 });
+      }
+    }
     return { loops, masks };
-  };
+  }
 
-  const clonePathMeta = (source) => (source?.meta ? JSON.parse(JSON.stringify(source.meta)) : null);
+  function clipPathsByCircleMasks(paths, masks) {
+    if (!masks.length) return paths;
 
-  const visibleCircleSegments = (start, end, mask) => {
-    const params = [0, 1];
-    const dx = end.x - start.x;
-    const dy = end.y - start.y;
-    const fx = start.x - mask.center.x;
-    const fy = start.y - mask.center.y;
-    const a = dx * dx + dy * dy;
-    const b = 2 * (fx * dx + fy * dy);
-    const c = fx * fx + fy * fy - mask.radius * mask.radius;
-    const discriminant = b * b - 4 * a * c;
-    if (a > 1e-9 && discriminant > 1e-9) {
-      const root = Math.sqrt(discriminant);
-      const t1 = (-b - root) / (2 * a);
-      const t2 = (-b + root) / (2 * a);
-      if (t1 > 1e-6 && t1 < 1 - 1e-6) params.push(t1);
-      if (t2 > 1e-6 && t2 < 1 - 1e-6) params.push(t2);
-    }
-    params.sort((left, right) => left - right);
-    const deduped = [];
-    params.forEach((value) => {
-      if (!deduped.length || Math.abs(value - deduped[deduped.length - 1]) > 1e-6) deduped.push(value);
-    });
-    const parts = [];
-    for (let i = 0; i < deduped.length - 1; i++) {
-      const t0 = deduped[i];
-      const t1 = deduped[i + 1];
-      if (t1 - t0 <= 1e-6) continue;
-      const mid = {
-        x: start.x + dx * ((t0 + t1) * 0.5),
-        y: start.y + dy * ((t0 + t1) * 0.5),
+    const result = [];
+    for (const path of paths) {
+      const fragments = [];
+      let fragment = [];
+      let clipped = false;
+      const flush = () => {
+        if (fragment.length > 1) fragments.push(fragment);
+        fragment = [];
       };
-      if (pointDistance(mid, mask.center) < mask.radius - 0.01) continue;
-      parts.push([
-        { x: start.x + dx * t0, y: start.y + dy * t0 },
-        { x: start.x + dx * t1, y: start.y + dy * t1 },
-      ]);
-    }
-    return parts;
-  };
 
-  const splitPathByCircle = (path, mask) => {
-    if (!Array.isArray(path) || path.length < 2) return [];
-    const out = [];
-    let current = [];
-    const flush = () => {
-      if (current.length >= 2) {
-        const segment = current.map((pt) => ({ x: pt.x, y: pt.y }));
-        const meta = clonePathMeta(path);
-        if (meta) {
-          delete meta.closed;
-          segment.meta = meta;
+      for (let index = 1; index < path.length; index++) {
+        const start = path[index - 1];
+        const end = path[index];
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const length = Math.hypot(dx, dy);
+        if (!length) continue;
+
+        const unitX = dx / length;
+        const unitY = dy / length;
+        const intervals = [];
+        for (const { center, radius } of masks) {
+          if (!(radius > 0) || !Number.isFinite(radius)) continue;
+          const offsetX = center.x - start.x;
+          const offsetY = center.y - start.y;
+          const along = offsetX * unitX + offsetY * unitY;
+          if (along <= -radius || along >= length + radius) continue;
+          const across = Math.abs(offsetX * unitY - offsetY * unitX);
+          const tangentTolerance = Number.EPSILON * 16 * Math.max(radius, Math.abs(offsetX), Math.abs(offsetY));
+          if (radius - across <= tangentTolerance) continue;
+          const halfWidth = Math.sqrt(radius - across) * Math.sqrt(radius + across);
+          const left = Math.max(0, along - halfWidth);
+          const right = Math.min(length, along + halfWidth);
+          if (right - left > tangentTolerance) intervals.push([left, right]);
         }
-        out.push(segment);
+
+        const endpointTolerance = Number.EPSILON * 16 * length;
+        const pointAt = distance => {
+          if (distance <= endpointTolerance) return start;
+          if (length - distance <= endpointTolerance) return end;
+          const point = { x: start.x + distance * unitX, y: start.y + distance * unitY };
+          if (Number.isFinite(start.z) && Number.isFinite(end.z)) {
+            point.z = start.z + (end.z - start.z) * (distance / length);
+          }
+          return point;
+        };
+        const append = (first, last) => {
+          if (last - first <= endpointTolerance) return;
+          if (!fragment.length) fragment.push(pointAt(first));
+          fragment.push(pointAt(last));
+        };
+
+        let cursor = 0;
+        intervals.sort((a, b) => a[0] - b[0]);
+        for (const [left, right] of intervals) {
+          if (right <= cursor) continue;
+          append(cursor, left);
+          flush();
+          clipped = true;
+          cursor = right;
+        }
+        append(cursor, length);
       }
-      current = [];
-    };
-    for (let i = 0; i < path.length - 1; i++) {
-      const parts = visibleCircleSegments(path[i], path[i + 1], mask);
-      if (!parts.length) {
-        flush();
+
+      if (!clipped) {
+        result.push(path);
         continue;
       }
-      parts.forEach((part) => {
-        if (!current.length) {
-          current = [part[0], part[1]];
-        } else if (pointDistance(current[current.length - 1], part[0]) <= 0.02) {
-          current.push(part[1]);
-        } else {
-          flush();
-          current = [part[0], part[1]];
-        }
-      });
-    }
-    flush();
-    return out;
-  };
 
-  const clipPathsByCircleMasks = (paths, masks) => {
-    if (!Array.isArray(masks) || !masks.length) return paths;
-    let clipped = paths;
-    masks.forEach((mask) => {
-      const next = [];
-      clipped.forEach((path) => splitPathByCircle(path, mask).forEach((fragment) => next.push(fragment)));
-      clipped = next;
-    });
-    return clipped;
-  };
+      flush();
+      for (const part of fragments) {
+        if (path.meta) {
+          part.meta = JSON.parse(JSON.stringify(path.meta));
+          delete part.meta.closed;
+        }
+        result.push(part);
+      }
+    }
+    return result;
+  }
 
   window.Vectura.AlgorithmRegistry.polyhedron = {
     generate: (params = {}, rng, noise, bounds = {}) => {
