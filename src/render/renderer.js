@@ -933,10 +933,10 @@
           return;
         }
         if (!this.isLayerDrag) {
-          // Escape belongs to an open menu or a focused field, not the selection.
+          // Escape belongs to an open menu (menubar panel, or a ⋯ / right-click row menu) or a focused field, not the selection.
           const tg = e.target;
           if ((tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable))
-            || document.querySelector('[data-top-menu-panel]:not([hidden])')) return;
+            || document.querySelector('[data-top-menu-panel]:not([hidden]), .menu-dropdown.open')) return;
           // Idle Escape drops the light gizmo (the light stays selected in the tree).
           if (this._dismissLightGizmo()) return;
           // Nothing left to dismiss: Escape clears the object/ground/light

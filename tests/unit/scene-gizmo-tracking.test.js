@@ -212,6 +212,40 @@ describe('scene gizmo selection state', () => {
     selectLight();
     expect(renderer.getSceneLightGizmo(group)).toBeTruthy();
   });
+
+  test('Escape belongs to an open context menu: it neither clears the gizmo nor stops the event', () => {
+    const { renderer, group, selectLight } = build();
+    selectLight();
+    const doc = runtime.window.document;
+    const menu = doc.createElement('div');
+    menu.className = 'menu-dropdown is-context-menu open';
+    doc.body.appendChild(menu);
+    try {
+      let stopped = false;
+      renderer._onDragCancelKey({ key: 'Escape', target: doc.body, preventDefault() {}, stopPropagation() { stopped = true; } });
+      expect(stopped).toBe(false);
+      expect(renderer.getSceneLightGizmo(group)).toBeTruthy();
+    } finally { menu.remove(); }
+    // With the menu gone the same Escape drops the gizmo again.
+    renderer._onDragCancelKey({ key: 'Escape', target: doc.body, preventDefault() {}, stopPropagation() {} });
+    renderer._sceneLightLayer();
+    expect(renderer.getSceneLightGizmo(group)).toBeNull();
+  });
+
+  test('Escape belongs to an open context menu: scene children stay selected', () => {
+    const { renderer, selectObject, child } = build();
+    selectObject();
+    const doc = runtime.window.document;
+    const menu = doc.createElement('div');
+    menu.className = 'menu-dropdown open';
+    doc.body.appendChild(menu);
+    try {
+      let stopped = false;
+      renderer._onDragCancelKey({ key: 'Escape', target: doc.body, preventDefault() {}, stopPropagation() { stopped = true; } });
+      expect(stopped).toBe(false);
+      expect(renderer.selectedLayerId).toBe(child.id);
+    } finally { menu.remove(); }
+  });
 });
 
 describe('scene object gizmo anchor', () => {

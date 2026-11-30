@@ -120,6 +120,21 @@ describe('TUX-012 layer rows: desktop parity + touch template', () => {
     expect(rows(window).find((r) => nameOf(r) === 'Locked Spiral').querySelector('.lvl-more')).toBeTruthy();
   });
 
+  test('touch: tapping the ⋯ of an unselected row marks the live button expanded', async () => {
+    const window = await boot(true);
+    const { engine } = window.app;
+    const target = engine.layers.find((l) => l.name === 'Flowfield');
+    engine.setActiveLayerId(engine.layers.find((l) => l.id !== target.id && !l.isGroup).id);
+    window.app.ui.renderLayers();
+    const more = () => window.document.querySelector(`#layer-list [data-layer-id="${target.id}"] .lvl-more`);
+    const first = more();
+    first.click();
+    // Selecting the row re-rendered the list: the tapped button is detached, its replacement carries the state.
+    expect(first.isConnected).toBe(false);
+    expect(more().getAttribute('aria-expanded')).toBe('true');
+    expect(window.document.querySelector('.menu-dropdown.open')).toBeTruthy();
+  });
+
   test('menu: light/ground leaves never offer Expand into group', async () => {
     const window = await boot(true);
     const { engine } = window.app;
