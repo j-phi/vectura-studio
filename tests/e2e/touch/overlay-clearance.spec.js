@@ -41,7 +41,9 @@ test('the canvas HUD never shows a button that a Petal Designer window or a phon
 test('phone: the header action buttons step aside under a full-screen modal sheet', async ({ page, baseURL }, testInfo) => {
   test.skip(!/iphone-portrait/.test(testInfo.project.name), 'phone portrait only');
   await open(page, baseURL, 'color-picker');
-  const vis = await page.evaluate(() => [...document.querySelectorAll('#app-header button')].map((b) => getComputedStyle(b).visibility));
+  const vis = await page.evaluate(() => [...document.querySelectorAll('#app-header button')]
+    .filter((b) => b.getBoundingClientRect().width >= 1) // only rendered buttons: WebKit reports visibility:visible for display:none ones
+    .map((b) => getComputedStyle(b).visibility));
   expect(vis.length).toBeGreaterThan(0);
   expect(vis.every((v) => v === 'hidden'), `header buttons ${vis}`).toBe(true);
 });

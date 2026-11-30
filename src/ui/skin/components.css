@@ -20706,3 +20706,8 @@ textarea.stp-in { height: auto; padding: 10px 12px; font-family: var(--font-mono
 .ops-note strong { color: var(--ui-text); }
 #stp-sim-open, #stp-sim-open-plot { margin-top: 10px; }
 /* === w1-output end === */
+
+/* === w1-touchfix start === */
+/* Save As needs the File System Access API: the `hidden` attribute must win over .top-menu-item's display. */
+#btn-save-vectura-as[hidden] { display: none; }
+/* === w1-touchfix end === */
