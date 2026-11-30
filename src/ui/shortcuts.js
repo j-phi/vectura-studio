@@ -102,7 +102,12 @@
     if (primary && !e.shiftKey && !e.altKey && key === 's') {
       return this.triggerTopMenuAction('btn-save-vectura');
     }
-    if (primary && e.shiftKey && !e.altKey && key === 'p') {
+    if (primary && e.shiftKey && !e.altKey && key === 's') {
+      // Without the File System Access API there is no Save As: the chord does Save.
+      return this.triggerTopMenuAction(this._saveAsAvailable ? 'btn-save-vectura-as' : 'btn-save-vectura');
+    }
+    // Shift+Cmd/Ctrl+P is the command palette (src/ui/shell/command-palette.js), as in VS Code.
+    if (primary && !e.shiftKey && !e.altKey && key === 'i') {
       return this.triggerTopMenuAction('btn-import-svg');
     }
     if (primary && e.shiftKey && !e.altKey && key === 'e') {
@@ -286,6 +291,11 @@
 
       if (!e.metaKey && !e.ctrlKey) {
         const key = e.key.toLowerCase();
+        // G = Generate for a heavy algorithm with Live switched off (src/ui/live-gate.js). Text fields never get here.
+        if (key === 'g' && UI.LiveGate?.handleKey?.(this, e)) {
+          e.preventDefault();
+          return;
+        }
         // 3D Scene Studio (§5.4) — scene-scoped keys, gated on an active
         // scene3d layer (getSceneShortcutLayer). NO new global bindings: with
         // no scene layer active these branches fall through untouched.

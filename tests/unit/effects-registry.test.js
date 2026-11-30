@@ -28,12 +28,12 @@ describe('Effects registry', () => {
   });
   afterAll(() => runtime.cleanup());
 
-  test('registers all seven effect types in menu order', () => {
-    ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise'].forEach((t) => {
+  test('registers all ten effect types in menu order', () => {
+    ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise', 'vortex', 'polarwrap', 'dashchop'].forEach((t) => {
       expect(E.get(t)).toBeTruthy();
       expect(typeof E.get(t).apply).toBe('function');
     });
-    expect(E.types()).toHaveLength(7);
+    expect(E.types()).toHaveLength(10);
     expect(E.get('nope')).toBeNull();
   });
 

@@ -18,7 +18,7 @@ const ALGO_TYPES = [
   'lissajous', 'pattern', 'harmonograph', 'pendula', 'spiral', 'halftone',
   'imageWeave', 'text', 'grid', 'phylla', 'boids', 'attractor', 'hyphae',
   'shapePack', 'terrain', 'spirograph', 'spiralizer', 'polyhedron',
-  'topoform', 'rasterPlane',
+  'topoform', 'rasterPlane', 'stitch', 'moire', 'squiggleSpiral', 'waveInterference', 'imageTrace',
 ];
 
 // type → reason. These are excluded from the per-type sweep AND accounted for

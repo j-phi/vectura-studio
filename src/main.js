@@ -27,6 +27,8 @@
       // Once the page closes the editor is no longer covered: nothing may stay held back.
       window.addEventListener('vectura:start-page-hidden', () => { window.Vectura.bootCover = false; }, { once: true });
     }
+    // Offer back unsaved changes a previous session left behind (a banner; it sits over the Start Page when that shows).
+    app.recovery?.offerIfPending?.().catch?.(() => {});
     if (S && S.showTourOnFirstLaunch && !S.tourSeen) {
       const startTour = () => {
         setTimeout(() => {

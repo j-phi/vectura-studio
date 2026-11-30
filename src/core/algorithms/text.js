@@ -277,6 +277,11 @@
       } else {
         laid = Font.layout(str, {
           size, tracking: builtinTracking, lineHeight, align, font: p.font || 'sans',
+          // Synthetic stroke styling (no-ops at their defaults): shear about the
+          // baseline, duplicate-stroke bold (default offset = pen width), monospace.
+          italic: p.fontItalic === true, italicAngle: p.italicAngle,
+          bold: p.fontBold === true, boldOffset: p.boldOffset, penWidth: penW,
+          monospace: p.monospace === true,
           // Area type drives the wrap width from the frame; areaWrap keeps
           // sourceIndex exact (word-level break, no synthetic hyphen).
           wrapWidth: isArea ? frameW : 0, areaWrap: isArea,
@@ -359,6 +364,14 @@
           let firstBase = Infinity;
           for (const c of cellsForAnchor) if (c.baselineY < firstBase) firstBase = c.baselineY;
           if (Number.isFinite(firstBase)) blockCy = firstBase - size / 2;
+        }
+        // Explicit vertical alignment (top | cap-middle | center | baseline | bottom):
+        // which metric line of the block sits on the anchor (absolute mode) or the
+        // frame centre (fit mode). 'auto' keeps the historical behavior above.
+        const vMode = typeof p.vAlign === 'string' ? p.vAlign : 'auto';
+        if (vMode !== 'auto' && cellsForAnchor.length && Font.verticalAnchors) {
+          const va = Font.verticalAnchors(cellsForAnchor, size);
+          if (va && Number.isFinite(va[vMode])) blockCy = va[vMode];
         }
       }
 

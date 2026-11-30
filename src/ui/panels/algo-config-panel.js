@@ -1653,6 +1653,7 @@
       typeof window.Vectura.UI.Scene3DPanel.build === 'function'
     ) {
       window.Vectura.UI.Scene3DPanel.build(this, layer, container);
+      window.Vectura.LiveGate?.mount?.(this, container, layer);
       renderExportOptimizationIfOpen();
       restoreLeftPanelScroll();
       return;
@@ -1667,6 +1668,7 @@
       this.storeLayerParams(layer);
     }
 
+    if (!isGroup) window.Vectura.LiveGate?.mount?.(this, container, layer);
     const resetWrap = document.createElement('div');
     resetWrap.className = 'mb-4 grid grid-cols-2 gap-2';
     const resetBtn = document.createElement('button');
@@ -1674,6 +1676,7 @@
     resetBtn.className =
       'w-full text-xs border border-vectura-border px-2 py-2 hover:bg-vectura-border text-vectura-accent transition-colors';
     resetBtn.textContent = 'Reset to Defaults';
+    resetBtn.title = 'Reset algorithm: every control that is not locked goes back to its default';
     resetBtn.onclick = () => {
       if (this.app.pushHistory) this.app.pushHistory();
       const transform = this.getDefaultTransformForType(layer.type, layer.params);
@@ -1686,7 +1689,9 @@
       const base = window.Vectura.factoryParams
         ? window.Vectura.factoryParams(layer.type)
         : (ALGO_DEFAULTS[layer.type] ? clone(ALGO_DEFAULTS[layer.type]) : {});
-      layer.params = { ...base, ...transform };
+      // Locked controls (params.paramLocks / pendulum padlocks) keep their value; everything else resets.
+      const PR = window.Vectura.ParamReset;
+      layer.params = PR ? PR.resetAll(layer.params, { ...base, ...transform }) : { ...base, ...transform };
       this.storeLayerParams(layer);
       this.buildControls();
       this.app.regen();
@@ -2009,21 +2014,9 @@
      * that a value nobody chose should never be indistinguishable from one they did.
      */
     const factory = (window.Vectura.factoryParams || (() => ({})))(layer.type);
-    const sameAsFactory = (a, b) => {
-      if (a === b) return true;
-      if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9;
-      if (a && b && typeof a === 'object' && typeof b === 'object') {
-        try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
-      }
-      return false;
-    };
-    // Identity/placement keys are per-layer by nature — flagging them would be noise.
-    const NOT_A_LOOK = new Set(['seed', 'posX', 'posY', 'scaleX', 'scaleY', 'rotation', 'preset', 'label', 'is3d']);
-    const isModified = (def) => {
-      if (!def || !def.id || NOT_A_LOOK.has(def.id)) return false;
-      if (!(def.id in factory)) return false;
-      return !sameAsFactory(layer.params[def.id], factory[def.id]);
-    };
+    // The comparison lives in src/ui/param-reset.js (unit-tested); the arrow below is its only consumer here.
+    const PR = window.Vectura.ParamReset;
+    const isModified = (def) => !!(def && def.id && PR && PR.isModified(layer.params, factory, def.id));
     const markModified = (def, rows) => {
       if (!isModified(def)) return;
       const row = rows.find((el) => el && el.querySelector && el.querySelector('.control-label')) || rows[0];
@@ -2034,13 +2027,13 @@
       const dot = document.createElement('button');
       dot.type = 'button';
       dot.className = 'control-modified';
-      dot.setAttribute('aria-label', `${getDisplayLabel(def)} is not at its default — reset it`);
-      dot.title = `Changed from the default (${JSON.stringify(factory[def.id])}). Click to reset.`;
+      dot.setAttribute('aria-label', `Reset ${getDisplayLabel(def)} to its default`);
+      dot.title = `Reset to default (${JSON.stringify(factory[def.id])})`;
       dot.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
         if (this.app.pushHistory) this.app.pushHistory();
-        layer.params[def.id] = JSON.parse(JSON.stringify(factory[def.id]));
+        layer.params[def.id] = PR.resetValue(factory, def.id);
         this.storeLayerParams(layer);
         this.app.regen();
         this.buildControls();
@@ -2147,7 +2140,7 @@
         // above, so reaching here means the hint should show.
         const hint = document.createElement('div');
         hint.className = 'control-section-hint';
-        hint.textContent = def.text || '';
+        hint.textContent = (typeof def.text === 'function' ? def.text(layer.params) : def.text) || '';
         target.appendChild(hint);
         return;
       }
@@ -4184,6 +4177,16 @@
         return;
       }
 
+      // Image Trace: source row + style picker/stack editor live in ui/panels/image-trace-panel.js.
+      if (def.type === 'imageTraceSource' || def.type === 'imageTraceStack') {
+        const mod = window.Vectura.UI && window.Vectura.UI.ImageTracePanel;
+        if (mod) {
+          mod.mount(def.type, { div, layer, app: this.app, ui: this });
+          container.appendChild(div);
+        }
+        return;
+      }
+
       // Picture upload for the image-driven algorithms (Dotscreen, Weave). Decodes
       // the chosen file to a data URL (persisted in params) + a runtime raster via
       // Vectura.ImageSource, then regenerates. Falls back to a built-in subject when
@@ -5261,27 +5264,38 @@
     const dice = getEl('btn-rand-seed', { silent: true });
     const wrap = getEl('seed-controls', { silent: true });
     if (!input || !wrap) return;
-    const live = layerSeedLive(layer);
+    const SR = window.Vectura && window.Vectura.SeedRelevance;
+    const seedEval = SR && layer ? SR.evaluate(layer.type, layer.params) : null;
+    const mathExact = !!(seedEval && seedEval.known && !seedEval.affects);
+    const live = layerSeedLive(layer) && !mathExact;
+    const inertNote = mathExact ? SR.NOTE : SEED_NO_EFFECT_NOTE;
     [input, dice].forEach((c) => {
       if (!c) return;
       c.disabled = !live;
       c.classList.toggle('is-disabled', !live);
       if (live) { c.removeAttribute('aria-disabled'); } else { c.setAttribute('aria-disabled', 'true'); }
     });
-    if (live) { input.removeAttribute('title'); } else { input.setAttribute('title', SEED_NO_EFFECT_NOTE); }
+    if (live) { input.removeAttribute('title'); } else { input.setAttribute('title', inertNote); }
+    if (dice) {
+      if (dice.dataset.liveTitle === undefined) dice.dataset.liveTitle = dice.getAttribute('title') || '';
+      if (live) { if (dice.dataset.liveTitle) dice.setAttribute('title', dice.dataset.liveTitle); }
+      else dice.setAttribute('title', inertNote);
+    }
     wrap.classList.toggle('is-seed-inert', !live);
     let note = wrap.querySelector('.seed-inert-info');
     if (live) { if (note) note.remove(); return; }
-    if (note) return;
+    if (note && note.dataset.kind === (mathExact ? 'math' : 'style')) return;
+    if (note) note.remove();
     const make = window.Vectura && window.Vectura.UI && window.Vectura.UI.buildInfoAffordance;
     note = document.createElement('div');
     note.className = 'seed-inert-info';
+    note.dataset.kind = mathExact ? 'math' : 'style';
     note.style.cssText = 'grid-column:1 / -1;display:flex;align-items:center;gap:6px;font-size:11px;';
     const text = document.createElement('span');
     text.className = 'text-vectura-muted';
-    text.textContent = 'No effect for this style';
+    text.textContent = mathExact ? SR.NOTE : 'No effect for this style';
     note.appendChild(text);
-    if (typeof make === 'function') make(note, [{ text: SEED_NO_EFFECT_NOTE }], 'Why Seed has no effect');
+    if (!mathExact && typeof make === 'function') make(note, [{ text: SEED_NO_EFFECT_NOTE }], 'Why Seed has no effect');
     wrap.appendChild(note);
   }
   // Scene-tree leaves draw only through their scene: Seed / RANDOMIZE and the
@@ -5312,8 +5326,7 @@
     if (seedControls) seedControls.style.display = show ? '' : 'none';
     const label = getEl('transform-label', { silent: true });
     if (label) label.textContent = chrome === 'seedOnly' ? 'Seed' : (show ? 'Transform & Seed' : 'Transform');
-    if (show && SEED_MODE_TYPES.has(type)) applySeedReach(layer);
-    else if (show) applySeedReach(null);
+    if (show) applySeedReach(layer);
     applySceneChildTransformReach(type, layer, show);
   }
   // A scene-tree child (object, boolean group, light, ground) is composed by its Scene: its own Pos / Scale / Rotation

@@ -1,0 +1,24 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Noise Ripple",
+  "meta": {
+    "presetId": "squigglespiral-noise-ripple",
+    "group": "Organic",
+    "system": "squiggleSpiral",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "squiggleSpiral",
+      "params": {
+        "amplitudeSource": "noise",
+        "spacing": 2.2,
+        "frequency": 6,
+        "maxAmplitude": 1.0,
+        "noiseScale": 0.04,
+        "contrast": 20
+      }
+    }
+  ]
+}

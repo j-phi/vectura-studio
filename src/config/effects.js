@@ -73,7 +73,7 @@
       mirror: { label: 'Mirror' },
     },
     // Registration order (the order the kernel files load).
-    types: ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise'],
+    types: ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise', 'vortex', 'polarwrap', 'dashchop'],
     defaults: {
       ripple: { amplitude: 1.1, wavelength: 9, phase: 0, direction: 'radial', limitExtremes: false },
       jitter: { amount: 0.6, limitExtremes: false },
@@ -82,7 +82,13 @@
       clip: { shape: 'circle', radius: 73, center: 'anchor' },
       noise: { amplitude: 1.5, zoom: 0.05, limitExtremes: false },
       mirror: { center: 'layer', guidesVisible: true, guidesLocked: false },
+      vortex: { strength: 120, radius: 60, falloff: 60, direction: 'cw', center: 'layer', cx: 0, cy: 0 },
+      polarwrap: { innerRadius: 15, outerRadius: 60, startAngle: 0, sweep: 360, flip: false, center: 'layer', cx: 0, cy: 0 },
+      dashchop: { minRun: 2, maxRun: 6, minGap: 1, maxGap: 3, fieldScale: 40, penScale: 80, bandAngle: 0 },
     },
+    // Dash chop budget: dashes are separate paths, so a dense layer with short runs multiplies the path count.
+    // Past maxDashes the effect stops chopping, leaves the rest as it was and says which control to raise.
+    dashChop: { maxDashes: 60000, minDashMm: 0.3 },
     ranges: {
       ripple: {
         amplitude: { min: 0, max: 6, step: 0.1, unit: 'mm', scale: 'mm' },
@@ -96,6 +102,30 @@
       noise: {
         amplitude: { min: 0, max: 20, step: 0.1, unit: 'mm', scale: 'mm' },
         zoom: { min: 0.001, max: 0.5, step: 0.001, unit: null, scale: 'inv-mm' },
+      },
+      vortex: {
+        strength: { min: 0, max: 360, step: 1, unit: 'deg' },
+        radius: { min: 2, max: 400, step: 1, unit: 'mm', scale: 'mm' },
+        falloff: { min: 0, max: 100, step: 1, unit: '%' },
+        cx: { min: -300, max: 300, step: 0.5, unit: 'mm', scale: 'mm' },
+        cy: { min: -300, max: 300, step: 0.5, unit: 'mm', scale: 'mm' },
+      },
+      polarwrap: {
+        innerRadius: { min: 0, max: 300, step: 0.5, unit: 'mm', scale: 'mm' },
+        outerRadius: { min: 1, max: 400, step: 0.5, unit: 'mm', scale: 'mm' },
+        startAngle: { min: 0, max: 360, step: 1, unit: 'deg' },
+        sweep: { min: 5, max: 360, step: 1, unit: 'deg' },
+        cx: { min: -300, max: 300, step: 0.5, unit: 'mm', scale: 'mm' },
+        cy: { min: -300, max: 300, step: 0.5, unit: 'mm', scale: 'mm' },
+      },
+      dashchop: {
+        minRun: { min: 0.3, max: 40, step: 0.1, unit: 'mm', scale: 'mm' },
+        maxRun: { min: 0.3, max: 80, step: 0.1, unit: 'mm', scale: 'mm' },
+        minGap: { min: 0.1, max: 40, step: 0.1, unit: 'mm', scale: 'mm' },
+        maxGap: { min: 0.1, max: 80, step: 0.1, unit: 'mm', scale: 'mm' },
+        fieldScale: { min: 2, max: 300, step: 1, unit: 'mm', scale: 'mm' },
+        penScale: { min: 5, max: 400, step: 1, unit: 'mm', scale: 'mm' },
+        bandAngle: { min: 0, max: 360, step: 1, unit: 'deg' },
       },
     },
     // Presentation hints for the editors ("type.key" -> info trigger text).
@@ -112,6 +142,22 @@
       'taper.amount': 'How much the far end shrinks, as a percent of the shape’s size.',
       'clip.radius': 'Size of the circle that is kept, as a percent of the layer’s reach.',
       'clip.center': 'Layer centers the circle on the layer’s geometry; Page centers it on the page.',
+      'vortex.strength': 'How far the art turns at the center. The turn fades out toward the radius.',
+      'vortex.radius': 'How far from the center the swirl reaches, in millimeters. Nothing beyond it moves.',
+      'vortex.falloff': 'Low values taper the turn in a straight ramp; high values ease it out smoothly.',
+      'vortex.center': 'Layer swirls around the layer’s center; Page swirls around the page center.',
+      'polarwrap.startAngle': 'Where the left edge of the art lands on the circle. 0 is straight up.',
+      'polarwrap.sweep': 'How much of the circle the art’s width covers. 360 closes the ring.',
+      'polarwrap.flip': 'Top out puts the top of the art on the outer edge; Top in puts it on the inner edge.',
+      'polarwrap.innerRadius': 'Radius of the art’s bottom (or top, when flipped), in millimeters.',
+      'polarwrap.outerRadius': 'Radius of the art’s top (or bottom, when flipped), in millimeters.',
+      'dashchop.minRun': 'Shortest dash. Raise it, or Min gap, if the path budget message appears.',
+      'dashchop.maxRun': 'Longest dash. A smooth noise field picks each dash between Min run and Max run.',
+      'dashchop.minGap': 'Shortest gap between dashes.',
+      'dashchop.maxGap': 'Longest gap between dashes.',
+      'dashchop.fieldScale': 'Size of the noise cells that vary dash and gap lengths. Larger is smoother.',
+      'dashchop.penScale': 'Size of the bands that hand dashes to different pens. Larger bands are broader.',
+      'dashchop.bandAngle': 'Direction the pen bands run across the art.',
     },
     labels: {
       ripple: 'Ripple',
@@ -121,6 +167,9 @@
       clip: 'Clip · Circle',
       noise: 'Noise displace',
       mirror: 'Mirror',
+      vortex: 'Vortex',
+      polarwrap: 'Polar wrap',
+      dashchop: 'Dash chop',
     },
   };
 

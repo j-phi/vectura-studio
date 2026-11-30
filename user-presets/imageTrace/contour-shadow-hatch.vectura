@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Contour With Shadow Hatch",
+  "meta": { "presetId": "imagetrace-contour-shadow-hatch", "group": "Mixed", "system": "imageTrace", "savedAt": 0 },
+  "layers": [ { "type": "imageTrace", "params": { "contrast": 15, "blurMm": 1.2, "stack": [ { "id": "s1", "style": "contour", "visible": true, "mask": "all", "maskLo": 0.3, "maskHi": 1, "penId": "", "params": { "levels": 6, "smoothMm": 1.6 } }, { "id": "s2", "style": "hatch", "visible": true, "mask": "shadow", "maskLo": 0.3, "maskHi": 1, "penId": "", "params": { "angleDeg": 135, "spacingMm": 0.9 } } ], "curves": true } } ]
+}

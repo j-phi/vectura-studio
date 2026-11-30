@@ -1,0 +1,27 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Pentagon Bloom",
+  "meta": {
+    "presetId": "stitch-pentagon-bloom",
+    "group": "Geometric",
+    "system": "stitch",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "stitch",
+      "params": {
+        "curveType": "polygon",
+        "sides": 5,
+        "points": 150,
+        "step": 7,
+        "offset": 0,
+        "guideSize": 85,
+        "repeats": 3,
+        "repeatRotation": 24,
+        "threadSkip": 1
+      }
+    }
+  ]
+}

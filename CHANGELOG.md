@@ -6,6 +6,29 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Feature punchlist wave 1 (v1.5.65)
+
+Twelve lanes landed: new generators, tone styles, effects, lettering, output tools, a command palette and recovery. Ink and paper was held until the paper and pen-model work lands.
+
+#### Added
+- **Generators.** Squiggle Spiral (one continuous spiral whose sine squiggle grows with a picture's darkness, a radial ramp or noise) and Wave Interference (smooth contours of 2 to 12 circular wave sources, added or multiplied), each with a point budget and three presets.
+- **More generators.** Stitch (string art between two guide curves, with step, offset, repeats and thread skip) and Moire Curtain (2 to 4 warped line or circle fields that interfere, one pen per field). Each ships with presets and a thread or line budget whose message names the control to change.
+- **Image Trace.** Turns a picture into pen strokes with Hatch, Cross-hatch, Waves and Contour, plus the new Flow, Dots, Stipple and Scribble tone styles. Stack up to three styles, each with a tonal mask (all, light, mid, shadow, custom) and its own pen. Line spacing stays at least 1.45 times the pen width, and a chip shows metres of ink with warnings over 40 m and 80 m.
+- **Influence maps.** Paint density, angle and size maps on a layer with the Paint influence brush (add, subtract, set, smooth) and a heat overlay. Flowfield follows a painted angle map and adds seeds where density is painted. Esc leaves paint mode.
+- **Layer effects.** Vortex, Polar wrap and Dash chop (weighted multi-pen dashes with a budget message). Mirror Radial gains an N-fold mode (2 to 36 folds, optional reflection per wedge).
+- **Lettering.** A single-stroke font pack (Sans, Small Caps, Serif, Comic Block, Architectural Hand, Cursive, OCR, Geometric Dingbats) plus synthetic Bold, Italic, Monospace and Vertical Align for stroke text.
+- **Scene 3D passes.** Stack the scene's line families (fill, outline, creases, cast shadow, ground) as ordered passes, each with its own pen, tone mask and hidden-line mode. A Style menu loads Etching, Blueprint, Clean outline, Light and shadow or Shadows only. Pen, order and eye edits never recompute the scene; saved files open unchanged.
+- **Output.** An acceleration-aware plot time estimate (corner slow-downs, ramps, pen up and down), shown as "Plotter est." in the Document Overview, and a plot simulation with a timeline scrubber (Send to Plotter > Simulate plot).
+- **Command palette.** Shift+Cmd/Ctrl+P searches every menu command, "New layer" and "Switch layer to" algorithm commands, the active layer's presets and panels, with highlighted matches, shortcut hints, dimmed unavailable commands and recent commands first.
+- **Recovery.** Unsaved changes are snapshotted to the browser while you work, and Vectura offers to recover them after a crash or accidental close. Save now serializes the whole document first and, on failure, shows a persistent error with Retry and leaves the existing file untouched.
+- **Save in place and Save As.** In Chrome and Edge, Save writes over the file you opened (it asks for permission once), and the new Save As… (Shift+Cmd/Ctrl+S) picks a new file and carries on with it. Other browsers can't write files in place, so Save downloads the project there and Save As is hidden.
+- **Panel affordances.** Heavy algorithms (Scene 3D, Hyphae, Boids, Raster Plane, Image Weave, Topoform, Flowfield, Shape Pack) get a Live switch; with it off, edits wait for Generate (G). A status chip shows Draft preview, Refining and Ready. Spirograph and Lissajous grey the seed and dice with "This result is exact math, so the seed has no effect."
+
+#### Changed
+- **Import SVG moved to Cmd/Ctrl+I** so the command palette can use Shift+Cmd/Ctrl+P (owner call, 2026-11-29). The menu hint, shortcut handler and help list are updated.
+- Edits made while a layer's Live switch is off are recorded for undo before they wait for Generate.
+- The "changed from default" dot is now a reset arrow, and Reset to Defaults keeps locked controls.
+
 ### Layer hint and touch drag hardening (v1.5.64)
 
 #### Fixed

@@ -126,10 +126,12 @@
           if (Math.hypot(dx, dy) < 1e-12) return null;
           return Math.atan2(dy, -dx);
         };
-        for (let i = 0; i < count; i++) {
+        // Painted influence maps (Vectura.InfluenceMaps): null when the layer has none, which keeps the
+        // generator byte-identical to before. An angle map bends the flow toward the painted direction
+        // (weighted by paint strength); a density map adds extra seeds where it is painted.
+        const influence = window.Vectura.InfluenceMaps ? window.Vectura.InfluenceMaps.forGenerator(p) : null;
+        const traceFrom = (x, y) => {
           const path = [];
-          let x = m + rng.nextFloat() * dW;
-          let y = m + rng.nextFloat() * dH;
           path.push({ x, y });
           let length = 0;
           for (let s = 0; s < maxSteps; s++) {
@@ -141,6 +143,16 @@
               const n = sampleField(x, y);
               angle = n * Math.PI * 2 * (p.force ?? 1) + angleOffset;
             }
+            if (influence && influence.angle) {
+              const t = influence.angleStrength(x, y);
+              if (t > 0) {
+                const target = influence.sampleAngle(x, y);
+                const vx = (1 - t) * Math.cos(angle) + t * Math.cos(target);
+                const vy = (1 - t) * Math.sin(angle) + t * Math.sin(target);
+                if (vx * vx + vy * vy > 1e-12) angle = Math.atan2(vy, vx);
+                else angle = target;
+              }
+            }
             angle += (rng.nextFloat() - 0.5) * chaos;
             const dx = Math.cos(angle) * p.stepLen;
             const dy = Math.sin(angle) * p.stepLen;
@@ -151,6 +163,19 @@
             path.push({ x, y });
           }
           if (path.length >= minSteps && length >= minLength) paths.push(path);
+        };
+        for (let i = 0; i < count; i++) {
+          traceFrom(m + rng.nextFloat() * dW, m + rng.nextFloat() * dH);
+        }
+        if (influence && influence.density) {
+          // Rejection-sample extra seeds: up to DENSITY_BOOST x the base count where density is 1, none where 0.
+          const DENSITY_BOOST = 3;
+          const attempts = count * DENSITY_BOOST;
+          for (let i = 0; i < attempts; i++) {
+            const x = m + rng.nextFloat() * dW;
+            const y = m + rng.nextFloat() * dH;
+            if (rng.nextFloat() < influence.sampleDensity(x, y)) traceFrom(x, y);
+          }
         }
         return paths;
       },

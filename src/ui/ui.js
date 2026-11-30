@@ -1393,6 +1393,24 @@
       if (doLines) doLines.innerText = `${lineCount} ${s.lines === 1 ? 'line' : 'lines'}`;
       if (doTime) doTime.innerText = `~${s.time}`;
       this.renderPlotPhysics(physics);
+      this.scheduleAccelEstimate();
+    }
+
+    // Acceleration-aware plotter estimate (PlotEstimate through the Send to Plotter job pipeline), shown beside the
+    // simple "Est. Time". Debounced so dragging a slider never waits on it. The simple numbers above stay as they are.
+    scheduleAccelEstimate() {
+      const out = document.getElementById('stat-time-plotter');
+      if (!out) return;
+      clearTimeout(this._accelEstimateTimer);
+      this._accelEstimateTimer = setTimeout(() => {
+        const STP = window.Vectura?.UI?.Modals?.SendToPlotter;
+        const PE = window.Vectura?.PlotEstimate;
+        const est = STP && PE && typeof STP.estimateDocument === 'function' ? STP.estimateDocument(this) : null;
+        const el = document.getElementById('stat-time-plotter');
+        if (!el) return;
+        el.textContent = est ? PE.formatDuration(est.seconds) : '\u2013';
+        el.title = est ? `Acceleration-aware estimate for ${est.profileName || 'the plotter'}. ${est.excludedNote || ''}` : 'Open Send to Plotter to set up a plotter estimate.';
+      }, 600);
     }
 
     // Plot-physics readout (Phase 4A Inc-2, K-05, READ-ONLY): render the per-pen

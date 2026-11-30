@@ -4138,6 +4138,8 @@
     let inspectorHost = null;
     let styleHost = null;
     let toneHost = null;
+    let passesHost = null;
+    let passesCtl = null;
     let shadowHost = null;
     let cameraHost = null;
     let cameraComps = [];
@@ -6426,6 +6428,20 @@
       },
     }));
 
+    // Passes — the ordered pass stack (Scene3D.Passes): which line families draw, in which pen, over which tones, in which
+    // order. Group scenes only (a scene group is where the compose runs). Writes params.passes, additive; untouched = as saved.
+    if (isSceneGroup && Vectura.UI.Scene3DPasses) {
+      sections.push(UI.Section(pages.scene, {
+        title: 'Passes',
+        children: (body) => {
+          passesHost = document.createElement('div');
+          passesHost.className = 'vs3-inspector s3p-passes';
+          body.appendChild(passesHost);
+          passesCtl = Vectura.UI.Scene3DPasses.mount(passesHost, { layer, ui, pushHist, store, regen });
+        },
+      }));
+    }
+
     // Camera. Everything here reads and writes params.camera, the same object
     // the on-canvas gizmo drags, so the numbers follow the gizmo (refreshed when
     // the pointer returns to the panel) and typing a value moves the view.
@@ -6474,6 +6490,7 @@
       destroyComps(groupComps);
       destroyComps(shadowComps);
       destroyComps(cameraComps);
+      if (passesCtl) { try { passesCtl.destroy(); } catch (_) { /* */ } passesCtl = null; }
       sections.forEach((s) => { try { s.destroy(); } catch (_) { /* */ } });
       try { tabs.destroy(); } catch (_) { /* */ }
       if (root.parentNode) root.parentNode.removeChild(root);

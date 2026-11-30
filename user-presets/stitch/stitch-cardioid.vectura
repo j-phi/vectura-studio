@@ -1,0 +1,23 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Cardioid",
+  "meta": {
+    "presetId": "stitch-cardioid",
+    "group": "Classic",
+    "system": "stitch",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "stitch",
+      "params": {
+        "curveType": "circle",
+        "points": 200,
+        "step": 2,
+        "offset": 0,
+        "guideSize": 90
+      }
+    }
+  ]
+}

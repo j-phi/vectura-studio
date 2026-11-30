@@ -10706,7 +10706,7 @@
           const fullWedgeRad = (2 * Math.PI) / count;
           const halfWedgeRad = fullWedgeRad / 2;
           const guideR = Math.min(profileBounds.width, profileBounds.height ?? profileBounds.width) * 0.55;
-          const wedgeCount = mode === 'dihedral' ? count * 2 : count;
+          const wedgeCount = mode === 'dihedral' || (mode === 'nfold' && mirror.reflect === true) ? count * 2 : count;
           const divAngle = (2 * Math.PI) / wedgeCount;
           const wedgeLines = [];
           for (let k = 0; k < wedgeCount; k += 1) {
@@ -18964,7 +18964,8 @@
       const dash = this._layerDashPattern(l);
       let theme = String(SETTINGS.uiTheme || '');
       try { const root = window.document.documentElement; theme += '/' + (root.getAttribute('data-theme') || '') + '/' + (root.getAttribute('data-skin') || ''); } catch (err) { /* no document */ }
-      return [pens, l.penId, l.color, l.strokeWidth, l.lineCap, l.lineJoin, l.miterLimit, dash ? dash.join(' ') : '', SETTINGS.strokeWidth, SETTINGS.documentUnits, theme].join('|');
+      const passSig = (window.Vectura?.Scene3D?.Passes && l.params) ? window.Vectura.Scene3D.Passes.signature(l.params) : '';
+      return [pens, l.penId, l.color, l.strokeWidth, l.lineCap, l.lineJoin, l.miterLimit, dash ? dash.join(' ') : '', SETTINGS.strokeWidth, SETTINGS.documentUnits, theme, passSig].join('|');
     }
 
     // The view a raster made NOW would be valid for.
@@ -19039,7 +19040,7 @@
       if (!group) { if (st) this._spinDrop(); return; }
       // Level S (surface-lock contract §13): a drag frame is the export and a cold compose is the bake, not a slow scene, so
       // no ring is ever started, whatever the last full compose cost.
-      if (group._sceneLevelS === true || this._spinXfBlocks(group)) {
+      if (group._sceneLevelS === true || group._scenePassesActive === true || this._spinXfBlocks(group)) {
         // (A ring frame is untransformed ink drawn through the Scene's Transform: exact for a move / turn, not for a scale.)
         if (st) this._spinDrop();
         if (this._spinPending) { if (this._spinPending.timer) clearTimeout(this._spinPending.timer); this._spinPending = null; }

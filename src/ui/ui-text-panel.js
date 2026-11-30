@@ -100,6 +100,8 @@
     stWeight:   { param: 'strikethroughThickness', min: 1, max: 40, step: 1, dec: 0, perpx: 0.3, label: 'Strike Weight', hint: '↔ drag · pen passes', unit: 'px', icon: I.weight, steppers: true },
     ulOff:      { param: 'underlineOffset', min: -20, max: 20, step: 0.5, dec: 1, perpx: 0.1, label: 'Underline Position', hint: '↕ drag · + lowers', unit: 'mm', icon: I.baseline },
     ulWeight:   { param: 'underlineThickness', min: 1, max: 40, step: 1, dec: 0, perpx: 0.3, label: 'Underline Weight', hint: '↔ drag · pen passes', unit: 'px', icon: I.weight, steppers: true },
+    boldOffset: { param: 'boldOffset', min: 0, max: 2, step: 0.05, dec: 2, perpx: 0.01, label: 'Bold Offset', hint: '↔ drag · 0 = one pen width', unit: 'mm', icon: I.weight },
+    italicAngle: { param: 'italicAngle', min: -30, max: 30, step: 0.5, dec: 1, perpx: 0.1, label: 'Italic Angle', hint: '↔ drag · − backslants', unit: '°', icon: I.rotation },
     ulBreakGap: { param: 'underlineBreakGap', min: 0, max: 8, step: 0.25, dec: 2, perpx: 0.03, label: 'Break Padding', hint: '↔ drag', unit: 'mm', icon: I.tracking },
   };
 
@@ -107,7 +109,7 @@
     left: 'left', center: 'center', right: 'right',
     jleft: 'justify-left', jcenter: 'justify-center', jright: 'justify-right', jall: 'justify-all',
   };
-  const STYLE_MAP = { caps: 'allCaps', smcaps: 'smallCaps', super: 'superscript', sub: 'subscript', under: 'underline', strike: 'strikethrough' };
+  const STYLE_MAP = { caps: 'allCaps', smcaps: 'smallCaps', super: 'superscript', sub: 'subscript', under: 'underline', strike: 'strikethrough', bold: 'fontBold', italic: 'fontItalic', mono: 'monospace' };
   const OT_MAP = { lig: 'otLigatures', ctx: 'otContextual', disc: 'otDiscretionary', swash: 'otSwash', sty: 'otStylistic', frac: 'otFractions' };
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -175,9 +177,14 @@
     const styleIds = builtinStyles.map((s) => s.id);
     const isBuiltinId = (v) => v === builtinFamily.id || styleIds.indexOf(v) >= 0;
     const styleLabelOf = (v) => { const s = builtinStyles.find((x) => x.id === v); return s ? s.label : builtinStyles[0].label; };
+    // Single-stroke pack faces (src/core/text/fonts): listed in their own picker group.
+    const packFaceList = (SF.packFaces && SF.packFaces()) || [];
+    const packValues = packFaceList.map((f) => f.id);
+    const isPack = (v) => packValues.indexOf(v) >= 0;
     const builtinValues = [builtinFamily.id];
     const strokeLabel = { [builtinFamily.id]: builtinFamily.label };
     builtinStyles.forEach((s) => { strokeLabel[s.id] = builtinFamily.label; });
+    packFaceList.forEach((f) => { strokeLabel[f.id] = f.label; });
 
     let families = (typeof GF.getFamilies === 'function' && GF.getFamilies()) || [];
     let idMap = {};
@@ -307,7 +314,7 @@
       if (isWeb(v)) { const f = idMap[keyToId(v)]; return f ? `'Vectura WF ${f.family}', sans-serif` : 'inherit'; }
       return 'inherit';
     };
-    const faceCat = (v) => { if (isWeb(v)) { const f = idMap[keyToId(v)]; return catLabel(f && f.category); } return 'Stroke'; };
+    const faceCat = (v) => { if (isWeb(v)) { const f = idMap[keyToId(v)]; return catLabel(f && f.category); } return isPack(v) ? 'Single-stroke' : 'Stroke'; };
     // Web faces have a real loaded @font-face so their preview name renders in the
     // face itself (faceCss). The built-in Vectura family is generated geometry with
     // NO CSS representation, so its previews used to fall back to the generic UI
@@ -316,9 +323,10 @@
     // glyphs. Returns an <svg> element, or null when unavailable (→ CSS text).
     const strokePreviewSvg = (v, label) => {
       if (!SF.layout) return null;
-      const styleId = (v === builtinFamily.id) ? styleIds[0] : (SF.isStyle && SF.isStyle(v) ? v : styleIds[0]);
+      const styleId = isPack(v) ? v : ((v === builtinFamily.id) ? styleIds[0] : (SF.isStyle && SF.isStyle(v) ? v : styleIds[0]));
+      const previewText = v === 'ss-dingbats' ? 'a b c d e' : String(label || faceName(v));
       let lay = null;
-      try { lay = SF.layout(String(label || faceName(v)), { font: styleId, size: 100 }); } catch (_) { lay = null; }
+      try { lay = SF.layout(previewText, { font: styleId, size: 100 }); } catch (_) { lay = null; }
       const paths = lay && lay.paths;
       if (!Array.isArray(paths) || !paths.length) return null;
       let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
@@ -363,7 +371,7 @@
       const fe = ref('specFace');
       if (fe) fe.textContent = web
         ? `${faceName(p.font)} · ${p.fontWeight || 'Regular'}`
-        : `Vectura ${styleLabelOf(p.font)} · ${p.fontWeight || 'Regular'}`;
+        : (isPack(p.font) ? `${faceName(p.font)} · ${p.fontWeight || 'Regular'}` : `Vectura ${styleLabelOf(p.font)} · ${p.fontWeight || 'Regular'}`);
       const de = ref('specDim');
       if (de) {
         const nLines = String(p.text || '').split('\n').length;
@@ -623,6 +631,8 @@
     ['leading', 'tracking', 'vscale', 'hscale', 'kerning', 'baseline'].forEach((f) => makeScrub(ref('metricsGrid'), f));
     makeScrub(ref('slot-rotation'), 'rotation');
     makeScrub(ref('slot-jitter'), 'jitter');
+    makeScrub(ref('strokeGrid'), 'boldOffset');
+    makeScrub(ref('strokeGrid'), 'italicAngle');
     makeScrub(ref('offsetsGrid'), 'offsetX');
     makeScrub(ref('offsetsGrid'), 'offsetY');
     makeScrub(ref('indentsGrid'), 'indL');
@@ -728,6 +738,7 @@
       const key = STYLE_MAP[b.dataset.style];
       setStyleBtn(b, !!layer.params[key]);
       listen(b, 'click', () => {
+        if (b.classList.contains('locked')) return;
         const nv = !b.classList.contains('active');
         pushHist();
         setStyleBtn(b, nv);
@@ -752,6 +763,7 @@
     bindSelect('stStyle', 'strikethroughStyle', 'solid');
     bindSelect('ulThickenMode', 'underlineThickenMode', 'parallel');
     bindSelect('ulStyle', 'underlineStyle', 'solid');
+    bindSelect('vAlignSelect', 'vAlign', 'auto');
     bindToggle('ulBreakToggle', 'underlineBreak', updateDecorReveal);
 
     // ── OpenType buttons + selects ─────────────────────────────────────────
@@ -1174,7 +1186,7 @@
 
     const passTag = (v) => { if (!activeTags.length) return true; if (!isWeb(v)) return false; const f = idMap[keyToId(v)]; return f ? activeTags.indexOf(f.category) >= 0 : false; };
     const passSearch = (v, query) => { if (!query) return true; return faceName(v).toLowerCase().indexOf(query) >= 0 || faceCat(v).toLowerCase().indexOf(query) >= 0; };
-    const nameKnown = (v) => (isWeb(v) ? true : isBuiltinId(v));
+    const nameKnown = (v) => (isWeb(v) ? true : (isBuiltinId(v) || isPack(v)));
 
     // ── font hover live-preview (TXT-3) ────────────────────────────────────
     const cancelHoverTimer = () => { if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; } };
@@ -1267,7 +1279,7 @@
       fpList.innerHTML = '';
       if (query || tagsActive) {
         const hits = [];
-        if (!tagsActive) builtinValues.forEach((v) => { if (passSearch(v, query)) hits.push(v); });
+        if (!tagsActive) builtinValues.concat(packValues).forEach((v) => { if (passSearch(v, query)) hits.push(v); });
         families.forEach((f) => { const v = idToKey(f.id); if (passTag(v) && passSearch(v, query)) hits.push(v); });
         if (hits.length) { addOptions(hits.slice(0, MATCH_CAP)); if (hits.length > MATCH_CAP) addHint(`+ ${hits.length - MATCH_CAP} more — refine your search`); }
         else addHint('No fonts match these filters.');
@@ -1285,6 +1297,7 @@
         addHint('Web font catalog unavailable — built-in faces only.');
       }
       addSection('Built-in single-stroke'); addOptions(builtinValues);
+      if (packValues.length) { addSection('Single-stroke'); addOptions(packValues); }
     }
     function moveActive(dir) {
       const rows = Array.from(fpList.querySelectorAll('.vtp-fp-opt'));
@@ -1428,7 +1441,11 @@
     // selects in sync with the live params and hide the variant picker for web.
     function syncFaceControls() {
       const p = layer.params; const web = isWeb(p.font);
-      const vf = ref('variantField'); if (vf) vf.style.display = web ? 'none' : '';
+      const pack = isPack(p.font);
+      const vf = ref('variantField'); if (vf) vf.style.display = (web || pack) ? 'none' : '';
+      // Synthetic bold/italic/mono + vertical align act on stroke faces only.
+      qa('.vtp-stroke-only').forEach((b) => { b.classList.toggle('locked', web); b.setAttribute('aria-disabled', web ? 'true' : 'false'); });
+      const so = ref('strokeOpts'); if (so) so.style.display = web ? 'none' : '';
       const vs = ref('variantSelect');
       if (vs && !web) vs.value = (isBuiltinId(p.font) && p.font !== builtinFamily.id) ? p.font : styleIds[0];
       const ws = ref('styleSelect'); if (ws) ws.value = p.fontWeight || 'Regular';
@@ -1600,6 +1617,19 @@
         <button type="button" class="vtp-glyph-btn" data-style="sub" title="Subscript" aria-pressed="false" aria-label="Subscript"><span class="vtp-gl">x<span class="vtp-sub">2</span></span></button>
         <button type="button" class="vtp-glyph-btn" data-style="under" title="Underline" style="text-decoration:underline;" aria-pressed="false" aria-label="Underline">T</button>
         <button type="button" class="vtp-glyph-btn" data-style="strike" title="Strikethrough" style="text-decoration:line-through;" aria-pressed="false" aria-label="Strikethrough">T</button>
+        <button type="button" class="vtp-glyph-btn vtp-stroke-only" data-style="bold" title="Bold: duplicates each stroke at an offset (single-stroke faces)" aria-pressed="false" aria-label="Bold strokes"><b>B</b></button>
+        <button type="button" class="vtp-glyph-btn vtp-stroke-only" data-style="italic" title="Italic: shears strokes about the baseline (single-stroke faces)" aria-pressed="false" aria-label="Italic strokes"><i>I</i></button>
+        <button type="button" class="vtp-glyph-btn vtp-stroke-only" data-style="mono" title="Monospace: fixed advance for every glyph (single-stroke faces)" aria-pressed="false" aria-label="Monospace"><span class="vtp-mono-glyph">M</span></button>
+      </div>
+
+      <div class="vtp-stroke-opts" data-ref="strokeOpts">
+        <div class="vtp-grid2" data-ref="strokeGrid" style="margin-top:7px;"></div>
+        <div class="vtp-field-block" style="margin-top:7px;">
+          <div class="vtp-field-cap"><label>Vertical Align</label></div>
+          <select class="vtp-vselect" data-ref="vAlignSelect">
+            <option value="auto">Auto</option><option value="top">Top</option><option value="cap-middle">Cap middle</option><option value="center">Full-height center</option><option value="baseline">Baseline</option><option value="bottom">Bottom</option>
+          </select>
+        </div>
       </div>
 
       <div class="vtp-reveal" data-ref="strikeReveal">

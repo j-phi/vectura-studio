@@ -3301,6 +3301,7 @@
       const SF = Vectura.StrokeFont || {};
       const famId = (SF.family && SF.family.id) || 'vectura';
       const styleIds = (SF.styles || []).map((s) => s.id);
+      if (SF.faceLabel && SF.faceLabel(v)) return SF.faceLabel(v);
       if (v === famId || styleIds.indexOf(v) >= 0) return (SF.family && SF.family.label) || 'Vectura';
       return prettify(v) || 'Font';
     };

@@ -226,6 +226,61 @@
 
   const glyph = (ch) => G[ch] || null;
 
+  // ── Single-stroke face pack loader ───────────────────────────────────────────
+  // Extra faces ship as plain data files (src/core/text/fonts/<face>.js), each
+  // registering itself on Vectura.StrokeFontData[id]. They are read lazily, so
+  // script order does not matter. Glyph data: { w, s:[flat [x,y,...]], c:[0|1] }
+  // in the same y-down font units as the built-in face; c flags a smooth curve
+  // stroke (rendered as a native bezier by text.js, exactly like built-in curves).
+  const PACK_ORDER = ['ss-sans', 'ss-smallcaps', 'ss-serif', 'ss-comic', 'ss-arch', 'ss-cursive', 'ss-ocr', 'ss-dingbats'];
+  const DEFAULT_MONO = 11; // monospace cell (font units) for the built-in face
+  const packFace = (id) => {
+    const d = Vectura.StrokeFontData && typeof id === 'string' ? Vectura.StrokeFontData[id] : null;
+    return d && d.glyphs ? d : null;
+  };
+  const packGlyph = (face, ch) => {
+    const cache = face._gc || (face._gc = Object.create(null));
+    if (ch in cache) return cache[ch];
+    let raw = Object.prototype.hasOwnProperty.call(face.glyphs, ch) ? face.glyphs[ch] : null;
+    if (!raw && face.alias && face.alias[ch]) raw = face.glyphs[face.alias[ch]] || null;
+    let out = null;
+    if (raw) {
+      const strokes = (raw.s || []).map((flat, i) => {
+        const pts = [];
+        for (let k = 0; k + 1 < flat.length; k += 2) pts.push([flat[k], flat[k + 1]]);
+        if (raw.c && raw.c[i]) pts.curve = true;
+        return pts;
+      });
+      out = { w: raw.w, s: strokes };
+    }
+    cache[ch] = out;
+    return out;
+  };
+  const packFaces = () => PACK_ORDER.filter((id) => packFace(id))
+    .map((id) => ({ id, label: packFace(id).label, group: packFace(id).group || 'Single-stroke' }));
+
+  // Vertical anchor modes for stroke text. `cells` carry baselineY (mm, y down);
+  // `size` is the cap height in mm. Returns the layout-space y that lands on the
+  // layer's anchor for each mode (null when there are no cells).
+  const VALIGN_MODES = ['auto', 'top', 'cap-middle', 'center', 'baseline', 'bottom'];
+  const verticalAnchors = (cells, size) => {
+    let first = Infinity; let last = -Infinity;
+    (cells || []).forEach((c) => {
+      if (!c || !Number.isFinite(c.baselineY)) return;
+      if (c.baselineY < first) first = c.baselineY;
+      if (c.baselineY > last) last = c.baselineY;
+    });
+    if (!Number.isFinite(first)) return null;
+    const descent = (size * (DESCENT - CAP)) / CAP;
+    return {
+      top: first - size,
+      'cap-middle': first - size / 2,
+      center: (first - size + last + descent) / 2,
+      baseline: first,
+      bottom: last + descent,
+    };
+  };
+
   // ── One family, many styles ─────────────────────────────────────────────────
   // Vectura is a SINGLE typeface. Its slant/width "styles" are derived from the one
   // monoline skeleton by cheap, honest affine transforms — an x-scale (advance +
@@ -351,16 +406,32 @@
       : (rawAlign === 'center' || rawAlign === 'right' ? rawAlign : 'left');
 
     const font = resolveFont(opt.font);
+    const face = packFace(opt.font);
     const sx = font.scaleX || 1;
-    const shear = font.shear || 0;
+    // Synthetic italic REPLACES the face's own slant (never stacks on Italic/
+    // Backslant): shear = tan(angle) about the baseline. 12.5 deg == the legacy
+    // Oblique shear (0.22). A negative angle backslants.
+    const italicAngle = Math.max(-45, Math.min(45, num(opt.italicAngle, 12.5)));
+    const shear = opt.italic === true ? Math.tan((italicAngle * PI) / 180) : (font.shear || 0);
+    // Synthetic bold: every stroke is duplicated at +boldMM in x so it plots as a
+    // real double pass. Offset defaults to one pen width (opt.penWidth).
+    const boldOff = num(opt.boldOffset, 0);
+    const boldMM = opt.bold === true ? (boldOff > 0 ? boldOff : Math.max(0.01, num(opt.penWidth, 0.35))) : 0;
+    const boldFU = boldMM / scale;
+    // Monospace: every glyph gets the same advance cell (face metric); narrower
+    // glyphs centre in it, wider ones are squeezed to fit.
+    const mono = opt.monospace === true;
+    const monoCell = mono ? ((face && face.metrics && face.metrics.mono) || DEFAULT_MONO) : 0;
+    const lookup = (ch) => (face ? packGlyph(face, ch) : glyph(ch));
+    const blankGlyph = face ? (packGlyph(face, ' ') || { w: 6, s: [] }) : G[' '];
 
     // Per-character resolution: pick the drawn glyph plus its synthesis transform
     // (x/y scale about the baseline origin, vertical offset in font units).
     const resolveChar = (ch) => {
-      let g = glyph(ch) || G[' '];
+      let g = lookup(ch) || blankGlyph;
       let cScaleX = 1, cScaleY = 1, cDY = 0;
       if (smallCaps && ch >= 'a' && ch <= 'z') {
-        const up = glyph(ch.toUpperCase());
+        const up = lookup(ch.toUpperCase());
         if (up) { g = up; cScaleX = SMALL_CAPS_SCALE; cScaleY = SMALL_CAPS_SCALE; }
       }
       if (superscript) { cScaleX *= SUPSUB_SCALE; cScaleY *= SUPSUB_SCALE; cDY += SUP_DY * CAP; }
@@ -369,9 +440,10 @@
     };
 
     // A char's laid-out advance in FONT UNITS (used by wrap measurement + below).
+    const glyphAdv = (r) => (mono ? monoCell * sx * hScale : r.g.w * sx * hScale * r.cScaleX);
     const advFU = (ch) => {
       const r = resolveChar(ch);
-      return r.g.w * sx * hScale * r.cScaleX + tracking;
+      return glyphAdv(r) + tracking + boldFU;
     };
 
     // Tokenise the input into lines. Two wrap modes are mutually exclusive:
@@ -393,10 +465,17 @@
 
     // A char's laid-out advance (font units). Per-pair kern is added at the gap
     // during positioning (below), not folded into every char's advance.
-    const charAdvance = (r) => r.g.w * sx * hScale * r.cScaleX + tracking;
+    const charAdvance = (r) => glyphAdv(r) + tracking + boldFU;
     const lineCells = rawLines.map((line) => Array.from(line).map((ch) => {
       const r = resolveChar(ch);
-      return { ch, r, adv: charAdvance(r) };
+      let monoK = 1; let monoOff = 0;
+      if (mono) {
+        const gw = r.g.w * sx * hScale * r.cScaleX;
+        const cw = monoCell * sx * hScale;
+        monoK = gw > cw && gw > 0 ? cw / gw : 1;
+        monoOff = (cw - gw * monoK) / 2;
+      }
+      return { ch, r, adv: charAdvance(r), monoK, monoOff };
     }));
     // Raw-string offset of each visual line's first char (full semantics in the
     // note by the positioning loop). Computed here so per-pair kern can fold into
@@ -485,7 +564,7 @@
           const path = stroke.map(([x, y]) => {
             const yRel = (y - CAP) * vScale * cScaleY;
             const yfu = CAP + yRel + cDY;
-            const xLocal = x * sx * hScale * cScaleX;
+            const xLocal = x * sx * hScale * cScaleX * cell.monoK + cell.monoOff;
             const shearOff = shear * (CAP - yfu);
             return {
               x: (penX + xLocal + shearOff) * scale,
@@ -494,7 +573,7 @@
           });
           if (path.length >= 2) {
             paths.push(path);
-            meta.push({
+            const metaEntry = {
               glyphIndex: ci,
               charIndex: ci,
               lineIndex: li,
@@ -504,7 +583,12 @@
               // Curve strokes (bowls/arcs/splines) render as native béziers so they
               // read as true curves; stems/serifs/diagonals stay straight chords.
               curve: stroke.curve === true,
-            });
+            };
+            meta.push(metaEntry);
+            if (boldMM > 0) {
+              paths.push(path.map((pt) => ({ x: pt.x + boldMM, y: pt.y })));
+              meta.push(Object.assign({}, metaEntry));
+            }
             drewMeta = true;
           }
         });
@@ -529,7 +613,7 @@
     });
 
     const height = penY - lineHeight + DESCENT;
-    return { paths, meta, width: colWidth * scale, height: height * scale, cells: cellOut, xHeightFrac: X_HEIGHT_FRAC };
+    return { paths, meta, width: colWidth * scale, height: height * scale, cells: cellOut, xHeightFrac: X_HEIGHT_FRAC, vAnchors: verticalAnchors(cellOut, size) };
   };
 
   // Minimal dependency-free soft-wrap. Splits each input line into words on spaces
@@ -637,6 +721,14 @@
     weightPasses,
     weightMetrics,
     isStyle: (id) => Object.prototype.hasOwnProperty.call(FONT_BY_ID, id),
+    // Single-stroke face pack (src/core/text/fonts). ids are 'ss-*'.
+    packFaces,
+    isFace: (id) => !!packFace(id),
+    faceLabel: (id) => { const f = packFace(id); return f ? f.label : null; },
+    faceData: packFace,
+    faceGlyph: (id, ch) => { const f = packFace(id); return f ? packGlyph(f, ch) : glyph(ch); },
+    valignModes: VALIGN_MODES,
+    verticalAnchors,
     // Back-compat alias: callers that listed "fonts" still get the style list.
     fonts: FONTS.map((f) => ({ id: f.id, label: f.label })),
     layout,

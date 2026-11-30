@@ -378,6 +378,8 @@
       this.recents = uiNs.RecentsController?.create ? uiNs.RecentsController.create(this) : null;
       this.startPage = uiNs.StartPage?.create ? uiNs.StartPage.create(this) : null;
       this.recents?.bindMenu();
+      // Autosave recovery (src/app/recovery.js); main.js offers a pending snapshot once boot is done.
+      this.recovery = window.Vectura.Recovery?.enabled?.() ? window.Vectura.Recovery.attach(this) : null;
       // The editor wordmark is the way back to the Start Page.
       if (typeof document !== 'undefined') {
         document.querySelector('#app-header h1')?.addEventListener('click', () => this.startPage?.show());
@@ -1086,6 +1088,12 @@
 
     markDocumentClean() {
       this._cleanFingerprint = this._documentFingerprint();
+      this.recovery?.onClean?.(); // saved / replaced: the autosave snapshot of this document is no longer needed
+    }
+
+    // A recovered document is not saved anywhere yet: make it count as unsaved.
+    markDocumentDirty() {
+      this._cleanFingerprint = '\u0000unsaved';
     }
 
     isDocumentDirty() {
@@ -1190,6 +1198,7 @@
       this.markDocumentClean();
       this.currentRecentId = null; // a Save after New Canvas starts a new recent
       this.documentName = null;
+      this.documentHandle = null; // New Canvas has no file to save over
       this.render();
       return true;
     }
@@ -1762,6 +1771,7 @@
       }
       this.redoStack = [];
       this._notifyHistory();
+      this.recovery?.notifyChange?.(); // autosave recovery: coalesced snapshot while the document is dirty
     }
 
     // Abort a gesture that already pushed its push-before-change snapshot (pointercancel): restore it and
@@ -1898,10 +1908,16 @@
     regen(options = {}) {
       const pushHistory = options && options.pushHistory === true;
       if (pushHistory) this.pushHistory();
+      // Live / Generate gate: a heavy layer with Live off keeps the edit (already in history above) and waits for
+      // Generate (src/ui/live-gate.js).
+      if (window.Vectura?.LiveGate?.defer?.(this, options)) return;
       // FX-J2: every UI commit holds the previous scene ink while the worker bakes (never a main-thread bake); export/save/import
       // do not go through regen and stay exact. Pass `holdBakes: false` to force a synchronous exact compose.
       const genOptions = options && options.preview ? options : { ...options, holdBakes: options.holdBakes !== false };
       this.engine.generate(this.engine.activeLayerId, genOptions);
+      // Seed row notice follows the settings; draft chip follows what the engine just produced.
+      this.ui?.updateSeedReach?.(this.engine.getActiveLayer?.());
+      window.Vectura?.UI?.PreviewStatus?.syncLayer?.(this.engine, this.engine.getActiveLayer?.());
       if (SETTINGS.autoColorization?.enabled && this.ui?.applyAutoColorization && !this.ui.isApplyingAutoColorization) {
         this.ui.applyAutoColorization({ commit: false, skipLayerRender: true, skipAppRender: true });
       }
@@ -1916,6 +1932,8 @@
       // every edit — most importantly the noise stack displacing the surface.
       // No-op unless the active layer mounted the image-source widget.
       this.ui?._activeImageSourceRefresh?.();
+      // Image Trace: refresh the ink-length readout and budget messages after each generate.
+      this.ui?._activeImageTraceRefresh?.();
       // The harmonograph/pendula virtual plotter caches a STATIC figure; refresh
       // it on every regen so its ghost tracks ALL param edits (pendulum stack,
       // base params, dice, presets, Motion Rack), not just Motion Rack edits.

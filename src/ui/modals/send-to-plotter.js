@@ -152,6 +152,15 @@
     const ft = `${(mm / 304.8).toFixed(d)} ft`;
     return unitsMode() === 'imperial' ? `${ft} (${m})` : `${m} (${ft})`;
   };
+  // Acceleration-aware estimate (PlotEstimate) for a job; falls back to the simple stats estimate when the module is absent.
+  const accelEstimate = (job, profile) => {
+    const PE = Vectura.PlotEstimate;
+    if (!job) return null;
+    if (!PE) return job.stats ? { seconds: job.stats.estSeconds, excludedNote: '' } : null;
+    const c = liveController();
+    try { return PE.estimateJob(job, profile, { firmware: c ? c.fw : null }); } catch (e) { return job.stats ? { seconds: job.stats.estSeconds, excludedNote: '' } : null; }
+  };
+  const fmtEst = (sec) => (Vectura.PlotEstimate ? Vectura.PlotEstimate.formatDuration(sec) : fmtTime(sec));
   const fmtTime = (sec) => {
     if (!isNum(sec) || sec < 0) return '–';
     const s = Math.round(sec);
@@ -527,12 +536,12 @@
   // ---------------------------------------------------------------------------
   // Geometry + job pipeline
   // ---------------------------------------------------------------------------
-  function readGeometry(ui) {
+  function readGeometry(ui, options) {
     const B = Vectura.ExportSvgBuilder;
     if (!B || typeof B.buildPlotPolylines !== 'function' || !ui || typeof ui.getExportSnapshot !== 'function') {
       return { groups: [], docSize: { width: 0, height: 0 }, error: 'The export pipeline is unavailable.' };
     }
-    const snapshot = ui.getExportSnapshot();
+    const snapshot = ui.getExportSnapshot(options);
     const groups = B.buildPlotPolylines(snapshot, { tolerance: 0.05 });
     const prof = (snapshot && snapshot.prof) || {};
     return { groups, docSize: { width: isNum(prof.width) ? prof.width : 0, height: isNum(prof.height) ? prof.height : 0 }, error: null };
@@ -1044,6 +1053,7 @@
       this.destroyed = true;
       session.listeners.delete(this.onSession);
       Object.keys(this.timers).forEach((k) => clearTimeout(this.timers[k]));
+      try { this.closeSim(); } catch (e) { /* ignore */ }
       this.previews.forEach((p) => p.destroy());
       ['machine', 'console'].forEach((k) => { try { if (this.tools[k]) this.tools[k].destroy(); } catch (e) { /* ignore */ } this.tools[k] = null; });
       if (this.modal) {
@@ -1970,6 +1980,30 @@
       }
     },
 
+    // Plot simulation overlay: lives in the main area so the header (emergency stop) stays visible.
+    openSim() {
+      const OS = Vectura.UI && Vectura.UI.OutputSim;
+      const alt = this.s.altJob;
+      const job = alt ? alt.job : this.s.job;
+      if (!OS || !job || !jobHasPaths(job)) return null;
+      this.closeSim();
+      const v = this.view();
+      const main = this.root.querySelector('.stp-main') || this.root;
+      this.sim = OS.open({
+        parent: main, job, profile: this.profile(), firmware: (liveController() || {}).fw || null,
+        toPaper: (pt) => toPaper(pt, axesOf(this.profile())),
+        area: v.area, sheet: v.doc,
+        paperColor: (() => { try { const pp = Vectura.Paper && Vectura.Paper.effective ? Vectura.Paper.effective() : null; return (pp && pp.color) || getSettingsRoot().bgColor; } catch (e) { return getSettingsRoot().bgColor; } })(),
+        safetyKey: (e) => this.safetyKey(e),
+        onClose: () => { this.sim = null; const b = this.root && this.root.querySelector('#stp-sim-open'); if (b && b.focus) b.focus(); },
+      });
+      return this.sim;
+    },
+
+    closeSim() {
+      if (this.sim) { const sm = this.sim; this.sim = null; sm.destroy(); }
+    },
+
     profileTools(cur, connected) {
       const wrap = h('div', { class: 'stp-ptools' });
       const bar = h('div', { class: 'stp-btnrow' });
@@ -2392,8 +2426,11 @@
       add('Travel', fmtDist(st.travelLength), 'stp-stat-travel');
       add('Pen lifts', String(st.penLifts), 'stp-stat-lifts');
       add('Paths', String(st.pathCount), 'stp-stat-paths');
-      add('Estimated time', fmtTime(st.estSeconds), 'stp-stat-time');
+      const est = accelEstimate(job, this.profile());
+      add('Estimated time', fmtEst(est ? est.seconds : st.estSeconds), 'stp-stat-time');
       el.appendChild(dl);
+      if (est && est.excludedNote) el.appendChild(h('p', { class: 'stp-hint', id: 'stp-stat-excluded', text: `Includes acceleration, corner slow-downs and pen up/down. ${est.excludedNote}` }));
+      if (jobHasPaths(job)) el.appendChild(btn('Simulate plot', () => this.openSim(), '', { id: 'stp-sim-open', title: 'Watch the planned route play over the paper. Nothing is sent to the plotter.' }));
       (job.warnings || []).forEach((w) => el.appendChild(h('p', { class: 'stp-hint', text: String(w) })));
       if (job.bounds && !job.bounds.ok) {
         const msg = this.overflowMessage(job.bounds);
@@ -2492,7 +2529,8 @@
       if (this.s.altJob) el.appendChild(h('div', { class: 'stp-note', text: `Previewing the ${this.s.altJob.label}. Start plots your artwork; "Plot swatches" plots this pattern.` }));
 
       if (job && job.stats) {
-        el.appendChild(h('p', { class: 'stp-summary', id: 'stp-plot-summary', text: `${pluralize(job.stats.pathCount, 'path')} · ${fmtDist(job.stats.drawLength)} drawn · about ${fmtTime(job.stats.estSeconds)}${job.airPlot ? ' · air plot' : ''}` }));
+        el.appendChild(h('p', { class: 'stp-summary', id: 'stp-plot-summary', text: `${pluralize(job.stats.pathCount, 'path')} · ${fmtDist(job.stats.drawLength)} drawn · about ${fmtEst((accelEstimate(job, this.profile()) || { seconds: job.stats.estSeconds }).seconds)}${job.airPlot ? ' · air plot' : ''}` }));
+        if (jobHasPaths(job)) el.appendChild(btn('Simulate plot', () => this.openSim(), '', { id: 'stp-sim-open-plot', title: 'Watch the planned route play over the paper. Nothing is sent to the plotter.' }));
       }
 
       const active = ACTIVE_STATES.includes(state);
@@ -2558,7 +2596,8 @@
       set('stp-path-text', `Path ${Math.min((p.pathIndex || 0) + 1, p.pathCount || 0)} of ${p.pathCount || 0}`);
       const elapsed = run ? (Date.now() - run.startedAt) / 1000 : 0;
       set('stp-elapsed', `Elapsed ${fmtTime(elapsed)}`);
-      const est = run && run.job.stats ? run.job.stats.estSeconds : null;
+      const ae = run && run.job.stats ? accelEstimate(run.job, this.profile()) : null;
+      const est = ae ? ae.seconds : null;
       set('stp-eta', est != null ? `ETA ${fmtTime(pct >= 3 ? Math.max(0, elapsed * (100 - pct) / pct) : est)}` : 'ETA –');
     },
 
@@ -2787,7 +2826,28 @@
     return panel;
   }
 
+  // Acceleration-aware time for the current document with the saved plot settings, without opening the panel.
+  // Used by the Document Overview. Returns null when there is nothing to plot or the document is too dense for a
+  // synchronous build (the panel itself builds those in time slices).
+  const DOC_ESTIMATE_POINT_LIMIT = 60000;
+  function estimateDocument(ui) {
+    try {
+      const geo = readGeometry(ui, { reuseGeometry: true });
+      if (geo.error || !geo.groups.length) return null;
+      const points = geo.groups.reduce((n, gr) => n + gr.polylines.reduce((m, pl) => m + pl.length, 0), 0);
+      if (!points || points > DOC_ESTIMATE_POINT_LIMIT) return null;
+      const root = getSettingsRoot();
+      const settings = sanitizeSettings(root.plotter || {});
+      const profile = Store.effectiveProfile(settings.profileId, false) || Store.effectiveProfile(Store.builtIns()[0] && Store.builtIns()[0].id, false);
+      if (!profile) return null;
+      const job = buildJobFor(geo, settings, profile, null);
+      if (!job || !jobHasPaths(job)) return null;
+      return Object.assign({ profileName: profile.name }, accelEstimate(job, profile));
+    } catch (e) { return null; }
+  }
+
   Modals.SendToPlotter = {
+    estimateDocument,
     bind(deps) { DEPS = deps || {}; },
     bindSendToPlotterButton,
     openSendToPlotter,

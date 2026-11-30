@@ -416,6 +416,25 @@
     const baseAngleDeg = mirror.angle ?? 0;
     const fullWedgeDeg = 360 / count;
 
+    // N-fold: the whole artwork repeated at every wedge angle (no wedge clipping), optionally with a mirrored
+    // twin per wedge across the axis at the rotation offset. Fold count is 2-36.
+    if (mode === 'nfold') {
+      const folds = Math.min(36, count);
+      const stepRad = (2 * Math.PI) / folds;
+      const src = (paths || []).map(clonePath).filter((p) => p.length >= 2);
+      const axis = mirror.reflect === true ? buildAxisFromAngle(cx, cy, baseAngleDeg) : null;
+      const twins = axis
+        ? src.map((path) => (isClosedSourcePath(path) ? toClosedPolygonPath(reflectPath(path, axis), path) : reflectPath(path, axis)))
+          .filter((p) => Array.isArray(p) && p.length >= 2)
+        : [];
+      const copies = [];
+      for (let k = 0; k < folds; k += 1) {
+        src.forEach((path) => copies.push(rotatePath(path, k * stepRad, cx, cy)));
+        twins.forEach((path) => copies.push(rotatePath(path, k * stepRad, cx, cy)));
+      }
+      return copies;
+    }
+
     if (mode === 'edge') {
       let current = (paths || []).map(clonePath).filter((p) => p.length >= 2);
       for (let k = 0; k < count; k += 1) {
