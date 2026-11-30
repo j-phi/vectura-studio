@@ -100,7 +100,12 @@ const startDrag = async (page, from, to, { dy = 3 } = {}) => {
 // Finger drag from `from` onto `to` inside the scrolling #layer-list. On a short phone (iPhone landscape: the list is
 // about 100 px tall) the target row starts outside the list, so the finger rests at the list edge, as a user does, until
 // the list's edge auto-scroll brings the target under it, then moves onto it and lifts.
-const fingerDragInList = async (page, touch, from, to, { steps = 12, stepDelayMs = 16, maxMs = 8000 } = {}) => {
+// The gesture runs on the frozen page clock (helpers/app-clock.js; the caller must appClock.install(page) before
+// page.goto): a loaded runner can stretch the gap between touchstart and the first move past the 500 ms touch hold,
+// which opens the effect menu and re-renders the list under the finger. Every wait is app time (advance), so wall time
+// never counts, and the edge auto-scroll still runs because the page's timers/rAF fire as the clock advances.
+const fingerDragInList = async (page, touch, from, to, { steps = 12, stepDelayMs = 16, maxMs = 8000, settleMs = 60 } = {}) => {
+  const appClock = require('./app-clock');
   await from.scrollIntoViewIfNeeded();
   const list = await page.locator('#layer-list').boundingBox();
   const zone = 28;
@@ -113,37 +118,43 @@ const fingerDragInList = async (page, touch, from, to, { steps = 12, stepDelayMs
   };
   const a = await center(from);
   let dest = await safe();
-  if (dest) {
-    await touch.drag(page, a, dest, { steps, stepDelayMs });
-    return;
-  }
-  const b = await to.boundingBox();
-  const edge = { x: a.x, y: b.y > list.y ? list.y + list.height - 6 : list.y + 6 };
-  await touch.touchPhase(page, 'start', [{ ...a, id: 0 }]);
-  // Break away past the drag threshold (5 px) in ONE move, as a real finger does. A crawl of 2-3 px per move can
-  // take over 500 ms on a traced WebKit run (every touchPhase is a slow round trip), and the 500 ms touch hold
-  // then opens the badge menu instead of starting the drag.
-  await touch.touchPhase(page, 'move', [{ x: a.x - 6, y: a.y + (edge.y > a.y ? 8 : -8), id: 0 }]);
-  for (let i = 1; i <= steps; i += 1) {
-    await touch.touchPhase(page, 'move', [{ x: a.x + (edge.x - a.x) * i / steps, y: a.y + (edge.y - a.y) * i / steps, id: 0 }]);
-    await page.waitForTimeout(stepDelayMs);
-  }
-  // The finger rests (no touchmove: that is what the app's edge auto-scroll serves). Poll the target's position IN the
-  // page, so no per-poll round trip competes with the list's scrolling frames (traced WebKit runs are slow).
-  const handle = await to.elementHandle();
+  await appClock.freeze(page);
   try {
-    await page.waitForFunction(({ el, top, bottom }) => {
-      const r = el.getBoundingClientRect();
-      return Math.min(r.bottom, bottom) - Math.max(r.top, top) >= 10;
-    }, { el: handle, top: list.y + zone, bottom: list.y + list.height - zone }, { timeout: maxMs, polling: 50 });
-    dest = await safe();
-  } catch (_e) { dest = null; }
-  if (!dest) throw new Error('the list never scrolled the drop target under the finger');
-  for (let i = 1; i <= 4; i += 1) {
-    await touch.touchPhase(page, 'move', [{ x: edge.x + (dest.x - edge.x) * i / 4, y: edge.y + (dest.y - edge.y) * i / 4, id: 0 }]);
-    await page.waitForTimeout(stepDelayMs);
+    if (dest) {
+      await touch.drag(page, a, dest, { steps, stepDelayMs, frozenClock: true });
+    } else {
+      const b = await to.boundingBox();
+      const edge = { x: a.x, y: b.y > list.y ? list.y + list.height - 6 : list.y + 6 };
+      await touch.touchPhase(page, 'start', [{ ...a, id: 0 }]);
+      // Break away past the drag threshold (5 px) in ONE move, as a real finger does.
+      await touch.touchPhase(page, 'move', [{ x: a.x - 6, y: a.y + (edge.y > a.y ? 8 : -8), id: 0 }]);
+      await appClock.advance(page, stepDelayMs || 16);
+      for (let i = 1; i <= steps; i += 1) {
+        await touch.touchPhase(page, 'move', [{ x: a.x + (edge.x - a.x) * i / steps, y: a.y + (edge.y - a.y) * i / steps, id: 0 }]);
+        await appClock.advance(page, stepDelayMs || 16);
+      }
+      // The finger rests (no touchmove: that is what the app's edge auto-scroll serves). Each poll advances app time
+      // only, so the wait is bounded by app ms (maxMs), not by how fast the runner is.
+      for (let t = 0; t < maxMs; t += 50) {
+        dest = await safe();
+        if (dest) break;
+        await appClock.advance(page, 50);
+      }
+      if (!dest) throw new Error('the list never scrolled the drop target under the finger');
+      for (let i = 1; i <= 4; i += 1) {
+        await touch.touchPhase(page, 'move', [{ x: edge.x + (dest.x - edge.x) * i / 4, y: edge.y + (dest.y - edge.y) * i / 4, id: 0 }]);
+        await appClock.advance(page, stepDelayMs || 16);
+      }
+      await touch.touchPhase(page, 'end', [{ ...dest, id: 0 }]);
+    }
+    await appClock.advance(page, settleMs);
+  } finally {
+    await appClock.thaw(page);
   }
-  await touch.touchPhase(page, 'end', [{ ...dest, id: 0 }]);
+  // A user needs a moment to read the chooser. Chromium also turns a second tap that lands within its ~300 ms
+  // double-tap window of the finger-up into a double-tap gesture and drops the click, which is what the first tap on
+  // the chooser did now that the frozen clock removed the runner's own latency. Wall time, on purpose.
+  await page.waitForTimeout(350);
 };
 
 const menuEl = (page) => page.locator('.menu-dropdown.open').first();

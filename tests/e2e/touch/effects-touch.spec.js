@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const touch = require('../helpers/touch');
 const { fingerDragInList } = require('../helpers/layer-effects');
+const appClock = require('../helpers/app-clock');
 
 // Layer Effects (2B): a touch drag of the fx badge opens the Move here / Copy here / Cancel
 // chooser, and Copy here copies (iPad has no Option key).
@@ -11,6 +12,8 @@ const paneOpen = (page) => page.evaluate(() => {
 });
 
 test('touch drag of the badge opens the chooser; Copy here copies', async ({ page }) => {
+  // The drag runs on app time (frozen page clock): a slow runner must not stretch touchstart-to-first-move past the 500 ms hold.
+  await appClock.install(page);
   await page.goto('/');
   await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.engine));
   const { a, s } = await page.evaluate(() => {
