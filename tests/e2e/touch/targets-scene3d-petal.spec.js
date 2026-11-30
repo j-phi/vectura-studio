@@ -72,7 +72,6 @@ const SCENARIOS = {
   'scene3d-rich': richScene,
   'scene3d-style': async (p) => { await richScene(p); await tab(p, 'style'); },
   'scene3d-style-scene': async (p) => { await runState(p, 'scene3d-panel'); await tab(p, 'style'); },
-  'scene3d-output': async (p) => { await runState(p, 'scene3d-panel'); await tab(p, 'output'); },
   'scene3d-more-menu': async (p) => {
     await runState(p, 'scene3d-panel');
     await p.locator('.vs3-more-caret').evaluate((e) => { e.scrollIntoView({ block: 'center' }); e.click(); });
@@ -137,11 +136,20 @@ test.describe('TUX-041 B5 Scene3D, Petal and Pattern designers', () => {
     await chip.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const cb = await chip.boundingBox();
     expect(cb.height, 'add-light chip is a finger tall').toBeGreaterThanOrEqual(MIN - 0.5);
-    const lights = () => page.evaluate(() => (window.app.engine.getActiveLayer().params.lights || []).length);
+    // A scene is a layer tree: the add-light chips create real sceneLight3d child layers (a legacy monolith keeps params.lights).
+    const lights = () => page.evaluate(() => window.app.engine.layers.filter((l) => l.type === 'sceneLight3d').length
+      + (window.app.engine.getActiveLayer().params.lights || []).length);
     const before = await lights();
     await shot(page, `${testInfo.project.name}-scene3d-lights`);
     await page.touchscreen.tap(cb.x + cb.width - 3, cb.y + cb.height - 3);
     await expect.poll(lights).toBeGreaterThan(before);
+    // The new light child takes the selection (its own panel has no More caret); select the scene again.
+    await page.evaluate(() => {
+      const scene = window.app.engine.layers.find((l) => l.isGroup && l.groupType === 'scene');
+      if (!scene) return;
+      window.app.engine.activeLayerId = scene.id; window.app.renderer.setSelection([scene.id], scene.id);
+      window.app.ui.renderLayers(); window.app.ui.buildControls();
+    });
     const caret = page.locator('.vs3-more-caret');
     await caret.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const kb = await caret.boundingBox();

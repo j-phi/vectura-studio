@@ -6,13 +6,21 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Feature punchlist wave 0 (v1.5.57)
+### Feature punchlist wave 0 (v1.5.58)
 
 #### Fixed
 - **Lock marks to surface stays live on objects that receive shadows.** In a 3D Scene using the current light model, the row was greyed with "this object receives cast shadows" even though the engine already locks those fills (PRH-130). The panel now asks the engine, so only scenes on the legacy light model keep the reason.
 
 #### Under the hood
 - Shared building blocks for upcoming features, with no visible change yet: a field and brush model for painted density and angle maps (`FieldMap`), a tone engine that turns an image or a field into ink coverage plus a style registry with a reference hatch (`ToneMap`, `ToneStyles`), a declarative parameter schema that respects the existing padlocks (`ParamSchema`), and a latest-wins preview scheduler with draft-then-refine (`PreviewScheduler`). APIs: `docs/foundation-interfaces.md`.
+
+### Touch fixes for the Scene 3D review (v1.5.57)
+
+**Fixes**
+- **Scene row on touch.** The selected 3D Scene row in Layers keeps its More button a full 44 px wide and inside the row. The room kept for hover actions no longer applies to touch rows.
+- **Camera Reset view** is a 44 px target on touch.
+- **Insert menu on a short landscape phone.** The open menu uses two columns, so every item fits on screen.
+- **Touch tests.** Dropped the 3D "Output" tab case (the tab was removed). The add-light tap test counts light layers, which is where scene lights live now.
 
 ### About panel: Shift through the shared reader (v1.5.56)
 
