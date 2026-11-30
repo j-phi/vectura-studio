@@ -811,6 +811,10 @@ CI lives in `.github/workflows/test.yml`:
 
 ## Release Notes
 
+### 1.5.58 - Feature punchlist wave 0
+- **Lock marks to surface** stays available on 3D objects that receive shadows (current light model).
+- **Groundwork for upcoming features:** shared field and brush maps, a tone engine with a hatch style, a parameter schema and a latest-wins preview scheduler. No visible change yet; APIs in `docs/foundation-interfaces.md`.
+
 ### 1.5.57 - Touch fixes
 - **Touch.** The selected 3D Scene row keeps a full-size More button, Camera Reset view is finger-sized, and the Insert menu fits a short landscape phone. Details: `CHANGELOG.md`.
 

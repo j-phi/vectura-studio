@@ -22,6 +22,7 @@ or completes.
   the open findings from `test_refinement_plan.md` are under **Later**.
 
 ## Now
+- **DONE (v1.5.58) - Feature punchlist wave 0.** Plan: the "Proposed features for Vectura" artifact (parallel implementation plan, checked against the repo on 2026-11-29). Landed: `FieldMap`, `ToneMap`/`ToneStyles` (hatch reference style with work caps), `ParamSchema`, `PreviewScheduler` (`docs/foundation-interfaces.md`), and PRH-130 closed for v2 scenes (panel reason lifted). Next: wave 1 (Effects builds on the merged Layer Effects; Ink and paper after the paper and pen-model work).
 - **DONE (v1.5.57) - Touch fixes after the Scene 3D review.** Scene row More button back to 44 px on touch, Camera Reset view 44 px, Insert menu two columns on a short landscape phone, and two stale touch-target cases updated (Output tab removed, add-light counts light layers).
 - **DONE (v1.5.45) - Dev dependency refresh.** Dependabot #175/#176/#177/#180 consolidated into one PR: vitest + coverage-v8 5.1 together, jsdom 31 (tests follow its spec-correct CSS serialization and hidden-subtree focus rules), Playwright 1.65.1 with the CI image pin.
 - **IN PROGRESS - Send to Plotter (branch `feat/plotter-docs`, not merged).** Streams the document to a UUNATEK 3.0 plotter over Web Serial (spec: `docs/plotter-send-spec.md`; guide: `docs/plotter-send.md`). Docs, README group, Help Guide entry and shortcut rows landed; hardware verification of the Axis check, Pen height and Scale check wizards on a real machine is still open, as is the EBB / AxiDraw driver (registry slot only).

@@ -124,6 +124,30 @@ describe('Scene3D panel: Lock marks to surface', () => {
     expect(row(mountLeaf('hatch', {}, 'sphere', false, { shadow: { shadowReceiveOnObjects: false } }).container).getAttribute('aria-disabled')).not.toBe('true');
   });
 
+  test('PRH-130 / A16: a v2 scene that receives shadows keeps the row live; a legacy scene keeps the receiveShadow reason', () => {
+    const v2 = row(mountLeaf('hatch', {}, 'sphere', false, { tone: { model: 'v2' }, shadow: { shadowReceiveOnObjects: true } }).container);
+    expect(v2.getAttribute('aria-disabled')).not.toBe('true');
+    const perObj = row(mountLeaf('hatch', {}, 'sphere', false, { tone: { model: 'v2' }, shadow: {} }).container);
+    expect(perObj.getAttribute('aria-disabled')).not.toBe('true');
+    const legacy = row(mountLeaf('hatch', {}, 'sphere', false, { tone: { model: 'legacy' }, shadow: { shadowReceiveOnObjects: true } }).container);
+    expect(legacy.getAttribute('aria-disabled')).toBe('true');
+    expect(legacy.getAttribute('title')).toMatch(/receives cast shadows/);
+  });
+
+  test('A16: a v2 scene whose receive map is unavailable keeps the receiveShadow reason', () => {
+    const { Scene3D } = window.Vectura;
+    const Sh = Scene3D.SurfaceLockShadow;
+    const saved = Sh.receiveMap;
+    try {
+      Sh.receiveMap = undefined; // stub the light-space receive map as absent
+      const v2 = row(mountLeaf('hatch', {}, 'sphere', false, { tone: { model: 'v2' }, shadow: { shadowReceiveOnObjects: true } }).container);
+      expect(v2.getAttribute('aria-disabled')).toBe('true');
+      expect(v2.getAttribute('title')).toMatch(/receives cast shadows/);
+    } finally { Sh.receiveMap = saved; }
+    const back = row(mountLeaf('hatch', {}, 'sphere', false, { tone: { model: 'v2' }, shadow: { shadowReceiveOnObjects: true } }).container);
+    expect(back.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
   test('FX-J6: a scene-scope Type swap keeps markSpace', () => {
     const { UI } = window.Vectura;
     const group = {

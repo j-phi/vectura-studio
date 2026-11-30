@@ -1009,8 +1009,14 @@
     const gp = (group && group.params) || {};
     const op = objParams || {};
     const byFace = gp.styleTable && gp.styleTable.byFace;
+    // A16 / PRH-130: the engine lifts the receive-shadow exclusion for a v2 scene (light-space receive map), so ask it.
+    const SLx = Vectura.Scene3D && Vectura.Scene3D.SurfaceLock;
+    const receiveShadowLegacy = (op.shadow && op.shadow.receive === true) || (!(op.shadow && op.shadow.receive === false) && !!(gp.shadow && gp.shadow.shadowReceiveOnObjects));
+    const receiveShadow = SLx && typeof SLx.exclusionCtx === 'function' && typeof SLx.toneModelOf === 'function' && SLx.toneModelOf(gp) === 'v2' && receiveShadowLegacy
+      ? SLx.exclusionCtx(gp, { ...op, visibility: op.visibility }).receiveShadow === true
+      : receiveShadowLegacy;
     return {
-      receiveShadow: (op.shadow && op.shadow.receive === true) || (!(op.shadow && op.shadow.receive === false) && !!(gp.shadow && gp.shadow.shadowReceiveOnObjects)),
+      receiveShadow,
       areaLight: (gp.lights || []).some((l) => l && l.type === 'area'),
       emissiveCoreBlank: !!(op.emissive && op.emissive.enabled && op.emissive.coreBlank),
       csgCarve: false,
