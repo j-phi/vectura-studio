@@ -685,7 +685,7 @@ JOURNEYS.push({
         await P.fingerTap(c.page, c.page.locator('#effect-sub-mirror .top-menu-item', { hasText: /^Line$/ }));
       },
       post: async (c) => {
-        const has = await c.page.evaluate(() => window.app.engine.layers.some((l) => (l.effects || []).some((e) => e.type === 'mirror')));
+        const has = await P.hasEffectOfType(c.page, 'mirror');
         if (!has) throw new Error('no Mirror effect was added');
       },
     },

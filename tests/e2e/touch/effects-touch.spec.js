@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const touch = require('../helpers/touch');
+const { fingerDragInList } = require('../helpers/layer-effects');
 
 // Layer Effects (2B): a touch drag of the fx badge opens the Move here / Copy here / Cancel
 // chooser, and Copy here copies (iPad has no Option key).
@@ -26,7 +27,7 @@ test('touch drag of the badge opens the chooser; Copy here copies', async ({ pag
   }
   const badge = page.locator(`#layer-list [data-lvl-id="${a}"] .l6-fx`);
   const target = page.locator(`#layer-list [data-lvl-id="${s}"]`);
-  await touch.drag(page, badge, target, { steps: 12, stepDelayMs: 16 });
+  await fingerDragInList(page, touch, badge, target);
   const chooser = page.locator('.fx-chooser');
   await expect(chooser).toBeVisible();
   await expect(chooser.locator('button')).toHaveText(['Move here', 'Copy here', 'Cancel']);

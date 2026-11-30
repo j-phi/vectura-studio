@@ -16813,6 +16813,13 @@ body.touch-ui #left-pane :is(button, summary, [role="button"], input:is([type="t
   min-width: var(--touch-target-min);
   box-sizing: border-box;
 }
+/* The "moved off its default" dot keeps its 44 px hit box, but out of the label's text flow: in a narrow pair column (Center
+ * Offset X / Y) the in-flow 44 px button wrapped under the text, made the label 60 px tall and sat within a finger's reach of the
+ * text, so a press on the label (the long-press reset menu, TUX-038) was snapped to the dot and reset the value. */
+body.touch-ui #left-pane .control-label:has(> .control-modified) { position: relative; }
+body.touch-ui #left-pane .control-label > .control-modified {
+  position: absolute; top: 50%; right: calc(var(--touch-target-min) / -2); margin: 0; transform: translateY(-50%);
+}
 /* Right pane: the same finger-tall floor for the pens tab (palette list, auto-colourisation fields) and the layer search/filter. Layer
  * rows keep their own sizing (they pass already). The small switch, the info dot and the raw checkbox keep their visual and take a
  * centred 44 px ::before; the row that holds one is a finger tall, so the extension never reaches the row above or below. */
@@ -19196,6 +19203,9 @@ body.touch-ui #left-panel-content:has(#left-tabs:not([hidden])) { --fx-sticky-to
   background: var(--ui-panel); border-bottom: 1px solid var(--ui-border);
 }
 .fx-tabs[hidden], .left-section-effects[hidden] { display: none; }
+/* The sticky Algorithm | Effects tab bar covers the top of the scroller, so a control brought into view "at the top" (scrollIntoView,
+   focus) used to land under it, and a tap there hit a tab. The scroller keeps that band clear. */
+#left-panel-content { scroll-padding-top: 44px; }
 .fx-tab-btn {
   flex: 1; min-height: 36px; padding: 0 10px;
   background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
@@ -19461,7 +19471,8 @@ body.touch-ui .l6-legacyrow { padding-left: 26px; }
 }
 .l6-legacy-cv:hover { background: var(--ui-ctrl-hov); }
 .l6-legacy-cv:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
-body.touch-ui .l6-legacy-cv { height: 28px; min-width: 44px; }
+body.touch-ui .l6-legacy-cv { min-height: var(--touch-target-min); min-width: var(--touch-target-min); }
+body.touch-ui .l6-sub.l6-legacyrow { height: auto; min-height: calc(var(--touch-target-min) + 2px); } /* holds the 44 px Convert button inside its own row */
 /* ==== FX-REGION FX-LAYERS END ==== */
 /* ---- end of FX-LAYERS region marker ---- */
 
@@ -19720,6 +19731,10 @@ body.touch-ui .fx-noise-picker .vx-type-card { min-height: var(--touch-target-mi
   [data-ui-skin] .slider-row:has(> .sld-fx-wrap) { flex-wrap: wrap; row-gap: 0; }
   [data-ui-skin] .slider-row > .sld-fx-wrap { flex: 1 1 var(--touch-target-min); min-width: var(--touch-target-min); }
   [data-ui-skin] .slider-row:has(> .sld-fx-wrap) > :is(.slider-val, .slider-val-inp) { margin-inline-start: auto; }
+  /* A chip dropped under the track sits on whatever fraction the panel above ends on (a 12.6 px hint line), and a hit test that
+   * samples whole pixels then finds 43 of its 44. One extra pixel keeps a full finger of hit area at any fraction. */
+  /* #left-pane twice: the skin rule that sets the 44 px floor carries two ids. */
+  body.touch-ui #left-pane#left-pane .slider-row:has(> .sld-fx-wrap) > :is(.slider-val, .slider-val-inp) { min-height: calc(var(--touch-target-min) + 1px); }
 }
 .algo-falloff { margin-bottom: 14px; }
 .algo-falloff .vx-falloff { gap: 8px; }
