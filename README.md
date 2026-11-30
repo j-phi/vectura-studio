@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://j-phi.github.io/vectura-studio/"><strong>Launch the app →</strong></a>
+  <a href="https://vecturastudio.com"><strong>Launch the app →</strong></a>
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://j-phi.github.io/vectura-studio/">
+  <a href="https://vecturastudio.com">
     <img src="assets/readme/start-page.png" alt="Vectura Studio start page: the word Vectura with each letter filled by a different generated plotter drawing" width="900">
   </a>
 </p>
@@ -52,7 +52,7 @@ Every drawing below was made in Vectura. Open them as editable files from the St
 
 ## Quick start
 
-**Use it online:** open **[j-phi.github.io/vectura-studio](https://j-phi.github.io/vectura-studio/)**.
+**Use it online:** open **[vecturastudio.com](https://vecturastudio.com)**.
 
 **Run it locally:** clone the repo and either double-click `index.html` or serve the folder:
 
