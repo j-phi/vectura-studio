@@ -36,6 +36,8 @@ describe('Reduced-motion compliance', () => {
     'rand-glow-pulse': ['btn-randomize-params', 'reduce'],
     'rand-spark-fly':  ['rand-spark-overlay', 'reduce'],
     'preset-pip-pulse': ['hg-preset-save-pip', 'reduce'],
+    // Help > About retro credits roll. Fallback: `.about-retro-roll { animation: none; }`.
+    'about-retro-roll': ['about-retro-roll', 'reduce'],
     // Contextual Task Bar attention pulse (Tools parity, Phase 2 Lane G).
     // Reduced-motion fallback: `.ctxbar-pulse { animation: none; }`.
     'ctxbar-pulse': ['ctxbar-pulse', 'ctxbar', 'reduce'],

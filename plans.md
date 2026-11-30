@@ -22,6 +22,7 @@ or completes.
   the open findings from `test_refinement_plan.md` are under **Later**.
 
 ## Now
+- **DONE (v1.5.56) - About panel CSS placement.** Moved the About styles before the Send to Plotter section and the About reduced-motion rule above the global guard; main CI green.
 - **DONE (v1.5.45) - Dev dependency refresh.** Dependabot #175/#176/#177/#180 consolidated into one PR: vitest + coverage-v8 5.1 together, jsdom 31 (tests follow its spec-correct CSS serialization and hidden-subtree focus rules), Playwright 1.65.1 with the CI image pin.
 - **IN PROGRESS - Send to Plotter (branch `feat/plotter-docs`, not merged).** Streams the document to a UUNATEK 3.0 plotter over Web Serial (spec: `docs/plotter-send-spec.md`; guide: `docs/plotter-send.md`). Docs, README group, Help Guide entry and shortcut rows landed; hardware verification of the Axis check, Pen height and Scale check wizards on a real machine is still open, as is the EBB / AxiDraw driver (registry slot only).
 - **DONE (v1.5.43, PR "Scene3D: surface-locked fills stay wrapped, Etf Kang wrap origin, smooth carved hatching") - Scene3D follow-ups U1-U9 and Wave D.** Maze / Voronoi / Turing Stripe are Level S at rest (A32-A35, torus with ground shadow included), prewarm + coarse-LOD drag, Etf Kang object-locked rings with the Wrap origin pad, carved dimple / hole hatching on analytic curves with per-face tone, pen-law drag previews (A26-A29), multi-object gizmo, raised-ground occlusion. Taper dropped by the owner; `voronoi-closed` rejected.

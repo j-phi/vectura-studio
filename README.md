@@ -811,6 +811,9 @@ CI lives in `.github/workflows/test.yml`:
 
 ## Release Notes
 
+### 1.5.56 - About panel CSS tidy
+- **No visible change.** The About panel's styles moved to the right sections, so the plotter and reduced-motion style checks pass again.
+
 ### 1.5.55 - About panel
 - **Help ▸ About Vectura Studio** shows the version (matching GitHub `main`), the developer and a GitHub link, with a Copy version info button for bug reports. There is a hidden extra for the curious.
 

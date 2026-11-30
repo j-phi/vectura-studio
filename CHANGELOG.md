@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### About panel CSS placement (v1.5.56)
+
+#### Fixed
+- **Main CI.** The About panel's styles moved out of the Send to Plotter section of `components.css`, and its reduced-motion rule moved above `motion.css`'s global reduced-motion guard. The plotter text-size check and the reduced-motion checks pass again. The About panel looks the same; its computed styles match in both variants.
+
 ### About panel (v1.5.55)
 
 #### Added

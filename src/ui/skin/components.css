@@ -19747,6 +19747,83 @@ body.touch-ui .vx-root .vx-fo-invert.fx-switch-row { min-height: var(--touch-tar
 /* ==== FX-REGION FX-EDITORS END ==== */
 /* ---- end of FX-EDITORS region marker ---- */
 
+/* ─── Help > About panel (src/ui/modals/about.js) ─────────────────────────
+ * Native variant: skin tokens only, so every skin works with no palette CSS.
+ * Retro variant (Shift+Click the wordmark): a fixed late-90s palette on purpose. */
+.vectura-modal.about-panel {
+  width: min(460px, calc(100vw - 32px));
+  padding: 0;
+  border-color: var(--ui-border);
+  border-radius: 10px;
+}
+.vectura-modal.about-panel > .vectura-modal-body { padding: 0; overflow: auto; }
+.about-native { font-family: var(--font-ui); font-size: 13px; color: var(--ui-text); }
+.about-hero { position: relative; height: 170px; background: var(--render-canvas, var(--ui-workspace)); border-bottom: 1px solid var(--ui-border); overflow: hidden; }
+.about-hills { position: absolute; inset: 0; width: 100%; height: 100%; }
+.about-hill { fill: var(--render-canvas, var(--ui-workspace)); stroke: var(--ui-muted); stroke-width: 0.7; }
+.about-hill.is-accent { stroke: var(--ui-accent); stroke-width: 1; }
+.about-hero-scrim { position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(to bottom, transparent, var(--render-canvas, var(--ui-workspace)) 70%); pointer-events: none; }
+.about-brand { position: absolute; left: 18px; bottom: 14px; display: flex; align-items: center; gap: 10px; }
+.about-mark { width: 14px; height: 14px; background: var(--ui-accent); flex: none; }
+/* One button, one text run: no gap between VECTURA and .STUDIO. */
+.about-wordmark {
+  appearance: none; background: none; border: 0; padding: 2px 0; margin: 0; cursor: default;
+  font: 700 15px/1 var(--font-ui); letter-spacing: 0.22em; color: var(--ui-accent); white-space: nowrap;
+}
+.about-wordmark-tail { font-weight: 300; color: var(--ui-muted); }
+.about-wordmark:focus-visible, .about-close:focus-visible, .about-btn:focus-visible,
+.about-kv-link:focus-visible, .about-retro-name:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.about-close {
+  position: absolute; right: 10px; top: 10px; width: 30px; height: 30px; border-radius: 6px;
+  border: 1px solid var(--ui-border-hi); background: color-mix(in srgb, var(--ui-panel) 80%, transparent);
+  color: var(--ui-text-2); font-size: 16px; line-height: 1; cursor: pointer;
+}
+.about-body { padding: 14px 18px 16px; }
+.about-lede { margin: 0 0 12px; color: var(--ui-text-2); line-height: 1.5; }
+.about-kv { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 7px 12px; margin: 0 0 16px; }
+.about-kv dt { color: var(--ui-muted); }
+.about-kv dd { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--ui-text); overflow-wrap: anywhere; }
+.about-kv-link { color: var(--ui-accent-text, var(--ui-accent)); }
+.about-pill { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 9px; background: var(--ui-accent-2); color: var(--ui-accent-text, var(--ui-accent)); font-size: 11px; }
+.about-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.about-btn {
+  min-height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--ui-border-hi);
+  background: var(--ui-ctrl); color: var(--ui-text); font: 13px var(--font-ui); cursor: pointer;
+  text-decoration: none; display: inline-flex; align-items: center;
+}
+.about-btn:hover { background: var(--ui-ctrl-hov); }
+.about-btn.is-primary { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent, #fff); font-weight: 500; }
+.about-btn.is-primary:hover { filter: brightness(1.1); }
+body.touch-ui .about-btn, body.touch-ui .about-close { min-height: 44px; min-width: 44px; }
+
+/* Retro splash. Overrides the touch bottom-sheet docking: it is a window, not a sheet. */
+.vectura-modal.about-panel[data-variant="retro"] {
+  width: min(560px, calc(100vw - 24px)); background: #c3c3c3; border: 2px solid; border-color: #fff #404040 #404040 #fff;
+  border-radius: 0; box-shadow: 1px 1px 0 #000, 10px 14px 30px rgba(0, 0, 0, 0.55);
+}
+@media (pointer: coarse) { .vectura-modal.about-panel { border-radius: 10px; width: min(460px, calc(100vw - 16px)); } }
+.about-retro { font: 12px Tahoma, Verdana, sans-serif; color: #000; }
+.about-retro-title { background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; font-weight: 700; padding: 3px 4px 3px 6px; display: flex; justify-content: space-between; align-items: center; }
+.about-retro-x { width: 18px; height: 16px; padding: 0; background: #c3c3c3; border: 1px solid; border-color: #fff #404040 #404040 #fff; color: #000; font: 700 11px/12px Tahoma, sans-serif; cursor: pointer; }
+.about-retro-body { padding: 8px; display: grid; gap: 8px; }
+.about-retro-art { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid; border-color: #808080 #fff #fff #808080; }
+.about-retro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.about-retro-name {
+  position: absolute; left: 5%; bottom: 22%; appearance: none; border: 0; padding: 0; background: linear-gradient(180deg, #fff 0%, #9fd3ff 45%, #2a5fb0 55%, #dfefff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; cursor: default;
+  font: italic 700 clamp(28px, 7vw, 46px)/1.05 Georgia, 'Times New Roman', serif; filter: drop-shadow(2px 2px 0 #000);
+}
+.about-retro-ver { position: absolute; left: 5.4%; bottom: 10%; color: #cfe6ff; font: 11px Verdana, sans-serif; letter-spacing: 0.04em; }
+.about-retro-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.about-retro-credits { height: 72px; overflow: hidden; background: #fff; border: 1px solid; border-color: #808080 #fff #fff #808080; padding: 0 6px; }
+.about-retro-roll { animation: about-retro-roll 18s linear -3s infinite; }
+.about-retro-roll p { margin: 2px 0; line-height: 1.35; }
+.about-retro-btns { display: grid; gap: 5px; }
+.about-retro-btn { min-width: 86px; padding: 4px 10px; background: #c3c3c3; border: 2px solid; border-color: #fff #404040 #404040 #fff; font: 12px Tahoma, sans-serif; color: #000; text-decoration: none; text-align: center; cursor: pointer; }
+.about-retro-btn.is-default { outline: 1px solid #000; }
+.about-retro-btn:focus-visible, .about-retro-x:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+.about-retro-lic { font-size: 11px; color: #333; }
+
 /* ==== Send to Plotter (shell) ====
  * Connect / Setup / Plot tabs and the panel shell (src/ui/modals/send-to-plotter.js). The Machine and
  * Console tabs style themselves. Visual language follows the Mirror panel: picture cards
@@ -20243,80 +20320,3 @@ textarea.stp-in { height: auto; padding: 10px 12px; font-family: var(--font-mono
 .stp-spec-closest { color: var(--ui-accent-text, var(--ui-accent)); font-weight: 600; }
 .stp-hs-badge { border-color: var(--ui-warn, var(--ui-accent)); }
 .stp-pen-preset { min-height: var(--stp-hit); }
-
-/* ─── Help > About panel (src/ui/modals/about.js) ─────────────────────────
- * Native variant: skin tokens only, so every skin works with no palette CSS.
- * Retro variant (Shift+Click the wordmark): a fixed late-90s palette on purpose. */
-.vectura-modal.about-panel {
-  width: min(460px, calc(100vw - 32px));
-  padding: 0;
-  border-color: var(--ui-border);
-  border-radius: 10px;
-}
-.vectura-modal.about-panel > .vectura-modal-body { padding: 0; overflow: auto; }
-.about-native { font-family: var(--font-ui); font-size: 13px; color: var(--ui-text); }
-.about-hero { position: relative; height: 170px; background: var(--render-canvas, var(--ui-workspace)); border-bottom: 1px solid var(--ui-border); overflow: hidden; }
-.about-hills { position: absolute; inset: 0; width: 100%; height: 100%; }
-.about-hill { fill: var(--render-canvas, var(--ui-workspace)); stroke: var(--ui-muted); stroke-width: 0.7; }
-.about-hill.is-accent { stroke: var(--ui-accent); stroke-width: 1; }
-.about-hero-scrim { position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(to bottom, transparent, var(--render-canvas, var(--ui-workspace)) 70%); pointer-events: none; }
-.about-brand { position: absolute; left: 18px; bottom: 14px; display: flex; align-items: center; gap: 10px; }
-.about-mark { width: 14px; height: 14px; background: var(--ui-accent); flex: none; }
-/* One button, one text run: no gap between VECTURA and .STUDIO. */
-.about-wordmark {
-  appearance: none; background: none; border: 0; padding: 2px 0; margin: 0; cursor: default;
-  font: 700 15px/1 var(--font-ui); letter-spacing: 0.22em; color: var(--ui-accent); white-space: nowrap;
-}
-.about-wordmark-tail { font-weight: 300; color: var(--ui-muted); }
-.about-wordmark:focus-visible, .about-close:focus-visible, .about-btn:focus-visible,
-.about-kv-link:focus-visible, .about-retro-name:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-.about-close {
-  position: absolute; right: 10px; top: 10px; width: 30px; height: 30px; border-radius: 6px;
-  border: 1px solid var(--ui-border-hi); background: color-mix(in srgb, var(--ui-panel) 80%, transparent);
-  color: var(--ui-text-2); font-size: 16px; line-height: 1; cursor: pointer;
-}
-.about-body { padding: 14px 18px 16px; }
-.about-lede { margin: 0 0 12px; color: var(--ui-text-2); line-height: 1.5; }
-.about-kv { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 7px 12px; margin: 0 0 16px; }
-.about-kv dt { color: var(--ui-muted); }
-.about-kv dd { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--ui-text); overflow-wrap: anywhere; }
-.about-kv-link { color: var(--ui-accent-text, var(--ui-accent)); }
-.about-pill { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 9px; background: var(--ui-accent-2); color: var(--ui-accent-text, var(--ui-accent)); font-size: 11px; }
-.about-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.about-btn {
-  min-height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--ui-border-hi);
-  background: var(--ui-ctrl); color: var(--ui-text); font: 13px var(--font-ui); cursor: pointer;
-  text-decoration: none; display: inline-flex; align-items: center;
-}
-.about-btn:hover { background: var(--ui-ctrl-hov); }
-.about-btn.is-primary { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent, #fff); font-weight: 500; }
-.about-btn.is-primary:hover { filter: brightness(1.1); }
-body.touch-ui .about-btn, body.touch-ui .about-close { min-height: 44px; min-width: 44px; }
-
-/* Retro splash. Overrides the touch bottom-sheet docking: it is a window, not a sheet. */
-.vectura-modal.about-panel[data-variant="retro"] {
-  width: min(560px, calc(100vw - 24px)); background: #c3c3c3; border: 2px solid; border-color: #fff #404040 #404040 #fff;
-  border-radius: 0; box-shadow: 1px 1px 0 #000, 10px 14px 30px rgba(0, 0, 0, 0.55);
-}
-@media (pointer: coarse) { .vectura-modal.about-panel { border-radius: 10px; width: min(460px, calc(100vw - 16px)); } }
-.about-retro { font: 12px Tahoma, Verdana, sans-serif; color: #000; }
-.about-retro-title { background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; font-weight: 700; padding: 3px 4px 3px 6px; display: flex; justify-content: space-between; align-items: center; }
-.about-retro-x { width: 18px; height: 16px; padding: 0; background: #c3c3c3; border: 1px solid; border-color: #fff #404040 #404040 #fff; color: #000; font: 700 11px/12px Tahoma, sans-serif; cursor: pointer; }
-.about-retro-body { padding: 8px; display: grid; gap: 8px; }
-.about-retro-art { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid; border-color: #808080 #fff #fff #808080; }
-.about-retro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.about-retro-name {
-  position: absolute; left: 5%; bottom: 22%; appearance: none; border: 0; padding: 0; background: linear-gradient(180deg, #fff 0%, #9fd3ff 45%, #2a5fb0 55%, #dfefff 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent; cursor: default;
-  font: italic 700 clamp(28px, 7vw, 46px)/1.05 Georgia, 'Times New Roman', serif; filter: drop-shadow(2px 2px 0 #000);
-}
-.about-retro-ver { position: absolute; left: 5.4%; bottom: 10%; color: #cfe6ff; font: 11px Verdana, sans-serif; letter-spacing: 0.04em; }
-.about-retro-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
-.about-retro-credits { height: 72px; overflow: hidden; background: #fff; border: 1px solid; border-color: #808080 #fff #fff #808080; padding: 0 6px; }
-.about-retro-roll { animation: about-retro-roll 18s linear -3s infinite; }
-.about-retro-roll p { margin: 2px 0; line-height: 1.35; }
-.about-retro-btns { display: grid; gap: 5px; }
-.about-retro-btn { min-width: 86px; padding: 4px 10px; background: #c3c3c3; border: 2px solid; border-color: #fff #404040 #404040 #fff; font: 12px Tahoma, sans-serif; color: #000; text-decoration: none; text-align: center; cursor: pointer; }
-.about-retro-btn.is-default { outline: 1px solid #000; }
-.about-retro-btn:focus-visible, .about-retro-x:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
-.about-retro-lic { font-size: 11px; color: #333; }
