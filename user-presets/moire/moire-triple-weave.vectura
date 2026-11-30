@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Triple Weave",
+  "meta": {
+    "presetId": "moire-triple-weave",
+    "group": "Classic",
+    "system": "moire",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "moire",
+      "params": {
+        "fieldCount": 3,
+        "lineType": "lines",
+        "spacing": 3.6,
+        "angle": -20,
+        "angleStep": 20,
+        "warpAmp": 4,
+        "warpFreq": 4,
+        "phaseStep": 60
+      }
+    }
+  ]
+}

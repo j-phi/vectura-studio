@@ -304,11 +304,11 @@ describe('MirrorPanel.build — DOM behavior (RGR for the v2 redesign)', () => {
     expect(layer.modifier.mirrors[0].replacedSide).toBe('negative');
   });
 
-  test('a radial mirror renders three mode tiles + wedge slider + dial', () => {
+  test('a radial mirror renders four mode tiles (incl. N-fold) + wedge slider + dial', () => {
     const layer = mkLayer([Modifiers.createRadialMirror(0)]);
     const container = document.createElement('div');
     MirrorPanel.build(mkCtx(), layer, container);
-    expect(container.querySelectorAll('[data-set="mode"]')).toHaveLength(3);
+    expect(container.querySelectorAll('[data-set="mode"]')).toHaveLength(4);
     expect(container.querySelector('input[data-param="count"]')).toBeTruthy();
     expect(container.querySelector('.mp-dial')).toBeTruthy();
   });

@@ -173,10 +173,11 @@
       tag: 'Radial mirror · how wedges relate',
       title: 'Symmetry mode',
       body: `
-        <p>Three ways to arrange copies around the center.</p>
+        <p>Four ways to arrange copies around the center.</p>
         <p><strong>Rotation</strong> — every wedge is just a rotated copy of the source. No reflections. Looks like a windmill.</p>
         <p><strong>Dihedral</strong> — rotation <em>plus</em> reflection. Every wedge has a mirror twin, doubling the symmetry. The classic kaleidoscope.</p>
-        <p><strong>Edge</strong> — alternating wedges are mirror-flipped across each wedge boundary. Cleanest plotter output: each wedge holds one slice of the source.</p>`,
+        <p><strong>Edge</strong> — alternating wedges are mirror-flipped across each wedge boundary. Cleanest plotter output: each wedge holds one slice of the source.</p>
+        <p><strong>N-fold</strong> — the whole artwork is repeated around the center, 2 to 36 times, with nothing clipped. Turn on <em>Reflect each wedge</em> to add a mirrored twin of every copy.</p>`,
     },
     'arc-side': {
       tag: 'Arc mirror · which side is warped',
@@ -280,6 +281,15 @@
         <path d="M0 -10 q3 4 0 8"/><path d="M0 -10 q-3 4 0 8"/>
         <g transform="rotate(120)"><path d="M0 -10 q3 4 0 8"/><path d="M0 -10 q-3 4 0 8"/></g>
         <g transform="rotate(240)"><path d="M0 -10 q3 4 0 8"/><path d="M0 -10 q-3 4 0 8"/></g>
+      </g>
+    </symbol>
+    <symbol id="mp-mode-nfold" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="1.4" fill="currentColor"/>
+      <g transform="translate(16 16)" stroke="currentColor" fill="none">
+        <path d="M-2.5 -13 l2.5 -1 l2.5 1 l0 7 l-5 0 z"/>
+        <g transform="rotate(90)"><path d="M-2.5 -13 l2.5 -1 l2.5 1 l0 7 l-5 0 z"/></g>
+        <g transform="rotate(180)"><path d="M-2.5 -13 l2.5 -1 l2.5 1 l0 7 l-5 0 z"/></g>
+        <g transform="rotate(270)"><path d="M-2.5 -13 l2.5 -1 l2.5 1 l0 7 l-5 0 z"/></g>
       </g>
     </symbol>
     <symbol id="mp-mode-edge" viewBox="0 0 32 32">
@@ -727,7 +737,7 @@
   function nameFor(mirror) {
     switch (mirror.type) {
       case 'line':      return `Line · ${Math.round(mirror.angle ?? 0)}°`;
-      case 'radial':    return `Radial · ${mirror.count ?? 6}× ${mirror.mode ?? 'dihedral'}`;
+      case 'radial':    return `Radial · ${mirror.count ?? 6}× ${mirror.mode === 'nfold' ? 'N-fold' : (mirror.mode ?? 'dihedral')}`;
       case 'arc':       return `Arc · r ${Math.round(mirror.radius ?? 80)}`;
       case 'wallpaper': {
         if (showCrystallographicNames()) return `Wallpaper · ${mirror.group ?? 'p4m'}`;
@@ -746,6 +756,7 @@
         return `${Math.round(mirror.angle ?? 0)}° · SHIFT ${Math.round(mirror.xShift ?? 0)},${Math.round(mirror.yShift ?? 0)} · SIDE ${sym}`;
       }
       case 'radial':
+        if (mirror.mode === 'nfold') return `${mirror.count ?? 6} FOLDS · ${mirror.reflect ? 'REFLECT' : 'ROTATE'} · ${Math.round(mirror.angle ?? 0)}°`;
         return `${mirror.count ?? 6} WEDGES · ${(mirror.mode ?? 'dihedral').toUpperCase()} · ${Math.round(mirror.angle ?? 0)}°`;
       case 'arc':
         return `R ${Math.round(mirror.radius ?? 80)} · ${Math.round(mirror.arcStart ?? -180)}→${Math.round(mirror.arcEnd ?? 180)}° · ${(mirror.replacedSide ?? 'outer').toUpperCase()} · ${Math.round(mirror.strength ?? 100)}%`;
@@ -827,10 +838,19 @@
           { value: 'rotation', label: 'Rotation', href: '#mp-mode-rotate' },
           { value: 'dihedral', label: 'Dihedral', href: '#mp-mode-dihedral' },
           { value: 'edge', label: 'Edge', href: '#mp-mode-edge' },
+          { value: 'nfold', label: 'N-fold', href: '#mp-mode-nfold' },
         ] })}
       </div>
 
-      ${field(sd('count', 'Wedges', 2, 24))}
+      ${field(sd('count', m.mode === 'nfold' ? 'Folds' : 'Wedges', 2, m.mode === 'nfold' ? 36 : 24))}
+
+      ${m.mode === 'nfold' ? `<div class="mp-ctrl-grp mp-nfold-reflect">
+        <div class="mp-ctrl-lbl">Reflect each wedge</div>
+        ${toggle({ param: 'reflect', value: m.reflect === true, variant: 'side', options: [
+          { value: false, label: 'Off', svg: '<svg viewBox="0 0 36 22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 17l5-12 5 12z"/><path d="M20 17l5-12 5 12z" opacity=".35"/></svg>' },
+          { value: true, label: 'On', svg: '<svg viewBox="0 0 36 22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17l5-12 5 12z"/><path d="M31 17l-5-12-5 12z"/><path d="M18 3v16" stroke-dasharray="2 2" opacity=".6"/></svg>' },
+        ] })}
+      </div>` : ''}
 
       ${dialRow({ param: 'angle', label: 'Rotation offset', value: m.angle, fmt: 'deg' })}
 
@@ -1190,7 +1210,7 @@
         if (m.enabled === false) return acc;
         if (m.type === 'radial') {
           const n = Math.max(2, Math.round(m.count ?? 6));
-          return acc * (m.mode === 'dihedral' ? 2 * n : n);
+          return acc * (m.mode === 'dihedral' || (m.mode === 'nfold' && m.reflect) ? 2 * n : n);
         }
         if (m.type === 'line' || m.type === 'arc') return acc * 2;
         return acc;

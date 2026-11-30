@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Ripple Rings",
+  "meta": {
+    "presetId": "moire-ripple-rings",
+    "group": "Geometric",
+    "system": "moire",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "moire",
+      "params": {
+        "fieldCount": 2,
+        "lineType": "circles",
+        "spacing": 3.2,
+        "circleShift": 22,
+        "angleStep": 0,
+        "warpAmp": 2,
+        "warpFreq": 6,
+        "phaseStep": 180
+      }
+    }
+  ]
+}

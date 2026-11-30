@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Cross-hatch Study",
+  "meta": { "presetId": "imagetrace-cross-hatch-study", "group": "Hatching", "system": "imageTrace", "savedAt": 0 },
+  "layers": [ { "type": "imageTrace", "params": { "contrast": 18, "gamma": 1.15, "stack": [ { "id": "s1", "style": "crosshatch", "visible": true, "mask": "all", "maskLo": 0.3, "maskHi": 1, "penId": "", "params": { "angleDeg": 30, "spacingMm": 0.9, "layers": 4, "spread": 0.85 } } ], "curves": true } } ]
+}

@@ -65,6 +65,13 @@
         "params": {}
       },
       {
+        "id": "imagetrace-default",
+        "name": "Default",
+        "preset_system": "imageTrace",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "imageweave-default",
         "name": "Default",
         "preset_system": "imageWeave",
@@ -75,6 +82,13 @@
         "id": "lissajous-default",
         "name": "Default",
         "preset_system": "lissajous",
+        "group": "Classic",
+        "params": {}
+      },
+      {
+        "id": "moire-default",
+        "name": "Default",
+        "preset_system": "moire",
         "group": "Classic",
         "params": {}
       },
@@ -260,6 +274,20 @@
         }
       },
       {
+        "id": "squigglespiral-default",
+        "name": "Default",
+        "preset_system": "squiggleSpiral",
+        "group": "Classic",
+        "params": {}
+      },
+      {
+        "id": "stitch-default",
+        "name": "Default",
+        "preset_system": "stitch",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "svgdistort-default",
         "name": "Default",
         "preset_system": "svgDistort",
@@ -299,6 +327,13 @@
           "pitch": 52.6,
           "roll": -134.6
         }
+      },
+      {
+        "id": "waveinterference-default",
+        "name": "Default",
+        "preset_system": "waveInterference",
+        "group": "Classic",
+        "params": {}
       },
       {
         "id": "attractor-aizawa-shell",
@@ -870,6 +905,128 @@
         }
       },
       {
+        "id": "imagetrace-clean-hatch",
+        "name": "Clean Hatch",
+        "preset_system": "imageTrace",
+        "group": "Hatching",
+        "params": {
+          "contrast": 12,
+          "gamma": 1.1,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "hatch",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "angleDeg": 45,
+                "spacingMm": 0.8
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
+        "id": "imagetrace-contour-shadow-hatch",
+        "name": "Contour With Shadow Hatch",
+        "preset_system": "imageTrace",
+        "group": "Mixed",
+        "params": {
+          "contrast": 15,
+          "blurMm": 1.2,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "contour",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "levels": 6,
+                "smoothMm": 1.6
+              }
+            },
+            {
+              "id": "s2",
+              "style": "hatch",
+              "visible": true,
+              "mask": "shadow",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "angleDeg": 135,
+                "spacingMm": 0.9
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
+        "id": "imagetrace-cross-hatch-study",
+        "name": "Cross-hatch Study",
+        "preset_system": "imageTrace",
+        "group": "Hatching",
+        "params": {
+          "contrast": 18,
+          "gamma": 1.15,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "crosshatch",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "angleDeg": 30,
+                "spacingMm": 0.9,
+                "layers": 4,
+                "spread": 0.85
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
+        "id": "imagetrace-wave-lines",
+        "name": "Wave Lines",
+        "preset_system": "imageTrace",
+        "group": "Lines",
+        "params": {
+          "contrast": 20,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "waves",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "angleDeg": 0,
+                "spacingMm": 2.4,
+                "amplitudeMm": 1.8,
+                "wavelengthMm": 3.2,
+                "skipLight": true
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
         "id": "imageweave-loose-weave",
         "name": "Loose Weave",
         "preset_system": "imageWeave",
@@ -1017,6 +1174,54 @@
           "damping": 0,
           "resolution": 400,
           "scale": 0.8
+        }
+      },
+      {
+        "id": "moire-ripple-rings",
+        "name": "Ripple Rings",
+        "preset_system": "moire",
+        "group": "Geometric",
+        "params": {
+          "fieldCount": 2,
+          "lineType": "circles",
+          "spacing": 3.2,
+          "circleShift": 22,
+          "angleStep": 0,
+          "warpAmp": 2,
+          "warpFreq": 6,
+          "phaseStep": 180
+        }
+      },
+      {
+        "id": "moire-silk-curtain",
+        "name": "Silk Curtain",
+        "preset_system": "moire",
+        "group": "Classic",
+        "params": {
+          "fieldCount": 2,
+          "lineType": "lines",
+          "spacing": 2.4,
+          "angle": 0,
+          "angleStep": 3,
+          "warpAmp": 8,
+          "warpFreq": 2.5,
+          "phaseStep": 120
+        }
+      },
+      {
+        "id": "moire-triple-weave",
+        "name": "Triple Weave",
+        "preset_system": "moire",
+        "group": "Classic",
+        "params": {
+          "fieldCount": 3,
+          "lineType": "lines",
+          "spacing": 3.6,
+          "angle": -20,
+          "angleStep": 20,
+          "warpAmp": 4,
+          "warpFreq": 4,
+          "phaseStep": 60
         }
       },
       {
@@ -3967,6 +4172,90 @@
         }
       },
       {
+        "id": "squigglespiral-noise-ripple",
+        "name": "Noise Ripple",
+        "preset_system": "squiggleSpiral",
+        "group": "Organic",
+        "params": {
+          "amplitudeSource": "noise",
+          "spacing": 2.2,
+          "frequency": 6,
+          "maxAmplitude": 1,
+          "noiseScale": 0.04,
+          "contrast": 20
+        }
+      },
+      {
+        "id": "squigglespiral-radial-bloom",
+        "name": "Radial Bloom",
+        "preset_system": "squiggleSpiral",
+        "group": "Organic",
+        "params": {
+          "amplitudeSource": "radial",
+          "spacing": 3.5,
+          "frequency": 3,
+          "maxAmplitude": 2.6,
+          "startRadius": 4
+        }
+      },
+      {
+        "id": "squigglespiral-vortex-portrait",
+        "name": "Vortex Portrait",
+        "preset_system": "squiggleSpiral",
+        "group": "Image",
+        "params": {
+          "amplitudeSource": "image",
+          "spacing": 2.6,
+          "frequency": 5,
+          "maxAmplitude": 1.2,
+          "contrast": 10
+        }
+      },
+      {
+        "id": "stitch-cardioid",
+        "name": "Cardioid",
+        "preset_system": "stitch",
+        "group": "Classic",
+        "params": {
+          "curveType": "circle",
+          "points": 200,
+          "step": 2,
+          "offset": 0,
+          "guideSize": 90
+        }
+      },
+      {
+        "id": "stitch-parabola-fan",
+        "name": "Parabola Fan",
+        "preset_system": "stitch",
+        "group": "Classic",
+        "params": {
+          "curveType": "linePair",
+          "points": 60,
+          "step": -1,
+          "offset": 59,
+          "spread": 90,
+          "guideSize": 95
+        }
+      },
+      {
+        "id": "stitch-pentagon-bloom",
+        "name": "Pentagon Bloom",
+        "preset_system": "stitch",
+        "group": "Geometric",
+        "params": {
+          "curveType": "polygon",
+          "sides": 5,
+          "points": 150,
+          "step": 7,
+          "offset": 0,
+          "guideSize": 85,
+          "repeats": 3,
+          "repeatRotation": 24,
+          "threadSkip": 1
+        }
+      },
+      {
         "id": "svg-distort-cross-hatch",
         "name": "Cross Hatch",
         "preset_system": "svgDistort",
@@ -5074,6 +5363,63 @@
           "smoothing": 0,
           "simplify": 0,
           "curves": true
+        }
+      },
+      {
+        "id": "waveinterference-moire-pair",
+        "name": "Moire Pair",
+        "preset_system": "waveInterference",
+        "group": "Classic",
+        "params": {
+          "sourceCount": 2,
+          "combine": "add",
+          "contourCount": 30,
+          "s1x": 35,
+          "s1y": 50,
+          "s1wavelength": 14,
+          "s2x": 65,
+          "s2y": 50,
+          "s2wavelength": 14,
+          "s2phase": 0,
+          "contourSmoothing": 2,
+          "resolution": 200
+        }
+      },
+      {
+        "id": "waveinterference-pond-drops",
+        "name": "Pond Drops",
+        "preset_system": "waveInterference",
+        "group": "Classic",
+        "params": {
+          "sourceCount": 3,
+          "combine": "add",
+          "contourCount": 18,
+          "levelSpread": 95
+        }
+      },
+      {
+        "id": "waveinterference-standing-lattice",
+        "name": "Standing Lattice",
+        "preset_system": "waveInterference",
+        "group": "Geometric",
+        "params": {
+          "sourceCount": 4,
+          "combine": "multiply",
+          "contourCount": 16,
+          "levelSpread": 80,
+          "s1x": 25,
+          "s1y": 25,
+          "s1wavelength": 34,
+          "s2x": 75,
+          "s2y": 25,
+          "s2wavelength": 34,
+          "s3x": 25,
+          "s3y": 75,
+          "s3wavelength": 34,
+          "s4x": 75,
+          "s4y": 75,
+          "s4wavelength": 34,
+          "resolution": 180
         }
       },
       {

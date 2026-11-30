@@ -132,7 +132,7 @@ describe('Scene3D panel: correctness fixes (tree scenes)', () => {
   describe('A5b no empty Inspector on a tree scene', () => {
     test('the scene tab has no Inspector section (objects/lights/ground are layers with their own panels)', () => {
       const { container } = mountTree({ objects: 1 });
-      expect(container.querySelector('.vs3-inspector:not(.vs3-shadow):not(.vs3-output):not(.vs3-camera)')).toBeFalsy();
+      expect(container.querySelector('.vs3-inspector:not(.vs3-shadow):not(.vs3-output):not(.vs3-camera):not(.s3p-passes)')).toBeFalsy();
     });
   });
 

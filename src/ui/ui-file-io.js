@@ -78,52 +78,137 @@
       return `${meta.textContent || ''}`.replace('V.', '').trim();
     },
 
-    saveVecturaFile() {
+    // The full .vectura document object (what Save writes and what autosave recovery snapshots).
+    buildVecturaPayload() {
+      const version = this.getAppVersion();
+      const images = window.Vectura?.NOISE_IMAGES || {};
+      // Compact lossless form (base64 RGBA, byte-identical images deduped); legacy number arrays only if the codec is absent.
+      const codec = window.Vectura?.ImageCodec;
+      const imagePayload = codec ? codec.encodeAll(images) : Object.entries(images).reduce((acc, [id, img]) => {
+        if (!img || !img.data) return acc;
+        acc[id] = { width: img.width, height: img.height, data: Array.from(img.data) };
+        return acc;
+      }, {});
+      // TUX-037: lock ids are an undo-snapshot detail, not part of the .vectura format.
+      const savedState = this.app.captureState();
+      delete savedState.layerLockedIds;
+      return {
+        type: 'vectura',
+        version,
+        created: new Date().toISOString(),
+        state: savedState,
+        images: imagePayload,
+      };
+    },
+
+    // The file name a Save suggests: the document name, or vectura-<date>.vectura.
+    vecturaFileName() {
+      const date = new Date().toISOString().slice(0, 10);
+      // A named document (an opened colorway copy, "Riverbed (colorway)") saves under its name.
+      let named = `${this.app.documentName || ''}`.replace(/\.vectura$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/^[\s.]+/, '').replace(/[\s.]+$/, '').slice(0, 80).trim();
+      // Windows device names (CON, PRN, AUX, NUL, COM1-9, LPT1-9) are not usable as a file name, with or without an extension.
+      if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i.test(named)) named = `${named}-file`;
+      return named ? `${named}.vectura` : `vectura-${date}.vectura`;
+    },
+
+    // File System Access saving (Chrome/Edge). Off under automation unless the URL has ?fsa=on (a native picker would hang a
+    // spec), and off where the API or a secure context is missing: Save then downloads, as before.
+    _canUseSaveFsa() {
+      if (typeof window.showSaveFilePicker !== 'function' || window.isSecureContext === false) return false;
+      if (typeof navigator !== 'undefined' && navigator.webdriver === true) return /[?&]fsa=on(&|$)/.test(window.location?.search || '');
+      return true;
+    },
+
+    // Save writes in place to the file the document was opened from / last saved to; Save As (or no handle) asks where.
+    // Everything is serialized BEFORE any file is touched; a failure leaves the file alone, the document dirty, and shows a
+    // persistent error with Retry. `saveAs: true` always asks. Without the File System Access API it downloads.
+    saveVecturaFile({ saveAs = false } = {}) {
       const progress = startProgress('Saving project…');
+      const app = this.app;
+      const R = window.Vectura?.Recovery;
+      const failed = (err) => {
+        console.error('saveVecturaFile failed', err);
+        // Persistent error with Retry; the document stays dirty and nothing was written.
+        if (R && R.reportSaveFailure) R.reportSaveFailure({ message: 'Could not save the project.', retry: () => this.saveVecturaFile({ saveAs }), error: err });
+        else toast('Could not save the project — see console for details', 'danger');
+      };
       try {
-        const version = this.getAppVersion();
-        const images = window.Vectura?.NOISE_IMAGES || {};
-        // Compact lossless form (base64 RGBA, byte-identical images deduped); legacy number arrays only if the codec is absent.
-        const codec = window.Vectura?.ImageCodec;
-        const imagePayload = codec ? codec.encodeAll(images) : Object.entries(images).reduce((acc, [id, img]) => {
-          if (!img || !img.data) return acc;
-          acc[id] = { width: img.width, height: img.height, data: Array.from(img.data) };
-          return acc;
-        }, {});
-        // TUX-037: lock ids are an undo-snapshot detail, not part of the .vectura format.
-        const savedState = this.app.captureState();
-        delete savedState.layerLockedIds;
-        const payload = {
-          type: 'vectura',
-          version,
-          created: new Date().toISOString(),
-          state: savedState,
-          images: imagePayload,
+        // Serialize completely BEFORE anything is written: a throw here leaves every existing file untouched.
+        const payload = (typeof this.buildVecturaPayload === 'function' ? this.buildVecturaPayload : window.Vectura._UIFileIOMixin.buildVecturaPayload).call(this);
+        const text = JSON.stringify(payload, null, 2);
+        if (typeof text !== 'string' || !text) throw new Error('The document serialized to no data.');
+        const filename = (typeof this.vecturaFileName === 'function' ? this.vecturaFileName : window.Vectura._UIFileIOMixin.vecturaFileName).call(this);
+        // After a successful write/download: clean (this also clears the autosave snapshot) and into Recents.
+        const finish = (savedName, handle) => {
+          toast(`Saved ${savedName}`, 'success');
+          app.markDocumentClean?.();
+          app.recents?.record({ source: 'save', name: savedName, payload, handle: handle || null, id: app.currentRecentId || undefined, forceNew: !app.currentRecentId });
         };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const date = new Date().toISOString().slice(0, 10);
-        // A named document (an opened colorway copy, "Riverbed (colorway)") saves under its name.
-        let named = `${this.app.documentName || ''}`.replace(/\.vectura$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/^[\s.]+/, '').replace(/[\s.]+$/, '').slice(0, 80).trim();
-        // Windows device names (CON, PRN, AUX, NUL, COM1-9, LPT1-9) are not usable as a file name, with or without an extension.
-        if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i.test(named)) named = `${named}-file`;
-        const filename = named ? `${named}.vectura` : `vectura-${date}.vectura`;
+        const writeTo = async (handle) => {
+          await R.writeToHandle(handle, text);
+          const chosen = `${handle.name || filename}`;
+          app.documentHandle = handle;
+          app.documentName = chosen.replace(/\.vectura$/i, '') || app.documentName;
+          finish(chosen, handle);
+        };
+        const askWhere = () => {
+          // Called synchronously from the click/key (the picker needs the user activation).
+          let picking;
+          try {
+            picking = window.showSaveFilePicker({
+              suggestedName: filename,
+              types: [{ description: 'Vectura project', accept: { 'application/json': ['.vectura'] } }],
+            });
+          } catch (err) { picking = Promise.reject(err); }
+          return Promise.resolve(picking).then((handle) => writeTo(handle), (err) => {
+            if (err && err.name === 'AbortError') return undefined; // the user cancelled: not an error
+            throw err;
+          });
+        };
+
+        if (typeof this._canUseSaveFsa === 'function' && this._canUseSaveFsa() && R && R.writeToHandle) {
+          const handle = saveAs ? null : app.documentHandle;
+          if (handle && typeof handle.createWritable === 'function') {
+            // In place. Permission first; a refusal falls back to Save As.
+            Promise.resolve().then(async () => {
+              let perm = 'granted';
+              if (typeof handle.queryPermission === 'function') perm = await handle.queryPermission({ mode: 'readwrite' });
+              if (perm !== 'granted' && typeof handle.requestPermission === 'function') perm = await handle.requestPermission({ mode: 'readwrite' });
+              if (perm !== 'granted') return askWhere();
+              return writeTo(handle);
+            }).catch(failed).finally(() => progress.done());
+            return;
+          }
+          askWhere().catch(failed).finally(() => progress.done());
+          return;
+        }
+
+        const blob = new Blob([text], { type: 'application/json' });
         // TUX-054: no await before saveBlob — the share sheet needs the tap's user activation.
         window.Vectura.Download.saveBlob(blob, filename).then((result) => {
           if (result === 'cancelled') return;
-          toast(`Saved ${filename}`, 'success');
-          this.app.markDocumentClean?.();
-          // Recents: a full copy of what was just saved (Save stays a download — no handle).
-          this.app.recents?.record({ source: 'save', name: filename, payload, id: this.app.currentRecentId || undefined, forceNew: !this.app.currentRecentId });
-        }).catch((err) => {
-          console.error('saveVecturaFile failed', err);
-          toast('Could not save the project — see console for details', 'danger');
-        });
+          finish(filename, null);
+        }).catch(failed);
       } catch (err) {
-        console.error('saveVecturaFile failed', err);
-        toast('Could not save the project — see console for details', 'danger');
+        failed(err);
       } finally {
         progress.done();
       }
+    },
+
+    saveVecturaFileAs() { return this.saveVecturaFile({ saveAs: true }); },
+
+    // Save As only exists where the File System Access API does (Chrome/Edge): elsewhere both Save and Save As would just
+    // download, so the menu item is hidden (the command palette skips hidden items) and Shift+Cmd/Ctrl+S does Save.
+    // Feature-detected once at boot (bindFileIoListeners), never by user agent.
+    refreshSaveAsAvailability() {
+      this._saveAsAvailable = !!this._canUseSaveFsa();
+      const btn = document.getElementById('btn-save-vectura-as');
+      if (btn) {
+        btn.hidden = !this._saveAsAvailable;
+        btn.style.display = this._saveAsAvailable ? '' : 'none';
+      }
+      return this._saveAsAvailable;
     },
 
     openVecturaFile(file, opts = {}) {
@@ -244,6 +329,9 @@
           try { parsed = JSON.parse(reader.result); } catch (_) { parsed = null; }
           if (opts.fromRecent && !(parsed && (parsed.state || parsed).engine && (parsed.state || parsed).settings)) { resolve(false); return; }
           if (!this.loadVecturaPayload(parsed, { name: file.name, quiet: !!opts.quiet, silentInvalid: !!opts.silentInvalid })) { resolve(false); return; }
+          // A single opened file with a handle (File System Access) becomes the document's file: Save writes over it.
+          // Batch opens (awaitRecord) and every other way in leave the document without one.
+          this.app.documentHandle = (opts.handle && !opts.awaitRecord) ? opts.handle : null;
           // Recents: every successful Open records a full copy (and the handle, when there is one).
           const recorded = this.app.recents?.record({ source: 'open', name: file.name || 'untitled.vectura', handle: opts.handle || null, payload: parsed });
           this.app.startPage?.hide?.({ restoreFocus: false });
@@ -314,6 +402,7 @@
       this.app.pushHistory();
       this.app.markDocumentClean?.();
       this.app.currentRecentId = null; // set again by recents.record() for the opened file
+      this.app.documentHandle = null; // a loaded document has no file to save over until Open sets one
       // The opened file's name (minus .vectura) so Save downloads under it and its recent keeps its name; a colorway
       // copy sets its own name again after this returns.
       const opened = typeof name === 'string' ? name.replace(/\.vectura$/i, '').trim() : '';
@@ -750,9 +839,11 @@
       return [];
     },
 
-    getExportSnapshot() {
+    // `reuseGeometry`: a background readout (the plotter time estimate) reads the display geometry as it stands instead of
+    // recomposing every scene (a recompose is a compose-memo miss whenever panel defaults changed the scene input).
+    getExportSnapshot(options = {}) {
       return window.Vectura.ExportSvgBuilder.buildExportSnapshot(this.app.engine, {
-        computeDisplayGeometry: () => this.app.computeDisplayGeometry(),
+        computeDisplayGeometry: options && options.reuseGeometry ? () => {} : () => this.app.computeDisplayGeometry(),
         optimizeTargets: typeof this.optimizeTargetsForCurrentScope === 'function'
           ? (options) => this.optimizeTargetsForCurrentScope(options)
           : null,
@@ -893,6 +984,9 @@
     if (btnSaveVectura) {
       btnSaveVectura.onclick = () => this.saveVecturaFile();
     }
+    const btnSaveAs = getEl('btn-save-vectura-as', { silent: true });
+    if (btnSaveAs) btnSaveAs.onclick = () => this.saveVecturaFile({ saveAs: true });
+    if (typeof this.refreshSaveAsAvailability === 'function') this.refreshSaveAsAvailability();
     if (btnOpenVectura && fileOpenVectura) {
       btnOpenVectura.onclick = () => this.pickVecturaFile({ input: fileOpenVectura });
       fileOpenVectura.multiple = true;

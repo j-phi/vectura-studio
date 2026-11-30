@@ -1,0 +1,273 @@
+/**
+ * imageTrace algorithm — "Image Trace".
+ *
+ * Turns a picture into pen strokes through the tone engine: the photo becomes a Vectura.ToneMap
+ * (gamma / contrast / levels / blur / invert) and up to three stacked Vectura.ToneStyles styles
+ * (hatch, cross-hatch, waves, contour, + whatever else is registered) are generated from it. Each
+ * stacked style has a tonal mask (all / light / mid / shadow / custom range) that clips its strokes
+ * to those tones, and its own pen. Line spacing never drops below 1.45 x the assigned pen width.
+ * Ink length (metres) and any budget messages are reported through Vectura.ImageTrace.reports.
+ */
+(() => {
+  const Vectura = (window.Vectura = window.Vectura || {});
+  window.Vectura.AlgorithmRegistry = window.Vectura.AlgorithmRegistry || {};
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const finite = (v, d) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
+
+  const CONFIG = Object.freeze({
+    minGapPenFactor: 1.45, // spacing never below this x the pen width
+    maxStack: 3,
+    inkWarnM: 40,
+    inkStrongM: 80,
+    maxPaths: 100000,
+    maskStepMm: 0.3,
+    masks: Object.freeze({
+      all: [0, 1], light: [0, 0.35], mid: [0.35, 0.65], shadow: [0.65, 1],
+    }),
+  });
+
+  const weakReports = new WeakMap();
+  const polyLength = (path) => {
+    let s = 0;
+    for (let i = 1; i < path.length; i++) s += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
+    return s;
+  };
+
+  const minSpacingMm = (penWidthMm) => CONFIG.minGapPenFactor * penWidthMm;
+  const inkLevel = (metres) => (metres > CONFIG.inkStrongM ? 'strong' : metres > CONFIG.inkWarnM ? 'warn' : 'ok');
+
+  const maskRange = (entry) => {
+    const mode = entry && entry.mask;
+    if (mode === 'custom') {
+      const lo = clamp(finite(entry.maskLo, 0.3), 0, 1);
+      const hi = clamp(finite(entry.maskHi, 1), 0, 1);
+      return lo <= hi ? [lo, hi] : [hi, lo];
+    }
+    return CONFIG.masks[mode] || CONFIG.masks.all;
+  };
+
+  const newEntry = (style = 'hatch', extra = {}) => ({
+    id: `s${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`,
+    style, visible: true, mask: 'all', maskLo: 0.3, maskHi: 1, penId: '', params: {}, ...extra,
+  });
+
+  const defaultStack = () => [{
+    id: 's1', style: 'hatch', visible: true, mask: 'all', maskLo: 0.3, maskHi: 1, penId: '', params: {},
+  }];
+
+  const normalizeStack = (raw) => {
+    const list = Array.isArray(raw) ? raw : [];
+    const out = list.filter((e) => e && typeof e === 'object').slice(0, CONFIG.maxStack).map((e, i) => ({
+      id: String(e.id || `s${i + 1}`),
+      style: String(e.style || 'hatch'),
+      visible: e.visible !== false,
+      mask: ['all', 'light', 'mid', 'shadow', 'custom'].includes(e.mask) ? e.mask : 'all',
+      maskLo: finite(e.maskLo, 0.3),
+      maskHi: finite(e.maskHi, 1),
+      penId: typeof e.penId === 'string' ? e.penId : '',
+      params: e.params && typeof e.params === 'object' ? e.params : {},
+    }));
+    return out;
+  };
+
+  // Keep only the stretches of a path where `inMask(x, y)` holds. Works on straight 2-point lines
+  // (stays straight) and on dense polylines; boundaries are bisected so cuts are exact to ~0.002 mm.
+  const clipPathToMask = (path, inMask, stepMm) => {
+    const out = [];
+    let run = [];
+    const push = (x, y) => {
+      const last = run[run.length - 1];
+      if (!last || Math.abs(last.x - x) > 1e-9 || Math.abs(last.y - y) > 1e-9) run.push({ x, y });
+    };
+    const flush = () => {
+      if (run.length > 1 && polyLength(run) > 1e-6) { run.meta = { ...(path.meta || {}) }; out.push(run); }
+      run = [];
+    };
+    let prev = path[0];
+    let prevIn = inMask(prev.x, prev.y);
+    if (prevIn) push(prev.x, prev.y);
+    for (let i = 1; i < path.length; i++) {
+      const b = path[i];
+      const dx = b.x - prev.x; const dy = b.y - prev.y;
+      const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / stepMm));
+      const at = (t) => [prev.x + dx * t, prev.y + dy * t];
+      let ta = 0; let sa = prevIn;
+      for (let k = 1; k <= n; k++) {
+        const t = k / n;
+        const pt = at(t);
+        const s = inMask(pt[0], pt[1]);
+        if (s !== sa) {
+          let lo = ta; let hi = t;
+          for (let it = 0; it < 8; it++) {
+            const mid = (lo + hi) / 2; const mp = at(mid);
+            if (inMask(mp[0], mp[1]) === sa) lo = mid; else hi = mid;
+          }
+          if (sa) { const q = at(lo); push(q[0], q[1]); flush(); } else { const q = at(hi); push(q[0], q[1]); }
+          sa = s;
+        }
+        ta = t;
+      }
+      if (sa) push(b.x, b.y); else flush();
+      prev = b; prevIn = sa;
+    }
+    flush();
+    return out;
+  };
+
+  let builtinRaster = null;
+  const builtinImage = (IS) => {
+    if (builtinRaster) return builtinRaster;
+    const w = 160; const h = 160;
+    const data = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const v = Math.round(IS.builtin(x / (w - 1), y / (h - 1)) * 255);
+        const i = (y * w + x) * 4;
+        data[i] = data[i + 1] = data[i + 2] = v; data[i + 3] = 255;
+      }
+    }
+    builtinRaster = { width: w, height: h, data };
+    return builtinRaster;
+  };
+
+  const luminanceOfColor = (hex) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return 1;
+    const n = parseInt(m[1], 16);
+    return (((n >> 16) & 255) * 0.2126 + ((n >> 8) & 255) * 0.7152 + (n & 255) * 0.0722) / 255;
+  };
+
+  const toneCache = { key: null, tone: null };
+  const buildTone = (img, imageKey, rect, p) => {
+    const S = Vectura.SETTINGS || {};
+    const paperColor = (S.paper && S.paper.color) || S.bgColor;
+    const adj = {
+      brightness: finite(p.brightness, 0) / 100,
+      contrast: finite(p.contrast, 0) / 100,
+      gamma: Math.max(0.05, finite(p.gamma, 1)),
+      blackPoint: clamp(finite(p.blackPoint, 0) / 100, 0, 0.98),
+      whitePoint: clamp(finite(p.whitePoint, 100) / 100, 0.02, 1),
+      blurMm: Math.max(0, finite(p.blurMm, 0)),
+      invert: !!p.invert,
+      autoInvert: !!p.autoInvert,
+      paperLuminance: luminanceOfColor(paperColor),
+    };
+    const cell = Math.max(0.25, Math.max(rect.w, rect.h) / 600);
+    const key = JSON.stringify([imageKey, img.width, img.height, rect.w, rect.h, cell, adj]);
+    if (toneCache.key === key) return toneCache.tone;
+    const tone = Vectura.ToneMap.fromImageData(img, {
+      x0: rect.x0, y0: rect.y0, widthMm: rect.w, heightMm: rect.h, cellSizeMm: cell, ...adj,
+    });
+    toneCache.key = key; toneCache.tone = tone;
+    return tone;
+  };
+
+  const resolvePens = (bounds) => {
+    const pens = Array.isArray(Vectura.SETTINGS && Vectura.SETTINGS.pens) ? Vectura.SETTINGS.pens : [];
+    const layerWidth = finite(bounds && bounds.penWidth, 0.35);
+    return {
+      layerWidth,
+      widthOf: (penId) => {
+        const pen = penId && pens.find((pn) => pn && pn.id === penId);
+        const w = pen ? Number(pen.width) : NaN;
+        return Number.isFinite(w) && w > 0 ? w : layerWidth;
+      },
+      has: (penId) => Boolean(penId && pens.some((pn) => pn && pn.id === penId)),
+    };
+  };
+
+  // Generates one stack entry's strokes (already clipped by its mask). Exposed for tests and thumbnails.
+  const generateEntry = (tone, entry, penWidthMm, rng) => {
+    const TS = Vectura.ToneStyles;
+    const style = TS.get(entry.style);
+    const notes = [];
+    if (!style) return { paths: [], notes: [{ control: 'Style', message: `Style "${entry.style}" is not available.` }] };
+    const factor = finite(Vectura.TONE_CONFIG && Vectura.TONE_CONFIG.minGapPenFactor, 1.5);
+    const params = { ...style.defaults, ...entry.params };
+    // ToneStyles clamp at factor x penWidthMm; scale the width so the effective clamp is 1.45 x the real pen.
+    params.penWidthMm = (penWidthMm * CONFIG.minGapPenFactor) / factor;
+    if ('spacingMm' in params) params.spacingMm = Math.max(finite(params.spacingMm, 0.8), minSpacingMm(penWidthMm));
+    let paths;
+    try {
+      paths = TS.generate(entry.style, tone, params, rng) || [];
+    } catch (err) {
+      return { paths: [], notes: [{ control: 'Style', message: `${style.label} failed: ${err && err.message ? err.message : err}` }] };
+    }
+    if (paths.notes) notes.push(...paths.notes);
+    const [lo, hi] = maskRange(entry);
+    if (entry.mask && entry.mask !== 'all') {
+      const inMask = (x, y) => { const c = tone.sample(x, y); return c >= lo - 1e-9 && c <= hi + 1e-9; };
+      const clipped = [];
+      for (const path of paths) if (path.length > 1) clipped.push(...clipPathToMask(path, inMask, CONFIG.maskStepMm));
+      paths = clipped;
+    }
+    return { paths, notes };
+  };
+
+  window.Vectura.AlgorithmRegistry.imageTrace = {
+    generate: (p, rng, noise, bounds) => {
+      const IS = Vectura.ImageSource;
+      if (!IS || !Vectura.ToneMap || !Vectura.ToneStyles) return [];
+      IS.ensure(p, () => { try { Vectura.appInstance && Vectura.appInstance.regen && Vectura.appInstance.regen(); } catch (e) { /* ignore */ } });
+      const stored = IS.get(p);
+      const img = stored || builtinImage(IS);
+      const imageKey = stored ? p.imageId : 'builtin';
+
+      const { m, dW, dH } = bounds;
+      const aspect = img.height ? img.width / img.height : 1;
+      let w = dW; let h = dW / aspect;
+      if (h > dH) { h = dH; w = dH * aspect; }
+      const rect = { x0: m + (dW - w) / 2, y0: m + (dH - h) / 2, w, h };
+      const tone = buildTone(img, imageKey, rect, p);
+      const pens = resolvePens(bounds);
+
+      const stack = normalizeStack(Array.isArray(p.stack) ? p.stack : defaultStack());
+      const report = { inkMm: 0, entries: [], messages: [], pathCount: 0 };
+      const all = [];
+      let budgetLeft = CONFIG.maxPaths;
+      stack.forEach((entry, idx) => {
+        const info = { id: entry.id, style: entry.style, inkMm: 0, notes: [], visible: entry.visible, penWidthMm: pens.widthOf(entry.penId) };
+        report.entries.push(info);
+        if (!entry.visible) return;
+        const { paths, notes } = generateEntry(tone, entry, info.penWidthMm, rng);
+        info.notes = notes;
+        notes.forEach((n) => report.messages.push({ ...n, entry: idx }));
+        const penId = pens.has(entry.penId) ? entry.penId : null;
+        for (const path of paths) {
+          if (budgetLeft <= 0) break;
+          path.meta = { ...(path.meta || {}), algorithm: 'imageTrace', style: entry.style, stackIndex: idx };
+          if (penId) path.meta.penId = penId;
+          info.inkMm += polyLength(path);
+          all.push(path); budgetLeft -= 1;
+        }
+        if (budgetLeft <= 0 && paths.length) {
+          const msg = { control: 'Spacing', message: `Stroke budget reached (${CONFIG.maxPaths.toLocaleString('en-US')} strokes): raise Spacing on the ${entry.style} style or hide a style.`, entry: idx };
+          report.messages.push(msg); info.notes.push(msg);
+        }
+      });
+      report.inkMm = report.entries.reduce((s, e) => s + e.inkMm, 0);
+      report.pathCount = all.length;
+      report.inkMetres = report.inkMm / 1000;
+      report.level = inkLevel(report.inkMetres);
+      weakReports.set(p, report);
+      return all;
+    },
+    formula: () => 'tone(picture) -> stacked ToneStyles strokes, masked by tone',
+  };
+
+  Vectura.ImageTrace = {
+    CONFIG,
+    minSpacingMm,
+    inkLevel,
+    maskRange,
+    normalizeStack,
+    newEntry,
+    defaultStack,
+    clipPathToMask,
+    generateEntry,
+    buildTone,
+    builtinImage,
+    reportFor: (params) => weakReports.get(params) || null,
+  };
+})();

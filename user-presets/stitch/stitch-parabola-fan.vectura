@@ -1,0 +1,24 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Parabola Fan",
+  "meta": {
+    "presetId": "stitch-parabola-fan",
+    "group": "Classic",
+    "system": "stitch",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "stitch",
+      "params": {
+        "curveType": "linePair",
+        "points": 60,
+        "step": -1,
+        "offset": 59,
+        "spread": 90,
+        "guideSize": 95
+      }
+    }
+  ]
+}

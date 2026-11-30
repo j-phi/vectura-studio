@@ -21,6 +21,9 @@
     taper: 'Taper',
     clip: 'Clip · Circle',
     mirror: 'Mirror',
+    vortex: 'Vortex',
+    polarwrap: 'Polar wrap',
+    dashchop: 'Dash chop',
   };
 
   // Menu item labels (effect-type items apply at once: no ellipsis).
@@ -31,6 +34,9 @@
     twist: 'Twist',
     taper: 'Taper',
     clip: 'Circle',
+    vortex: 'Vortex',
+    polarwrap: 'Polar wrap',
+    dashchop: 'Dash chop',
     'mirror:line': 'Line',
     'mirror:radial': 'Radial',
     'mirror:arc': 'Arc',
@@ -45,6 +51,9 @@
     twist: 'Rotates more toward the edge',
     taper: 'Narrows toward one side',
     clip: 'Keeps what is inside a circle',
+    vortex: 'Swirls art around a center',
+    polarwrap: 'Bends art into a ring or fan',
+    dashchop: 'Cuts lines into varied dashes and pens',
     'mirror:line': 'Reflect across a straight axis',
     'mirror:radial': 'N-fold kaleidoscope around a point',
     'mirror:arc': 'Reflect through a circular surface',
@@ -53,8 +62,8 @@
 
   // Add-effect menu content (Effect menu, Add effect submenu, footer fx menu).
   const categories = [
-    { id: 'distort', label: 'Distort', items: ['ripple', 'noise', 'jitter', 'twist'] },
-    { id: 'shape', label: 'Shape', items: ['taper'] },
+    { id: 'distort', label: 'Distort', items: ['ripple', 'noise', 'jitter', 'twist', 'vortex', 'polarwrap'] },
+    { id: 'shape', label: 'Shape', items: ['taper', 'dashchop'] },
     { id: 'clip', label: 'Clip', items: ['clip'] },
     { id: 'mirror', label: 'Mirror', items: ['mirror:line', 'mirror:radial', 'mirror:arc', 'mirror:wallpaper'] },
   ];

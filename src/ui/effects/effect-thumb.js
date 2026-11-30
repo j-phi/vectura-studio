@@ -93,6 +93,8 @@
       const z = Number(p.noises && p.noises[0] && p.noises[0].zoom) || Number(p.zoom) || 0.05;
       return Math.min(30, Math.max(10, 0.9 / z));
     }
+    if (effect.type === 'vortex') return Math.min(90, Math.max(14, (Number(p.radius) || 60) * 1.4));
+    if (effect.type === 'dashchop') return 30;
     return 24;
   };
   const ctxFor = (w) => {
@@ -146,7 +148,12 @@
         const input = samplePaths(kind, w);
         const ctx = ctxFor(w);
         const res = E.applyList(input, [probe], { ...ctx, effectsEnabled: true });
-        const box = { minX: -w / 2, minY: -h / 2, maxX: w / 2, maxY: h / 2 };
+        let box = { minX: -w / 2, minY: -h / 2, maxX: w / 2, maxY: h / 2 };
+        if (effect.type === 'polarwrap') {
+          // The wrapped ring is far bigger than the 24 mm reference frame: frame the ring itself.
+          const ro = Math.max(1, Number(probe.params.outerRadius) || 60);
+          box = { minX: -ro, minY: -ro, maxX: ro, maxY: ro };
+        }
         const o2 = { ...opts };
         if (effect.type === 'clip') {
           const c = probe.params.center === 'page' ? ctx.pageAnchor : ctx.anchor;
@@ -222,6 +229,35 @@
       const xb = 32 + (xt - 32) * 0.32;
       return `<path d="M${f(xt)} 5L${f(xb)} 35" opacity="${i === 0 || i === 5 ? 1 : 0.7}"/>`;
     }).join('') + `<path d="M8 5H56" opacity=".35" stroke-width="1.1"/><path d="M26 35H38" opacity=".35" stroke-width="1.1"/>`),
+    // Lines swirled around a center that is ringed by the radius.
+    vortex: () => S([-12, -6, 0, 6, 12].map((y) => `<path d="${twisted(y, 0)}" opacity=".2" stroke-width="1"/>`).join('')
+      + [-12, -6, 0, 6, 12].map((y) => bold(twisted(y, 2.6))).join('')
+      + `<circle cx="32" cy="20" r="16" stroke-dasharray="2.4 2.2" stroke-width="1.1" opacity=".8"/><circle cx="32" cy="20" r="1.5" fill="currentColor" stroke="none"/>`),
+    // Straight rows become arcs of a ring.
+    polarwrap: () => {
+      const arcs = [8, 12.5, 17].map((r, i) => {
+        const pts = [];
+        for (let k = 0; k <= 36; k += 1) {
+          const a = (-90 + (k / 36) * 270) * (Math.PI / 180);
+          pts.push([32 + r * Math.cos(a), 20 + r * Math.sin(a)]);
+        }
+        return `<path d="${P(pts)}" opacity="${[0.6, 0.85, 1][i]}"/>`;
+      }).join('');
+      return S(arcs + `<path d="M6 7H20M6 13H20M6 19H20" opacity=".28" stroke-width="1.1"/><circle cx="32" cy="20" r="1.4" fill="currentColor" stroke="none"/>`);
+    },
+    // Rows broken into dashes of varied length, with varied ink.
+    dashchop: () => {
+      const rows = [10, 17, 24, 31];
+      const runs = [[6, 9, 4, 7, 5, 8, 3], [4, 8, 5, 9, 4, 6, 7], [7, 4, 8, 6, 3, 9, 5], [5, 7, 9, 4, 8, 5, 6]];
+      return S(rows.map((y, ri) => {
+        let x = 5;
+        return runs[ri].map((len, i) => {
+          const d = `M${f(x)} ${y}h${len}`;
+          x += len + 2 + ((i + ri) % 3);
+          return x > 59 ? '' : `<path d="${d}" opacity="${[1, 0.55, 0.8][(i + ri) % 3]}" stroke-width="${[2.2, 1.6, 2.6][(i + ri) % 3]}"/>`;
+        }).join('');
+      }).join(''));
+    },
     // Lines cut off by a circle: faint outside, strong inside.
     clip: () => {
       const rows = [8, 14, 20, 26, 32];

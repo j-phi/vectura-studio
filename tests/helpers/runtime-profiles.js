@@ -74,6 +74,7 @@ const SCENE3D_FILES = Object.freeze([
   'src/core/algorithms/booleanGroup3d.js',
   'src/core/algorithms/sceneLight3d.js',
   'src/core/algorithms/sceneGround3d.js',
+  'src/core/scene3d/passes.js',
   'src/core/algorithms/index.js',
   'src/core/layer.js',
   'src/core/engine.js',

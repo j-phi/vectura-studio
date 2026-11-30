@@ -1,0 +1,14 @@
+/*
+ * Algorithms whose regeneration is slow enough to deserve a Live / Generate switch (wave 1, foundation).
+ * Measured with a default layer through engine.generate (jsdom): imageWeave, topoform, flowfield, hyphae,
+ * boids, shapePack and rasterPlane all sit at 150-600 ms; scene3d is heavier still once a scene has fills.
+ * Add a layer type here to give it the switch. Order is irrelevant.
+ */
+(function registerHeavyAlgorithms(root) {
+  'use strict';
+  const Vectura = (root.Vectura = root.Vectura || {});
+  Vectura.HEAVY_ALGORITHMS = Object.freeze([
+    'scene3d', 'hyphae', 'boids', 'rasterPlane', 'imageWeave', 'topoform', 'flowfield', 'shapePack',
+  ]);
+  if (typeof module !== 'undefined' && module.exports) module.exports = Vectura.HEAVY_ALGORITHMS;
+}(typeof window !== 'undefined' ? window : globalThis));

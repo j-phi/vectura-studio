@@ -1064,7 +1064,7 @@ Symmetry mode
 </div>
 <div class="mp-ip-body">
 <p>
-Three ways to arrange copies around the center.
+Four ways to arrange copies around the center.
 </p>
 <p>
 <strong>
@@ -1087,6 +1087,16 @@ reflection. Every wedge has a mirror twin, doubling the symmetry. The classic ka
 Edge
 </strong>
 — alternating wedges are mirror-flipped across each wedge boundary. Cleanest plotter output: each wedge holds one slice of the source.
+</p>
+<p>
+<strong>
+N-fold
+</strong>
+— the whole artwork is repeated around the center, 2 to 36 times, with nothing clipped. Turn on
+<em>
+Reflect each wedge
+</em>
+to add a mirrored twin of every copy.
 </p>
 </div>
 </div>
@@ -1123,6 +1133,15 @@ Dihedral
 </svg>
 <div class="mp-mt-name">
 Edge
+</div>
+</button>
+<button type="button" class="mp-mode-tile" aria-pressed="false" data-set="mode" data-val="nfold">
+<svg>
+<use href="#mp-mode-nfold">
+</use>
+</svg>
+<div class="mp-mt-name">
+N-fold
 </div>
 </button>
 </div>
@@ -1430,7 +1449,7 @@ Symmetry mode
 </div>
 <div class="mp-ip-body">
 <p>
-Three ways to arrange copies around the center.
+Four ways to arrange copies around the center.
 </p>
 <p>
 <strong>
@@ -1453,6 +1472,16 @@ reflection. Every wedge has a mirror twin, doubling the symmetry. The classic ka
 Edge
 </strong>
 — alternating wedges are mirror-flipped across each wedge boundary. Cleanest plotter output: each wedge holds one slice of the source.
+</p>
+<p>
+<strong>
+N-fold
+</strong>
+— the whole artwork is repeated around the center, 2 to 36 times, with nothing clipped. Turn on
+<em>
+Reflect each wedge
+</em>
+to add a mirrored twin of every copy.
 </p>
 </div>
 </div>
@@ -1489,6 +1518,15 @@ Dihedral
 </svg>
 <div class="mp-mt-name">
 Edge
+</div>
+</button>
+<button type="button" class="mp-mode-tile" aria-pressed="false" data-set="mode" data-val="nfold">
+<svg>
+<use href="#mp-mode-nfold">
+</use>
+</svg>
+<div class="mp-mt-name">
+N-fold
 </div>
 </button>
 </div>

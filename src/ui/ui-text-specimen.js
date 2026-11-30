@@ -372,6 +372,11 @@
         smallCaps: !!p.smallCaps,
         superscript: !!p.superscript,
         subscript: !!p.subscript,
+        italic: p.fontItalic === true,
+        italicAngle: p.italicAngle,
+        bold: p.fontBold === true,
+        boldOffset: p.boldOffset,
+        monospace: p.monospace === true,
       });
     } catch (_) {
       return null;

@@ -136,7 +136,7 @@
 
       if (m.type === 'radial') {
         const count = Math.max(2, Math.round(num(m.count, 6)));
-        const dihedral = (m.mode || 'dihedral') === 'dihedral';
+        const dihedral = (m.mode || 'dihedral') === 'dihedral' || (m.mode === 'nfold' && m.reflect === true);
         const c = { x: base.x + num(m.centerX), y: base.y + num(m.centerY) };
         const a0 = num(m.angle);
         const n = dihedral ? count * 2 : count;

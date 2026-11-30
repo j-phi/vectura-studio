@@ -32,6 +32,8 @@
     attractor: 'Attractor',
     hyphae: 'Hyphae',
     lissajous: 'Lissajous',
+    stitch: 'Stitch',
+    moire: 'Moire',
     harmonograph: 'Harmonograph',
     pendula: 'Pendula',
     wavetable: 'Wavetable',

@@ -4042,7 +4042,16 @@
       });
 
       const prevAssembled = group._sceneAssembled;
-      const assembled = Params.collectSceneParams(group.params, collected);
+      let assembled = Params.collectSceneParams(group.params, collected);
+      // Pass stack (Scene3D.Passes): the stack is not a compose input. It is stripped here so the compose key and the memo
+      // never see a pen / order / mask / eye change, and applied to the composed ink below.
+      const Passes = window.Vectura?.Scene3D?.Passes;
+      let passList = null;
+      if (Passes && Array.isArray(group.params && group.params.passes)) {
+        const prepared = Passes.prepare(assembled, group.params);
+        assembled = prepared.assembled;
+        passList = prepared.passes;
+      }
       // Scene-tree — publish the COLLECTED input so consumers that need to
       // re-derive the scene (the renderer's per-pixel pick-face pass) use the
       // same objects/lights/ground the compositor drew, not the group's raw
@@ -4116,7 +4125,8 @@
           this.sceneComposeStats.warps += 1;
           this.sceneComposeStats.lastTier = 'warp';
           group._pathsFromDraft = true;
-          group.scenePaths = warped;
+          group.scenePaths = passList ? this._assembleScenePasses(group, passList, warped, assembled, bounds, null) : warped;
+          group._scenePassesActive = passList ? group.scenePaths !== warped : false;
           this._invalidateGroupOptimization(group);
           return;
         }
@@ -4252,7 +4262,10 @@
       const finished = options && options.precomputed && options.precomputed.finished
         ? options.precomputed.finished
         : this._applySceneCurveFinish(paths, assembled, objectLayers, group);
-      group.scenePaths = this._applyObjectDivisions(finished, objectLayers);
+      const divided = this._applyObjectDivisions(finished, objectLayers);
+      group.scenePaths = passList ? this._assembleScenePasses(group, passList, divided, assembled, bounds, memoKey) : divided;
+      // A stack that changes the ink makes the pre-rastered spin ring (raw ink) wrong: the renderer leaves the ring off.
+      group._scenePassesActive = passList ? group.scenePaths !== divided : false;
       group._sceneInkPrev = null;
       group._sceneLodFrame = lodFrame;
       if (tier === 'full') group._sceneSettledKey = lodFrame ? null : memoKey;
@@ -4265,13 +4278,13 @@
           try {
             if (options && options.precomputed) {
               // after a worker settle the lift is time-sliced so it never holds the main thread
-              const settledPaths = group.scenePaths;
+              const settledPaths = divided;
               const seq = (group._sceneSeq = (group._sceneSeq || 0) + 1);
               group._scenePoseLift = PosePreview.snapshotSliced(assembled, bounds, settledPaths, (snap) => {
                 group._scenePoseLift = null;
                 if (group._sceneSeq === seq) group._scenePose = snap;
               });
-            } else { group._sceneSeq = (group._sceneSeq || 0) + 1; group._scenePose = PosePreview.snapshot(assembled, bounds, group.scenePaths); }
+            } else { group._sceneSeq = (group._sceneSeq || 0) + 1; group._scenePose = PosePreview.snapshot(assembled, bounds, divided); }
           } catch (err) { group._scenePose = null; }
         }
       }
@@ -4283,6 +4296,22 @@
       // computeAllDisplayGeometry re-runs optimizeLayers immediately after its
       // own compose pass, so nothing is lost there.
       this._invalidateGroupOptimization(group);
+    }
+
+    // The drawn ink of a composed scene under its pass stack. The tone sampler (only built when a pass has a tone mask) is
+    // cached on the group by compose key, so a pen / order / eye / visibility edit never rebuilds it.
+    _assembleScenePasses(group, passList, paths, assembled, bounds, key) {
+      const Passes = window.Vectura?.Scene3D?.Passes;
+      if (!Passes || !passList) return paths;
+      const sampler = () => {
+        const cache = group._scenePassTone;
+        if (key && cache && cache.key === key) return cache.sampler;
+        let made = null;
+        try { made = Passes.buildToneSampler(assembled, bounds); } catch (err) { made = null; }
+        group._scenePassTone = key ? { key, sampler: made } : null;
+        return made;
+      };
+      try { return Passes.assemble(paths, passList, { sampler }); } catch (err) { console.error('[Engine] Scene pass stack failed:', err); return paths; }
     }
 
     // The Level S MarkSets of this scene state that are not in the SurfaceLock cache (the BakeSpecs). Read-only.
@@ -4338,8 +4367,10 @@
       const st = group._sceneBakeSettle || (group._sceneBakeSettle = { running: false, again: false });
       if (st.running) { st.again = true; return; }
       st.running = true; st.again = false;
+      this._previewStatus('refine', group);
       const finish = (installed, failed) => {
         st.running = false;
+        if (!(st.again && !failed)) this._previewStatus('ready', group);
         if (failed) group._sceneBakeOffFailed = true;
         if (installed) this._notifySceneInk(group);
         if (st.again && !failed) this._scheduleBakeSettle(group);
@@ -4351,6 +4382,14 @@
       if (ctx.done) { finish(true, false); return; }
       ctx.promise.then((res) => this._unpackFinishedSliced(res)).then((res) => this.finishSceneAsync(ctx, res))
         .then((ok) => finish(!!ok, false), () => finish(false, true));
+    }
+
+    // Draft-then-refine chip (src/ui/preview-status.js). Observation only; never throws into the engine.
+    _previewStatus(kind, group) {
+      try {
+        const S = window.Vectura && window.Vectura.UI && window.Vectura.UI.PreviewStatus;
+        if (S && typeof S[kind] === 'function') S[kind]('scene:' + group.id);
+      } catch (err) { /* the chip is optional */ }
     }
 
     _notifySceneInk(group) {
