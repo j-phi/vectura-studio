@@ -811,9 +811,12 @@ CI lives in `.github/workflows/test.yml`:
 
 ## Release Notes
 
-### 1.5.56 - Feature punchlist wave 0
+### 1.5.57 - Feature punchlist wave 0
 - **Lock marks to surface** stays available on 3D objects that receive shadows (current light model).
 - **Groundwork for upcoming features:** shared field and brush maps, a tone engine with a hatch style, a parameter schema and a latest-wins preview scheduler. No visible change yet; APIs in `docs/foundation-interfaces.md`.
+
+### 1.5.56 - About panel touch fix
+- The About panel's hidden Shift+Click also works with the touch modifier bar's Constrain key.
 
 ### 1.5.55 - About panel
 - **Help ▸ About Vectura Studio** shows the version (matching GitHub `main`), the developer and a GitHub link, with a Copy version info button for bug reports. There is a hidden extra for the curious.

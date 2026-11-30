@@ -15,7 +15,7 @@ import { JSDOM } from 'jsdom';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const FILES = ['src/config/version.js', 'src/config/about.js', 'src/ui/overlays/modal.js', 'src/ui/modals/about.js'];
+const FILES = ['src/config/version.js', 'src/config/about.js', 'src/ui/input-modifiers.js', 'src/ui/overlays/modal.js', 'src/ui/modals/about.js'];
 
 describe('Help > About panel', () => {
   let dom;

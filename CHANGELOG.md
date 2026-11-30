@@ -6,13 +6,19 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Feature punchlist wave 0 (v1.5.56)
+### Feature punchlist wave 0 (v1.5.57)
 
 #### Fixed
 - **Lock marks to surface stays live on objects that receive shadows.** In a 3D Scene using the current light model, the row was greyed with "this object receives cast shadows" even though the engine already locks those fills (PRH-130). The panel now asks the engine, so only scenes on the legacy light model keep the reason.
 
 #### Under the hood
 - Shared building blocks for upcoming features, with no visible change yet: a field and brush model for painted density and angle maps (`FieldMap`), a tone engine that turns an image or a field into ink coverage plus a style registry with a reference hatch (`ToneMap`, `ToneStyles`), a declarative parameter schema that respects the existing padlocks (`ParamSchema`), and a latest-wins preview scheduler with draft-then-refine (`PreviewScheduler`). APIs: `docs/foundation-interfaces.md`.
+
+### About panel: Shift through the shared reader (v1.5.56)
+
+#### Fixed
+- **Main CI (touch static guard R10).** The About wordmark read `e.shiftKey` directly; it now reads Shift through `Vectura.InputModifiers.readModifiers`, so the touch modifier bar's Constrain key also toggles the retro variant.
+- **Main CI (CSS guards).** The About CSS block moved above the Send to Plotter section (the plotter minimum-font rule scans that section to the end of `components.css`), and its reduced-motion rule moved above the global guard in `motion.css`, with `about-retro-roll` registered in the reduced-motion compliance test.
 
 ### About panel (v1.5.55)
 
