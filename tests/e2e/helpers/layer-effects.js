@@ -120,17 +120,24 @@ const fingerDragInList = async (page, touch, from, to, { steps = 12, stepDelayMs
   const b = await to.boundingBox();
   const edge = { x: a.x, y: b.y > list.y ? list.y + list.height - 6 : list.y + 6 };
   await touch.touchPhase(page, 'start', [{ ...a, id: 0 }]);
+  // Break away past the drag threshold (5 px) in ONE move, as a real finger does. A crawl of 2-3 px per move can
+  // take over 500 ms on a traced WebKit run (every touchPhase is a slow round trip), and the 500 ms touch hold
+  // then opens the badge menu instead of starting the drag.
+  await touch.touchPhase(page, 'move', [{ x: a.x - 6, y: a.y + (edge.y > a.y ? 8 : -8), id: 0 }]);
   for (let i = 1; i <= steps; i += 1) {
     await touch.touchPhase(page, 'move', [{ x: a.x + (edge.x - a.x) * i / steps, y: a.y + (edge.y - a.y) * i / steps, id: 0 }]);
     await page.waitForTimeout(stepDelayMs);
   }
-  const t0 = Date.now();
-  for (let n = 0; Date.now() - t0 < maxMs; n += 1) {
+  // The finger rests (no touchmove: that is what the app's edge auto-scroll serves). Poll the target's position IN the
+  // page, so no per-poll round trip competes with the list's scrolling frames (traced WebKit runs are slow).
+  const handle = await to.elementHandle();
+  try {
+    await page.waitForFunction(({ el, top, bottom }) => {
+      const r = el.getBoundingClientRect();
+      return Math.min(r.bottom, bottom) - Math.max(r.top, top) >= 10;
+    }, { el: handle, top: list.y + zone, bottom: list.y + list.height - zone }, { timeout: maxMs, polling: 50 });
     dest = await safe();
-    if (dest) break;
-    await touch.touchPhase(page, 'move', [{ x: edge.x, y: edge.y + (n % 2), id: 0 }]);
-    await page.waitForTimeout(60);
-  }
+  } catch (_e) { dest = null; }
   if (!dest) throw new Error('the list never scrolled the drop target under the finger');
   for (let i = 1; i <= 4; i += 1) {
     await touch.touchPhase(page, 'move', [{ x: edge.x + (dest.x - edge.x) * i / 4, y: edge.y + (dest.y - edge.y) * i / 4, id: 0 }]);

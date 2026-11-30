@@ -6,6 +6,12 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Touch nightly fixes, round 3 (v1.5.61)
+
+#### Fixed
+- **Tests (WebKit iPhone landscape).** The effect-badge drag helper now breaks away from the badge in one move before it glides to the list edge. A crawl of 2-3 px per move took over 500 ms on a traced WebKit run, so the 500 ms touch hold opened the badge menu instead of starting the drag (the app's edge auto-scroll was fine). It then waits for the target row inside the page. The Ungroup / Make clipping mask spec scrolls a tall menu with `scrollIntoView` on WebKit, whose synthetic touches run no native scroll (the finger swipe stays on Chromium). The Scene 3D caret spec waits one frame for the left panel's scroll restore before it scrolls the caret into view.
+- **Tests (flaky unit).** The drawn-geometry effects test pinned no layer seed, so each run drew a different flowfield and the deviation from the plain layer varied from run to run. The layer seed is now fixed.
+
 ### Touch nightly fixes, round 2 (v1.5.60)
 
 #### Fixed

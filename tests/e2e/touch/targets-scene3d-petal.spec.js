@@ -150,6 +150,10 @@ test.describe('TUX-041 B5 Scene3D, Petal and Pattern designers', () => {
       window.app.engine.activeLayerId = scene.id; window.app.renderer.setSelection([scene.id], scene.id);
       window.app.ui.renderLayers(); window.app.ui.buildControls();
     });
+    // buildControls restores the left panel's scroll position in the next animation frame (captureLeftPanelScrollPosition).
+    // Let that frame run before scrolling the caret into view, or WebKit applies the restore after our scroll and
+    // puts the caret back below the 402 px screen. A finger cannot scroll inside one frame, so this is not a wait for the app.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const caret = page.locator('.vs3-more-caret');
     await caret.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const kb = await caret.boundingBox();
