@@ -14552,6 +14552,12 @@ body.phone-layout #top-menubar .top-menu-quick-row > .top-menu-docsetup-row { fl
  * Document Setup stays under File there (Q23 covers phones with a normal height). */
 body.phone-layout.phone-short #top-menubar .top-menu-quick-row { order: 99; }
 body.phone-layout.phone-short #top-menubar .top-menu-docsetup-row { display: none; }
+/* Since the Effect menu (v1.5.52) the top level is 7 menus plus Theme, more than those 6 rows: on a short phone the top level
+ * lays the menus out in two columns (Theme spans both), so Help stays on screen. A drilled sub-level keeps the column layout. */
+body.phone-layout.phone-short.phone-menu-open #top-menubar:not(:has(.top-menu-panel.open)) {
+  display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; align-content: start;
+}
+body.phone-layout.phone-short.phone-menu-open #top-menubar:not(:has(.top-menu-panel.open)) > :not(.top-menu) { grid-column: 1 / -1; }
 body.phone-layout #top-menubar .top-menu-quick-row > .top-menu-theme-row { flex: 0 0 auto; width: auto; border-left-width: 1px; }
 body.phone-layout #app-header .header-phone-actions { display: inline-flex; gap: 2px; align-items: center; }
 body.phone-layout #app-header .header-phone-btn {

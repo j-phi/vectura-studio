@@ -9,6 +9,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 ### Layer Effects touch fixes (v1.5.59)
 
 #### Fixed
+- **Phone menu on a short landscape phone.** With the Effect menu the top level has seven menus plus Theme, which pushed Help off the bottom of an 874×330 screen. The top level now uses two columns there, like the Insert submenu.
 - **Touch targets of the Layer Effects release.** The Transform "Scale effects" checkbox has a 44 px hit area on touch, and slider rows wrap their value chip under the track when a half-width pair (Tile Spacing X / Y) or a dial row (Fill angle) would leave under 44 px of track.
 - **Escape closes a row's ⋯ menu on a 3D scene child.** Opening the menu now selects the row, and the canvas Escape handler cleared that selection before the menu saw the key. It now leaves Escape to any open menu.
 - **The ⋯ button reports its menu.** Opening the menu from an unselected row rebuilt the list and left `aria-expanded` on a detached button; it is set on the live one.
