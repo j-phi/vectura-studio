@@ -97,6 +97,55 @@ const startDrag = async (page, from, to, { dy = 3 } = {}) => {
   return q;
 };
 
+// Finger drag from `from` onto `to` inside the scrolling #layer-list. On a short phone (iPhone landscape: the list is
+// about 100 px tall) the target row starts outside the list, so the finger rests at the list edge, as a user does, until
+// the list's edge auto-scroll brings the target under it, then moves onto it and lifts.
+const fingerDragInList = async (page, touch, from, to, { steps = 12, stepDelayMs = 16, maxMs = 8000 } = {}) => {
+  await from.scrollIntoViewIfNeeded();
+  const list = await page.locator('#layer-list').boundingBox();
+  const zone = 28;
+  const safe = async () => {
+    const b = await to.boundingBox();
+    if (!b) return null;
+    const top = Math.max(b.y, list.y + zone);
+    const bottom = Math.min(b.y + b.height, list.y + list.height - zone);
+    return bottom - top >= 10 ? { x: b.x + b.width / 2, y: (top + bottom) / 2 } : null;
+  };
+  const a = await center(from);
+  let dest = await safe();
+  if (dest) {
+    await touch.drag(page, a, dest, { steps, stepDelayMs });
+    return;
+  }
+  const b = await to.boundingBox();
+  const edge = { x: a.x, y: b.y > list.y ? list.y + list.height - 6 : list.y + 6 };
+  await touch.touchPhase(page, 'start', [{ ...a, id: 0 }]);
+  // Break away past the drag threshold (5 px) in ONE move, as a real finger does. A crawl of 2-3 px per move can
+  // take over 500 ms on a traced WebKit run (every touchPhase is a slow round trip), and the 500 ms touch hold
+  // then opens the badge menu instead of starting the drag.
+  await touch.touchPhase(page, 'move', [{ x: a.x - 6, y: a.y + (edge.y > a.y ? 8 : -8), id: 0 }]);
+  for (let i = 1; i <= steps; i += 1) {
+    await touch.touchPhase(page, 'move', [{ x: a.x + (edge.x - a.x) * i / steps, y: a.y + (edge.y - a.y) * i / steps, id: 0 }]);
+    await page.waitForTimeout(stepDelayMs);
+  }
+  // The finger rests (no touchmove: that is what the app's edge auto-scroll serves). Poll the target's position IN the
+  // page, so no per-poll round trip competes with the list's scrolling frames (traced WebKit runs are slow).
+  const handle = await to.elementHandle();
+  try {
+    await page.waitForFunction(({ el, top, bottom }) => {
+      const r = el.getBoundingClientRect();
+      return Math.min(r.bottom, bottom) - Math.max(r.top, top) >= 10;
+    }, { el: handle, top: list.y + zone, bottom: list.y + list.height - zone }, { timeout: maxMs, polling: 50 });
+    dest = await safe();
+  } catch (_e) { dest = null; }
+  if (!dest) throw new Error('the list never scrolled the drop target under the finger');
+  for (let i = 1; i <= 4; i += 1) {
+    await touch.touchPhase(page, 'move', [{ x: edge.x + (dest.x - edge.x) * i / 4, y: edge.y + (dest.y - edge.y) * i / 4, id: 0 }]);
+    await page.waitForTimeout(stepDelayMs);
+  }
+  await touch.touchPhase(page, 'end', [{ ...dest, id: 0 }]);
+};
+
 const menuEl = (page) => page.locator('.menu-dropdown.open').first();
 const cmd = (scope, name) => scope.locator(`.menu-entry[data-cmd="${name}"]`);
 const effectMenu = async (page, itemId, subId, sub) => {
@@ -107,5 +156,5 @@ const effectMenu = async (page, itemId, subId, sub) => {
 
 module.exports = {
   test, expect, VIEWPORTS, boot, types, sig, center, rowOf, badge, fxRow, dropLabel, histLen, blur,
-  startDrag, menuEl, cmd, effectMenu, ready, isSandboxNoise,
+  startDrag, fingerDragInList, menuEl, cmd, effectMenu, ready, isSandboxNoise,
 };

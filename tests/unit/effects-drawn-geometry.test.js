@@ -39,6 +39,8 @@ const maxDeviation = (polys, ref) => {
   return worst;
 };
 
+const SEED = 0;
+
 describe('effects displace the drawn geometry', () => {
   let runtime; let V;
   beforeAll(async () => { runtime = await loadVecturaRuntime(); V = runtime.window.Vectura; }, 120000);
@@ -49,6 +51,10 @@ describe('effects displace the drawn geometry', () => {
     const id = engine.addLayer(type);
     const layer = engine.layers.find((l) => l.id === id);
     layer.params.curves = curves;
+    // Layer's constructor draws params.seed from Math.random(). The flowfield's kinks (and so how far the smoothed,
+    // displaced result drifts from the drawn plain layer: 1.02 to 1.31 mm over 40 seeds, 1.43 and 1.88 mm in two CI runs)
+    // follow that seed, so an unpinned layer made this test pass or fail by chance. Pin it: one fixed layer per case.
+    layer.params.seed = SEED;
     engine.generate(id);
     const plain = drawn(V, layer);
     const e = V.Effects.create(fx.type);

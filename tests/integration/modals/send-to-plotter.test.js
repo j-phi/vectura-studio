@@ -352,7 +352,7 @@ describe('Send to Plotter panel', () => {
     });
     afterEach(() => { STP.jobOptions = null; });
 
-    test('a >=100k-point document is optimized in slices; the longest block stays short and the result equals buildJob', async () => {
+    test('a >=100k-point document is optimized in slices; the result equals buildJob', async () => {
       const m = manualYield();
       STP.jobOptions = { asyncPointThreshold: 0, yieldFn: m.yieldFn, sliceMs: 8 };
       panel.refreshGeometry();
@@ -373,8 +373,8 @@ describe('Send to Plotter panel', () => {
         await new Promise((r) => setTimeout(r, 10)); // lets a debounced recompute (earlier tests) enqueue
       }
       expect(panel.s.building).toBe(false);
+      // Slicing witness: more than one slice ran (the wall-clock bound on the longest slice lives in tests/perf).
       expect(blocks).toBeGreaterThan(5);
-      expect(longest).toBeLessThan(100);
       const PJ = window.Vectura.PlotJob;
       const settings = JSON.parse(JSON.stringify(panel.settings())); settings.profileOverrides = {};
       let t0 = performance.now();

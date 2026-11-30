@@ -127,8 +127,7 @@ Fixture: `journey-basic`.
 | `j6.multi-latch` | tap | tap the Multi-select modifier (one-shot latch, TUX-045) | `SELECTORS.modifier('multiSelect')` | the modifier shows as latched. layerCount +0; historyLen +0; redoLen +0; selectedIds same | JRN-016 |
 | `j6.select-second` | tap | tap the spiral row | `SELECTORS.cardName` | selected = oval and spiral. layerCount +0; historyLen +0; redoLen +0; selectedIds checked |  |
 | `j6.apply-mask` | tap | tap the visible mask control in the layer status bar | `SELECTORS.maskButton` | the spiral is a child of the oval; history +1. layerCount +0; historyLen +1; redoLen +0; selectedIds any | JRN-006 |
-| `j6.add-menu` | tap | Layers pane > Add Layer (+) | `SELECTORS.addLayer` | add menu visible; layers +0; history +0. layerCount +0; historyLen +0; redoLen +0; selectedIds same |  |
-| `j6.add-mirror` | tap | Add Layer > Mirror Modifier Group | `SELECTORS.addItem('mirror')` | layers +1 (the modifier group); history +1; selected = the group. layerCount +1; historyLen +1; redoLen +0; selectedIds checked | JRN-006 |
+| `j6.add-mirror` | tap | Effect menu > Mirror > Line (Mirror is an effect, layer-effects 3A) | `#btn-menu-effect, #btn-effect-mirror, #effect-sub-mirror` | history +1; the active layer gets a Mirror effect; selection unchanged. layerCount +0; historyLen +1; redoLen +0; selectedIds any | JRN-006 |
 | `j6.open-generator` | tap | tap the Generator drawer control (docked on touch-wide: nothing to tap) | `SELECTORS.paneToggle.left` | left pane open; generator trigger visible. layerCount +0; historyLen +0; redoLen +0; selectedIds same | JRN-001 |
 | `j6.angle` | drag | drag the mirror Angle slider thumb | `SELECTORS.slider nth(0)` | angle slider value changed; history +1. layerCount +0; historyLen +1; redoLen +0; selectedIds same | JRN-013 |
 

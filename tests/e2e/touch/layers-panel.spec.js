@@ -215,23 +215,36 @@ const tapMenuEntry = async (page, key) => {
     const down = g.et > g.mb;
     await touch.drag(page, { x, y: down ? g.mb - 20 : g.mt + 20 }, { x, y: down ? g.mt + 20 : g.mb - 20 }, { steps: 8, stepDelayMs: 12 });
     await page.waitForTimeout(250);
+    // WebKit runs no native default action (scrolling) for synthetic touches (helpers/touch.js nativeDefaultActions), so
+    // the swipe above cannot move the menu there. Bring the entry into view programmatically (the tap stays a finger
+    // tap); the finger-swipe proof stays on the Chromium projects, where this branch never runs.
+    if (!touch.engineSupports(page, 'nativeDefaultActions')) {
+      await entry.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+      await page.waitForTimeout(120);
+    }
   }
   await touch.tap(page, entry);
 };
 
 test.describe('TUX-012 layers panel on touch', () => {
-  test('names and actions fit', async ({ page }, testInfo) => {
+  // "Names and actions fit" ran every row's name pass and then a hit-area probe of every inline control of every row in one
+  // test, which WebKit could not finish in 60 s on a loaded runner. The name pass is one test and the hit areas run in parts of
+  // seven rows; every check on every row is still made.
+  const prepRows = async (page, testInfo) => {
     await setup(page, testInfo);
     await assertFixture(page);
     await prepViewport(page, testInfo);
-
-    // Inactive pass: every row at once (one row active so the active styling exists).
+    // One row active so the active styling exists.
     await page.evaluate(() => {
       const first = document.querySelector('#layer-list [data-lvl-id]');
       window.app.engine.setActiveLayerId(first.dataset.lvlId);
       window.app.ui.renderLayers();
     });
-    const inactive = await measureRows(page);
+    return measureRows(page);
+  };
+
+  test('names fit', async ({ page }, testInfo) => {
+    const inactive = await prepRows(page, testInfo);
     const depths = new Set(inactive.map((r) => r.depth));
     [0, 1, 2].forEach((d) => expect(depths.has(d), `fixture renders depth ${d}`).toBe(true));
     const fail = [];
@@ -245,18 +258,23 @@ test.describe('TUX-012 layers panel on touch', () => {
     const active = await measureRows(page, { activate: true });
     fail.push(...summarize(names(active.filter((r) => r.active)), () => true).map((s) => `ACTIVE ${s}`));
     expect(fail, `name/overflow violations:\n${fail.join('\n')}`).toEqual([]);
-
-    // Hit areas for every inline control at depths 0, 1, 2 (active + inactive rows).
-    await hideOverlayScrollbar(page);
-    const badHit = [];
-    for (const r of inactive) {
-      const bad = await checkHitAreas(page, r.id);
-      if (bad.length) badHit.push(`${r.name}[d${r.depth}] ${bad.join(', ')}`);
-      expect(r.hasGrip, `${r.name} has .lvl-grip`).toBe(true);
-      expect(r.hasMore, `${r.name} has .lvl-more`).toBe(true);
-    }
-    expect(badHit, `hit area < 44:\n${badHit.join('\n')}`).toEqual([]);
   });
+
+  // Hit areas for every inline control at depths 0, 1, 2 (inactive rows).
+  for (const from of [0, 7, 14]) {
+    test(`actions fit (rows ${from + 1}${from === 14 ? ' onward' : `-${from + 7}`})`, async ({ page }, testInfo) => {
+      const inactive = await prepRows(page, testInfo);
+      await hideOverlayScrollbar(page);
+      const badHit = [];
+      for (const r of inactive.slice(from, from === 14 ? undefined : from + 7)) {
+        const bad = await checkHitAreas(page, r.id);
+        if (bad.length) badHit.push(`${r.name}[d${r.depth}] ${bad.join(', ')}`);
+        expect(r.hasGrip, `${r.name} has .lvl-grip`).toBe(true);
+        expect(r.hasMore, `${r.name} has .lvl-more`).toBe(true);
+      }
+      expect(badHit, `hit area < 44:\n${badHit.join('\n')}`).toEqual([]);
+    });
+  }
 
   test('full layer name is revealed by the tooltip and by a long-press', async ({ page }, testInfo) => {
     await setup(page, testInfo);

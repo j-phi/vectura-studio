@@ -6,11 +6,31 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Geometry pipeline refinements (v1.5.60)
+### Geometry pipeline refinements (v1.5.63)
 
 - **Polyhedron and Scene 3D.** Solid meshes follow connected face edges to build their rings, and vertex masks subtract visible-path intervals directly. Shard keeps its deterministic variation with revised corner sampling.
 - **Raster-Plane.** Normal maps integrate slopes in both directions for balanced relief. Flat maps stay flat.
 - **Spirograph.** Tuned the factory preset’s gear and pen offset. Saved parameter values still load as authored.
+
+### Timing budgets move to the perf suite (v1.5.62)
+
+#### Fixed
+- **Tests (coverage-only flakes on main).** Two wall-clock budgets failed intermittently in the coverage-instrumented shards on main (Send to Plotter dense-document slicing 130 ms against 100 ms; receive-shadow map build 419 ms against 400 ms). The budgets, unchanged, now live in `tests/perf/send-to-plotter-dense.test.js` and `tests/perf/scene3d-receive-map.test.js`, which run uninstrumented in the perf job, as the D5 bake timings did in #190. The behaviour checks stay where they were. No change to the app.
+
+### Touch nightly fixes, round 3 (v1.5.61)
+
+#### Fixed
+- **Tests (WebKit iPhone landscape).** The effect-badge drag helper now breaks away from the badge in one move before it glides to the list edge. A crawl of 2-3 px per move took over 500 ms on a traced WebKit run, so the 500 ms touch hold opened the badge menu instead of starting the drag (the app's edge auto-scroll was fine). It then waits for the target row inside the page. The Ungroup / Make clipping mask spec scrolls a tall menu with `scrollIntoView` on WebKit, whose synthetic touches run no native scroll (the finger swipe stays on Chromium). The Scene 3D caret spec waits one frame for the left panel's scroll restore before it scrolls the caret into view.
+- **Tests (flaky unit).** The drawn-geometry effects test pinned no layer seed, so each run drew a different flowfield and the deviation from the plain layer varied from run to run. The layer seed is now fixed.
+
+### Touch nightly fixes, round 2 (v1.5.60)
+
+#### Fixed
+- **Long-press on a slider label no longer resets it.** The small "moved off its default" dot kept a 44 px button inside the label, so in a narrow column (Center Offset X / Y) it wrapped under the text and a press near the label was taken as a tap on the dot. The dot now sits at the end of the label, out of the text flow, and keeps its 44 px target.
+- **Change type picker on a short phone.** In landscape the picker's header and note filled the pane and the first card sat below the screen. The first card is now scrolled into view when the picker opens.
+- **Preset gallery tap after a scroll.** Controls scrolled to the top of the Generator pane landed under the sticky Algorithm / Effects tabs, so a tap hit a tab. The pane now keeps that band clear.
+- **Touch targets.** The Fill angle value chip and the legacy Mirror row's "Convert to group effect" button keep a full 44 px hit area.
+- **Tests.** The effect specs open the menu through the hamburger on narrow screens and drag between layers with edge auto-scroll when the layer list is one row tall (a short phone). The journey step table and the J6 mirror step match the Effect menu. "Names and actions fit" is split into a names test and three hit-area parts so WebKit stays inside its 60 s budget.
 
 ### Layer Effects touch fixes (v1.5.59)
 
