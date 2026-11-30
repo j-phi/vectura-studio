@@ -215,6 +215,13 @@ const tapMenuEntry = async (page, key) => {
     const down = g.et > g.mb;
     await touch.drag(page, { x, y: down ? g.mb - 20 : g.mt + 20 }, { x, y: down ? g.mt + 20 : g.mb - 20 }, { steps: 8, stepDelayMs: 12 });
     await page.waitForTimeout(250);
+    // WebKit runs no native default action (scrolling) for synthetic touches (helpers/touch.js nativeDefaultActions), so
+    // the swipe above cannot move the menu there. Bring the entry into view programmatically (the tap stays a finger
+    // tap); the finger-swipe proof stays on the Chromium projects, where this branch never runs.
+    if (!touch.engineSupports(page, 'nativeDefaultActions')) {
+      await entry.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+      await page.waitForTimeout(120);
+    }
   }
   await touch.tap(page, entry);
 };

@@ -4,6 +4,9 @@
 
 The full per-version history. A human-curated summary also lives in [CHANGELOG.md](../CHANGELOG.md).
 
+### 1.5.61 - Touch nightly fixes
+- **Tests only.** Four WebKit iPhone landscape touch specs and one flaky effects unit test were made reliable. No change to the app. Details: `CHANGELOG.md`.
+
 ### 1.5.60 - Touch fixes
 - **Touch.** Pressing a slider label no longer resets the value, the Change type picker shows its first card on a short landscape phone, and a control scrolled to the top of the Generator pane stays clear of the Algorithm / Effects tabs. Fill angle and the legacy Mirror Convert button keep full 44 px targets.
 
