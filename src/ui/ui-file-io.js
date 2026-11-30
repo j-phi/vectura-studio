@@ -205,8 +205,7 @@
       this._saveAsAvailable = !!this._canUseSaveFsa();
       const btn = document.getElementById('btn-save-vectura-as');
       if (btn) {
-        btn.hidden = !this._saveAsAvailable;
-        btn.style.display = this._saveAsAvailable ? '' : 'none';
+        btn.hidden = !this._saveAsAvailable; // #btn-save-vectura-as[hidden] hides it (components.css)
       }
       return this._saveAsAvailable;
     },

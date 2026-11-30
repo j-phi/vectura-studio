@@ -20171,6 +20171,9 @@ body.touch-ui .about-btn, body.touch-ui .about-close { min-height: 44px; min-wid
 .s3p-note { color: var(--ui-text-2, var(--ui-muted, #8a8a8a)); font-size: 11px; line-height: 1.4; }
 body.touch-ui .vs3-panel .s3p-field .vs3-lbl { flex-basis: auto; }
 body.touch-ui .s3p-btn { width: var(--touch-target-min); height: var(--touch-target-min); }
+/* Touch: the name takes its own full row (44 px tall) and the four 44 px buttons sit under it, so nothing is squeezed under 44 px. */
+body.touch-ui .s3p-head { flex-wrap: wrap; }
+body.touch-ui .vs3-panel .s3p-name { flex: 1 1 100%; order: -1; min-height: var(--touch-target-min); box-sizing: border-box; }
 /* === w1-scene3d end === */
 
 /* ==== Send to Plotter (shell) ====
@@ -20703,3 +20706,8 @@ textarea.stp-in { height: auto; padding: 10px 12px; font-family: var(--font-mono
 .ops-note strong { color: var(--ui-text); }
 #stp-sim-open, #stp-sim-open-plot { margin-top: 10px; }
 /* === w1-output end === */
+
+/* === w1-touchfix start === */
+/* Save As needs the File System Access API: the `hidden` attribute must win over .top-menu-item's display. */
+#btn-save-vectura-as[hidden] { display: none; }
+/* === w1-touchfix end === */

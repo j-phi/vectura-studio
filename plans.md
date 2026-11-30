@@ -22,6 +22,7 @@ or completes.
   the open findings from `test_refinement_plan.md` are under **Later**.
 
 ## Now
+- **DONE (v1.5.66) - Wave 1 touch nightly fixes.** Scene 3D pass rows give the name its own 44 px row on coarse pointers, the touch roster lists the five wave 1 generators, and `scripts/test-shard-weights.json` is refreshed from the wave 1 push run 46476346807.
 - **DONE (v1.5.64) - Layer hint and touch drag hardening.** `.l6-hint` pulses 3 times (was infinite; WebKit repaint cost) and the fx drag / long-press touch specs run on the frozen page clock on top of #208.
 - **DONE (v1.5.62) - Coverage-only timing flakes.** The Send to Plotter dense-document and receive-shadow map timing budgets moved, unchanged, to `tests/perf` (uninstrumented), following #190; behaviour assertions stay in the unit and integration files.
 - **DONE (v1.5.61) - Touch nightly fixes, round 3.** The last red nightly tests on WebKit iPhone landscape: the effect-badge drag helper breaks away in one move and waits in-page for the edge auto-scroll, tall menus scroll programmatically on WebKit, the Scene 3D caret spec waits for the panel's scroll restore, and the drawn-geometry unit test pins its layer seed.
