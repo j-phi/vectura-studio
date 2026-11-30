@@ -6,6 +6,13 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Wave 1 nightly fixes (v1.5.66)
+
+#### Fixed
+- **Scene 3D Passes on touch.** Each pass name now has its own full-width 44 px row with the grip, eye, duplicate and delete buttons under it, so no pass target is under 44 px.
+- **Touch target roster.** The touch audit now lists Image Trace, Moire Curtain, Stitch, Squiggle Spiral and Wave Interference, and checks their panels at 44 px.
+- **Test shard weights** are measured from the wave 1 run instead of estimated.
+
 ### Feature punchlist wave 1 (v1.5.65)
 
 Twelve lanes landed: new generators, tone styles, effects, lettering, output tools, a command palette and recovery. Ink and paper was held until the paper and pen-model work lands.
