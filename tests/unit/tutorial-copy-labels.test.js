@@ -15,7 +15,12 @@ const steps = () => {
   dom.window.eval(SRC);
   return dom.window.Vectura.Tutorial.getSteps();
 };
-const text = (html) => String(html || '').replace(/<[^>]+>/g, '');
+const textDoc = new JSDOM('<!doctype html><body></body>').window.document;
+const text = (html) => {
+  const el = textDoc.createElement('div');
+  el.innerHTML = String(html || '');
+  return el.textContent;
+};
 const allBodies = () => steps().flatMap((s) => (s.phases || []).map((p) => text(p.body)));
 const step = (title) => steps().find((s) => s.title === title);
 
