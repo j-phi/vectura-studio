@@ -83,6 +83,20 @@
       this._on('vectura:effects-hidden', () => { if (this.active && this.tab === 'effects') this.render(); });
       this._on('vectura:effect-focus', (e) => this.onFocus(e.detail || {}));
       this._on('vectura:effect-select', (e) => this.onSelect(e.detail || {}));
+      // A freshly created algorithm layer opens on the Algorithm tab whatever tab was remembered;
+      // only switching between existing layers keeps the remembered tab.
+      const eng = this.engine;
+      if (eng && typeof eng.addLayer === 'function' && !eng.addLayer.__fxFresh) {
+        const orig = eng.addLayer;
+        const self = this;
+        const wrapped = function addLayerFresh(...args) {
+          const id = orig.apply(this, args);
+          self.freshLayerId = id;
+          return id;
+        };
+        wrapped.__fxFresh = true;
+        eng.addLayer = wrapped;
+      }
     }
 
     tabsEl() { return getEl('left-tabs'); }
@@ -131,7 +145,9 @@
       this.layerId = layer.id;
       this.kind = kind;
       this.active = true;
-      if (changed) this.tab = kind === 'group' ? 'effects' : kind === 'algo' ? this.pref : 'algorithm';
+      const fresh = changed && kind === 'algo' && layer.id === this.freshLayerId;
+      if (changed) this.tab = kind === 'group' ? 'effects' : kind === 'algo' ? (fresh ? 'algorithm' : this.pref) : 'algorithm';
+      if (fresh) this.freshLayerId = null;
       if (kind === 'group') this.tab = 'effects';
       this.applyTab();
     }
