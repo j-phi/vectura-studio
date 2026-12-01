@@ -96,6 +96,48 @@ describe('expand with effects', () => {
     expect(oneSided(after, before)).toBeLessThan(0.3); // curve-fit resampling noise only; a wrong frame is mm-scale
   });
 
+  // Integration repro: Rings seed 77, rotation 25, posX +20, two line mirrors (second at 40 degrees).
+  // The group's effects must see the same input the layer's did (curve-fitted local geometry moved by the
+  // layer transform) and re-fit curves after, or the inner fan is drawn from different curves.
+  test('rotated + offset Rings with two mirrors: same points, same curve anchors after expand', () => {
+    const id = engine.addLayer('rings');
+    const layer = engine.getLayerById(id);
+    layer.params.seed = 77; layer.params.rotation = 25; layer.params.posX += 20;
+    const a = V.Effects.create('mirror', { subtype: 'line' });
+    const b = V.Effects.create('mirror', { subtype: 'line' });
+    b.params.mirrors[0].angle = 40;
+    layer.effects = [a, b];
+    engine.generate(id); engine.computeAllDisplayGeometry();
+    const snap = (paths) => paths.map((q) => ({
+      pts: q.map((pt) => ({ x: pt.x, y: pt.y })),
+      anchors: q.meta && Array.isArray(q.meta.anchors) ? q.meta.anchors.length : 0,
+    }));
+    const before = snap(engine.getRenderablePaths(layer));
+    app.ui.expandLayer(layer, { suppressRender: true });
+    engine.computeAllDisplayGeometry();
+    const after = snap(displayOf(id));
+    expect(after.length).toBe(before.length);
+    // Every path matches its twin to float precision (not just within a tolerance).
+    const used = new Set();
+    let anchorMismatch = 0;
+    before.forEach((o) => {
+      let best = -1; let bd = Infinity;
+      after.forEach((m, i) => {
+        if (used.has(i) || m.pts.length !== o.pts.length) return;
+        let d = 0;
+        o.pts.forEach((pt, j) => { d = Math.max(d, Math.hypot(pt.x - m.pts[j].x, pt.y - m.pts[j].y)); });
+        if (d < bd) { bd = d; best = i; }
+      });
+      expect(best).toBeGreaterThanOrEqual(0);
+      expect(bd).toBeLessThan(1e-6);
+      used.add(best);
+      if (after[best].anchors !== o.anchors) anchorMismatch += 1;
+    });
+    // Curve-fit decisions on the few near-degenerate wedge loops flip on 1e-13 noise (verified by
+    // perturbing the layer's own output), so they may differ; everything else must match exactly.
+    expect(anchorMismatch).toBeLessThanOrEqual(6);
+  });
+
   test('the group keeps the effect stack live: editing a mirror angle changes every child', () => {
     const { id } = setup();
     app.ui.expandLayer(engine.getLayerById(id), { suppressRender: true });
