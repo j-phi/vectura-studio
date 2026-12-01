@@ -3095,6 +3095,16 @@
       return child;
     });
 
+    // The children above were cut from layer.paths, which is the layer's OWN effected output. Leaving
+    // the effects on the new group would run them a second time (in a different frame) over geometry that
+    // already carries them, so the canvas would change. They are baked into the children instead.
+    if (!isSceneChild && Array.isArray(layer.effects) && layer.effects.length) {
+      layer.effects = [];
+      layer.effectsEnabled = true;
+      layer.effectsCollapsed = false;
+      delete layer._fxCache; delete layer._fxPrep; delete layer._fxGPrep; delete layer._fxRaw;
+    }
+
     layer.isGroup = true;
     layer.groupType = layer.type;
     layer.groupParams = clone(layer.params);
