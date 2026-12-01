@@ -1507,6 +1507,7 @@
       this.renderer.directAuxSelections = [];
       this.engine.activeLayerId = selectedId;
       this.ui.initSettingsValues();
+      this.ui.syncAutoColorizationPanel?.();
       this.ui.refreshPaperUI?.();
       if (this.ui.setActiveTool) this.ui.setActiveTool(SETTINGS.activeTool || 'select');
       if (this.ui.setScissorMode) this.ui.setScissorMode(SETTINGS.scissorMode || 'line');
