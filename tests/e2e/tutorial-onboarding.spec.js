@@ -97,4 +97,25 @@ test.describe('Onboarding tutorial', () => {
     expect(overlaps(popR, await rect(page.locator('#left-pane')))).toBe(false);
     expect(overlaps(popR, await rect(page.locator('#left-section-effects')))).toBe(false);
   });
+
+  test('a newly created algorithm layer opens on the Algorithm tab after the user used Effects', async ({ page }) => {
+    await boot(page);
+    const firstId = await addRings(page);
+    await page.click('#fx-tab-effects');
+    await expect(page.locator('#fx-tab-effects')).toHaveAttribute('aria-selected', 'true');
+    // Add Layer menu path (real UI)
+    await page.click('#btn-add-layer');
+    await page.locator('#layer-add-menu [data-add="algo-parent"]').hover();
+    await page.locator('#lvl-algo-submenu .lvl-algo-sub-item').first().click();
+    await expect(page.locator('#fx-tab-algorithm')).toHaveAttribute('aria-selected', 'true');
+    // Selecting the older layer again keeps the remembered tab (Effects).
+    await page.evaluate((id) => {
+      const { engine, renderer, ui } = window.app;
+      engine.activeLayerId = id;
+      renderer.setSelection([id], id);
+      ui.renderLayers();
+      ui.buildControls();
+    }, firstId);
+    await expect(page.locator('#fx-tab-effects')).toHaveAttribute('aria-selected', 'true');
+  });
 });
