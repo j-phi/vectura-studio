@@ -269,4 +269,33 @@ describe('Mirror effect (3A)', () => {
     expect(Math.abs(ax.xShift)).toBeGreaterThan(0.5);
     expect(app.history.length).toBe(hist + 1);
   });
+  test('line mirror: rotate handles sit on the visible page, hit-test, and a drag rotates the axis in one undo step', () => {
+    const fid = addMirror(a);
+    cmds.select(a, fid);
+    app.renderer.setSelection([a], a);
+    app.ui.showEffectsTab('effects');
+    const EO = window.Vectura.EffectOverlays;
+    const frame = engine.getEffectFrame(engine.getLayerById(a));
+    const b = engine.getBounds();
+    const rot = EO.collect(app.renderer).flatMap((g) => g.handles || []).filter((h) => h.icon === 'rotate');
+    expect(rot.length).toBe(2);
+    rot.forEach((h) => {
+      const d = frame.toDoc(h.at);
+      // inside the margin-inset area the canvas clips overlays to
+      expect(d.x).toBeGreaterThanOrEqual(b.m); expect(d.x).toBeLessThanOrEqual(b.width - b.m);
+      expect(d.y).toBeGreaterThanOrEqual(b.m); expect(d.y).toBeLessThanOrEqual(b.height - b.m);
+    });
+    const endH = rot.find((h) => /:angle$/.test(h.id));
+    const at = frame.toDoc(endH.at);
+    const hist = app.history.length;
+    const hit = EO.hitTest(app.renderer, at, 'mouse');
+    expect(hit && hit.id).toBe(endH.id);
+    const center = frame.toDoc(EO.collect(app.renderer).flatMap((g) => g.handles || []).find((h) => /:move$/.test(h.id)).at);
+    const target = { x: center.x + 40, y: center.y }; // 0 degrees
+    EO.drag(app.renderer, hit, at, 'start');
+    EO.drag(app.renderer, hit, target, 'move');
+    EO.drag(app.renderer, hit, target, 'end');
+    expect(Math.abs(((effect(a, fid).params.mirrors[0].angle % 360) + 360) % 360)).toBeLessThan(1.5);
+    expect(app.history.length).toBe(hist + 1);
+  });
 });

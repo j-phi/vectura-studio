@@ -243,8 +243,27 @@
     const spk = el('span', 'spk'); spk.innerHTML = ICON.spark;
     const nm = el('span', 'nm'); nm.textContent = (T().labels || {}).effectsTab || 'Effects';
     row.append(eye, spk, nm);
+    // Action icons: same buttons (.lvl-ab) and glyphs (Icons.layer) as the layer rows' action strip.
+    const I = (ui && ui._LVL_I) || (Vectura.Icons && Vectura.Icons.layer) || {};
+    const acts = el('span', 'l6-fxacts');
+    const mkAct = (cls, cmd, icon, title) => {
+      const b = el('button', `lvl-ab l6-fxact ${cls}`, { type: 'button', title, 'aria-label': title, 'data-fx-act': cmd, tabindex: '-1' });
+      if (typeof icon === 'function') b.innerHTML = icon();
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        ui.effects.run(cmd, { ownerId: layer.id });
+      });
+      b.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+      return b;
+    };
+    acts.append(
+      mkAct('exp', 'expand', I.expand, L.expandEffects || 'Expand effects'),
+      mkAct('dup', 'duplicate-all', I.dup, L.duplicateEffects || 'Duplicate effects'),
+      mkAct('del', 'clear', I.trash, L.clearEffects || 'Clear effects'),
+    );
+    row.appendChild(acts);
     row.addEventListener('click', (ev) => {
-      if (ev.target.closest('.l6-eye')) return;
+      if (ev.target.closest('.l6-eye, .l6-fxacts')) return;
       selectOwner(ui, layer.id);
       const first = (layer.effects || [])[0];
       if (first) ui.effects.focusEffect(layer.id, first.id, { flash: false });

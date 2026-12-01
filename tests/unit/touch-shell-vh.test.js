@@ -72,8 +72,12 @@ const scan = (cssByFile) => {
   return { clause1, clause2 };
 };
 
+// skin-sdk.test.js writes and removes transient `test-sdk-*.css` files in this folder; when it
+// runs in the same shard they can vanish between readdir and read. Only scan shipped skin files.
 const skinCss = () => Object.fromEntries(
-  fs.readdirSync(skinDir).filter((f) => f.endsWith('.css')).map((f) => [f, fs.readFileSync(path.join(skinDir, f), 'utf8')]),
+  fs.readdirSync(skinDir)
+    .filter((f) => f.endsWith('.css') && !f.startsWith('test-sdk-'))
+    .map((f) => [f, fs.readFileSync(path.join(skinDir, f), 'utf8')]),
 );
 
 describe('TUX-004 viewport height units', () => {

@@ -52,7 +52,7 @@
     const px = typeof Vectura.hitTolerance === 'function' ? Vectura.hitTolerance('anchor', pointerType) : 0;
     return Math.max(px || 0, pointerType === 'touch' ? 22 : 9);
   };
-  const drawSizePx = (pointerType) => (pointerType === 'touch' ? 14 : 9);
+  const drawSizePx = (pointerType) => (pointerType === 'touch' ? 16 : 11);
 
   const fxActive = (owner) => !!owner && owner.effectsEnabled !== false
     && Array.isArray(owner.effects) && owner.effects.some((e) => e && e.enabled !== false);
@@ -80,7 +80,9 @@
     if (ancestors.some((a) => a.isGroup && fxActive(a))) return null;
     const frame = engine.getEffectFrame(owner);
     if (!frame || !frame.ctx || !frame.toDoc || !frame.toLocal) return null;
-    const ctx = Object.assign({}, frame.ctx, { px: 1 / (renderer.scale || 1) });
+    // The canvas clips every overlay to the margin-inset drawing area, so handles must stay inside it.
+    const bnds = typeof engine.getBounds === 'function' ? engine.getBounds() : null;
+    const ctx = Object.assign({}, frame.ctx, { px: 1 / (renderer.scale || 1), margin: bnds && Number.isFinite(bnds.m) ? bnds.m : 0 });
     return { owner, effect, frame, ctx, cmds };
   };
 
@@ -117,6 +119,21 @@
   } catch (_e) { /* no DOM */ }
   const snap15 = (deg) => (shiftHeld ? Math.round(deg / 15) * 15 : deg);
 
+  // Largest distance (<= max) from c along unit dir d that stays inside the page, inset so a handle drawn there is
+  // fully visible and grabbable. The axis itself runs past the page (1.2 R); a handle at its true end is off-canvas.
+  const pageReach = (ctx, c, d, max, inset) => {
+    const b = ctx.docBounds;
+    if (!b || !(b.width > 0) || !(b.height > 0)) return max;
+    const mg = num(ctx.margin, 0) + inset;
+    const lo = { x: mg, y: mg };
+    const hi = { x: b.width - mg, y: b.height - mg };
+    if (c.x < lo.x || c.x > hi.x || c.y < lo.y || c.y > hi.y) return max;
+    let t = max;
+    if (d.x > 1e-9) t = Math.min(t, (hi.x - c.x) / d.x); else if (d.x < -1e-9) t = Math.min(t, (lo.x - c.x) / d.x);
+    if (d.y > 1e-9) t = Math.min(t, (hi.y - c.y) / d.y); else if (d.y < -1e-9) t = Math.min(t, (lo.y - c.y) / d.y);
+    return Math.max(0, t);
+  };
+
   const mirrorGuides = (p, ctx) => {
     if (p.guidesVisible === false) return [];
     const base = (p.center === 'page' ? ctx.pageAnchor : ctx.anchor) || anchorOf(ctx);
@@ -148,7 +165,7 @@
           kind: 'point', p: c,
           handles: pack(
             puck(c, (pt) => ({ centerX: pt.x - base.x, centerY: pt.y - base.y })),
-            hh('angle', polar(c, len, a0), 'grab', (pt) => ({ angle: snap15(Math.atan2(pt.y - c.y, pt.x - c.x) / DEG) })),
+            hh('angle', polar(c, pageReach(ctx, c, { x: Math.cos(a0 * DEG), y: Math.sin(a0 * DEG) }, len, 10 * px), a0), 'grab', (pt) => ({ angle: snap15(Math.atan2(pt.y - c.y, pt.x - c.x) / DEG) }), { icon: 'rotate' }),
           ),
         }));
         return;
@@ -224,6 +241,11 @@
       const nrm = { x: -t.y, y: t.x };
       const sign = m.replacedSide === 'negative' ? -1 : 1;
       const end = { x: c.x + t.x * half, y: c.y + t.y * half };
+      // Rotate handles sit where the axis leaves the page (not at its far, off-canvas end), one per end.
+      const rEnd = pageReach(ctx, c, t, half, 10 * px);
+      const rStart = pageReach(ctx, c, { x: -t.x, y: -t.y }, half, 10 * px);
+      const handleEnd = { x: c.x + t.x * rEnd, y: c.y + t.y * rEnd };
+      const handleStart = { x: c.x - t.x * rStart, y: c.y - t.y * rStart };
       const b = { x: c.x + nrm.x * 14 * px * sign, y: c.y + nrm.y * 14 * px * sign };
       const tip = { x: c.x + nrm.x * 25 * px * sign, y: c.y + nrm.y * 25 * px * sign };
       const w = 7 * px;
@@ -233,7 +255,8 @@
         kind: 'point', p: c,
         handles: pack(
           puck(c, (pt) => ({ xShift: pt.x - base.x, yShift: pt.y - base.y })),
-          hh('angle', end, 'crosshair', (pt) => ({ angle: snap15(Math.atan2(pt.y - c.y, pt.x - c.x) / DEG) })),
+          hh('angle', handleEnd, 'crosshair', (pt) => ({ angle: snap15(Math.atan2(pt.y - c.y, pt.x - c.x) / DEG) }), { icon: 'rotate' }),
+          hh('angle2', handleStart, 'crosshair', (pt) => ({ angle: snap15(Math.atan2(c.y - pt.y, c.x - pt.x) / DEG) }), { icon: 'rotate' }),
           flipH({ x: (tip.x + b.x) / 2, y: (tip.y + b.y) / 2 }),
         ),
       }));
@@ -563,6 +586,22 @@
       const hot = state.hoverId === h.id || (state.drag && state.drag.handleId === h.id);
       const color = (h.guide && h.guide.color) || (h.guide && h.guide.falloff ? col.falloff : col.own);
       c.globalAlpha = locked ? 0.5 : 1;
+      if (h.icon === 'rotate') {
+        // Rotate affordance: a larger disc carrying a circular arrow, so it reads as "spin", not "move".
+        const rr = (size / 2) * 1.6 + (hot ? px : 0);
+        c.beginPath(); c.arc(p.x, p.y, rr + 2 * px, 0, TAU); c.fillStyle = col.halo; c.fill();
+        c.beginPath(); c.arc(p.x, p.y, rr, 0, TAU); c.fillStyle = hot ? color : '#ffffff'; c.fill();
+        c.lineWidth = 1.6 * px; c.strokeStyle = color; c.stroke();
+        const ar = rr * 0.52;
+        const a0 = -Math.PI * 0.15; const a1 = Math.PI * 1.35;
+        c.strokeStyle = hot ? '#ffffff' : color; c.fillStyle = hot ? '#ffffff' : color; c.lineWidth = 1.5 * px;
+        c.beginPath(); c.arc(p.x, p.y, ar, a0, a1); c.stroke();
+        const ex = p.x + ar * Math.cos(a1); const ey = p.y + ar * Math.sin(a1);
+        const tx = -Math.sin(a1); const ty = Math.cos(a1); const hw = 2.6 * px;
+        c.beginPath(); c.moveTo(ex + tx * hw * 1.2, ey + ty * hw * 1.2);
+        c.lineTo(ex - ty * hw, ey + tx * hw); c.lineTo(ex + ty * hw, ey - tx * hw); c.closePath(); c.fill();
+        return;
+      }
       c.beginPath(); c.arc(p.x, p.y, (size / 2) + 2 * px + (hot ? px : 0), 0, TAU);
       c.fillStyle = col.halo; c.fill();
       c.beginPath(); c.arc(p.x, p.y, (size / 2) + (hot ? px : 0), 0, TAU);

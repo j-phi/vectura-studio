@@ -7,6 +7,14 @@ const len = (paths) => (paths || []).reduce((s, p) => s + p.reduce((a, pt, i) =>
 describe('EffectsExpand integration (spec 8 behavior 25)', () => {
   let runtime; let app; let engine; let cmds; let Ops;
   const final = (id) => engine.getRenderablePaths(engine.getLayerById(id));
+  // Expand effects also splits a multi-line algorithm into child layers, so the owner becomes a group:
+  // read the output as the union of its leaves, ordered by position so the signature is stable.
+  const finalAll = (id) => {
+    const owner = engine.getLayerById(id);
+    if (!owner.isGroup) return final(id);
+    return engine.getLayerDescendants(id).filter((l) => !l.isGroup).flatMap((l) => engine.getRenderablePaths(l) || []);
+  };
+  const sigSet = (paths) => (paths || []).map((p) => p.map((pt) => `${pt.x.toFixed(3)},${pt.y.toFixed(3)}`).join(' ')).sort().join('|');
 
   beforeEach(async () => {
     runtime = await loadVecturaRuntime({ includeRenderer: true, includeUi: true, includeApp: true, useIndexHtml: true });
@@ -64,13 +72,17 @@ describe('EffectsExpand integration (spec 8 behavior 25)', () => {
     addFx(a, 'ripple');
     addFx(gId, 'twist');
     const before = [sig(final(a)), sig(final(b))];
+    const rawBefore = final(b);
     const r = cmds.run('expand', { ownerIds: [gId] });
     expect(r.ok).toBe(true);
     expect(engine.getLayerById(gId).effects).toEqual([]);
     expect(engine.getLayerById(a).effects).toEqual([]);
     expect(engine.getLayerById(a).type).toBe('shape');
-    expect(engine.getLayerById(b).type).toBe('shape');
-    expect([sig(final(a)), sig(final(b))]).toEqual(before);
+    // rings has many lines: it is split into child shape layers under its own group.
+    expect(engine.getLayerById(b).isGroup).toBe(true);
+    expect(engine.getLayerDescendants(b).filter((l) => !l.isGroup).every((l) => l.type === 'shape')).toBe(true);
+    expect(sig(final(a))).toBe(before[0]);
+    expect(sigSet(finalAll(b))).toBe(sigSet(rawBefore));
     app.undo();
     expect(engine.getLayerById(gId).effects.length).toBe(1);
     expect(engine.getLayerById(a).type).toBe('lissajous');
@@ -82,7 +94,7 @@ describe('EffectsExpand integration (spec 8 behavior 25)', () => {
     const before = final(id);
     const beforeLen = len(before);
     cmds.run('expand', { ownerIds: [id] });
-    const after = final(id);
+    const after = finalAll(id);
     expect(after.length).toBeLessThanOrEqual(before.length);
     expect(len(after)).toBeCloseTo(beforeLen, 3);
     expect(engine.getLayerById(id).effects).toEqual([]);

@@ -194,7 +194,15 @@
     this.autoColorizationStatusEl = statusEl || null;
     if (!section || !header || !body || !enabledToggle || !scopeSelect || !modeSelect || !paramsTarget) return;
 
-    const config = this.getAutoColorizationConfig();
+    // Always resolve the LIVE config. Undo/redo/open/preference restore replace
+    // SETTINGS.autoColorization with a fresh object; a reference captured here
+    // would go stale and the controls would edit a detached copy (mode/continuous
+    // appear to do nothing while the real, restored config keeps firing).
+    const self = this;
+    const config = new Proxy({}, {
+      get: (_, key) => self.getAutoColorizationConfig()[key],
+      set: (_, key, value) => { self.getAutoColorizationConfig()[key] = value; return true; },
+    });
     const modeValues = new Set(AUTO_COLOR_MODES.map((mode) => mode.value));
     if (!modeValues.has(config.mode)) config.mode = AUTO_COLOR_MODES[0].value;
     const setCollapsed = (next) => {
@@ -378,6 +386,16 @@
         this.applyAutoColorization({ commit: true, force: true, source: 'manual' });
       };
     }
+
+    // Re-reads the live config into the controls (called after undo/redo/open/preference restore).
+    this._syncAutoColorizationPanelImpl = () => {
+      if (!modeValues.has(config.mode)) config.mode = AUTO_COLOR_MODES[0].value;
+      enabledToggle.checked = Boolean(config.enabled);
+      scopeSelect.value = config.scope || 'all';
+      modeSelect.value = config.mode || AUTO_COLOR_MODES[0].value;
+      renderParams();
+      if (this.autoColorizationStatusEl) this.autoColorizationStatusEl.textContent = config.enabled ? 'Auto updating…' : 'Staged';
+    };
 
     renderParams();
     if (config.enabled) {
@@ -637,7 +655,7 @@
             idx = info.index % pens.length;
             break;
         }
-        if (mode !== 'none') idx = applyPenModifiers(idx, info);
+        idx = applyPenModifiers(idx, info);
         const beforePen = info.layer.penId;
         const beforeColor = info.layer.color;
         const beforeWidth = info.layer.strokeWidth;
@@ -691,6 +709,9 @@
     installOn(proto) {
       proto.initAutoColorizationPanel = function(...args) {
         return initAutoColorizationPanel.apply(this, args);
+      };
+      proto.syncAutoColorizationPanel = function() {
+        return typeof this._syncAutoColorizationPanelImpl === 'function' ? this._syncAutoColorizationPanelImpl() : undefined;
       };
       proto.getAutoColorizationConfig = function(...args) {
         return getAutoColorizationConfig.apply(this, args);

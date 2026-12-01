@@ -632,6 +632,31 @@ describe('Special inks: effect resolution, effects layer, pen files, My pens', (
     expect(new Set(draws.filter((d) => d.op === 'stroke').map((d) => d.strokeStyle)).size).toBeGreaterThan(3);
   });
 
+  it('effects layer: draw-order playback (uncached) items get the same special-ink effects as the settled frame', () => {
+    // Playback frames flag their (truncated) items `uncached`; the metallic sheen / sparkles / glitter
+    // must still be drawn on them, or the ink reads darker until the last frame.
+    const kinds = [
+      { id: 'm', name: 'M', color: '#c9a24a', width: 0.6, effect: 'metallic' },
+      { id: 'd', name: 'D', color: '#1a2a6a', color2: '#5a8aff', width: 0.55, effect: 'dual-metallic' },
+      { id: 'g', name: 'G', color: '#c9a24a', width: 0.6, effect: 'glitter' },
+    ];
+    const lines = []; for (let r = 0; r < 6; r += 1) { const p = []; for (let k = 0; k <= 200; k += 1) p.push({ x: k * 0.4, y: r * 6 + Math.sin(k / 9) }); lines.push(p); }
+    const view = { x: 0, y: 0, w: 120, h: 60 };
+    kinds.forEach((pen) => {
+      const t = traitsOf(pen);
+      const run = (extra) => {
+        const { ctx, draws } = recorder();
+        const res = V.InkRenderer.drawEffects(ctx, lines.map((path) => ({ path, ...extra })), t, { pxPerMm: 2.5, view });
+        return { res, n: draws.length, sig: pts(draws, () => true) };
+      };
+      const settled = run({});
+      const playback = run({ uncached: true });
+      expect(settled.n, pen.effect).toBeGreaterThan(0);
+      expect(playback.n, pen.effect).toBe(settled.n);
+      expect(playback.sig, pen.effect).toBe(settled.sig);
+    });
+  });
+
   it('effects layer: the zoomed-in flake budget thins deterministically', () => {
     const pen = { id: 'p', name: 'P', color: '#c9a24a', width: 0.6, effect: 'metallic' };
     const view = { x: 0, y: 0, w: 80, h: 60 };
