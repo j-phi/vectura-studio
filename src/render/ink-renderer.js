@@ -1460,7 +1460,9 @@
     const eye = eyeOf(view);
     const strength = clamp(Number.isFinite(fx.strength) ? fx.strength : 1, 0, 1);
     const traceItem = env.traceItem || ((c, it) => defaultTrace(c, it.path, it.useCurves));
-    const live = items.filter((it) => !it.temp && !it.uncached);
+    // `uncached` items (draw-order playback frames, whose truncated paths are fresh objects) still
+    // get every effect (sheen, flakes, sparkles); only temp (on-the-fly transformed) items are skipped.
+    const live = items.filter((it) => !it.temp);
     const pad = t.laidW * 2 + 1 + (fx.haloMm || 0) * 4;
     const inView = (bb) => intersects(bb, view, pad);
     // Native-stroke passes (halo) only trace what the view can show.
