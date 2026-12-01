@@ -121,8 +121,17 @@ test.describe('Mirror as an effect', () => {
       const f = window.app.engine.getEffectFrame(i);
       return { a: f.ctx.anchor, R: f.ctx.R };
     }, id);
-    // Angle handle sits at the end of the axis (R * 1.2 along the 90 degree direction: straight down).
-    const from = await screenOf(page, id, { x: geo.a.x, y: geo.a.y + geo.R * 1.2 });
+    // The rotate handle sits where the axis leaves the visible page (the true axis end is off-canvas, where
+    // the canvas clips overlays): read its spot from the overlay and require it to be inside the page.
+    const hAt = await page.evaluate(() => {
+      const EO = window.Vectura.EffectOverlays; const r = window.app.renderer;
+      const t = EO.resolveTarget(r);
+      const h = EO.collect(r).flatMap((g) => g.handles || []).find((x) => /:angle$/.test(x.id));
+      return { at: h.at, rotate: h.icon === 'rotate', page: window.app.engine.getBounds() };
+    });
+    expect(hAt.rotate).toBe(true);
+    expect(hAt.at.y).toBeLessThanOrEqual(hAt.page.height - hAt.page.m);
+    const from = await screenOf(page, id, hAt.at);
     const to = await screenOf(page, id, { x: geo.a.x + geo.R * 1.2, y: geo.a.y }); // swing to 0 degrees
     const h0 = await page.evaluate(() => window.app.history.length);
     await page.mouse.move(from.x, from.y);
