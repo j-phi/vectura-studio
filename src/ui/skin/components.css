@@ -20202,6 +20202,15 @@ body.touch-ui .vs3-panel .s3p-name { flex: 1 1 100%; order: -1; min-height: var(
 .lvl-pen-dot { width: 12px; height: 12px; }
 .layer-act { width: var(--row-icon-hit); height: var(--row-icon-hit); font-size: 14px; }
 body:not(.touch-ui) .lvl-grp-hdr.has-fx :is(.lvl-ib, .lvl-ab) { width: 20px; }
+/* 3D Scene headers float five actions over the name (see .lvl-grp-hdr.scene-grp above). At 24px the strip
+   covered the middle of the row, so a click on the name hit "Add object". Keep 14px icons on 20px boxes there
+   and reserve the matching width. */
+body:not(.touch-ui) .lvl-grp-hdr.scene-grp .lvl-grp-acts :is(.lvl-ib, .lvl-ab) { width: 20px; height: 20px; }
+@media (hover: hover) {
+  .lvl-grp-hdr.scene-grp:not(.lvl-touch-row):hover .lvl-grp-name,
+  .lvl-grp-hdr.scene-grp:not(.lvl-touch-row):focus-within .lvl-grp-name { padding-right: 122px }
+}
+@media (hover: none) { .lvl-grp-hdr.scene-grp.is-active:not(.lvl-touch-row) .lvl-grp-name { padding-right: 122px } }
 .l6-fx { height: var(--row-icon-hit); font-size: 12px; }
 .l6-fx svg { width: 10px; height: 10px; }
 .l6-fxn { font-size: 11px; }
