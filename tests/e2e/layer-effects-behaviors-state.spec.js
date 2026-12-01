@@ -18,7 +18,30 @@ for (const vp of VIEWPORTS) {
   test.describe(`Document-state behaviors @ ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
 
-    test('25. Expand effects on Lissajous (Ripple + Clip): no badge, no effects, d is unchanged by the expand itself; Undo restores', async ({ page }) => {
+    // Expand effects bakes the effects and, like Expand layer, splits a multi-line result into a group of
+    // line layers (v1.5.67). The layer keeps its id and becomes that group; the ink is compared over the
+    // group's children (order-independent), and Undo restores the original layer exactly.
+    const inkOf = (page, id) => page.evaluate((i) => {
+      const eng = window.app.engine;
+      const l = eng.getLayerById(i);
+      const leaves = l && l.isGroup ? eng.layers.filter((c) => c.parentId === i) : [l];
+      const out = [];
+      leaves.forEach((c) => ((c.displayPaths && c.displayPaths.length ? c.displayPaths : c.paths) || [])
+        .forEach((pth) => Array.isArray(pth) && out.push(JSON.stringify(pth.map((q) => [Math.round(q.x * 1000), Math.round(q.y * 1000)])))));
+      return out.sort();
+    }, id);
+    const pointsOf = (page, id) => page.evaluate((i) => {
+      const eng = window.app.engine;
+      const l = eng.getLayerById(i);
+      const leaves = l && l.isGroup ? eng.layers.filter((c) => c.parentId === i) : [l];
+      const out = new Set();
+      leaves.forEach((c) => ((c.displayPaths && c.displayPaths.length ? c.displayPaths : c.paths) || [])
+        .forEach((pth) => pth.forEach((q) => out.add(`${Math.round(q.x * 1000)},${Math.round(q.y * 1000)}`))));
+      return [...out].sort();
+    }, id);
+    const childCount = (page, id) => page.evaluate((i) => window.app.engine.layers.filter((c) => c.parentId === i).length, id);
+
+    test('25. Expand effects on Lissajous (Ripple + Clip): no badge, no effects, the ink is unchanged (split into line layers); Undo restores', async ({ page }) => {
       const { a } = await boot(page);
       await page.evaluate((i) => {
         const l = window.app.engine.getLayerById(i);
@@ -30,12 +53,14 @@ for (const vp of VIEWPORTS) {
       }, a);
       await rowOf(page, a).locator('.lvl-name').click();
       const before = await sig(page, a);
+      const ink0 = await inkOf(page, a);
       await expect(badge(page, a)).toHaveCount(1);
       await rightClick(page, badge(page, a));
       await cmd(menuEl(page), 'fx-expand').click();
       await expect(badge(page, a)).toHaveCount(0);
       expect(await types(page, a)).toEqual([]);
-      expect(await sig(page, a)).toBe(before);
+      expect(await inkOf(page, a)).toEqual(ink0);
+      if (ink0.length > 1) expect(await childCount(page, a)).toBe(ink0.length);
       await undo(page);
       expect(await types(page, a)).toEqual(['ripple', 'clip']);
       expect(await sig(page, a)).toBe(before);
@@ -47,27 +72,30 @@ for (const vp of VIEWPORTS) {
     test('25a. Expand with a Mirror: same ink (point set), halves joined at the axis; Undo restores the exact d', async ({ page }) => {
       const { a } = await boot(page);
       await rowOf(page, a).locator('.lvl-name').click();
-      const pointSet = (id) => page.evaluate((i) => {
-        const l = window.app.engine.getLayerById(i);
-        const out = new Set();
-        ((l.displayPaths && l.displayPaths.length ? l.displayPaths : l.paths) || []).forEach((p) => p.forEach((q) => out.add(`${Math.round(q.x * 1000)},${Math.round(q.y * 1000)}`)));
-        return [...out].sort();
-      }, id);
-      const [before, d0, n0] = [await pointSet(a), await sig(page, a), await page.evaluate((i) => window.app.engine.getLayerById(i).paths.length, a)];
+      const [before, d0, n0] = [await pointsOf(page, a), await sig(page, a), await page.evaluate((i) => window.app.engine.getLayerById(i).paths.length, a)];
       await rightClick(page, badge(page, a));
       await cmd(menuEl(page), 'fx-expand').click();
       await expect(badge(page, a)).toHaveCount(0);
-      expect(await pointSet(a)).toEqual(before);
-      expect(await page.evaluate((i) => window.app.engine.getLayerById(i).paths.length, a)).toBeLessThan(n0);
+      expect(await pointsOf(page, a)).toEqual(before);
+      const strokes = await page.evaluate((i) => {
+        const eng = window.app.engine; const l = eng.getLayerById(i);
+        return l.isGroup ? eng.layers.filter((c) => c.parentId === i).reduce((n, c) => n + (c.paths || []).length, 0) : l.paths.length;
+      }, a);
+      expect(strokes).toBeLessThan(n0);
       await undo(page);
       expect(await sig(page, a)).toBe(d0);
     });
 
-    test('25b. after Expand effects the left tab is titled "Path"', async ({ page }) => {
+    test('25b. after Expand effects the expanded geometry reads as "Path" in the left tab', async ({ page }) => {
       const { a } = await boot(page);
       await rowOf(page, a).locator('.lvl-name').click();
       await rightClick(page, badge(page, a));
       await cmd(menuEl(page), 'fx-expand').click();
+      const leaf = await page.evaluate((i) => {
+        const eng = window.app.engine; const l = eng.getLayerById(i);
+        return l.isGroup ? (eng.layers.find((c) => c.parentId === i) || {}).id : i;
+      }, a);
+      if (leaf !== a) await rowOf(page, leaf).locator('.lvl-name').click();
       await expect(page.locator('#fx-tab-algorithm')).toHaveText('Path', { timeout: 1500 });
     });
 
