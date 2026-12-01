@@ -96,6 +96,7 @@
       enableEffect: 'Enable effect',
       disableEffect: 'Disable effect',
       duplicateEffect: 'Duplicate effect',
+      duplicateEffects: 'Duplicate effects',
       copyEffect: 'Copy effect',
       copyEffects: 'Copy effects',
       copyEffectsFrom: 'Copy effects from {name}',

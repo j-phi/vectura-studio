@@ -2887,8 +2887,36 @@
         this.app.engine.generate(layer.id, { fastPreview: false });
       }
     }
-    const rawSourcePaths = isSceneChild ? sceneChildPaths : layer.paths;
+    let rawSourcePaths = isSceneChild ? sceneChildPaths : layer.paths;
     if (!rawSourcePaths || !rawSourcePaths.length) return;
+
+    // A layer with live effects: the children get the PRE-effect geometry and the new group keeps the
+    // effect stack, evaluated in the source layer's frame (engine._groupFxFrame), so the canvas is
+    // unchanged and the effects stay editable. layer.paths above already carries the effects.
+    let fxFrame = null;
+    const engine0 = this.app.engine;
+    const hasLiveFx = !isSceneChild && !engine0.effectsHidden && layer.effectsEnabled !== false
+      && Array.isArray(layer.effects) && layer.effects.some((e) => e && e.enabled !== false);
+    if (hasLiveFx && layer._fxBase && layer._fxBase.bbox && layer.origin) {
+      const bb = layer._fxBase.bbox;
+      const pr = layer.params || {};
+      fxFrame = {
+        origin: { x: layer.origin.x, y: layer.origin.y },
+        params: { posX: pr.posX ?? 0, posY: pr.posY ?? 0, scaleX: pr.scaleX ?? 1, scaleY: pr.scaleY ?? 1, rotation: pr.rotation ?? 0 },
+        base: { minX: bb.minX, minY: bb.minY, maxX: bb.maxX, maxY: bb.maxY },
+        refCenter: null,
+      };
+      const saved = layer.effects;
+      layer.effects = [];
+      try {
+        engine0.generate(layer.id, { fastPreview: false, skipDisplay: true });
+        rawSourcePaths = layer.paths;
+      } finally {
+        layer.effects = saved;
+        delete layer._fxCache;
+      }
+      if (!rawSourcePaths || !rawSourcePaths.length) return;
+    }
 
     // Local clonePath (matches legacy IIFE-local helper).
     const clonePath = (path) => {
@@ -3136,7 +3164,18 @@
       this.app.engine.layers.push(...insertChildren);
     }
 
+    if (fxFrame) layer.fxFrame = fxFrame;
     children.forEach((child) => this.app.engine.generate(child.id));
+    if (fxFrame) {
+      let u = null;
+      children.forEach((c) => {
+        const b = c._fxBase && c._fxBase.docBBox;
+        if (!b) return;
+        u = u ? { minX: Math.min(u.minX, b.minX), minY: Math.min(u.minY, b.minY), maxX: Math.max(u.maxX, b.maxX), maxY: Math.max(u.maxY, b.maxY) } : { ...b };
+      });
+      if (u) fxFrame.refCenter = { x: (u.minX + u.maxX) / 2, y: (u.minY + u.maxY) / 2 };
+      else delete layer.fxFrame;
+    }
     if (selectChildren) {
       this.app.engine.activeLayerId = layer.id;
       if (this.app.renderer) this.app.renderer.setSelection([layer.id], layer.id);

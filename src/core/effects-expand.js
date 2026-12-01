@@ -118,6 +118,8 @@
     delete layer._fxCache;
     delete layer._fxPrep;
     delete layer._fxGPrep;
+    delete layer.fxFrame;
+    delete layer._fxFrameCache;
     return had;
   };
 

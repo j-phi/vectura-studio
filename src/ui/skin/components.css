@@ -19375,6 +19375,10 @@ body.touch-ui .lvl-card.has-fx .lvl-algo-label { display: none; }
 .l6-sub .spk { width: 14px; flex: none; display: flex; color: var(--ui-text-2); margin: 0 4px 0 2px; }
 .l6-sub .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .l6-sub.efx .nm { color: var(--ui-text-2); }
+.l6-fxacts { display: flex; align-items: center; gap: 1px; flex: none; margin-right: 4px; }
+.l6-fxacts .lvl-ab { width: 20px; height: 20px; }
+.l6-fxacts .lvl-ab svg { width: 14px; height: 14px; }
+body.touch-ui .l6-fxacts .lvl-ab { width: 28px; height: 28px; }
 .l6-eye {
   width: 20px; height: 100%; flex: none; display: flex; align-items: center; justify-content: center;
   border: 0; background: none; padding: 0; color: var(--ui-text-2); cursor: pointer; border-radius: 3px;

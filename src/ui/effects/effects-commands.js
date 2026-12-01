@@ -298,6 +298,7 @@
         case 'apply-last': return this._applyLast(args);
         case 'remove': return this._remove(args);
         case 'duplicate': return this._duplicate(args);
+        case 'duplicate-all': return this._duplicateAll(args);
         case 'reorder': return this._reorder(args);
         case 'move': return this._move(args);
         case 'move-all': return this._moveAll(args);
@@ -549,6 +550,23 @@
       return { ok: true, ...res };
     }
 
+    // Duplicate the whole stack: every effect is cloned (fresh ids, unlocked) and appended after the originals.
+    _duplicateAll(args) {
+      const t = this._resolve(args);
+      if (!t.ok.length) return this._fail(this._reasonFor(t));
+      const some = t.ok.filter((id) => (this._owner(id).effects || []).length);
+      if (!some.length) return this._fail((T().reasons || {}).noEffects);
+      const res = this._commit({
+        ownerIds: some, reason: 'duplicate-all',
+        mutate: () => some.map((id) => {
+          // A 'single' clip appends; a 'list' clip would replace the stack.
+          const clip = Object.assign({}, Ops().copyList(this.engine, id), { kind: 'single' });
+          return Ops().paste(this.engine, [id], clip);
+        }),
+      });
+      return { ok: true, results: res };
+    }
+
     _copyList({ ownerId, ownerIds } = {}) {
       const id = ownerId || (ownerIds && ownerIds[0]) || this._selectionIds()[0];
       const clip = Ops().copyList(this.engine, id);
@@ -645,6 +663,21 @@
         mutate: () => some.map((id) => X.expandOwner(this.engine, id)),
         toast: { message: T().toasts.expanded },
       });
+      // Expand effects also splits each baked algorithm into one child layer per line (same as Expand layer).
+      // A single line or a primitive shape cannot be deconstructed and just stays baked.
+      try {
+        const ui = this.ui;
+        const baked = [].concat(...res.filter(Boolean).map((r) => r.expanded || []));
+        if (ui && typeof ui.expandLayer === 'function') {
+          baked.forEach((leafId) => {
+            const leaf = this.engine.getLayerById(leafId);
+            if (!leaf || leaf.isGroup) return;
+            if ((leaf.paths || []).length < 2) return;
+            ui.expandLayer(leaf, { skipHistory: true, suppressRender: true, selectChildren: false });
+          });
+        }
+      } catch (_e) { /* the bake already succeeded */ }
+      try { this._regen(scope); } catch (_e) { /* ignore */ }
       // Layers changed type (algorithm -> shape): rebuild the left panel and the Effects tab.
       try { if (this.ui && typeof this.ui.buildControls === 'function') this.ui.buildControls(); } catch (_e) { /* ignore */ }
       return { ok: true, results: res };
@@ -763,6 +796,7 @@
         }
         case 'remove': return out(!effectLevel(() => (effLocked ? R.effectLocked : null)), effectLevel(() => (effLocked ? R.effectLocked : null)), L.deleteEffect);
         case 'duplicate': return out(!effectLevel(), effectLevel(), L.duplicateEffect);
+        case 'duplicate-all': return out(withEffects.length, owners.length ? R.noEffects : this._reasonFor(t), L.duplicateEffects || 'Duplicate effects');
         case 'copy-one': return out(!!args.effectId, R.noEffects, L.copyEffect);
         case 'toggle': {
           const e = this._effect(args.ownerId, args.effectId);
