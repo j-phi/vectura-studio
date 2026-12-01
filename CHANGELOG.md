@@ -6,6 +6,20 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### December 1 punchlist (v1.5.67)
+
+#### Fixed
+- **Expand effects** now also splits a multi-line algorithm into a group of line layers, like Expand layer. A single line or shape is only baked.
+- **Expand layer with effects** no longer changes the drawing. The children get the geometry before effects, and the group keeps the effects live, evaluated in the original layer's frame (`fxFrame`, saved with the file). Moving the group carries the frame.
+- **Effects row actions.** The Effects row in the Layers panel has Expand, Duplicate and Clear buttons. Duplicate copies the whole effect stack.
+- **Mirror rotate handles.** Line mirrors show a rotate handle where each end of the axis meets the page, and the Radial angle handle stays on the page. They were drawn off the page before.
+- **New layers open on the Algorithm tab**, even if the Effects tab was last used.
+- **Tutorial.** Popovers no longer cover the effect menu or the Mirror controls, the effect step mentions right-click > Add effect, and the copy matches the current labels (File ▸ Save, Randomize, Make clipping mask, Export SVG…).
+- **Legibility.** Menu shortcut glyphs are 12 px, and layer row icons are 14 px with 24 px hit areas.
+- **Pen / Paper tab scrolls** so the Auto-Colorization controls are reachable on short windows.
+- **Auto-colorization** no longer edits a stale copy of its settings after undo, open or a restored preference. None (First Pen) works and honours Pen Offset, and adding pens with continuous apply off leaves layer pens alone.
+- **Metallic, dual-metallic and glitter inks** keep their sheen and sparkles during draw-order playback instead of drawing darker until the last frame.
+
 ### Wave 1 nightly fixes (v1.5.66)
 
 #### Fixed

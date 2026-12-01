@@ -102,7 +102,7 @@
         </div>
         <div class="help-qs-card">
           <div class="help-qs-keys">${CMD}${k('S')}</div>
-          <div><div class="help-qs-label">Save project</div></div>
+          <div><div class="help-qs-label">Save</div></div>
         </div>
       </div>
       <div class="help-steps-label">Your first design</div>
@@ -470,7 +470,7 @@
         moves it. On touch, drag and choose Move or Copy. <strong>Effect &#9656; Hide all effects</strong> shows the base
         geometry until you turn it back on (the &ldquo;Effects hidden&rdquo; chip on the canvas does the same), and export
         warns while they are hidden.</p>
-        <p><strong>Expand effects</strong> bakes the active effects into plain, editable shapes. <strong>Scale effects&hellip;</strong>
+        <p><strong>Expand effects</strong> bakes the active effects into plain, editable shapes and splits a multi-line algorithm into a group of line layers (a single line or shape stays one layer). Expanding a layer that has effects keeps the effects live on the new group, so the drawing does not change. The Effects row has Expand, Duplicate and Clear buttons. <strong>Scale effects&hellip;</strong>
         and the Transform &ldquo;Scale effects&rdquo; checkbox decide whether an effect&rsquo;s millimeter sizes grow with a
         resized layer. <strong>Mirror group</strong> wraps the selected layers in a group with a Mirror effect. Older files that
         used a Mirror modifier open as a group with a Mirror effect; a few that cannot convert exactly show as a

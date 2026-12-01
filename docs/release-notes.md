@@ -4,6 +4,11 @@
 
 The full per-version history. A human-curated summary also lives in [CHANGELOG.md](../CHANGELOG.md).
 
+### 1.5.67 - December 1 punchlist
+- **Effects.** Expand effects also splits an algorithm into line layers, expanding a layer with effects keeps the drawing unchanged with live group effects, and the Effects row has Expand, Duplicate and Clear buttons. Mirror rotate handles are back on the page.
+- **Pens.** Auto-colorization None mode and pen-adding work as labelled, and metallic inks keep their sheen during playback.
+- **UI and tutorial.** New layers open on Algorithm, the tutorial no longer covers menus or controls, labels match the app, icons are larger and the Pen / Paper tab scrolls. Details: `CHANGELOG.md`.
+
 ### 1.5.64 - Layer hint and touch drag hardening
 - **Layers.** The "add an effect" hint pulses three times and then rests instead of pulsing forever. Touch drag tests are hardened. Details: `CHANGELOG.md`.
 
