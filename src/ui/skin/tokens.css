@@ -45,6 +45,12 @@
   --font-size-base: 12px;
   --font-size-sm: 11px;
   --font-size-xs: 10px;
+  /* Legibility floor for small glyphs: menu shortcut glyphs, row icons, hit areas (Dec-1 sizing pass). */
+  --menu-shortcut-size: 12px;
+  --menu-glyph-size: 12px;
+  --menu-chevron-size: 16px;
+  --row-icon-size: 14px;
+  --row-icon-hit: 24px;
 
   --radius-sm: 4px;
   --radius-md: 8px;
