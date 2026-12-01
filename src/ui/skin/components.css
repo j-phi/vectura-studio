@@ -20715,3 +20715,38 @@ textarea.stp-in { height: auto; padding: 10px 12px; font-family: var(--font-mono
 /* Save As needs the File System Access API: the `hidden` attribute must win over .top-menu-item's display. */
 #btn-save-vectura-as[hidden] { display: none; }
 /* === w1-touchfix end === */
+
+/* ── Legible small glyphs / icons (menus, layer + effect rows) ───────────
+   Placed last so it wins over the earlier base rules at equal specificity.
+   Tokens live in tokens.css. Touch rules (`.lvl-touch-row …`, `body.touch-ui …`)
+   are more specific and keep their larger 44px targets. */
+.msc,
+.top-menu-shortcut,
+[data-ui-skin] .top-menu-shortcut { font-size: var(--menu-shortcut-size); line-height: 1; }
+.menu-check { width: var(--row-icon-size); height: var(--row-icon-size); font-size: var(--menu-glyph-size); }
+.menu-entry .menu-chevron { font-size: var(--menu-chevron-size); }
+.top-menu-sub > .top-menu-item .top-menu-chevron { font-size: var(--menu-chevron-size); }
+
+.lvl-ib, .lvl-ab { width: var(--row-icon-hit); height: var(--row-icon-hit); }
+.lvl-ib svg, .lvl-ab svg { width: var(--row-icon-size); height: var(--row-icon-size); }
+.lvl-aico { width: var(--row-icon-size); height: var(--row-icon-size); }
+.lvl-aico svg { width: var(--row-icon-size); height: var(--row-icon-size); }
+.lvl-r1 { height: 28px; }
+.lvl-r2 { height: 28px; }
+.lvl-pen-dot { width: 12px; height: 12px; }
+.layer-act { width: var(--row-icon-hit); height: var(--row-icon-hit); font-size: 14px; }
+body:not(.touch-ui) .lvl-grp-hdr.has-fx :is(.lvl-ib, .lvl-ab) { width: 20px; }
+.l6-fx { height: var(--row-icon-hit); font-size: 12px; }
+.l6-fx svg { width: 10px; height: 10px; }
+.l6-fxn { font-size: 11px; }
+.l6-fxcat, .l6-fxcat svg { width: var(--row-icon-size); height: var(--row-icon-size); }
+
+/* Pen / Paper tab: an expanded Auto-Colorization section used to be clipped (its wrap is overflow:hidden
+   inside a fixed flex share). While it is expanded the whole tab panel scrolls and the sections take their
+   natural height, so nothing is cut off at any window height. */
+#right-tab-panel-pens:has(#auto-colorization-section:not(.collapsed)) { overflow-y: auto; }
+#right-tab-panel-pens:has(#auto-colorization-section:not(.collapsed)) > :is(#pens-section, #auto-colorization-wrap) {
+  flex: 0 0 auto; overflow: visible;
+}
+#right-tab-panel-pens:has(#auto-colorization-section:not(.collapsed)) #pens-section-body { flex: 0 0 auto; overflow: visible; }
+#right-tab-panel-pens:has(#auto-colorization-section:not(.collapsed)) #pen-list { flex: 0 0 auto; max-height: 240px; }
