@@ -63,6 +63,15 @@
       if (!wasOpen) header.click();
       return null;
     },
+    // Issue 4: the Generator panel remembers the last tab the user picked. If that was Effects, a
+    // fresh algorithm layer opens on Effects and hides the Algorithm controls the tour points at.
+    showAlgorithmTab() {
+      const ui = getUI();
+      try {
+        if (ui && typeof ui.showEffectsTab === 'function') ui.showEffectsTab('algorithm');
+      } catch (_) { /* tab strip not mounted: nothing to switch */ }
+      return null;
+    },
     openLayerAddMenu() {
       const ui   = getUI();
       const menu = qs('#layer-add-menu');
@@ -342,7 +351,63 @@
       wait.textContent = text;
     }
 
-    positionAt(targetSel, placement, offsetX = 0, offsetY = 0) {
+    // Rects of currently visible elements the popover must never cover (open menus, controls).
+    _avoidRects(avoid) {
+      const out = [];
+      (avoid || []).forEach((sel) => {
+        qsa(sel).forEach((el) => {
+          if (!el || this._el.contains(el)) return;
+          const cs = window.getComputedStyle(el);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return;
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) out.push(r);
+        });
+      });
+      return out;
+    }
+
+    // Move the popover clear of every `avoid` rect: try beside / below the union of the rects,
+    // then the viewport corners. Leaves the position alone when nothing overlaps.
+    _clearOf(avoid) {
+      const rects = this._avoidRects(avoid);
+      if (!rects.length) return;
+      const pw = this._el.offsetWidth || 270;
+      const ph = this._el.offsetHeight || 200;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const PAD = 10;
+      const hits = (l, t) => rects.some((r) =>
+        l < r.right + PAD && l + pw > r.left - PAD && t < r.bottom + PAD && t + ph > r.top - PAD);
+      const cl = (v, max) => Math.max(8, Math.min(max, v));
+      const cur = this._el.getBoundingClientRect();
+      if (!hits(cur.left, cur.top)) return;
+      const u = {
+        left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)),
+        top: Math.min(...rects.map((r) => r.top)), bottom: Math.max(...rects.map((r) => r.bottom)),
+      };
+      const GAP = 14;
+      const cands = [
+        [u.right + GAP, cur.top], [u.left - pw - GAP, cur.top],
+        [cur.left, u.bottom + GAP], [cur.left, u.top - ph - GAP],
+        [vw - pw - 8, vh - ph - 8], [8, vh - ph - 8], [vw - pw - 8, 8], [8, 8],
+      ];
+      for (const [l0, t0] of cands) {
+        const l = cl(l0, vw - pw - 8);
+        const t = cl(t0, vh - ph - 8);
+        if (!hits(l, t)) {
+          this._el.style.left = Math.round(l) + 'px';
+          this._el.style.top = Math.round(t) + 'px';
+          return;
+        }
+      }
+    }
+
+    positionAt(targetSel, placement, offsetX = 0, offsetY = 0, avoid = null) {
+      this._positionBase(targetSel, placement, offsetX, offsetY);
+      if (avoid && avoid.length && this._el && !this._userMoved && !tutorialIsMobileLayout()) this._clearOf(avoid);
+    }
+
+    _positionBase(targetSel, placement, offsetX = 0, offsetY = 0) {
       if (!this._el) return;
       if (this._userMoved) return;
       const isMobile = tutorialIsMobileLayout();
@@ -357,7 +422,7 @@
 
       const target = targetSel ? qs(targetSel) : null;
       if (!isVisible(target)) {
-        this.positionAt(null, 'center');
+        this._positionBase(null, 'center');
         return;
       }
 
@@ -490,7 +555,10 @@
           placement: 'right',
           body: 'Once a layer is selected, change its algorithm at any time from the <b>Algorithm</b> panel — open the dropdown to try a completely different generator while keeping your placement.',
           hideNext: true,
-          onEnter: () => Actions.expandSection('left-section-algorithm-header', 'left-section-algorithm-body'),
+          onEnter: () => {
+            Actions.showAlgorithmTab();
+            return Actions.expandSection('left-section-algorithm-header', 'left-section-algorithm-body');
+          },
           gate: {
             check: () => Boolean(getActiveLayer()) && !getActiveLayer().isGroup,
             waitMessage: 'Select an algorithm layer to continue…',
@@ -511,10 +579,13 @@
         {
           target: '#btn-randomize-params',
           placement: 'right',
-          body: 'Adjust any parameters you like to shape the output. When you\'re ready, press <b>Randomize Params</b> at the top of the Algorithm Configuration pane to experiment with variations and continue.',
+          body: 'Adjust any parameters you like to shape the output. When you\'re ready, press <b>Randomize</b> in the Algorithm Configuration pane to experiment with variations and continue.',
           highlight: '#btn-randomize-params',
           hideNext: true,
-          onEnter: () => Actions.expandSection('left-section-algorithm-configuration-header', 'left-section-algorithm-configuration-body'),
+          onEnter: () => {
+            Actions.showAlgorithmTab();
+            return Actions.expandSection('left-section-algorithm-configuration-header', 'left-section-algorithm-configuration-body');
+          },
           gate: {
             check: () => When.activeLayerIsTunable().check(),
             waitMessage: 'Generate and select an algorithm layer to continue…',
@@ -533,7 +604,7 @@
           body:
             'Each generation is its own layer. <b>Drag to reorder</b>, group with the ' +
             inlineIcon('grpPlus') + ' <b>group</b> icon, or use the ' +
-            inlineIcon('maskSrc') + ' <b>Mask</b> action on a parent — then nest other layers underneath it and they\'ll be clipped to the parent\'s shape.' +
+            inlineIcon('maskSrc') + ' <b>Make clipping mask</b> action on a parent — then nest other layers underneath it and they\'ll be clipped to the parent\'s shape.' +
             '<div class="tutorial-sq-panel">' +
             '<div class="tutorial-sq-label">Take a detour — click any to try it:</div>' +
             '<div class="tutorial-sq-cards">' +
@@ -593,10 +664,15 @@
       phases: [
         {
           title: 'Choose Effect ▸ Mirror',
-          target: '#btn-menu-effect',
+          // The Effect menu and its Mirror submenu open below and to the right of the trigger, so
+          // the popover sits at the bottom of the canvas and steps aside for any menu that opens.
+          target: '#right-pane',
           highlight: '#btn-menu-effect',
-          placement: 'bottom',
-          body: 'Select a layer, open <b>Effect ▸ Mirror ▸ Line</b>, and the layer is reflected across an axis. On a group it mirrors everything inside. With several layers selected, Mirror wraps them in a new group so they share one axis.',
+          placement: 'left-bottom',
+          avoid: ['#top-menubar .top-menu-panel.open', '#top-menubar .top-menu-subpanel:not([hidden])', '.menu-dropdown'],
+          body: 'Select a layer, open <b>Effect ▸ Mirror ▸ Line</b> in the menu bar, and the layer is reflected across an axis. ' +
+            'You can also <b>right-click the layer</b> and choose <b>Add effect</b>, then <b>Line</b> under Mirror. ' +
+            'On a group it mirrors everything inside. With several layers selected, Mirror wraps them in a new group so they share one axis.',
           hideNext: true,
           completion: When.mirrorEffectExists(),
         },
@@ -608,10 +684,12 @@
       movable: true,
       phases: [
         {
-          target: '#left-pane',
+          // Keep the Mirror controls (Effects tab, left pane) visible: sit at the bottom of the
+          // canvas beside the layers panel and never overlap the left pane.
+          target: '#right-pane',
           highlight: [],
-          placement: 'over',
-          offsetY: -260,
+          placement: 'left-bottom',
+          avoid: ['#left-pane'],
           body:
             'The Mirror effect\u2019s axis now lives on the canvas. <b>Drag the center puck</b> to slide the axis, or grab the <b>handle</b> at its end to spin it to any angle. ' +
             'In the <b>Effects</b> tab you can stack more axes (Line, Radial, Arc, Wallpaper). Effects above Mirror are mirrored; effects below it may not be.',
@@ -627,7 +705,7 @@
           target: '#top-menubar [data-top-menu]:first-child [data-top-menu-panel]',
           highlight: ['#btn-save-vectura', '#btn-export'],
           placement: 'right',
-          body: 'Open <b>File ▸ Export SVG</b> to preview pen order, run line optimization, and download a plotter-ready file. Use <b>Save Project</b> to pick up where you left off.',
+          body: 'Open <b>File ▸ Export SVG…</b> to preview pen order, run line optimization, and download a plotter-ready file. Use <b>File ▸ Save</b> to pick up where you left off.',
           hideSkip: true,
           onEnter: () => Actions.pinTopMenuFile(),
         },
@@ -879,6 +957,7 @@
       this._gateInterval = null;
       this._predicateInterval = null;
       this._regressInterval = null;
+      this._avoidInterval = null;
       this._eventListeners = [];
       this._reflowRaf = null;
       this._onResize = () => this._scheduleReflow();
@@ -960,7 +1039,7 @@
             .reduce((acc, s) => acc + (s.phases?.length || 1), 0) + phaseIndex;
           this.popover.setBackVisible(!phase.hideBack && slideIdxForGate > 0);
         }
-        this.popover.positionAt(phase.target, placement, phase.offsetX || 0, phase.offsetY || 0);
+        this.popover.positionAt(phase.target, placement, phase.offsetX || 0, phase.offsetY || 0, phase.avoid);
         this._gateInterval = setInterval(() => {
           if (phase.gate.check?.()) {
             clearInterval(this._gateInterval);
@@ -999,16 +1078,25 @@
         if (typeof teardown === 'function') this._cleanup = teardown;
       }
 
-      this.popover.positionAt(phase.target, placement, phase.offsetX || 0, phase.offsetY || 0);
+      this.popover.positionAt(phase.target, placement, phase.offsetX || 0, phase.offsetY || 0, phase.avoid);
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          this.popover.positionAt(phase.target, placement, phase.offsetX || 0, phase.offsetY || 0);
+          this.popover.positionAt(phase.target, placement, phase.offsetX || 0, phase.offsetY || 0, phase.avoid);
           this._renderEffects(phase);
         });
       });
 
       this._installCompletion(phase);
       this._installRegress(phase);
+      this._installAvoid(phase, placement);
+    }
+
+    // Menus and panels open and close under the popover; keep it clear of whatever is showing.
+    _installAvoid(phase, placement) {
+      if (!phase.avoid || !phase.avoid.length) return;
+      this._avoidInterval = setInterval(() => {
+        this.popover.positionAt(phase.target, placement, phase.offsetX || 0, phase.offsetY || 0, phase.avoid);
+      }, 120);
     }
 
     _installRegress(phase) {
@@ -1070,7 +1158,7 @@
         const phase = step?.phases?.[this._phaseIndex];
         if (!phase) return;
         const placement = tutorialIsMobileLayout() ? 'center' : (phase.placement || 'right');
-        this.popover.positionAt(phase.target, placement, phase.offsetX || 0, phase.offsetY || 0);
+        this.popover.positionAt(phase.target, placement, phase.offsetX || 0, phase.offsetY || 0, phase.avoid);
         this.highlight.reflow();
         this.circles.reflow();
       });
@@ -1081,6 +1169,7 @@
       if (this._gateInterval)      { clearInterval(this._gateInterval);      this._gateInterval = null; }
       if (this._predicateInterval) { clearInterval(this._predicateInterval); this._predicateInterval = null; }
       if (this._regressInterval)   { clearInterval(this._regressInterval);   this._regressInterval = null; }
+      if (this._avoidInterval)     { clearInterval(this._avoidInterval);     this._avoidInterval = null; }
       this.popover.setWaitMessage('');
       this._eventListeners.forEach(({ target, evt, handler, capture }) => {
         target.removeEventListener(evt, handler, capture);
