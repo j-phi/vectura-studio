@@ -2905,14 +2905,20 @@
         params: { posX: pr.posX ?? 0, posY: pr.posY ?? 0, scaleX: pr.scaleX ?? 1, scaleY: pr.scaleY ?? 1, rotation: pr.rotation ?? 0 },
         base: { minX: bb.minX, minY: bb.minY, maxX: bb.maxX, maxY: bb.maxY },
         refCenter: null,
+        fit: layer._fxFitSpec ? JSON.parse(JSON.stringify(layer._fxFitSpec)) : null,
       };
+      // Regenerate with no effects and an identity transform: layer.paths is then the curve-fitted LOCAL
+      // geometry the effects originally received. Moving it with the layer's transform gives the children.
       const saved = layer.effects;
+      const savedP = { posX: pr.posX, posY: pr.posY, scaleX: pr.scaleX, scaleY: pr.scaleY, rotation: pr.rotation };
       layer.effects = [];
+      Object.assign(pr, { posX: 0, posY: 0, scaleX: 1, scaleY: 1, rotation: 0 });
       try {
         engine0.generate(layer.id, { fastPreview: false, skipDisplay: true });
-        rawSourcePaths = layer.paths;
+        rawSourcePaths = engine0.transformLocalPathsToDoc(layer.paths, savedP, layer.origin);
       } finally {
         layer.effects = saved;
+        Object.assign(pr, savedP);
         delete layer._fxCache;
       }
       if (!rawSourcePaths || !rawSourcePaths.length) return;

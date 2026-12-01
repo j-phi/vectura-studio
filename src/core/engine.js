@@ -3543,6 +3543,19 @@
     // paths -> local -> effects -> document), so mirror axes, rotations and offsets resolve exactly as they
     // did on the layer. `refCenter` is where the children's pre-effect bbox centre was when the frame was
     // recorded; the frame follows the children when the group is moved (translation only).
+    // Move local-frame paths (anchors and circle meta included) into document space with a layer's own
+    // transform. Expand layer uses it so the children are exactly the layer's pre-effect, curve-fitted
+    // local geometry, rigidly moved: the group's effects then see the same input the layer's did.
+    transformLocalPathsToDoc(paths, params, origin) {
+      const { transform, transformMeta } = buildParamPostTransform(params, origin);
+      return (paths || []).map((path) => {
+        if (!Array.isArray(path)) return path;
+        const q = path.map((pt) => ({ ...pt, ...transform(pt) }));
+        if (path.meta) q.meta = transformMeta(path.meta);
+        return q;
+      });
+    }
+
     _groupFxFrame(group) {
       const fr = group && group.fxFrame;
       if (!fr || !fr.base || !fr.params || !fr.origin) return null;
@@ -3569,7 +3582,7 @@
       const bounds = this.getBounds();
       const pageLocal = fxInverseTransform(p, fr.origin)({ x: bounds.width / 2, y: bounds.height / 2 });
       const ctx = fxContextFromBBox(fr.base, pageLocal, bounds, { space: 'local', resampleMm: this._fxCfg().resampleMm, ownerId: group.id });
-      const val = { ctx, toDoc: buildParamPostTransform(p, fr.origin).transform, toLocal: fxInverseTransform(p, fr.origin) };
+      const val = { ctx, fit: fr.fit || null, toDoc: buildParamPostTransform(p, fr.origin).transform, toLocal: fxInverseTransform(p, fr.origin) };
       group._fxFrameCache = { key, val };
       return val;
     }
@@ -3609,19 +3622,44 @@
       }).paths;
       if (!fxf) return run(paths);
       // Same pipeline as a layer: effects run on pre-transform (local) geometry, then the transform is applied.
-      const toLocal = (path) => {
+      // Path metadata that holds geometry (bezier anchors and handles, circle centres) moves with the points.
+      const mapPt = (pt, fn) => (pt && typeof pt === 'object' ? { ...pt, ...fn(pt) } : pt);
+      const mapMeta = (meta, fn) => {
+        if (!meta) return meta;
+        const out = { ...meta };
+        if (Array.isArray(meta.anchors)) {
+          out.anchors = meta.anchors.map((a) => {
+            if (!a || typeof a !== 'object') return a;
+            const m = mapPt(a, fn);
+            if (a.in) m.in = mapPt(a.in, fn);
+            if (a.out) m.out = mapPt(a.out, fn);
+            return m;
+          });
+        }
+        if (meta.kind === 'circle' && Number.isFinite(meta.cx) && Number.isFinite(meta.cy)) {
+          const c = fn({ x: meta.cx, y: meta.cy });
+          out.cx = c.x; out.cy = c.y;
+        }
+        return out;
+      };
+      const moveTo = (fn) => (path) => {
         if (!Array.isArray(path)) return path;
-        const q = path.map((pt) => ({ ...pt, ...fxf.toLocal(pt) }));
-        if (path.meta) q.meta = path.meta;
+        const q = path.map((pt) => mapPt(pt, fn));
+        if (path.meta) q.meta = mapMeta(path.meta, fn);
         return q;
       };
-      const toDoc = (path) => {
+      const toLocal = moveTo(fxf.toLocal);
+      const toDoc = moveTo(fxf.toDoc);
+      // The layer pipeline fits curves AFTER its effects (fitCurve(transform(effected))): do the same, or the
+      // effect output is drawn as a bare polyline instead of the layer's anchored curves.
+      const fit = fxf.fit;
+      const fitOne = (path) => {
         if (!Array.isArray(path)) return path;
-        const q = path.map((pt) => ({ ...pt, ...fxf.toDoc(pt) }));
-        if (path.meta) q.meta = path.meta;
-        return q;
+        if (fit && fit.round) return applyCornerRounding(path, fit.round);
+        if (fit && fit.curve) return applyCurveFit(path, { curves: true, smoothing: 0, simplify: fit.curve.simplify });
+        return path;
       };
-      return run(paths.map(toLocal)).map(toDoc);
+      return run(paths.map(toLocal)).map((q) => fitOne(toDoc(q)));
     }
 
     // Group effects must displace what the leaf DRAWS, exactly like layer effects: a curved
@@ -5435,6 +5473,11 @@
       const fitCurve = (path) => {
         if (roundOpts) return applyCornerRounding(path, roundOpts);
         return curveOpts ? applyCurveFit(path, curveOpts) : path;
+      };
+      // What Expand layer needs to reproduce this fit on a group that inherits the layer's effects.
+      layer._fxFitSpec = fastPreview ? layer._fxFitSpec : {
+        round: roundOpts ? { t: roundOpts.t, simplify: roundOpts.simplify } : null,
+        curve: curveOpts ? { simplify: curveOpts.simplify } : null,
       };
 
       // The origin and the effect context come from the PRE-effect raw paths, so an
