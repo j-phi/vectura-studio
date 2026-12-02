@@ -131,4 +131,19 @@ describe('Scene3D passes panel', () => {
     host.querySelectorAll('.s3p-eye')[0].click();
     expect(select(host, 'Pass style').value).toBe('custom');
   });
+
+  test('w2: hatch layer and light-occlusion controls write the pass', () => {
+    mountFresh();
+    choose(select(host, 'Pass style'), 'level-hatching');
+    const fills = group.params.passes.filter((p) => p.family === 'fill');
+    expect(fills.map((p) => p.layer)).toEqual(['primary', 'cross']);
+    const card = cards()[0];
+    expect(select(card, 'Level 1: primary hatch hatch layer').value).toBe('primary');
+    choose(select(card, 'Level 1: primary hatch hatch layer'), 'cross');
+    expect(group.params.passes[0].layer).toBe('cross');
+    choose(select(cards()[0], 'Level 1: primary hatch light occlusion'), 'self');
+    expect(group.params.passes[0].occlusion).toBe(false);
+    // an outline pass has no hatch layer control
+    expect(select(cards()[2], 'Outline hatch layer')).toBeNull();
+  });
 });

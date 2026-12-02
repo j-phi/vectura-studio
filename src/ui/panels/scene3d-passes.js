@@ -181,6 +181,32 @@
           onChange: (v) => patch((t) => { t.band = Number(v); t.bands = 3; }),
         }));
       }
+      /* w2-scene3d: level hatching controls */
+      if (pass.family === 'fill') {
+        comps.push(UI.Select(field(body, 'Hatch'), {
+          options: P.LAYERS.map((m) => ({ value: m.id, label: m.label })),
+          value: pass.layer || 'any',
+          ariaLabel: `${pass.name} hatch layer`,
+          onChange: (v) => patch((t) => { t.layer = v; }),
+        }));
+      }
+      if (pass.mask === 'light' || pass.mask === 'shadow') {
+        comps.push(UI.Slider(field(body, 'Cut'), {
+          value: pass.threshold, min: 0.05, max: 0.95, step: 0.05,
+          defaultValue: P.newPass(pass.family).threshold,
+          ariaLabel: `${pass.name} tone cut`,
+          onCommit: (v) => patch((t) => { t.threshold = Number(v); }),
+        }));
+      }
+      if (pass.mask !== 'all') {
+        comps.push(UI.Select(field(body, 'Shading'), {
+          options: [{ value: 'self', label: 'Each surface alone' }, { value: 'occluded', label: 'Objects shade each other' }],
+          value: pass.occlusion ? 'occluded' : 'self',
+          ariaLabel: `${pass.name} light occlusion`,
+          onChange: (v) => patch((t) => { t.occlusion = v === 'occluded'; }),
+        }));
+      }
+      /* end w2-scene3d */
       comps.push(UI.Select(field(body, 'Show'), {
         options: P.VISIBILITIES.map((m) => ({ value: m.id, label: m.label })),
         value: pass.visibility,
