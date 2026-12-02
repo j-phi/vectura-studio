@@ -157,10 +157,11 @@
       invert: { label: 'Dark paper (invert)', type: 'checkbox' },
       dotMode: { label: 'Dot', type: 'select', options: [['circle', 'Circle'], ['tap', 'Tap']] },
       sparseFactor: { label: 'Light spacing', min: 1, max: 10, step: 0.1 },
+      maxDots: { label: 'Max dots (0 = auto)', min: 0, max: 20000, step: 50 },
     },
   });
   /* end w2-image-d */
-  const HIDDEN = new Set(['stepMm', 'penWidthMm', 'maxLines', 'maxSamples', 'maxPoints', 'toneCutoff', 'maxPaths']);
+  const HIDDEN = new Set(['stepMm', 'penWidthMm', 'maxLines', 'maxSamples', 'maxPoints', 'toneCutoff', 'maxPaths', 'maxCells']);
 
   const prettify = (key) => {
     const base = key.replace(/(Mm|Deg)$/, '').replace(/([a-z])([A-Z])/g, '$1 $2');

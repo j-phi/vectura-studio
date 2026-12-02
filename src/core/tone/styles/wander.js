@@ -28,6 +28,7 @@
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const MIN_GAP_FACTOR = 1.45;
   const DEPLETE = 0.15; // darkness removed at the centre of one stamp (a pass takes ~0.3: darker tone needs more passes, so more length)
+  const AUTO_STEPS = 6500; // default pen-step budget
   const BLOCK = 16; // block size (cells) of the darkest-spot index
   const MODES = ['free', 'maze', 'curly', 'swirl', 'edge'];
 
@@ -54,7 +55,8 @@
     penWidthMm: 0.3,
     toneCutoff: 0.05, // darkness below this is ignored
     maxPaths: 3000, // work cap: strokes
-    maxPoints: 80000, // work cap: pen steps
+    maxPoints: 0, // work cap: pen steps; 0 = auto (AUTO_STEPS, about 250 ms; keeps an A4 page interactive)
+    maxCells: 80000, // working-grid cap (coarsens the grid on big pictures)
   };
 
   // Corner-cutting subdivision; keeps the end points. Returns a new {x,y} array.
@@ -118,13 +120,15 @@
       const strength = clamp(num(p.modeStrength, DEFAULTS.modeStrength), 0, 2);
       const cutoff = clamp(num(p.toneCutoff, DEFAULTS.toneCutoff), 0, 0.95);
       const maxPaths = Math.max(1, Math.floor(num(p.maxPaths, DEFAULTS.maxPaths)));
-      const maxPoints = Math.max(10, Math.floor(num(p.maxPoints, DEFAULTS.maxPoints)));
+      const userPoints = Math.floor(num(p.maxPoints, DEFAULTS.maxPoints));
+      const maxPoints = userPoints > 0 ? Math.max(10, userPoints) : AUTO_STEPS;
+      const maxCells = Math.max(10000, Math.floor(num(p.maxCells, DEFAULTS.maxCells)));
       const minStroke = Math.max(0, num(p.minStrokeMm, DEFAULTS.minStrokeMm));
       const x0 = num(toneMap.x0, 0); const y0 = num(toneMap.y0, 0);
 
       // Working grid: pitch follows the pen so the footprint spans a few cells.
       let pitch = Math.max(0.12, gap * 0.5);
-      while ((Math.ceil(W / pitch) + 1) * (Math.ceil(H / pitch) + 1) > 1500000) pitch *= 1.2;
+      while ((Math.ceil(W / pitch) + 1) * (Math.ceil(H / pitch) + 1) > maxCells) pitch *= 1.1;
       const cols = Math.ceil(W / pitch) + 1; const rows = Math.ceil(H / pitch) + 1;
       const work = new Float32Array(cols * rows);
       let total = 0; let cx = 0; let cy = 0;
@@ -361,7 +365,7 @@
       if (limited && spent < budget * 0.98) {
         out.capped = true;
         const which = strokes >= maxPaths ? 'Min Stroke' : 'Ink Amount';
-        out.message = `Wandering Pen stopped at its work limit (${steps} steps, ${strokes} strokes) before the whole ink amount was spent. Lower Ink Amount or raise Step to cover the picture.`;
+        out.message = `Wandering Pen stopped at its work limit (${steps} steps, ${strokes} strokes) to keep the preview fast, before the whole ink amount was spent. Lower Ink Amount to spread the pen over the whole picture.`;
         notes.push({ control: which, message: out.message });
       }
       void stopReason;
