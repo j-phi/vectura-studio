@@ -55,6 +55,18 @@ describe('curveShape (star, heart, rose)', () => {
     expect(span(gen({ kind: 'heart', heartWidth: 140 })[0])).toBeGreaterThan(span(path));
   });
 
+  test('heart is centered in its box and stays inside it at every size', () => {
+    [70, 100, 150].forEach((size) => {
+      const [path] = gen({ kind: 'heart', size });
+      const r = ((BOUNDS.height - BOUNDS.m * 2) * 0.5) * (size / 100);
+      const cy = BOUNDS.height / 2;
+      const ys = path.map((q) => q.y - cy);
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(-r - 1e-6);
+      expect(Math.max(...ys)).toBeLessThanOrEqual(r + 1e-6);
+      expect(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2)).toBeLessThan(0.005 * r); // sampled, so within half a percent
+    });
+  });
+
   test('rose: k = petals / denominator closes the curve and stays inside the size circle', () => {
     [[5, 1], [3, 1], [2, 1], [5, 2], [7, 3]].forEach(([petals, petalDenominator]) => {
       const [path] = gen({ kind: 'rose', petals, petalDenominator });

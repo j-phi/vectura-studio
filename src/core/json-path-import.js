@@ -44,6 +44,8 @@
         return fail(`"${key}" must be a positive number when present.`);
       }
     }
+    if (isNum(doc.width) && !isNum(doc.width * k)) return fail('"width" is too large once converted to millimeters.');
+    if (isNum(doc.height) && !isNum(doc.height * k)) return fail('"height" is too large once converted to millimeters.');
     let layers = doc.layers;
     if (layers == null && Array.isArray(doc.paths)) layers = [{ name: doc.name, color: doc.color, paths: doc.paths }];
     if (!Array.isArray(layers) || !layers.length) {
@@ -67,6 +69,7 @@
         if (typeof layer.color === 'string' && COLOR_RE.test(layer.color.trim())) stroke = layer.color.trim();
         else warnings.push(`${where}.color "${layer.color}" is not a color; the default pen color is used.`);
       }
+      if (isNum(layer.strokeWidth) && !isNum(layer.strokeWidth * k)) return fail(`${where}.strokeWidth is too large once converted to millimeters.`);
       const paths = [];
       for (let pi = 0; pi < layer.paths.length; pi++) {
         const p = layer.paths[pi];
@@ -84,7 +87,10 @@
           if (!Array.isArray(q) || q.length < 2 || !isNum(q[0]) || !isNum(q[1])) {
             return fail(`${pw}.points[${qi}] must be [x, y] with finite numbers.`);
           }
-          pts.push({ x: q[0] * k, y: q[1] * k });
+          const sx = q[0] * k; const sy = q[1] * k;
+          // Validate after scaling: 1e308 in inches overflows to Infinity.
+          if (!isNum(sx) || !isNum(sy)) return fail(`${pw}.points[${qi}] must be finite numbers once converted to millimeters.`);
+          pts.push({ x: sx, y: sy });
         }
         let closed = false;
         if (p.closed != null && typeof p.closed !== 'boolean') return fail(`${pw}.closed must be true or false.`);

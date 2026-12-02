@@ -43,3 +43,7 @@ Shared (small, additive, each in `w2-workflow` comment blocks where the format a
 - Persist file handles in IndexedDB so a link survives a page reload and re-requests permission.
 - Fuzz the Schneider fit with degenerate strokes (all samples collinear, huge sample counts, NaN pointer coordinates).
 - Add `curves` / bezier control points (`in`, `out`) to the JSON path format.
+
+## Review fixes
+- Heart outline is centered on its box (y offset sign fixed); it no longer spills at size >= 100.
+- JSON import checks finiteness after unit scaling (points, width, height, strokeWidth), so 1e308 in inches is rejected with a clear error.

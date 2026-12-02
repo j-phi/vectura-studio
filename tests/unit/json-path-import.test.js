@@ -47,6 +47,14 @@ describe('JsonPathImport.parse', () => {
     expect(tap[1].y).toBe(tap[0].y);
   });
 
+  test('rejects values that overflow to Infinity once scaled to millimeters', () => {
+    const r = load().parse({ units: 'in', layers: [{ paths: [{ points: [[1e308, 0], [1, 1]] }] }] });
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/finite/);
+    expect(load().parse({ units: 'in', width: 1e308, height: 1, layers: [{ paths: [{ points: [[0, 0], [1, 1]] }] }] }).ok).toBe(false);
+    expect(load().parse({ units: 'in', layers: [{ strokeWidth: 1e308, paths: [{ points: [[0, 0], [1, 1]] }] }] }).ok).toBe(false);
+  });
+
   test('converts units to millimeters', () => {
     const r = load().parse({ units: 'in', width: 2, height: 1, layers: [{ paths: [{ points: [[1, 1], [2, 1]] }] }] });
     expect(r.groups[0].paths[0][0].x).toBeCloseTo(25.4, 9);
