@@ -20762,3 +20762,41 @@ textarea.stp-in { height: auto; padding: 10px 12px; font-family: var(--font-mono
 /* Save As needs the File System Access API: the `hidden` attribute must win over .top-menu-item's display. */
 #btn-save-vectura-as[hidden] { display: none; }
 /* === w1-touchfix end === */
+
+/* w2-presentation */
+.pres-strip { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 40; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-panel); color: var(--ui-text); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
+.pres-strip[hidden] { display: none; }
+.pres-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pres-title { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ui-muted); margin-right: auto; }
+.pres-btn, .pres-ease { height: 30px; padding: 0 12px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-ctrl); color: var(--ui-text); font-size: 13px; cursor: pointer; }
+.pres-btn:hover:not(:disabled) { background: var(--ui-ctrl-hov); }
+.pres-btn:disabled, .pres-ease:disabled { opacity: 0.45; cursor: default; }
+.pres-btn[aria-pressed="true"], .pres-play { border-color: var(--ui-accent); }
+.pres-btn[aria-pressed="true"] { background: var(--ui-accent); color: var(--ui-on-accent, var(--ui-bg)); }
+.pres-cards { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 6px; }
+.pres-empty { margin: 0; padding: 14px 4px; font-size: 13px; color: var(--ui-text-2); }
+.pres-card { user-select: none; -webkit-user-select: none; flex: none; width: 176px; display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-panel-alt); cursor: grab; }
+.pres-card:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.pres-card.is-dragging { opacity: 0.45; }
+.pres-card.is-over { border-color: var(--ui-accent); box-shadow: 0 0 0 2px var(--ui-accent); }
+.pres-thumb { touch-action: none; position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 5px; background: var(--ui-bg); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.pres-thumb img { pointer-events: none; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pres-thumb-n { font-size: 28px; color: var(--ui-muted); }
+.pres-badge { position: absolute; left: 4px; top: 4px; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: var(--ui-panel); color: var(--ui-text); font-size: 11px; text-align: center; }
+.pres-del { position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; border: 0; border-radius: 11px; background: var(--ui-panel); color: var(--ui-text); font-size: 15px; line-height: 1; cursor: pointer; }
+.pres-del:hover:not(:disabled) { background: var(--ui-danger); color: #fff; }
+.pres-del:disabled { opacity: 0.4; cursor: default; }
+.pres-name-row { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.pres-mini { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--ui-text-2); font-size: 12px; cursor: pointer; }
+.pres-mini:hover:not(:disabled) { background: var(--ui-ctrl-hov); color: var(--ui-text); }
+.pres-mini:disabled { opacity: 0.3; cursor: default; }
+.pres-name { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; }
+.pres-name-input { user-select: text; -webkit-user-select: text; width: 100%; height: 22px; padding: 0 4px; font-size: 13px; border: 1px solid var(--ui-accent); border-radius: 4px; background: var(--ui-ctrl); color: var(--ui-text); }
+.pres-dur { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ui-text-2); }
+.pres-dur-lbl { flex: 1; }
+.pres-dur-input { width: 56px; height: 22px; padding: 0 4px; font-size: 12px; border: 1px solid var(--ui-border); border-radius: 4px; background: var(--ui-ctrl); color: var(--ui-text); }
+.pres-dur-input:disabled { opacity: 0.45; }
+.pres-progress { height: 4px; border-radius: 2px; background: var(--ui-ctrl); overflow: hidden; }
+.pres-progress-bar { height: 100%; width: 0; background: var(--ui-accent); }
+body.presentation-playing #main-canvas, body.presentation-playing #left-pane, body.presentation-playing #right-pane, body.presentation-playing #tool-bar { pointer-events: none; }
+/* end w2-presentation */
