@@ -232,10 +232,18 @@ describe('portrait streamlines and topography', () => {
       expect(pts(cut).every((q) => Math.hypot(q.x - 30, q.y - 30) < 18 + 1.5)).toBe(true); // disc radius 18 mm
       expect(pts(cut).some((q) => Math.hypot(q.x - 51, q.y - 9) < 4)).toBe(false); // speck gone
     });
-    test('level budget raises the step and names Spacing', () => {
+    test('level budget raises the step and names Contour Spacing', () => {
       const res = topo(dark(), { backgroundCutoff: 0, spacingMm: 0.5, maxLevels: 10 });
-      expect(res.notes.some((n) => n.control === 'Spacing')).toBe(true);
+      expect(res.notes.some((n) => n.control === 'Contour Spacing')).toBe(true);
       expect(res.length).toBeGreaterThan(0);
+    });
+    test('work budget: a big picture at defaults stays inside the cell-level budget and names Contour Spacing', () => {
+      const big = V.ToneMap.fromImageData(raster(60, 84, (u, v) => (Math.hypot(u - 0.5, v - 0.5) < 0.45 ? 0.2 : 0.9)), { widthMm: 210, heightMm: 297, cellSizeMm: 0.5 });
+      const res = topo(big, { backgroundCutoff: 0 });
+      const cells = (Math.ceil(210 / 0.8) + 1) * (Math.ceil(297 / 0.8) + 1);
+      const levelsUsed = Math.max(...res.map((r) => r.meta.level)) + 1;
+      expect(levelsUsed * cells).toBeLessThanOrEqual(20000000);
+      expect(res.notes.some((n) => n.control === 'Contour Spacing' && /too long/.test(n.message))).toBe(true);
     });
     test('all-white picture with background removal yields nothing and no error', () => {
       const res = topo(toneOf(raster(8, 8, () => 1)), {});

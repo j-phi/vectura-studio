@@ -173,9 +173,11 @@
     if (!style) return [];
     const table = META[styleId] || {};
     const out = [];
-    Object.keys(style.defaults || {}).forEach((key) => {
+    const seeded = (Vectura.TONE_CONFIG && Vectura.TONE_CONFIG.newEntryParams && Vectura.TONE_CONFIG.newEntryParams[styleId]) || {}; // w2-image-b
+    const allDefs = { ...(style.defaults || {}), ...seeded };
+    Object.keys(allDefs).forEach((key) => {
       if (HIDDEN.has(key)) return;
-      const def = style.defaults[key];
+      const def = allDefs[key];
       const m = table[key] || {};
       /* w2-image-d */
       if (m.type === 'select' || m.type === 'text' || Array.isArray(m.options) /* w2-image-b */) { out.push({ key, label: m.label || prettify(key), type: m.type || 'select', options: m.options || [], def, headline: !!m.headline }); return; }
@@ -387,7 +389,7 @@
       stack.push(T.newEntry(style, { mask: stack.length ? 'shadow' : 'all' }));
       selection.set(layer.id, stack.length - 1);
     });
-    div.querySelectorAll('[data-it-style]').forEach((b) => { b.onclick = () => apply(() => { entry.style = b.dataset.itStyle; entry.params = {}; }); });
+    div.querySelectorAll('[data-it-style]').forEach((b) => { b.onclick = () => apply(() => { entry.style = b.dataset.itStyle; entry.params = T.newEntryParams(b.dataset.itStyle); }); });
 
     // Selected entry editor.
     const host = div.querySelector('[data-it-entry]');

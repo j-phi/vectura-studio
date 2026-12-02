@@ -59,7 +59,8 @@
     edgeBlend: 0.5, // 0..1: share of image-edge direction blended into circles/rays/noise/waves/straight
     clearance: 0.8, // a line stops when closer than this share of the local gap to another line
     gapPens: 0, // full-ink gap in pen widths (0 = use spacingMm)
-    turnLimitDeg: 45, // maximum turn per mm of line (smoothness)
+    // turnLimitDeg (max turn per mm) has no default here: layers saved without it keep the old unlimited turn and
+    // two-sided first step. New layers get 45 from TONE_CONFIG.newEntryParams.flow.
     seedMode: 'random', // 'random' | 'center' | 'grid'
     centerX: 0.5, // circles/rays centre and center-out start, 0..1 across the picture
     centerY: 0.5,
@@ -116,7 +117,7 @@
       // Step size: small enough that point-to-point checks track polyline spacing (<= ~0.35 x gap).
       const step = Math.max(0.05, Math.min(num(p.stepMm, DEFAULTS.stepMm), gap * 0.35));
       const minLen = Math.max(0, num(p.minLengthMm, DEFAULTS.minLengthMm));
-      const maxTurn = (clamp(num(p.turnLimitDeg, DEFAULTS.turnLimitDeg), 1, 360) * Math.PI / 180) * step; // radians per step
+      const maxTurn = p.turnLimitDeg == null ? Infinity : (clamp(num(p.turnLimitDeg, 45), 1, 360) * Math.PI / 180) * step; // radians per step; Infinity = limit off (old layers)
 
       // ---- Orientation field (doubled-angle vectors on a grid, bilinear) ----
       const fieldCell = Math.max(0.4, Math.max(W, H) / 400, toneMap.cellSizeMm || 0.5);
@@ -171,8 +172,8 @@
         const waveLen = Math.max(1, num(p.waveLengthMm, DEFAULTS.waveLengthMm));
         const waveAmp = (num(p.waveAmpDeg, DEFAULTS.waveAmpDeg) * Math.PI) / 180;
         const NoiseCtor = Vectura.SimpleNoise;
-        const noiseSeed = Math.floor(rand() * 100000);
-        const noise = mode === 'noise' && NoiseCtor ? new NoiseCtor(noiseSeed) : null;
+        // Only 'noise' draws from the RNG here: any other mode must leave the stream untouched (legacy 'angle' parity).
+        const noise = mode === 'noise' && NoiseCtor ? new NoiseCtor(Math.floor(rand() * 100000)) : null;
         const pattern = (x, y) => {
           switch (mode) {
             case 'circles': return Math.atan2(y - cy, x - cx) + Math.PI / 2;
