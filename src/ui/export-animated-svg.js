@@ -97,7 +97,7 @@
   const buildSequence = (frames, opts = {}) => {
     const width = opts.width ?? 100;
     const height = opts.height ?? 100;
-    const fps = Math.max(1, opts.fps ?? 8);
+    const fps = Math.max(0.01, opts.fps ?? 8); // below 1 is allowed: a long sequence is spread over its true duration
     const p = Number.isFinite(opts.precision) ? opts.precision : 2;
     const list = frames || [];
     const n = Math.max(1, list.length);

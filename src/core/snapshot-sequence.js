@@ -63,8 +63,27 @@
 
   // ── generic interpolation ─────────────────────────────────────────────
   // Same shape and a number on both sides: blend. Anything else: the nearer keyframe wins.
+  // `discrete` is a context: has(key) = switch at the midpoint (id/index keys, anything ending in "seed", select controls),
+  // whole(key) = blend then round (integer-step controls, from the control registry when it is loaded).
+  const makeCtx = (layerType) => {
+    const names = new Set(cfg().discreteNumberKeys);
+    const defs = (G.Vectura && G.Vectura.UI && G.Vectura.UI.CONTROL_DEFS && G.Vectura.UI.CONTROL_DEFS[layerType]) || null;
+    const byId = new Map();
+    if (Array.isArray(defs)) defs.forEach((d) => { if (d && d.id) byId.set(d.id, d); });
+    return {
+      has: (key) => names.has(key) || /seed$/i.test(`${key}`) || (byId.has(key) && ['select', 'checkbox', 'toggle'].includes(byId.get(key).type)),
+      whole: (key) => {
+        const d = byId.get(key);
+        return Boolean(d && d.type === 'range' && Number.isInteger(d.step) && d.step >= 1 && Number.isInteger(d.min == null ? 0 : d.min));
+      },
+    };
+  };
   const lerp = (a, b, t, key, discrete) => {
-    if (isNum(a) && isNum(b)) return discrete.has(key) ? (t < 0.5 ? a : b) : a + (b - a) * t;
+    if (isNum(a) && isNum(b)) {
+      if (discrete.has(key)) return t < 0.5 ? a : b;
+      const v = a + (b - a) * t;
+      return discrete.whole(key) ? Math.round(v) : v;
+    }
     if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((v, i) => lerp(v, b[i], t, key, discrete));
     if (isObj(a) && isObj(b)) {
       const base = t < 0.5 ? a : b;
@@ -84,7 +103,6 @@
     if (!a) return clone(b);
     if (!b) return clone(a);
     const tt = clamp(t, 0, 1);
-    const discrete = new Set(cfg().discreteNumberKeys);
     const near = tt < 0.5 ? a : b;
     const far = tt < 0.5 ? b : a;
     const out = clone(near);
@@ -95,7 +113,7 @@
     if (out.engine && Array.isArray(out.engine.layers)) {
       out.engine.layers = out.engine.layers.map((layer) => {
         if (!aLayers.has(layer.id) || !bLayers.has(layer.id) || !farLayers.has(layer.id)) return layer;
-        return lerp(aLayers.get(layer.id), bLayers.get(layer.id), tt, 'layer', discrete);
+        return lerp(aLayers.get(layer.id), bLayers.get(layer.id), tt, 'layer', makeCtx(layer.type));
       });
     }
     // Page: colour and the paper's own numbers. Sheet size and machine are discrete.
@@ -104,7 +122,7 @@
       const sb = b.settings || {};
       if (parseHex(sa.bgColor) && parseHex(sb.bgColor)) out.settings.bgColor = lerpColor(sa.bgColor, sb.bgColor, tt);
       if (isObj(sa.paper) && isObj(sb.paper) && isObj(out.settings.paper)) {
-        const p = lerp(sa.paper, sb.paper, tt, 'paper', discrete);
+        const p = lerp(sa.paper, sb.paper, tt, 'paper', makeCtx('paper'));
         if (parseHex(sa.paper.color) && parseHex(sb.paper.color)) p.color = lerpColor(sa.paper.color, sb.paper.color, tt);
         out.settings.paper = p;
       }

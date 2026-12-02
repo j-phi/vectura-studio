@@ -148,6 +148,69 @@ describe('Snapshot sequence in the app', () => {
     expect(ctl.isBusy()).toBe(false);
   });
 
+  test('margin, stroke width and precision are applied per frame', async () => {
+    const [a, b] = ctl.sequence.snapshots;
+    const prev = [a.state.settings.margin, b.state.settings.margin, a.state.settings.precision, b.state.settings.precision, a.state.settings.strokeWidth, b.state.settings.strokeWidth];
+    Object.assign(a.state.settings, { margin: 5, precision: 2, strokeWidth: 0.2 });
+    Object.assign(b.state.settings, { margin: 25, precision: 4, strokeWidth: 0.8 });
+    const seen = [];
+    const realSnap = app.ui.getExportSnapshot.bind(app.ui);
+    app.ui.getExportSnapshot = (...args) => { const S = window.Vectura.SETTINGS; seen.push([S.margin, S.precision, S.strokeWidth]); return realSnap(...args); };
+    const real = window.Vectura.Download.saveBlob;
+    window.Vectura.Download.saveBlob = async () => 'downloaded';
+    try { await ctl.exportAnimated(); } finally { window.Vectura.Download.saveBlob = real; app.ui.getExportSnapshot = realSnap; }
+    expect(seen[0]).toEqual([5, 2, 0.2]);
+    expect(seen[seen.length - 1]).toEqual([25, 4, 0.8]);
+    [a.state.settings.margin, b.state.settings.margin, a.state.settings.precision, b.state.settings.precision, a.state.settings.strokeWidth, b.state.settings.strokeWidth] = prev;
+  });
+
+  test('a sequence over 96 s keeps its true duration and the toast says so', async () => {
+    const [a, b] = ctl.sequence.snapshots;
+    const old = [a.durationMs, b.durationMs];
+    const third = ctl.capture(); // the last card's own duration is not played: 60 + 60 s before it
+    a.durationMs = 60000; b.durationMs = 60000;
+    ctl.setLoop(false);
+    let blob = null;
+    const real = window.Vectura.Download.saveBlob;
+    window.Vectura.Download.saveBlob = async (x) => { blob = x; return 'downloaded'; };
+    try { await ctl.exportAnimated(); } finally { window.Vectura.Download.saveBlob = real; }
+    const svg = await new Promise((resolve) => { const r = new window.FileReader(); r.onload = () => resolve(r.result); r.readAsText(blob); });
+    const dur = Number(/dur="([\d.]+)s"/.exec(svg)[1]);
+    expect(dur).toBeGreaterThan(115); // a 1 fps floor would have played it in 96 s
+    expect(document.getElementById('canvas-toast').textContent).toMatch(/one frame every 1\.3 seconds/);
+    [a.durationMs, b.durationMs] = old;
+    ctl.remove(third.id);
+  });
+
+  test('a document replaced during an export is not overwritten, and the UI is locked while it runs', async () => {
+    const real = window.Vectura.Download.saveBlob;
+    let saves = 0;
+    window.Vectura.Download.saveBlob = async () => { saves += 1; return 'downloaded'; };
+    const realSnap = app.ui.getExportSnapshot.bind(app.ui);
+    let calls = 0; let lockedSeen = false;
+    app.ui.getExportSnapshot = (...args) => {
+      calls += 1;
+      lockedSeen = lockedSeen || document.body.classList.contains('presentation-playing');
+      return realSnap(...args);
+    };
+    let marker;
+    try {
+      const run = ctl.exportAnimated();
+      await wait(0);
+      app.engine.layers.find((l) => l.id === layerId).params[numKey] += 123;
+      marker = docKey();
+      ctl.beforeDocumentReplace();
+      const ok = await run;
+      expect(ok).toBe(false);
+    } finally { window.Vectura.Download.saveBlob = real; app.ui.getExportSnapshot = realSnap; }
+    expect(lockedSeen).toBe(true);
+    expect(saves).toBe(0);
+    expect(docKey()).toBe(marker);
+    expect(ctl.isBusy()).toBe(false);
+    expect(document.body.classList.contains('presentation-playing')).toBe(false);
+    layer().params[numKey] -= 123;
+  });
+
   test('the sequence is saved in an optional field and comes back on open', () => {
     ctl.setEasing('cubic-out');
     ctl.setLoop(true);
