@@ -277,6 +277,108 @@
   const packFaces = () => PACK_ORDER.concat(userFaceIds).filter((id) => packFace(id))
     .map((id) => ({ id, label: packFace(id).label, group: packFace(id).group || 'Single-stroke', user: userFaceIds.indexOf(id) >= 0 }));
 
+
+  /* w2-lettering: cross-face fallbacks (box drawing / geometric dingbats from the
+   * dingbats face, Latin-1 accents composed from base glyph + mark). A face's own
+   * glyph always wins; these only fill characters the face does not carry. */
+  const ACCENTS = {
+    'À': ['A', 'grave'], 'Á': ['A', 'acute'], 'Â': ['A', 'circ'], 'Ã': ['A', 'tilde'], 'Ä': ['A', 'diaer'], 'Å': ['A', 'ring'], 'Ç': ['C', 'cedil'],
+    'È': ['E', 'grave'], 'É': ['E', 'acute'], 'Ê': ['E', 'circ'], 'Ë': ['E', 'diaer'], 'Ì': ['I', 'grave'], 'Í': ['I', 'acute'], 'Î': ['I', 'circ'], 'Ï': ['I', 'diaer'],
+    'Ñ': ['N', 'tilde'], 'Ò': ['O', 'grave'], 'Ó': ['O', 'acute'], 'Ô': ['O', 'circ'], 'Õ': ['O', 'tilde'], 'Ö': ['O', 'diaer'],
+    'Ù': ['U', 'grave'], 'Ú': ['U', 'acute'], 'Û': ['U', 'circ'], 'Ü': ['U', 'diaer'], 'Ý': ['Y', 'acute'],
+    'à': ['a', 'grave'], 'á': ['a', 'acute'], 'â': ['a', 'circ'], 'ã': ['a', 'tilde'], 'ä': ['a', 'diaer'], 'å': ['a', 'ring'], 'ç': ['c', 'cedil'],
+    'è': ['e', 'grave'], 'é': ['e', 'acute'], 'ê': ['e', 'circ'], 'ë': ['e', 'diaer'], 'ì': ['i', 'grave'], 'í': ['i', 'acute'], 'î': ['i', 'circ'], 'ï': ['i', 'diaer'],
+    'ñ': ['n', 'tilde'], 'ò': ['o', 'grave'], 'ó': ['o', 'acute'], 'ô': ['o', 'circ'], 'õ': ['o', 'tilde'], 'ö': ['o', 'diaer'],
+    'ù': ['u', 'grave'], 'ú': ['u', 'acute'], 'û': ['u', 'circ'], 'ü': ['u', 'diaer'], 'ý': ['y', 'acute'], 'ÿ': ['y', 'diaer'],
+  };
+  const catmull = (pts, per = 6) => {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)]; const p1 = pts[i]; const p2 = pts[i + 1]; const p3 = pts[Math.min(pts.length - 1, i + 2)];
+      for (let k = 0; k < per; k++) {
+        const t = k / per; const t2 = t * t; const t3 = t2 * t;
+        out.push([0, 1].map((a) => 0.5 * ((2 * p1[a]) + (-p0[a] + p2[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t2 + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t3)));
+      }
+    }
+    out.push(pts[pts.length - 1].slice());
+    return out;
+  };
+  const curveOf = (pts) => { pts.curve = true; return pts; };
+  // Mark strokes centred on x = 0 with y measured from the mark's baseline (its lowest
+  // point) upward-negative; h = half width, t = height. Placed by composeGlyph().
+  const markStrokes = (kind, h, t) => {
+    switch (kind) {
+      case 'acute': return [[[-0.55 * h, 0], [0.7 * h, -t]]];
+      case 'grave': return [[[0.55 * h, 0], [-0.7 * h, -t]]];
+      case 'circ': return [[[-h, 0], [0, -t], [h, 0]]];
+      case 'tilde': {
+        const a = t * 0.38;
+        return [curveOf(catmull([[-h, -a * 0.2], [-h * 0.45, -a * 1.9], [h * 0.1, -a], [h * 0.55, -a * 0.1 - 0.0], [h, -a * 1.7]], 6))];
+      }
+      case 'diaer': return [[[-0.55 * h, 0], [-0.55 * h, -0.5]], [[0.55 * h, 0], [0.55 * h, -0.5]]];
+      case 'ring': {
+        const r = Math.min(h * 0.62, t * 0.62); const n = 14; const pts = [];
+        for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + (i / n) * Math.PI * 2; pts.push([r * Math.cos(a), -r - r * Math.sin(a)]); }
+        return [curveOf(pts)];
+      }
+      default: return [];
+    }
+  };
+  const bbox = (strokes) => {
+    let x0 = Infinity; let x1 = -Infinity; let y0 = Infinity; let y1 = -Infinity;
+    strokes.forEach((st) => st.forEach(([x, y]) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }));
+    return { x0, x1, y0, y1 };
+  };
+  // Compose base + mark. Marks position from the base glyph's own bounds, so every
+  // face (any x-height, slant or width) gets a centred, cleanly spaced mark.
+  const composeGlyph = (base, mark) => {
+    if (!base || !base.s.length) return null;
+    let strokes = base.s.slice();
+    if (mark !== 'cedil' && strokes.length > 1) {
+      // dotless stem: drop a small separate dot stroke above the main stroke (i)
+      const bb = strokes.map((st) => bbox([st]));
+      const main = bb.reduce((m, b) => (b.y1 - b.y0 > m.y1 - m.y0 ? b : m), bb[0]);
+      strokes = strokes.filter((_, i) => !((bb[i].y1 - bb[i].y0) < 2 && bb[i].y1 < main.y0 - 0.3));
+    }
+    const b = bbox(strokes);
+    const cx = (b.x0 + b.x1) / 2; const gw = b.x1 - b.x0;
+    const upper = (b.y1 - b.y0) > 11.5; // cap-height letter vs x-height letter
+    const h = Math.max(1.3, Math.min(2.3, gw * 0.24)); const t = upper ? 2.4 : 2.1;
+    const marks = [];
+    if (mark === 'cedil') {
+      const y = b.y1; const cxx = cx + 0.2;
+      marks.push(curveOf(catmull([[cxx, y], [cxx, y + 1], [cxx + 1.1, y + 1.6], [cxx + 0.7, y + 2.6], [cxx - 0.9, y + 2.5]], 6)));
+    } else {
+      const gap = upper ? 1.5 : 1.4;
+      const yBase = b.y0 - gap - (mark === 'diaer' ? 0.5 : 0);
+      markStrokes(mark, h, t).forEach((ms) => {
+        const pts = ms.map(([x, y]) => [cx + x, yBase + y]);
+        if (ms.curve) pts.curve = true;
+        marks.push(pts);
+      });
+    }
+    return { w: base.w, s: strokes.concat(marks) };
+  };
+  const builtinFallbackCache = Object.create(null);
+  const rawFace = (face, ch) => (face ? packGlyph(face, ch) : glyph(ch));
+  const fallbackGlyph = (face, ch) => {
+    const fallbackCache = face ? (face._fc || (face._fc = Object.create(null))) : builtinFallbackCache;
+    const key = ch;
+    if (key in fallbackCache) return fallbackCache[key];
+    let out = null;
+    const code = ch.charCodeAt(0);
+    if (code >= 0x2190 && ch.length === 1) {
+      const d = packFace('ss-dingbats');
+      if (d && (Object.prototype.hasOwnProperty.call(d.glyphs, ch) || (d.alias && d.alias[ch]))) out = packGlyph(d, ch);
+    } else if (ACCENTS[ch]) {
+      out = composeGlyph(rawFace(face, ACCENTS[ch][0]), ACCENTS[ch][1]);
+    }
+    fallbackCache[key] = out;
+    return out;
+  };
+  const lookupGlyph = (face, ch) => rawFace(face, ch) || fallbackGlyph(face, ch);
+  /* end w2-lettering */
+
   // Vertical anchor modes for stroke text. `cells` carry baselineY (mm, y down);
   // `size` is the cap height in mm. Returns the layout-space y that lands on the
   // layer's anchor for each mode (null when there are no cells).
@@ -440,7 +542,7 @@
     // glyphs centre in it, wider ones are squeezed to fit.
     const mono = opt.monospace === true;
     const monoCell = mono ? ((face && face.metrics && face.metrics.mono) || DEFAULT_MONO) : 0;
-    const lookup = (ch) => (face ? packGlyph(face, ch) : glyph(ch));
+    const lookup = (ch) => lookupGlyph(face, ch); // w2-lettering: fallbacks
     const blankGlyph = face ? (packGlyph(face, ' ') || { w: 6, s: [] }) : G[' '];
 
     // Per-character resolution: pick the drawn glyph plus its synthesis transform
@@ -748,7 +850,7 @@
     unregisterFace,
     isUserFace,
     builtinGlyphs: () => G,
-    faceGlyph: (id, ch) => { const f = packFace(id); return f ? packGlyph(f, ch) : glyph(ch); },
+    faceGlyph: (id, ch) => lookupGlyph(packFace(id), ch),
     valignModes: VALIGN_MODES,
     verticalAnchors,
     // Back-compat alias: callers that listed "fonts" still get the style list.
