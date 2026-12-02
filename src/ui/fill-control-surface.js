@@ -154,13 +154,13 @@
     /* w2-fills: Guided fill + pen-down hatching (option lists live in src/config/fills-guided.js) */
     { id: 'fillGuidedStyle',             label: 'Style',             type: 'select', optionsFn: () => Vectura.FILLS_GUIDED_CONFIG?.STYLE_OPTIONS || [], capKey: 'guidedStyle' },
     { id: 'fillGuideLayerId',            label: 'Guide layer',       type: 'select', optionsFn: () => guideLayerOptions(), capKey: 'guideLayer' },
-    { id: 'fillGuideReach',              label: 'Guide reach',       type: 'range',  min: 2,    max: 200, step: 1,    distance: true, capKey: 'guideReach' },
-    { id: 'fillGuideStrength',           label: 'Guide strength',    type: 'range',  min: 0,    max: 1,   step: 0.01, capKey: 'guideStrength' },
-    { id: 'fillGuideTighten',            label: 'Density tighten',   type: 'range',  min: 0,    max: 0.9, step: 0.01, capKey: 'guideTighten' },
+    { id: 'fillGuideReach',              label: 'Reach',       type: 'range',  min: 2,    max: 200, step: 1,    distance: true, capKey: 'guideReach' },
+    { id: 'fillGuideStrength',           label: 'Strength',    type: 'range',  min: 0,    max: 1,   step: 0.01, capKey: 'guideStrength' },
+    { id: 'fillGuideTighten',            label: 'Tighten',   type: 'range',  min: 0,    max: 0.9, step: 0.01, capKey: 'guideTighten' },
     { id: 'fillGuideWaviness',           label: 'Waviness',          type: 'range',  min: 0,    max: 1,   step: 0.01, capKey: 'guideWaviness' },
     { id: 'fillGuideSeed',               label: 'Seed',              type: 'range',  min: 0,    max: 999, step: 1,    capKey: 'guideSeed' },
-    { id: 'fillPenDown',                 label: 'Keep pen down',     type: 'select', optionsFn: () => Vectura.FILLS_GUIDED_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'penDown' },
-    { id: 'fillPenDownRound',            label: 'Rounded turns',     type: 'select', optionsFn: () => Vectura.FILLS_GUIDED_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'penDownRound' },
+    { id: 'fillPenDown',                 label: 'Pen down',     type: 'select', optionsFn: () => Vectura.FILLS_GUIDED_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'penDown' },
+    { id: 'fillPenDownRound',            label: 'Round turns',     type: 'select', optionsFn: () => Vectura.FILLS_GUIDED_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'penDownRound' },
     { id: 'fillPenDownOutline',          label: 'Outline',           type: 'select', optionsFn: () => Vectura.FILLS_GUIDED_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'penDownOutline' },
     { id: 'fillPenDownInset',            label: 'Inset',             type: 'range',  min: 0,    max: 10,  step: 0.1,  distance: true, capKey: 'penDownInset' },
     /* end w2-fills */
