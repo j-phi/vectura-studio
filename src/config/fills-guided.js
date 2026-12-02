@@ -35,6 +35,8 @@
     DENSITY_SPACING_REF: 16,
     MAX_LINES: 6000,
     MAX_POINTS: 400000,
+    // Pen-down link tests stop after this many edge examinations; the remaining rows stay separate strokes.
+    PEN_DOWN_MAX_CHECKS: 6000000,
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = Vectura.FILLS_GUIDED_CONFIG;
 }(typeof window !== 'undefined' ? window : globalThis));

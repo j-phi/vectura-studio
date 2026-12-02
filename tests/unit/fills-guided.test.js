@@ -120,16 +120,22 @@ describe('GuidedFill core', () => {
   });
 
   test('pen-down link midpoints stay inside the polygon, and a concave notch forces a lift', () => {
-    // C shape: the gap between the arms must not be bridged
-    const poly = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 20 }, { x: 20, y: 20 }, { x: 20, y: 40 }, { x: 60, y: 40 }, { x: 60, y: 60 }, { x: 0, y: 60 }];
+    // C shape open to the right: a 4 mm slot (y 20..24, x 20..60) separates two arms joined by a stem at x 0..20.
+    const poly = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 20 }, { x: 20, y: 20 }, { x: 20, y: 24 }, { x: 60, y: 24 }, { x: 60, y: 44 }, { x: 0, y: 44 }];
     const rows = [];
-    for (let y = 2; y < 60; y += 2) {
-      if (y < 20 || y > 40) rows.push([{ x: 0, y }, { x: 60, y }]);
-      else rows.push([{ x: 0, y }, { x: 20, y }]);
-    }
-    const joined = PD.join(rows, [poly], { spacing: 2, maxLinkMm: 6 });
+    for (let y = 2; y <= 18; y += 2) rows.push(rows.length % 2 === 0 ? [{ x: 0, y }, { x: 60, y }] : [{ x: 60, y }, { x: 0, y }]);
+    for (let y = 26; y <= 42; y += 2) rows.push(rows.length % 2 === 1 ? [{ x: 60, y }, { x: 0, y }] : [{ x: 0, y }, { x: 60, y }]);
+    // the top arm's last row ends at x = 60, so the nearest bottom-arm end (60, 26) is only reachable through the slot
+    const joined = PD.join(rows, [poly], { spacing: 2, maxLinkMm: 10 });
+    expect(joined.length).toBe(2); // exactly one pen lift, at the slot
+    expect(joined.stats.links).toBe(rows.length - 2);
     joined.stats.linkMidpoints.forEach((m) => expect(insideOrOn(poly, m.x, m.y)).toBe(true));
-    expect(joined.length).toBeGreaterThanOrEqual(1);
+    // no link bridges the slot
+    joined.forEach((chain) => chain.forEach((q, i) => {
+      if (!i) return;
+      const mx = (q.x + chain[i - 1].x) / 2; const my = (q.y + chain[i - 1].y) / 2;
+      expect(insideOrOn(poly, mx, my)).toBe(true);
+    }));
   });
 
   test('rounded turns replace straight links with arcs that stay inside', () => {
@@ -216,5 +222,169 @@ describe('Guided fill + pen-down through the fill record', () => {
     const plain = Ops.generateGeometryForLayer(layerFor({ ...rec, penDown: 'off' }));
     expect(paths.length).toBeLessThan(plain.length);
     expect(gen).toBeTruthy();
+  });
+});
+
+describe('Guided fill spacing grid (review fix)', () => {
+  test('a rejected too-short line does not keep blocking its neighbours in narrow corners', () => {
+    const GF = require('../../src/core/fills/guided-fill.js');
+    // spiky star: its tips are narrow corners where short stub lines get rejected
+    const poly = [[56.3, 30], [34.8, 34.8], [30, 57.3], [23.4, 36.6], [3.5, 30], [25.5, 25.5], [30, 5.7], [35.6, 24.4]].map(([x, y]) => ({ x, y }));
+    const sp = 3;
+    const pts = GF.generate([poly], { spacingMm: sp, angleDeg: 0 }).flat();
+    let unfilled = 0;
+    for (let x = 0.5; x < 60; x += 1.5) {
+      for (let y = 0.5; y < 60; y += 1.5) {
+        if (!inPoly(poly, x, y)) continue;
+        let d = Infinity;
+        for (const p of pts) d = Math.min(d, Math.hypot(p.x - x, p.y - y));
+        if (d > sp * 1.2) unfilled += 1;
+      }
+    }
+    expect(unfilled).toBeLessThanOrEqual(6); // 10 before the fix
+  });
+});
+
+describe('Guided fill guide search cost (review fix)', () => {
+  const GF = require('../../src/core/fills/guided-fill.js');
+  const bigRect = rect(0, 0, 400, 400);
+  // 200 dense horizontal guide lines: every lookup block holds tens of thousands of samples without a bound
+  const denseGuides = Array.from({ length: 200 }, (_, i) => [{ x: 0, y: i * 2 }, { x: 400, y: i * 2 }]);
+
+  test('a long dense guide layer at Reach 200 stays fast', () => {
+    const t0 = Date.now();
+    const out = GF.generate([bigRect], { spacingMm: 4, angleDeg: 0, guides: denseGuides, guideReachMm: 200, guideStrength: 1, maxLines: 400 });
+    const ms = Date.now() - t0;
+    expect(out.length).toBeGreaterThan(5);
+    expect(ms).toBeLessThan(1000); // ~2600 ms before the fix, ~170 ms after
+  });
+
+  test('guide geometry far outside the shape is ignored and a repeated build is identical', () => {
+    const far = [[{ x: 5000, y: 0 }, { x: 5000, y: 400 }]];
+    const poly = rect(0, 0, 100, 100);
+    const plain = GF.generate([poly], { spacingMm: 3, angleDeg: 10 });
+    const withFar = GF.generate([poly], { spacingMm: 3, angleDeg: 10, guides: far, guideReachMm: 30 });
+    expect(JSON.stringify(withFar)).toBe(JSON.stringify(plain));
+    const near = [[{ x: 10, y: 0 }, { x: 10, y: 100 }]];
+    const a = GF.generate([poly], { spacingMm: 3, angleDeg: 10, guides: near, guideReachMm: 30 });
+    const b = GF.generate([poly], { spacingMm: 3, angleDeg: 10, guides: near, guideReachMm: 30 });
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+});
+
+describe('Pen-down single surviving region (review fix)', () => {
+  let runtime; let gen;
+  beforeAll(async () => {
+    runtime = await loadVecturaRuntime();
+    gen = runtime.window.Vectura.AlgorithmRegistry._generatePatternFillPaths;
+  });
+  afterAll(() => runtime.cleanup());
+
+  test('a multi-region fill with one surviving region joins and outlines exactly once', () => {
+    const outer = rect(0, 0, 80, 50);
+    const degenerate = [{ x: 200, y: 0 }, { x: 210, y: 0 }, { x: 220, y: 0 }];
+    const ext = runtime.window.Vectura.FillsExt;
+    const origRun = ext.run; let calls = 0;
+    ext.run = (...a) => { calls += 1; return origRun(...a); };
+    try {
+      gen({
+        fillType: 'hatch', density: 4, angle: 0, padding: 0,
+        regions: [outer, degenerate], region: outer,
+        penDown: 'on', penDownOutline: 'on', penDownInset: 0,
+      });
+    } finally { ext.run = origRun; }
+    // the pen-down hook (inset, join, outline) must run once, not again on the lone surviving region
+    expect(calls).toBe(1);
+  });
+});
+
+describe('Pen-down link spacing (review fix)', () => {
+  let runtime; let V; let gen;
+  beforeAll(async () => {
+    runtime = await loadVecturaRuntime();
+    V = runtime.window.Vectura;
+    gen = V.AlgorithmRegistry._generatePatternFillPaths;
+  });
+  afterAll(() => runtime.cleanup());
+
+  const spyJoin = (fn) => {
+    const orig = V.PenDown.join; let opts = null;
+    V.PenDown.join = (paths, regions, o) => { opts = o; return orig(paths, regions, o); };
+    try { fn(); } finally { V.PenDown.join = orig; }
+    return opts;
+  };
+  const big = rect(0, 0, 300, 300);
+
+  test('links are sized from the spacing guided fill actually used when it raised it for the budget', () => {
+    let used = 0;
+    const opts = spyJoin(() => {
+      const plain = gen({ fillType: 'guided', density: 40, angle: 0, regions: [big], region: big });
+      used = plain.stats.spacingMm;
+      gen({ fillType: 'guided', density: 40, angle: 0, regions: [big], region: big, penDown: 'on' });
+    });
+    expect(used).toBeGreaterThan(0.6); // 0.4 requested, raised by the budget
+    expect(opts.spacing).toBeCloseTo(used, 6);
+  });
+
+  test('a fill record without a density uses the same default as the pattern engine (5)', () => {
+    expect(V.FillsExt.spacingOf({})).toBeCloseTo(16 / 5, 6);
+    const opts = spyJoin(() => gen({ fillType: 'hatch', angle: 0, regions: [rect(0, 0, 60, 40)], region: rect(0, 0, 60, 40), penDown: 'on' }));
+    expect(opts.spacing).toBeCloseTo(16 / 5, 6);
+  });
+});
+
+describe('Pen-down edge index and budget (review fix)', () => {
+  const PD = require('../../src/core/fills/pen-down.js');
+  const bigCircle = circle(0, 0, 200, 6000);
+  const chordRows = (n) => {
+    const rows = [];
+    for (let i = 1; i < n; i++) {
+      const y = -190 + (380 * i) / n;
+      const x = Math.sqrt(200 * 200 - y * y) - 1;
+      rows.push(i % 2 ? [{ x: -x, y }, { x, y }] : [{ x, y }, { x: -x, y }]);
+    }
+    return rows;
+  };
+
+  test('link tests touch a handful of edges, not every edge, per sample', () => {
+    const rows = chordRows(120);
+    const joined = PD.join(rows, [bigCircle], { spacing: 3.2 });
+    expect(joined.stats.links).toBeGreaterThan(100);
+    // unindexed: each link scans ~6000 edges several times over (> 2.5e6 for 120 links)
+    expect(joined.stats.edgeChecks).toBeLessThan(joined.stats.links * 1500);
+  });
+
+  test('a work budget stops linking early and reports it, leaving the rows as separate strokes', () => {
+    const rows = chordRows(120);
+    const joined = PD.join(rows, [bigCircle], { spacing: 3.2, maxWork: 1000 });
+    expect(joined.stats.budgetHit).toBe(true);
+    expect(joined.length).toBeGreaterThan(50);
+    expect(joined.reduce((n, p) => n + p.length, 0)).toBe(rows.reduce((n, p) => n + p.length, 0));
+  });
+});
+
+describe('Guided fill follows its guide layer through the engine (review check)', () => {
+  let runtime; let V;
+  beforeAll(async () => { runtime = await loadVecturaRuntime(); V = runtime.window.Vectura; }, 120000);
+  afterAll(() => runtime && runtime.cleanup());
+
+  test('moving or restyling the guide layer regenerates the host layer fill', () => {
+    const engine = new V.VectorEngine();
+    runtime.window.app = { engine }; V.app = { engine };
+    const gid = engine.addLayer('lissajous'); const hid = engine.addLayer('shape');
+    const guide = engine.layers.find((l) => l.id === gid); const host = engine.layers.find((l) => l.id === hid);
+    engine.generate(gid); engine.generate(hid);
+    const poly = rect(20, 20, 160, 130);
+    host.fills = [V.PaintBucketOps.buildFillRecord({ polygon: poly.concat([poly[0]]), innerPolygon: null, loopId: 'l', isDocBounds: false },
+      { fillMode: 'guided', fillDensity: 4, fillAngle: 0, fillGuideLayerId: gid, fillGuideReach: 80 })];
+    engine.generate(hid);
+    const sig = () => JSON.stringify(host.effectivePaths.slice(-5));
+    const before = sig();
+    guide.params.posX = 60; engine.generate(gid);
+    const moved = sig();
+    expect(moved).not.toBe(before);
+    const fx = V.Effects.create('ripple'); fx.params = { ...fx.params, amplitude: 6, wavelength: 9 };
+    guide.effects = [fx]; engine.generate(gid);
+    expect(sig()).not.toBe(moved);
   });
 });
