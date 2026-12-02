@@ -291,3 +291,38 @@ describe('Pen-down single surviving region (review fix)', () => {
     expect(calls).toBe(1);
   });
 });
+
+describe('Pen-down link spacing (review fix)', () => {
+  let runtime; let V; let gen;
+  beforeAll(async () => {
+    runtime = await loadVecturaRuntime();
+    V = runtime.window.Vectura;
+    gen = V.AlgorithmRegistry._generatePatternFillPaths;
+  });
+  afterAll(() => runtime.cleanup());
+
+  const spyJoin = (fn) => {
+    const orig = V.PenDown.join; let opts = null;
+    V.PenDown.join = (paths, regions, o) => { opts = o; return orig(paths, regions, o); };
+    try { fn(); } finally { V.PenDown.join = orig; }
+    return opts;
+  };
+  const big = rect(0, 0, 300, 300);
+
+  test('links are sized from the spacing guided fill actually used when it raised it for the budget', () => {
+    let used = 0;
+    const opts = spyJoin(() => {
+      const plain = gen({ fillType: 'guided', density: 40, angle: 0, regions: [big], region: big });
+      used = plain.stats.spacingMm;
+      gen({ fillType: 'guided', density: 40, angle: 0, regions: [big], region: big, penDown: 'on' });
+    });
+    expect(used).toBeGreaterThan(0.6); // 0.4 requested, raised by the budget
+    expect(opts.spacing).toBeCloseTo(used, 6);
+  });
+
+  test('a fill record without a density uses the same default as the pattern engine (5)', () => {
+    expect(V.FillsExt.spacingOf({})).toBeCloseTo(16 / 5, 6);
+    const opts = spyJoin(() => gen({ fillType: 'hatch', angle: 0, regions: [rect(0, 0, 60, 40)], region: rect(0, 0, 60, 40), penDown: 'on' }));
+    expect(opts.spacing).toBeCloseTo(16 / 5, 6);
+  });
+});

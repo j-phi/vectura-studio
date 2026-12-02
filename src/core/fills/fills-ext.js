@@ -32,7 +32,8 @@
   const handles = (fill) => !!fill && (fill.fillType === 'guided' || wantsPenDown(fill));
 
   const spacingOf = (fill) => {
-    const raw = Number.isFinite(fill.density) ? fill.density : 1;
+    // default 5 matches pattern.js (densityRaw fallback)
+    const raw = Number.isFinite(fill.density) ? fill.density : 5;
     const ref = cfg().DENSITY_SPACING_REF;
     return raw > 0 ? ref / raw : ref;
   };
@@ -86,7 +87,9 @@
     }
     if (!wantsPenDown(fill) || !Vectura.PenDown) return paths;
     const regions = effectiveRegions(fill, helpers, 0);
-    const spacing = spacingOf(fill);
+    // The spacing the generator really used (guided fill raises it to meet its point budget).
+    const usedSpacing = paths && paths.stats && Number.isFinite(paths.stats.spacingMm) && paths.stats.spacingMm > 0 ? paths.stats.spacingMm : 0;
+    const spacing = usedSpacing || spacingOf(fill);
     const joined = Vectura.PenDown.join(paths, regions, {
       spacing,
       maxLinkMm: spacing * 3 + num(fill.penDownInset, 0) * 2,
