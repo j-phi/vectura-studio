@@ -70,7 +70,7 @@
     const ys = [];
     const jitter = s * 0.06;
     if (cfg.startShape === 'line') {
-      const half = Math.min(cfg.startSize, (bnd.x1 - bnd.x0) / 2 - s);
+      const half = Math.min(cfg.startSize / 2, (bnd.x1 - bnd.x0) / 2 - s);
       const n = Math.max(4, Math.round((half * 2) / s));
       for (let i = 0; i <= n; i++) {
         xs.push(bnd.cx - half + (2 * half * i) / n);
@@ -349,7 +349,8 @@
 
   // The panel hint reads the notice of the most recent run with the same parameters.
   const noticeCache = new Map();
-  const signature = (p) => JSON.stringify([
+  const signature = (p, bounds) => JSON.stringify([
+    bounds && bounds.width, bounds && bounds.height, bounds && bounds.m,
     p.boundary, p.boundarySize, p.startShape, p.startSize, p.spacing, p.iterations, p.maxNodes,
     p.attraction, p.repulsion, p.growth, p.alignment, p.curl, p.noiseInfluence, p.seed, p.noises,
   ]);
@@ -379,7 +380,7 @@
       const seeded = new Vectura.SeededRNG(cfg.seed * 7919 + 13);
       const result = simulate(cfg, bnd, seeded, buildModulator(p, noise, cfg));
       const notice = buildNotice(cfg, result);
-      noticeCache.set(signature(p), notice);
+      noticeCache.set(signature(p, bounds), notice);
       if (noticeCache.size > 32) noticeCache.delete(noticeCache.keys().next().value);
       const path = [];
       for (let i = 0; i < result.n; i++) path.push({ x: result.xs[i], y: result.ys[i] });
@@ -397,8 +398,9 @@
       const cfg = normalize(p || {});
       return buildNotice(cfg, simulate(cfg, resolveBoundary(p || {}, bounds || boundsFromApp()), new Vectura.SeededRNG(cfg.seed * 7919 + 13), null));
     },
-    noticeForParams: (p) => noticeCache.get(signature(p || {})) || null,
+    noticeForParams: (p, bounds) => noticeCache.get(signature(p || {}, bounds || boundsFromApp())) || null,
     simulate,
+    initialNodes,
     normalize,
     resolveBoundary,
     countSelfIntersections,

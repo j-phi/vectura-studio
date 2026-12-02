@@ -66,6 +66,7 @@ No new shortcuts (G for Generate is wave 1).
 
 ## Known gaps / follow-ups
 
+- Start Size is now the full length of a line and the diameter of a loop (the Fern Line preset moved from 40 to 80 to keep its look). The panel hint cache is keyed by page size and margin too.
 - The simulation runs synchronously on the main thread. It is bounded (about 0.15-0.3 s natively for the
   defaults and presets) and gated by the Live switch, but it is not moved into a worker and does not use
   `PreviewScheduler` / draft-then-refine: generators have no async path in `Engine.generate` yet.
