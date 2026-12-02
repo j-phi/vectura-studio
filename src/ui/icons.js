@@ -54,6 +54,10 @@
     svgDistort:   () => layerSvg(`<rect x="1.5" y="2" width="9" height="8" rx="1"/><path d="M3 6.5l1.5-2 1.5 2.5 1-1.5 2 2" stroke-width="1.2"/><path d="M3.5 1.5h5" stroke-linecap="round"/>`),
     stitch:       () => layerSvg(`<path d="M2 2L10 10M4 2L10 8M6 2L10 6M2 4L8 10M2 6L6 10"/>`),
     moire:        () => layerSvg(`<path d="M1 3q2.5-1.5 5 0t5 0M1 6q2.5-1.5 5 0t5 0M1 9q2.5-1.5 5 0t5 0"/>`),
+    /* w2-gen-a */
+    truchet:      () => layerSvg(`<path d="M1 4a3 3 0 0 0 3-3M5 1a3 3 0 0 0 3 3M1 8a3 3 0 0 1 3 3M11 4a3 3 0 0 0-3 3M8 11a3 3 0 0 0 3-3"/>`),
+    aperiodic:    () => layerSvg(`<path d="M6 1l3.5 3.5L6 8 2.5 4.5zM2.5 4.5L1 9l5-1M9.5 4.5L11 9 6 8"/>`),
+    /* end w2-gen-a */
     spirograph:   () => layerSvg(`<path d="M6 6c1.8-3.1 5-2.2 4.3.5S6.8 9.7 4.9 8.5 2.7 4.5 5.2 3.7 8.4 5.3 7.5 7.4"/><circle cx="6" cy="6" r=".7" fill="currentColor" stroke="none"/>`),
     spiralizer: () => layerSvg(`<path d="M2.2 2.8C2.2 1.5 9.8 2.1 9.8 3.4 9.8 4.7 2.2 4.1 2.2 5.4 2.2 6.7 9.8 6.1 9.8 7.4 9.8 8.7 2.2 8.1 2.2 9.4"/>`),
     polyhedron:   () => layerSvg(`<path d="M6 1.5 10 3.8v4.4L6 10.5 2 8.2V3.8z"/><path d="M2 3.8 6 6l4-2.2"/><path d="M6 6v4.5"/>`),

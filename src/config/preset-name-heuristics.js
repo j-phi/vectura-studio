@@ -34,6 +34,8 @@
     lissajous: 'Lissajous',
     stitch: 'Stitch',
     moire: 'Moire',
+    /* w2-gen-a */ truchet: 'Truchet',
+    aperiodic: 'Aperiodic', /* end w2-gen-a */
     harmonograph: 'Harmonograph',
     pendula: 'Pendula',
     wavetable: 'Wavetable',

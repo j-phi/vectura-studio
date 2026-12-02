@@ -59,6 +59,12 @@
       'String art: pick two guide curves, place points along each, and draw straight threads from point i on one curve to point i x Step + Offset on the other. Repeat with rotation and skip threads for open weaves.',
     moire:
       'Two to four fields of parallel lines or concentric circles, each warped by a wave and the Noise Rack and offset by a phase, so they interfere. Each field gets its own pen.',
+    /* w2-gen-a */
+    truchet:
+      'Fills a square, hex or triangle lattice with Truchet tiles (quarter arcs, nested arcs, diagonals, woven ribbons) and chains the strands into long continuous tracks. A placement field (random, stripes, radial, wave or the Noise Rack) picks each tile variant; tube mode draws every track as a ribbon with over-under gaps.',
+    aperiodic:
+      'Tilings that never repeat: Penrose rhombs (P3), Penrose kites and darts (P2) and Ammann-Beenker, grown by deflation. Draw each tile as an outline (every shared edge plots once), connected arc tracks or an inset outline.',
+    /* end w2-gen-a */
     spirograph:
       'Rolls primitive gear shapes around a main primitive to generate closed roulette curves with inside, outside, or combined paths.',
     spiralizer:

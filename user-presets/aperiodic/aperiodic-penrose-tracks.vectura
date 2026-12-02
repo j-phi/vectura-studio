@@ -1,0 +1,22 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Penrose Tracks",
+  "meta": {
+    "presetId": "aperiodic-penrose-tracks",
+    "group": "Classic",
+    "system": "aperiodic",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "aperiodic",
+      "params": {
+        "tiling": "penroseP3",
+        "tileScale": 16,
+        "drawOutline": false,
+        "drawArcs": true
+      }
+    }
+  ]
+}

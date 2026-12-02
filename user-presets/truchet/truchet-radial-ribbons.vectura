@@ -1,0 +1,25 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Radial Ribbons",
+  "meta": {
+    "presetId": "truchet-radial-ribbons",
+    "group": "Studies",
+    "system": "truchet",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "truchet",
+      "params": {
+        "tileSet": "woven",
+        "tileSize": 10,
+        "tubeWidth": 22,
+        "crossGap": 5,
+        "placement": "radial",
+        "fieldScale": 45,
+        "fieldMix": 10
+      }
+    }
+  ]
+}
