@@ -7,7 +7,7 @@
  * (`renderer.commitPenPath` -> `onPenComplete`), so the result is an ordinary editable pen path with
  * undo. While drawing, an overlay canvas previews the cleaned curve live.
  *
- * Options (Smoothing, Auto-close) live in `SETTINGS.freehand`, defaulted from `Vectura.FREEHAND`.
+ * Options (Smoothing, Auto-close) live in module-local tool prefs (not document SETTINGS), defaulted from `Vectura.FREEHAND`.
  * A small options strip shows over the canvas while the mode is active.
  *
  * Public API (window.Vectura.UI.FreehandTool): isActive(), settings(), setSmoothing(v),
@@ -23,10 +23,11 @@
   const app = () => G.app || null;
   const renderer = () => (app() && app().renderer) || null;
 
+  // Tool preferences are UI state, not document state: they live on the tool, never in SETTINGS.
+  let prefs = null;
   const settings = () => {
-    const root = Vectura.SETTINGS || {};
-    if (!root.freehand) root.freehand = { ...cfg().defaults };
-    return root.freehand;
+    if (!prefs) prefs = { ...cfg().defaults };
+    return prefs;
   };
 
   const isActive = () => {
