@@ -2025,7 +2025,7 @@
         text: (p) => window.Vectura?.AlgorithmRegistry?.cellMosaic?.noticeForParams?.(p)?.message || '',
       },
       { type: 'section', label: 'Noise' },
-      { type: 'noiseList', source: 'flowfield', showIf: (p) => p.sizeField === 'noise' },
+      { type: 'noiseList', source: 'flowfield' },
     ],
     /* end w2-gen-b */
     text: [
