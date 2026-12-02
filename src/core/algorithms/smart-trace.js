@@ -3,7 +3,7 @@
  *
  * Bitmaps (logos, line drawings) become editable vector output. Kept as its own layer type rather than an
  * Image Trace mode: Image Trace is tone -> hatch strokes with a style stack, while Smart Trace emits closed
- * bezier outlines (one pen per colour) or centre-line strokes, with a different control set and a worker
+ * bezier outlines (one pen per colour) or centerline strokes, with a different control set and a worker
  * pipeline. The pure pipeline lives in src/core/trace/smart-trace-core.js (also run by smart-trace-worker.js).
  *
  * Heavy tracing goes through Vectura.PreviewScheduler's worker adapter: generate() returns a quick low-res
@@ -194,7 +194,7 @@
       notify(p);
       return paths;
     },
-    formula: () => 'bitmap -> k-means colours / skeleton -> bezier outlines or centre-lines',
+    formula: () => 'bitmap -> k-means colours / skeleton -> bezier outlines or centerlines',
   };
 
   Vectura.SmartTrace = {
