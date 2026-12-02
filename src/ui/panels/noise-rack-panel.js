@@ -440,7 +440,7 @@
     },
 
     ensureWavetableNoises(layer) {
-      if (!layer || (layer.type !== 'wavetable' && layer.type !== 'rainfall' && layer.type !== 'terrain' && layer.type !== 'moire' && /* w2-image-e */ layer.type !== 'halftone' && layer.type !== 'imageWeave' /* end w2-image-e */)) return [];
+      if (!layer || (layer.type !== 'wavetable' && layer.type !== 'rainfall' && layer.type !== 'terrain' && layer.type !== 'moire' && /* w2-image-e */ layer.type !== 'halftone' /* end w2-image-e */)) return [];
       const { base, templates } = this.getWavetableNoiseTemplates('wavetable');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {
@@ -449,7 +449,7 @@
         // terrain's default stack is empty (no rack noise), so for those the synthesized row is
         // real but OFF (closed eye, template values ready to enable). Wavetable's empty list
         // already renders the legacy noise, so it stays on.
-        const engineAppliesEmptyList = layer.type === 'wavetable' || (layer.type === 'rainfall' && Number(layer.params.amplitude) > 0);
+        const engineAppliesEmptyList = layer.type === 'wavetable' || /* w2-image-e: Glyph Field channels read this row, so it starts on */ layer.type === 'halftone' || (layer.type === 'rainfall' && Number(layer.params.amplitude) > 0);
         const legacy = {
           id: 'noise-1',
           enabled: engineAppliesEmptyList,

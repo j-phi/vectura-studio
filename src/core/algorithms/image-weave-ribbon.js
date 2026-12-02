@@ -7,7 +7,7 @@
  * ribbon whose half-width comes from the tone (width = darkness^gamma). Lines can bow with the
  * picture's relief (tone, or a blurred copy of it), ripple with a carrier wave, step into bars
  * ('block'), quantize to posterize levels, and print a second offset copy for a second pen.
- * Output strokes are dense polylines (<= ~1 mm apart) or, in block mode, straight stepped bars.
+ * Output strokes are dense curve samples (left fit-able to beziers) or, in block mode, straight stepped bars.
  */
 (() => {
   const Vectura = (window.Vectura = window.Vectura || {});
@@ -89,7 +89,10 @@
     const cutoff = clamp(num(p.ribbonCutoff, 6) / 100, 0, 0.9);
     const poster = Math.round(clamp(num(p.posterLevels, 0), 0, 16));
     const passes = Math.round(clamp(num(p.widthPasses, 3), 1, 9));
-    const passGap = Math.max(0.1, num(p.passGap, 0.4));
+    const tc = Vectura.TONE_CONFIG || {};
+    const penWidth = num(ctx.penWidth, num(tc.defaultPenWidthMm, 0.3));
+    const minGap = (num(tc.minGapPenFactor, 1.45)) * penWidth;
+    const passGap = Math.max(0.1, minGap, num(p.passGap, 0.4)); // never closer than 1.45 x pen width
     const reliefSource = ['tone', 'mask', 'none'].includes(p.reliefSource) ? p.reliefSource : 'tone';
     const reliefAmount = clamp(num(p.reliefAmount, 2), -20, 20);
     const carrierAmp = Math.max(0, num(p.carrierAmp, 0));
@@ -175,7 +178,10 @@
         centered.forEach((_, idx) => flush(idx));
         const penId = penFor(copy);
         done.forEach((list, idx) => list.forEach((run) => {
-          run.meta = { algorithm: 'imageWeave', straight: true, ribbon: true, line: r, pass: idx, copy };
+          run.meta = { algorithm: 'imageWeave', ribbon: true, line: r, pass: idx, copy };
+          // Only true 2-point segments and stepped bars are straight; dense curve samples must stay
+          // fit-able so the layer's Curves toggle can turn them into beziers.
+          if (block || run.length <= 2) run.meta.straight = true;
           if (penId) run.meta.penId = penId;
           paths.push(run);
         }));

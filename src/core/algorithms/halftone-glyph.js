@@ -18,8 +18,15 @@
   const LATTICES = ['square', 'hex', 'phyllotaxis', 'concentric'];
 
   // Lattice nodes in the rect-centered frame (mm), before the grid rotation is applied.
-  const latticeNodes = (kind, pitch, radius, cap) => {
+  const latticeNodes = (kind, pitch0, radius, cap) => {
     const out = [];
+    // Over the cap: widen the node pitch evenly (never truncate), so the whole picture stays covered.
+    const est = kind === 'hex' ? ((2 * radius + 2 * pitch0) ** 2) / (pitch0 * pitch0 * 0.866)
+      : kind === 'square' ? ((2 * radius + 2 * pitch0) ** 2) / (pitch0 * pitch0)
+        : (Math.PI * radius * radius) / (pitch0 * pitch0);
+    const scale = est > cap * 0.95 ? Math.sqrt(est / (cap * 0.95)) : 1;
+    const pitch = pitch0 * scale;
+    if (scale > 1) out.subsampled = scale;
     if (kind === 'phyllotaxis') {
       const c = pitch / Math.sqrt(Math.PI);
       for (let i = 0; i < cap; i++) {
@@ -145,12 +152,13 @@
 
     const pens = (Vectura.SETTINGS && Array.isArray(Vectura.SETTINGS.pens) ? Vectura.SETTINGS.pens : []).filter((pn) => pn && pn.id);
     const radius = Math.hypot(halfW, halfH);
+    const notes = [];
     const nodes = latticeNodes(lattice, pitch, radius, 600000);
+    if (nodes.subsampled) notes.push({ control: 'Dot Spacing', message: `Too many lattice nodes for this page; nodes were spread ${nodes.subsampled.toFixed(1)}x wider to cover the whole picture. Raise Dot Spacing to get an exact lattice.` });
     const hash = (k, s) => { let h = (Math.imul(k, 374761393) + Math.imul(s, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 
     const collected = [];
     let count = 0;
-    const notes = [];
     for (let n = 0; n < nodes.length; n++) {
       const node = nodes[n];
       let lx = node.x * gc - node.y * gs; let ly = node.x * gs + node.y * gc;
@@ -173,7 +181,8 @@
           return { x: wx + ax * rc - ay * rs, y: wy + ax * rs + ay * rc };
         });
         const closed = shape === 'ellipse' || shape === 'circle';
-        pts.meta = { algorithm: 'halftone', straight: true, glyph: shape };
+        pts.meta = { algorithm: 'halftone', glyph: shape };
+        if (!closed) pts.meta.straight = true; // ellipse/circle samples stay fit-able so Curves can round them
         if (closed) pts.meta.closed = true;
         if (penId) pts.meta.penId = penId;
         collected.push(pts);
