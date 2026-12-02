@@ -4372,7 +4372,7 @@
       },
       {
         "id": "smarttrace-line-drawing-centerline",
-        "name": "Line Drawing, Centre-line",
+        "name": "Line Drawing, Centerline",
         "preset_system": "smartTrace",
         "group": "Line Art",
         "params": {

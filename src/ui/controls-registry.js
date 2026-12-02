@@ -1796,7 +1796,7 @@
         type: 'select',
         options: [
           { value: 'shapes', label: 'Shapes (filled outlines)' },
-          { value: 'centerline', label: 'Centre-line (strokes)' },
+          { value: 'centerline', label: 'Centerline (strokes)' },
         ],
       },
       { id: 'colors', label: 'Colors', type: 'range', min: 2, max: 16, step: 1, showIf: (p) => p.mode !== 'centerline' },
