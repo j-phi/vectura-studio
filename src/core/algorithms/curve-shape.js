@@ -42,8 +42,8 @@
       const t = (i / count) * TAU;
       const x = 16 * Math.pow(Math.sin(t), 3);
       const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-      // The raw curve spans x in [-16,16], y in [-17,12]; normalize to a unit box, center it.
-      pts.push({ x: (x / 17) * width, y: (y + 2.5) / 17 });
+      // The raw curve spans x in [-16,16], y in [-12,17] (y down after the flip); normalize to a unit box and center it on y = 2.5.
+      pts.push({ x: (x / 17) * width, y: (y - 2.5) / 17 });
     }
     pts.push({ ...pts[0] });
     return pts;
