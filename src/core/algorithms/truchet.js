@@ -271,7 +271,17 @@
     })();
     const tubeWidthUnit = clamp(num(p.tubeWidth, 18), 4, 40) / 100;
     const crossGapUnit = clamp(num(p.crossGap, 6), 0, 20) / 100;
-    const hexWeaveChance = clamp(num(p.weaveMix, 35), 0, 100) / 100;
+    // Weave tiles are single-strand, so they cannot sit among multi-line arc tiles (tracks would end at them).
+    const weaveBlocked = family === 'hex' && nLines > 1 && num(p.weaveMix, 35) > 0;
+    if (weaveBlocked) {
+      notices.push({
+        control: 'weaveMix',
+        message: 'Weave Mix is ignored while Lines per Arc is above 1. Set Lines per Arc to 1 to mix in weave tiles.',
+      });
+    }
+    const hexWeaveChance = weaveBlocked ? 0 : clamp(num(p.weaveMix, 35), 0, 100) / 100;
+    // Tubes are sized from the smallest tile actually laid, so split tiles never invert the offsets.
+    let minTile = Infinity;
 
     // Placement field.
     const NoiseRack = Vectura.NoiseRack;
@@ -358,6 +368,7 @@
 
     const placeSquare = (x, y, s, ix, iy) => {
       const c = { x: x + s / 2, y: y + s / 2 };
+      if (s < minTile) minTile = s;
       const variant = pick(c.x, c.y, 2);
       tileCount++;
       if (set === 'diagonal') {
@@ -419,6 +430,7 @@
         for (let r = 0; r < rows; r++) {
           const center = { x: ox + c * 1.5 * R, y: oy + r * 2 * a + (c % 2 ? a : 0) };
           let variant = pick(center.x, center.y, 2);
+          if (R < minTile) minTile = R;
           const weave = hexWeaveChance > 0 && rand() < hexWeaveChance;
           tileCount++;
           if (weave) {
@@ -460,7 +472,7 @@
     // Join the strands into long tracks, then draw them as lines or tubes.
     const tracks = Vectura.TrackJoin ? Vectura.TrackJoin.join(strands) : strands.map((pts) => ({ pts, closed: false, meta: pts.meta }));
     const paths = [];
-    const half = (tubeWidthUnit * size) / 2;
+    const half = (tubeWidthUnit * (Number.isFinite(minTile) ? minTile : size)) / 2;
     tracks.forEach((track) => {
       if (track.pts.length < 2) return;
       if (tube) {

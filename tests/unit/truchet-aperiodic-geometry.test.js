@@ -74,6 +74,31 @@ describe('truchet + aperiodic algorithms', () => {
       expect(inPage(paths, tileSet === 'woven' ? 2 : 0.01)).toBe(true);
     });
 
+    test('tubes never get wider than the smallest split tile allows', () => {
+      const ov = { tileSet: 'smith', tileSize: 60, splitDepth: 4, splitChance: 100 };
+      const line = gen('truchet', { ...ov, tubeMode: false });
+      const tube = gen('truchet', { ...ov, tubeMode: true });
+      const centers = [];
+      line.forEach((path) => path.forEach((pt) => centers.push(pt)));
+      const samples = [];
+      tube.forEach((path) => path.forEach((pt, i) => { if (i % 7 === 0) samples.push(pt); }));
+      const sub = 60 / 16;
+      let worst = 0;
+      samples.slice(0, 300).forEach((pt) => {
+        let best = Infinity;
+        centers.forEach((c) => { best = Math.min(best, Math.hypot(pt.x - c.x, pt.y - c.y)); });
+        worst = Math.max(worst, best);
+      });
+      expect(worst).toBeLessThanOrEqual(sub / 2 + 0.2);
+    });
+
+    test('hex tiles with several lines per arc never mix in single-strand weave tiles', () => {
+      const paths = gen('truchet', { tileSet: 'hex', arcLines: 3, weaveMix: 100 });
+      const single = gen('truchet', { tileSet: 'hex', arcLines: 1, weaveMix: 0 });
+      expect(paths.stats.strands).toBe(single.stats.strands * 3);
+      expect(paths.notice.control).toBe('weaveMix');
+    });
+
     test('tube mode outlines every track as a closed ribbon with both sides', () => {
       const line = gen('truchet', { tileSet: 'smith', tubeMode: false });
       const tube = gen('truchet', { tileSet: 'smith', tubeMode: true });
