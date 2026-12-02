@@ -561,7 +561,7 @@
           "boundary": "rectangle",
           "boundarySize": 80,
           "startShape": "line",
-          "startSize": 40,
+          "startSize": 80,
           "spacing": 2.2,
           "iterations": 220,
           "curl": -0.4,

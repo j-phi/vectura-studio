@@ -69,6 +69,33 @@ describe('Differential Growth', () => {
   test('at the hard node ceiling the notice names Spacing and Growth Iterations instead', () => {
     const cfg = algo().normalize({ maxNodes: 999999 });
     expect(cfg.maxNodes).toBe(algo().HARD_MAX_NODES);
+    const p = { ...V.ALGO_DEFAULTS.diffGrowth, iterations: 2000, maxNodes: 999999, spacing: 0.5, growth: 8, boundary: 'margin', boundarySize: 100 };
+    const [path] = algo().generate(p, new V.SeededRNG(1), new V.SimpleNoise(1), bounds);
+    expect(path.meta.nodes).toBeLessThanOrEqual(12000);
+    const notice = algo().noticeForParams(p, bounds);
+    expect(notice.controls).toEqual(['spacing', 'iterations']);
+    expect(notice.message).toMatch(/Spacing/);
+    expect(notice.message).toMatch(/Growth Iterations/);
+    expect(notice.message).not.toMatch(/Raise Max Nodes/);
+  });
+
+  test('Start Size is the full length of a line and the diameter of a loop', () => {
+    const bnd = algo().resolveBoundary({ boundary: 'margin', boundarySize: 100 }, bounds);
+    const extent = (shape) => {
+      const cfg = algo().normalize({ startShape: shape, startSize: 40, spacing: 2 });
+      const { xs } = algo().initialNodes(cfg, bnd, new V.SeededRNG(1));
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(extent('line')).toBeCloseTo(40, 0);
+    expect(extent('loop')).toBeCloseTo(40, 0);
+  });
+
+  test('the cached hint is keyed by page size and margin', () => {
+    const p = { ...V.ALGO_DEFAULTS.diffGrowth, iterations: 600, maxNodes: 300, spacing: 1.2, growth: 6 };
+    algo().generate(p, new V.SeededRNG(1), new V.SimpleNoise(1), bounds);
+    expect(algo().noticeForParams(p, bounds)).not.toBeNull();
+    expect(algo().noticeForParams(p, { ...bounds, width: 420, height: 594 })).toBeNull();
+    expect(algo().noticeForParams(p, { ...bounds, m: 5 })).toBeNull();
   });
 
   test('no notice when the run finishes inside the budget', () => {
