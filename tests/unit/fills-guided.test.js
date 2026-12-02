@@ -362,3 +362,29 @@ describe('Pen-down edge index and budget (review fix)', () => {
     expect(joined.reduce((n, p) => n + p.length, 0)).toBe(rows.reduce((n, p) => n + p.length, 0));
   });
 });
+
+describe('Guided fill follows its guide layer through the engine (review check)', () => {
+  let runtime; let V;
+  beforeAll(async () => { runtime = await loadVecturaRuntime(); V = runtime.window.Vectura; }, 120000);
+  afterAll(() => runtime && runtime.cleanup());
+
+  test('moving or restyling the guide layer regenerates the host layer fill', () => {
+    const engine = new V.VectorEngine();
+    runtime.window.app = { engine }; V.app = { engine };
+    const gid = engine.addLayer('lissajous'); const hid = engine.addLayer('shape');
+    const guide = engine.layers.find((l) => l.id === gid); const host = engine.layers.find((l) => l.id === hid);
+    engine.generate(gid); engine.generate(hid);
+    const poly = rect(20, 20, 160, 130);
+    host.fills = [V.PaintBucketOps.buildFillRecord({ polygon: poly.concat([poly[0]]), innerPolygon: null, loopId: 'l', isDocBounds: false },
+      { fillMode: 'guided', fillDensity: 4, fillAngle: 0, fillGuideLayerId: gid, fillGuideReach: 80 })];
+    engine.generate(hid);
+    const sig = () => JSON.stringify(host.effectivePaths.slice(-5));
+    const before = sig();
+    guide.params.posX = 60; engine.generate(gid);
+    const moved = sig();
+    expect(moved).not.toBe(before);
+    const fx = V.Effects.create('ripple'); fx.params = { ...fx.params, amplitude: 6, wavelength: 9 };
+    guide.effects = [fx]; engine.generate(gid);
+    expect(sig()).not.toBe(moved);
+  });
+});

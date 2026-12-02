@@ -30,6 +30,10 @@ None.
 - Pen-down links between oblique guided lines are straight and can look angular; Round turns only applies to antiparallel rows.
 - Guided fill is Paint Bucket only (not the Type Fill tab, Pattern Designer, Rainfall or SVG import fill panels).
 - Pen picker for index contours is a slot number (0 = same pen), not a dropdown, because algorithm controls take static options.
+- Review round: guided fills are rebuilt on every display pass, and `tests/unit/fills-guided.test.js` checks that moving or restyling the guide layer regenerates the host fill; no extra invalidation hook was needed.
+- Guide search is bounded (guide segments culled to the shape box plus Reach, at most 64 samples per lookup cell), so a very dense guide layer is sampled, not read in full. The direction-field raster has a one-entry cache; it is rebuilt when the shape box, angle, style, guides or Reach change.
+- Pen-down link tests use an edge grid and stop after `PEN_DOWN_MAX_CHECKS` edge examinations (config); the remaining rows stay separate strokes and the fill note names Pen down. Link length follows the spacing the generator actually used (guided fill raises it at its point budget).
+- Pen-down Outline still draws every region of a multi-region fill, including a degenerate one that the hatch skips.
 - The "too detailed" warning for Guided fill shows in the bucket hint on retarget, not as a persistent banner.
 
 ## PRH hardening ideas
