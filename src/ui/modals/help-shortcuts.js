@@ -221,6 +221,11 @@
         lines dashed, drag to reorder (or use Arrow Up and Arrow Down on a focused grip), or use the eye to bypass. Pick
         a <strong>Style</strong> (Etching, Blueprint, Clean outline, Light and shadow, Shadows only) to load a
         ready-made stack. Deleting a pass removes that family from the drawing; use the eye to hide it for now.</p>
+        <p><strong>Pass options.</strong> <em>Hatch</em> splits a fill pass into the primary ruling or the crossing hatch.
+        <em>Cut</em> sets where light turns to shadow for a Light or Shadow tone. <em>Shading</em> lets objects shade each
+        other, so one object&rsquo;s shadow reads as shadow on the next. <em>Level hatching</em> is a new Style. <em>Echo</em>
+        draws 1 to 4 offset copies of the pass and <em>Jitter</em> adds a slow hand-drawn drift. Editing a pass never
+        recomputes the scene.</p>
         <p><strong>Drag limits.</strong> In the Layers panel you can drag an object into another scene. A light or the
         ground can't leave its scene: the row turns red and the status bar says why. A scene keeps one Ground.</p>
       </div>`;
@@ -236,6 +241,24 @@
         bunch up where it is dark. <strong>Dots</strong> places a dither pattern of small circles.
         <strong>Stipple</strong> scatters dots, denser where it is dark. <strong>Scribble</strong> connects stipple points
         into one continuous squiggly line. If a style stops early, a message names the control to raise or lower.</p>
+        <p><strong>More styles.</strong> <em>Continuous Line</em> draws the whole picture as a single stroke; raise Tour
+        Effort for a tidier line and Shadow Passes for darker shadows. <em>Burin Engraving</em> bends parallel lines with
+        the picture&rsquo;s relief and thickens shadows with extra strands. <em>Spiral</em>, <em>Radial</em>,
+        <em>Truchet</em> and <em>Hilbert</em> follow tone with their own geometry. <em>Wandering Pen</em> is a pen that
+        eats the darkness (Ink Amount, with maze, curly, swirl and edge modes), <em>Letter Mosaic</em> sets single-stroke
+        letters, busiest where it is darkest, and <em>Worm Stipple</em> uses dots in light tones and worms in dark tones.
+        <em>Optical mix</em> hatches in the sheet&rsquo;s pens at spread screen angles so the colors mix optically.</p>
+        <p><strong>Flow and Topography.</strong> Flow draws evenly spaced lines in the direction field you pick; Bend Along
+        Edges pulls them toward the picture&rsquo;s edges. Topography draws contour lines of travel time spreading from a
+        source point; dark areas slow the wave so lines bunch up. Raise Background Cutoff to drop light backgrounds and
+        Smallest Island to drop specks. If a message appears, raise the named control.</p>
+        <p><strong>Smart Trace</strong> turns a logo or line drawing into editable bezier vectors: <em>Shapes</em> makes
+        color-quantized filled shapes (one pen per color, holes kept) and <em>Centerline</em> makes single-line strokes.
+        Colors, Threshold, Speckle Filter, Corner Threshold, Smoothing and Prune Length shape the result; a low-resolution
+        draft appears instantly while the full trace runs in the background.</p>
+        <p><strong>Weave and Dotscreen.</strong> In Weave pick Style &#9656; Engraved Ribbon, raise Width Passes for heavier
+        lines, and use Relief to bow lines with the picture. In Dotscreen turn on Glyph Mode and make Max Size above 1 so
+        arms overlap into a woven lattice.</p>
       </div>`;
     const influenceBody = `
       <div class="help-prose" id="help-influence" data-help-section="influence">
@@ -256,6 +279,15 @@
         <em>Draft preview</em>, <em>Refining</em> or <em>Ready</em> while a heavy layer settles.</p>
       </div>`;
 
+    const guidedFillBody = `
+      <div class="help-prose" id="help-guided-fill" data-help-section="guided-fill">
+        <p>Pick <strong>Guided</strong> in the Paint Bucket, choose a Guide layer, and click a closed shape. Lines follow
+        the base Angle and bend toward the guide curves within Reach. Paint Density with the Influence brush to tighten
+        lines. Styles are Engraving, Curved crosshatch and Woodgrain. <strong>Pen down</strong> (Hatch and Guided fills)
+        joins rows into one stroke, with optional rounded turns, outline and inset. <strong>Index contours</strong>: set
+        Index Every Nth and an Index Pen on Topo or the Contour tone style to draw every Nth contour with a second pen.</p>
+      </div>`;
+
     /* -- Algorithms -- */
     const algorithms = `
       <table class="help-algo-table">
@@ -270,7 +302,7 @@
           ${algoRow('Pendula',      'math',        'A kinetic-harmonograph studio: a Motion Rack of drag-assigned temporal LFOs (sine/triangle/saw/square/sample-hold/random) baked into the figure, plus Lateral (damped) and Pintograph (non-decaying loop) machine types and animated SVG export.')}
           ${algoRow('Attractor',    'math',        'Strange Attractors (Lorenz, Aizawa) — chaotic systems where trajectories orbit a fractal state set.')}
           ${algoRow('Spiral',       'math',        'Archimedean spiral distorted by noise — vinyl-like grooves or organic coil patterns.')}
-          ${algoRow('Wavetable',    'field',       'Terrain-like elevations by modulating line structures with one or more stacked noise sources.')}
+          ${algoRow('Wavetable',    'field',       'Terrain-like elevations by modulating line structures with one or more stacked noise sources. Envelope options: staircase (quantize), spacing laws, thickness passes, line jitter, a single-bump envelope, a polar fan and a dropout ramp.')}
           ${algoRow('Topo',         'field',       'Contour lines extracted from a Noise Rack height field — multiple stacked layers drive the mapping modes.')}
           ${algoRow('Grid',         'field',       'Rectilinear mesh deformed by a Noise Rack field — warp vertices or displace rows/cols for glitch effects.')}
           ${algoRow('Rainfall',     'field',       'Falling rain traces with droplet shapes, wind influence, and silhouette masking.')}
@@ -284,6 +316,14 @@
           ${algoRow('Moire Curtain','field',       'Stack 2 to 4 line or circle fields and warp each with Warp Amplitude, Frequency and the noise stack. Phase per Field shifts each field so they beat against each other, and each field plots with the next pen.')}
           ${algoRow('Squiggle Spiral','math',      'One continuous spiral with a sine squiggle. Spacing sets the gap between turns, Squiggle Frequency the waves per centimeter, Max Amplitude the biggest squiggle. Amplitude From picks what makes squiggles big: a picture\'s dark areas, a radial ramp or noise. If a Too many points hint appears, raise Spacing or lower Squiggle Frequency.')}
           ${algoRow('Wave Interference','field',   'Each source is a ripple: Add sums them, Multiply makes a lattice. Contour Count sets how many lines are drawn, Level Spread and Level Offset which part of the field they cover. Open a source\'s section to set its position, wavelength, phase and amplitude.')}
+          ${algoRow('Truchet Tiles','structural',  'Square, hex and triangle lattices of arc tiles that join into continuous tracks. Pick a tile set (quarter, nested, diagonal, woven), turn on Tube Mode for over-under gaps, and place tiles by random, stripes, radial, wave or Noise Rack fields. Split Depth subdivides tiles.')}
+          ${algoRow('Aperiodic Tiles','structural','Penrose rhombs, Penrose kites and darts, and Ammann-Beenker tilings, drawn with outlines (each edge once), connected arc tracks or inset outlines. Raise Generations to fill the page.')}
+          ${algoRow('Differential Growth','field', 'A loop or line that grows and folds like coral inside a circle, rectangle or page margin. Growth Iterations is how long it grows; Spacing is the gap between nodes; Repulsion, Alignment and Curl Bias shape the folds. If a Node budget hint appears, raise Max Nodes or Spacing. Turn Live off to tweak sliders, then press Generate (or G).')}
+          ${algoRow('Cellular Mosaic','structural', 'Size-graded, relaxed Voronoi cells drawn with nested contours, a gap and rounded corners. Size Field chooses where cells are small (Radial, Linear, Noise from the Noise Rack, or Uniform); Size Ratio is how much bigger the largest cell is than the smallest.')}
+          ${algoRow('Marbling',     'field',       'Ink drops deformed by an editable list of gestures: add a Drop first, then Rake, Comb or Swirl. Gestures run top to bottom; reorder or delete any of them, or use Undo Last Gesture. If the point message appears, raise Resample Step or remove gestures.')}
+          ${algoRow('Radial Rays',  'math',        'Staggered hairline spokes in rings around a hole. Hole Radius sets the empty center, Rings and Spokes set density, Tilt squashes the burst, Arch Mode limits the sweep, Wave bends the rays, Halo adds ragged outer rays and Instances stacks copies.')}
+          ${algoRow('Scale Tessellation','structural','Overlapping fish-scale and wave-fan tiles, or a hex string-art fan. Tile Size and Row Stagger set the lattice; Occlusion Order decides which row hides its neighbor; Erosion drops tiles along a direction, roughened by the Noise Rack; Pen Cycle rotates strokes through up to four pens.')}
+          ${algoRow('Smart Trace',  'structural',  'Turns a logo or line drawing into editable bezier vectors, as color-quantized filled shapes or single-line centerline strokes. Runs in a background worker with an instant draft.')}
           ${algoRow('Image Trace',  'structural',  'Turns a picture into pen strokes with Hatch, Cross-hatch, Waves, Contour, Flow, Dots, Stipple and Scribble. Stack up to three styles, each with a tonal mask and its own pen.')}
           ${algoRow('SVG Distort',  'structural',  'Imports external SVG, converts fills to hatch/waveline/contour fills, then applies Noise Rack point displacement.')}
         </tbody>
@@ -292,6 +332,7 @@
       ${accordion('3D Scene', scene3dBody)}
       ${accordion('Image Trace', imageTraceBody)}
       ${accordion('Influence maps', influenceBody)}
+      ${accordion('Guided fill and index contours', guidedFillBody)}
       ${accordion('Live and Generate', liveBody)}`;
 
     /* -- Tools -- */
@@ -404,12 +445,36 @@
         so the text plots as real bold. <strong>I</strong> slants the strokes (Italic Angle; negative backslants).
         <strong>M</strong> gives every character the same width. Vertical Align chooses which line of the text (top, cap
         middle, full-height center, baseline, bottom) sits on the anchor point.</p>
+        <p><strong>Fonts and frames.</strong> <em>Import JSON font</em> loads a single-line font from a file (format in
+        docs/stroke-font-json.md); <em>Export face</em> saves the current one. Box-drawing characters (the U+2500 range) and
+        shapes such as squares, triangles and arrows work in any single-stroke face and join edge to edge. Accented letters
+        such as &eacute; are built from the base letter automatically. Turn on <strong>Signature</strong> to pin the text to
+        a corner of the sheet at its natural size; <strong>Knock Out</strong> clears other layers&rsquo; lines behind it by
+        the Padding amount, and the signature plots after the rest of its pen.</p>
+        <p><strong>Start, Freehand, Shapes and Link File.</strong> On an empty sheet pick <em>Draw</em>, <em>Write</em> or
+        <em>Import</em>; the pill under the sheet names the gesture for the tool you chose. In the Pen group choose
+        <strong>Freehand</strong> to draw: Smoothing 0 follows your hand closely, 100% uses the fewest curves, and ending a
+        stroke near its start closes the shape (turn Auto-close off to keep it open). Hold the Shape button and pick Star,
+        Heart, Spiral, Spirograph, Lissajous or Rose, then drag a box; edit the parameters in the layer controls.
+        <strong>File &#9656; Link File&hellip;</strong> follows an .svg or .json path file: save it in your other tool and
+        Vectura updates within a second, keeping your pen, color, stroke width and position. If a save is unreadable the
+        last good version stays and the chip explains. In browsers that cannot watch files, press Reload after saving.
+        File &#9656; Import also reads JSON path files.</p>
+      </div>`;
+    const snapshotBody = `
+      <div class="help-prose" id="help-snapshots" data-help-section="snapshots">
+        <p>Open <strong>View &#9656; Snapshot Sequence</strong>. Change the document, press <strong>Capture</strong>, change
+        it again, capture again, then <strong>Play</strong>. Set the seconds between cards, the easing and Loop. Numbers
+        and the page color blend between frames; strings, selects, pens and sheet size switch at the midpoint. Stop (or
+        <kbd>Esc</kbd>) puts your document back exactly as it was. <strong>Export SVG</strong> makes a looping animated SVG
+        you can share. The sequence is saved inside the .vectura file.</p>
       </div>`;
     const canvas = `
       ${accordion('Navigation', navRows, true)}
       ${accordion('Selection &amp; Transform', selRows, true)}
       ${accordion('Contextual Task Bar', contextBarBody, true)}
       ${accordion('All Tools &amp; Numeric Transform', toolsAndTransformBody, true)}
+      ${accordion('Snapshot Sequence', snapshotBody)}
       ${accordion('Touch &amp; Trackpad', touchRows)}`;
 
     /* -- Layers -- */
@@ -458,7 +523,7 @@
         <p><strong>Layer Effects</strong> change how a layer or group is drawn without touching its algorithm. Select a layer
         or group and open the <strong>Effects</strong> tab next to <strong>Algorithm</strong> (or use the <strong>Effect</strong>
         menu): add <em>Ripple</em>, <em>Noise displace</em>, <em>Jitter</em>, <em>Twist</em>, <em>Taper</em>, <em>Clip</em>,
-        <em>Vortex</em>, <em>Polar wrap</em>, <em>Dash chop</em> or <em>Mirror</em>. Effects run from the top of the list to the bottom, so order matters; for example, effects above a
+        <em>Vortex</em>, <em>Polar wrap</em>, <em>Dash chop</em>, <em>Shatter</em>, <em>Split</em>, <em>Warp</em>, <em>Lens</em>, <em>Roughen</em>, <em>Line filter</em>, <em>Image overlay</em> or <em>Mirror</em>. Effects run from the top of the list to the bottom, so order matters; for example, effects above a
         Mirror are mirrored and effects below it may not be.</p>
         <p>Each card has an <strong>eye</strong> to compare with and without it, a <strong>lock</strong>, a menu, and its own
         controls. Ripple, Noise displace, Jitter, Twist and Taper also have <strong>Strength</strong> and a <strong>Falloff</strong>
@@ -481,6 +546,15 @@
         pens the noise field hands dashes to, and if the path budget message appears, raise Min run or Min gap.
         <strong>Mirror &#9656; Radial &#9656; N-fold</strong> repeats the whole art in 2 to 36 folds; turn on Reflect each
         wedge for mirrored twins.</p>
+        <p><strong>Shatter</strong> breaks art into pieces: drag the impact dot on the canvas, set Pieces, and use Falloff so
+        pieces near the impact move more. <strong>Split</strong> cuts a checkerboard, columns or rows and moves the pieces
+        apart (Offset and Direction; Alternate sends neighbors opposite ways). <strong>Warp</strong> bends art in an Arc,
+        Bulge, Flag or Wave style with Bend, and <strong>Lens</strong> expands or contracts art inside a circle (drag the
+        center or the ring). If a piece-limit message appears, lower Pieces (Shatter) or Columns / Rows (Split).
+        <strong>Roughen</strong> adds noise along the lines: Size is how far points stray, Detail is points per mm, Smooth
+        gives curves and Corner gives sharp edges. <strong>Line filter</strong> shows part of the drawing in plot order
+        (scrub Offset) or thins it with Every Nth. <strong>Image overlay</strong> wiggles lines where a picture is dark;
+        if a note says Frequency was capped, use a thinner pen or a lower Frequency.</p>
         <p>Effects do not move fills (they keep their base positions), and 3D Scenes do not take effects yet. On very dense
         layers an effect can take a second to recompute; dragging a slider shows a coarser preview until you let go.</p>
       </div>`;
@@ -583,9 +657,22 @@
         </tbody>
       </table>
       ${callout('<strong>Pen Studio</strong> is a workshop: nothing you do there changes the document until you press <strong>Use in document</strong>. Boxes, sizes and tuned pens are stored in this browser. Pen files are schema v2; older versions of Vectura cannot read them.')}`;
+    const inkSetsBody = `
+      <div class="help-prose" id="help-ink-sets" data-help-section="ink-sets">
+        <p><strong>Ink sets.</strong> Open Pen / Paper &#9656; Ink set. A set names five roles: Key (darks), Shadow, Accent,
+        Tint and Paper (a paper-colored highlight pen). The Pens stepper chooses how many pens the sheet uses: with 3 pens
+        the Tint role is drawn by Accent, with 1 pen everything is Key. <em>Apply</em> adds the pens the set needs and
+        leaves your inks alone; <em>Apply and recolor</em> also changes the colors of the pens in use. <em>Save as set&hellip;</em>
+        keeps the current inks in My ink sets, which you can export and import from the &hellip; menu.</p>
+        <p><strong>Pen catalog.</strong> In the pen picker open the <em>Catalog</em> tab: filter by brand, family or width,
+        pick a size and color, then <em>Add to document</em> (it joins the document pens; assign it to layers as usual) or
+        <em>Add to My pens</em>. Estimated widths are marked. <strong>Paper &#9656; Brands&hellip;</strong> applies a named
+        sheet and saves it to My papers.</p>
+      </div>`;
     const pen = `
       ${accordion('Paper (Pen / Paper tab)', paperRows, true)}
       ${accordion('Pen models &amp; ink', penModelRows, true)}
+      ${accordion('Ink sets and pen catalog', inkSetsBody)}
       ${accordion('Pen Studio', penStudioRows)}
       ${accordion('Path Drawing', penDrawRows, true)}
       ${accordion('Modifier Keys', penModRows, true)}
@@ -624,6 +711,8 @@
             row(SHF + sep + CMD + sep + k('P'), 'Command palette', 'Press again, or Esc, to close. Inside: Up / Down move, PageUp / PageDown move by 8, Enter runs') +
             row(k('G'),             'Generate', 'A heavy algorithm with Live switched off, when focus is not in a text field') +
             row(k('Esc'),           'Leave Paint influence mode', 'Also cancels a stroke in progress') +
+            row(k('Esc') + ' / ' + k('Space'), 'Stop Snapshot Sequence playback', 'View ▸ Snapshot Sequence') +
+            row(OPT + k('← / →'),   'Move the focused snapshot card earlier or later', 'In the Snapshot Sequence strip') +
             row(k('Esc'),           'Close the plot simulation', 'Space plays or pauses it only when no plotter is connected') +
             row(k('↑ / ↓'),         'Move a focused Scene 3D pass', 'On the pass grip')
           )}
@@ -645,6 +734,7 @@
         </ul>
         A live preview shows pen-order color coding before you download.
       `)}
+      ${callout('<strong>Device Output&hellip;</strong> (File menu) writes files for your plotter: pick a machine type and model, check the &ldquo;What to verify&rdquo; note, then export. G-code is written for generic GRBL, servo-Z and UUNATEK 3.0 machines; AxiDraw and NextDraw get an SVG plus a Python script that only previews until you run it with <code>--plot</code>. Nothing is sent to a machine. Fix any red safety check before exporting: the button stays off until you do. <kbd>Esc</kbd> closes the wizard.')}
       ${callout('<strong>Simulate plot</strong> (Send to Plotter, Setup or Plot tab) plays the route the plotter will take. Solid lines are drawn strokes, dashed lines are pen-up travel, the ring is the pen. Drag the slider to jump anywhere. Nothing is sent to the plotter. The time estimate accounts for acceleration and corner slow-downs but excludes manual pen changes and homing; the Document Overview shows it as <em>Plotter est.</em>.')}
       ${callout('<strong>Export Animated SVG…</strong> is a separate File action for the harmonograph/Pendula family — it emits a self-contained, looping <em>draw-on</em> SVG (the strokes draw themselves on repeat) for sharing the figure drawing itself. The canonical Export SVG stays clean and static.')}
       ${callout('<strong>Send to Plotter…</strong> (File menu) streams the document to a UUNATEK 3.0 pen plotter from Chrome or Edge over USB (it needs <code>http://localhost</code> or <code>https</code>, and the vendor app must be closed). First run: Connect (the board restarts, so set the origin after every connect), Axis check, Pen height, Origin &amp; paper, Frame. The Setup tab sets placement and per-pen speed, height, dwell, passes, path order and brush re-dip; try Air plot or the Simulator first. Stop (or Esc) is a safe stop, and a Resume from path is offered afterward. Firmware settings are never written. Full guide: <code>docs/plotter-send.md</code>.')}`;

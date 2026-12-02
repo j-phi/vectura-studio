@@ -72,11 +72,11 @@ Try the sample files in [`examples/`](examples/) (`.vectura` documents) via **Fi
 
 | Family | Algorithms |
 | --- | --- |
-| **Fields and flow** | Flowfield, Boids, Attractors, Hyphae, Phylla, Rainfall |
+| **Fields and flow** | Flowfield, Boids, Attractors, Hyphae, Phylla, Rainfall, Differential Growth, Marbling |
 | **Curves and waves** | Lissajous, Harmonograph, Pendula, Spirograph, Spiral, Wavetable |
-| **Rings, contours and landscapes** | Rings, Topo, Terrain, Horizon, Grid |
-| **Shapes and patterns** | Petalis, Shape Pack, Pattern |
-| **Image and type** | Dotscreen, Weave, Text (monoline and Google Fonts), SVG Distort |
+| **Rings, contours and landscapes** | Rings, Topo, Terrain, Horizon, Grid, Radial Rays |
+| **Shapes and patterns** | Petalis, Shape Pack, Pattern, Truchet Tiles, Aperiodic Tiles, Cellular Mosaic, Scale Tessellation |
+| **Image and type** | Image Trace, Smart Trace, Dotscreen, Weave, Text (monoline, Google Fonts and JSON stroke fonts), SVG Distort |
 | **3D** | Spiralizer, Polyhedron, Topoform (including `.stl` import), Raster-Plane, 3D Scene Studio |
 
 On top of the generators:
@@ -84,6 +84,9 @@ On top of the generators:
 - **Layers, groups and masks** with undo for every structural edit, plus a Morph modifier that blends shapes into graduated in-between rings.
 - **A familiar editor:** selection, direct selection, pen, shape, text, fill and scissor tools, pathfinder, align and distribute, and a contextual task bar.
 - **Plotter-aware export:** SVG in millimeters grouped by pen, hidden-geometry trimming, path optimization, multi-layer line sort, a plot-time estimate, and an animated "draw-on" SVG for sharing.
+- **Layer effects and fills:** Shatter, Split, Warp, Lens, Roughen, Line filter and Image overlay, plus Guided fill, pen-down hatching and index contours.
+- **Ink and paper:** ink sets of five pen roles, a catalog of real pens and brand papers, and Device Output for G-code, AxiDraw and NextDraw files with safety checks.
+- **Drawing and presentation:** Freehand pen mode, more shapes, JSON path import, linked files that auto-reload, and Snapshot Sequences exported as animated SVG.
 - **Touch layout** for iPad and iPhone (real-device verification is still pending).
 
 The complete feature list lives in [docs/features.md](docs/features.md), and a walkthrough is in [docs/usage.md](docs/usage.md).

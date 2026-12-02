@@ -6,6 +6,29 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Feature punchlist wave 2 (v1.5.68)
+
+Nineteen lanes landed: new effects, generators, Image Trace styles, fills, Scene 3D passes, ink and paper tools, device output, snapshot sequences, workflow tools and lettering.
+
+#### Added
+- **Effects.** Shatter (impact glass or Voronoi), Split (checkerboard, columns, rows), Warp (arc, bulge, flag, wave) and Lens (expand or contract with twist). Roughen (noise along the lines, smooth or corner), Line filter (show part of the drawing order) and Image overlay (lines wiggle where a picture is dark). Shatter and Split stop at a piece budget with a message naming the control to lower.
+- **Generators.** Truchet Tiles (square, hex and triangle lattices, tube mode, placement fields, joined tracks) and Aperiodic Tiles (Penrose rhombs, kites and darts, Ammann-Beenker). Differential Growth (a curve that folds like coral) and Cellular Mosaic (size-graded Voronoi cells with nested contours). Marbling (an editable, replayable list of drop, rake, comb and swirl gestures) and Radial Rays (staggered spoke rings, arch fans, halo and stacked annuli). Scale Tessellation (fish scales, wave fans, hex string-art fans with occlusion, pen cycling and erosion). Cellular Mosaic now always shows its Noise Rack, last in its controls.
+- **Wavetable.** Staircase (quantize) transfer, spacing laws, thickness progression, line jitter, a single-bump envelope, a polar fan mode, a noise dropout ramp and an Eroding Sea preset. Existing files render unchanged.
+- **Image Trace.** New styles: Continuous Line, Burin Engraving, Spiral, Radial, Truchet, Hilbert, Wandering Pen, Letter Mosaic, Worm Stipple, Topography and Optical mix. Flow gains a direction-field menu, edge bending, a turn limit, gap in pen widths and center-out or grid seeding. Style controls can be selects and text fields, and styles can fold secondary controls under More controls.
+- **Smart Trace.** Turns a logo or line drawing into editable bezier vectors, as color-quantized filled shapes (one pen per color, holes kept) or centerline strokes. It runs in a background worker with an instant draft, and has Colors, Threshold, Speckle Filter, Corner Threshold, Smoothing and Prune Length controls.
+- **Weave and Dotscreen.** Weave gains Engraved Ribbon and Stepped Bars styles. Dotscreen gains Glyph Mode (lattices, glyphs, tone or Noise Rack driven size, angle and aspect, woven merge, tone-band pens).
+- **Fills.** Guided fill in the Paint Bucket (hatch lines that bend toward a guide layer and tighten where you painted density; Engraving, Curved crosshatch, Woodgrain). Pen down for Hatch and Guided fills. Index contours on Topo and the Contour tone style (every Nth contour on a second pen, optional coastline on Topo).
+- **Scene 3D.** A fill pass can take the primary or the crossing hatch, and a tone-masked pass can test light with real occlusion. New Level hatching style. Echo (1 to 4 offset copies) and Jitter (smooth hand drift) per pass. Pass edits never recompute the scene.
+- **Ink and paper.** Ink sets of five roles (Key, Shadow, Accent, Tint, Paper) with a pen-count stepper, My ink sets (save, export, import, Apply, Apply and recolor). A pen catalog of real products with a Catalog tab in the pen picker, and brand papers in the Paper panel.
+- **Output.** Device Output (File menu): a three-step wizard that exports G-code for generic GRBL, servo-Z and UUNATEK 3.0 machines, or an SVG plus a Python script for AxiDraw and NextDraw. Machine safety checks block an unsafe export; ink-grouped runs, split by mask into numbered pen layers, and pen-down gap bridging with a before and after table.
+- **Presentation.** Snapshot Sequence (View menu): capture document snapshots, reorder, rename, play them with interpolation and loop, and export the sequence as an animated SVG. Saved inside the .vectura file.
+- **Workflow.** An empty-canvas starting card (Draw, Write, Import) and a gesture pill. A Freehand pen mode that simplifies and smooths strokes into beziers (Smoothing, Auto-close). Star, Heart, Spiral, Spirograph, Lissajous and Rose in the Shape tool flyout, and a Curve Shape generator. File > Import reads JSON path files. File > Link File reloads a linked SVG or JSON file when it changes.
+- **Lettering.** JSON stroke-font import and export, box-drawing frames and geometric dingbats in every stroke face, Latin-1 accented letters composed from the base letter, and Signature mode (pin to a corner or margin, optional date, knock out lines behind it, plot last in its pen).
+
+#### Fixed
+- Freehand tool preferences no longer appear in the document settings, so rendering a document leaves live state untouched.
+- Wavetable dropout and jitter sample the shared Noise Rack evaluator instead of raw noise.
+
 ### December 1 punchlist (v1.5.67)
 
 #### Fixed
