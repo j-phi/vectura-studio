@@ -1,0 +1,29 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Scale Tessellation Seigaiha",
+  "meta": {
+    "presetId": "scaleTess-scale-tessellation-seigaiha",
+    "group": "Classic",
+    "system": "scaleTess",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "scaleTess",
+      "params": {
+        "mode": "scales",
+        "tileSize": 20,
+        "rowStagger": 0.5,
+        "arcsPerTile": 5,
+        "dotRing": true,
+        "dotSize": 0.6,
+        "dotCount": 16,
+        "occlusionOrder": "topDown",
+        "erosion": 0.35,
+        "erosionAngle": 90,
+        "erosionNoise": 0.6
+      }
+    }
+  ]
+}

@@ -533,6 +533,26 @@
       dampenExtremes: false,
       overlapPadding: 0,
       flatCaps: false,
+      /* w2-gen-d: envelope pack (all off by default; saved files render unchanged) */
+      quantizeLevels: 0,
+      quantizeSoftness: 0.25,
+      spacingLaw: 'even',
+      spacingAmount: 0.5,
+      thicknessLaw: 'off',
+      thicknessPasses: 0,
+      thicknessGap: 0.4,
+      envelopeShape: 'off',
+      envelopeWidth: 40,
+      envelopeCenter: 0,
+      envelopeLift: 0,
+      fanMode: 'off',
+      fanSweep: 180,
+      fanInner: 15,
+      dropoutRamp: 0,
+      dropoutDirection: 'down',
+      dropoutDash: 6,
+      jitter: 0,
+      /* end w2-gen-d */
       edgeFadeMode: 'both',
       edgeFade: 0,
       edgeFadeThreshold: 0,
@@ -1575,6 +1595,77 @@
       simplify: 0,
       curves: true,
     },
+    /* w2-gen-d */
+    scaleTess: {
+      label: 'Scale Tessellation',
+      is3d: false,
+      preset: 'scaletess-default',
+      mode: 'scales',
+      tileSize: 22,
+      rowStagger: 0.5,
+      arcsPerTile: 5,
+      baseCurve: 'round',
+      fanSweep: 180,
+      fanRibs: 6,
+      dotRing: false,
+      dotSize: 0.7,
+      dotCount: 18,
+      occlusionOrder: 'topDown',
+      threads: 14,
+      fansPerTile: 1,
+      fanTurn: 60,
+      penCycle: 1,
+      erosion: 0,
+      erosionAngle: 90,
+      erosionNoise: 0.5,
+      noises: [
+        {
+          id: 'noise-1',
+          enabled: true,
+          type: 'simplex',
+          blend: 'add',
+          amplitude: 1,
+          zoom: 0.02,
+          freq: 1.0,
+          angle: 0,
+          shiftX: 0,
+          shiftY: 0,
+          tileMode: 'off',
+          tilePadding: 0,
+          patternScale: 1,
+          warpStrength: 1,
+          cellularScale: 1,
+          cellularJitter: 1,
+          stepsCount: 5,
+          seed: 0,
+          octaves: 1,
+          lacunarity: 2.0,
+          gain: 0.5,
+          noiseStyle: 'linear',
+          noiseThreshold: 0,
+          imageWidth: 1,
+          imageHeight: 1,
+          microFreq: 0,
+          imageInvertColor: false,
+          imageInvertOpacity: false,
+          imageId: '',
+          imageName: '',
+          imagePreview: '',
+          imageAlgo: 'luma',
+          imageEffects: [],
+          polygonZoomReference: 0.05,
+          polygonRadius: 2,
+          polygonSides: 6,
+          polygonRotation: 0,
+          polygonOutline: 0,
+          polygonEdgeRadius: 0,
+        },
+      ],
+      smoothing: 0,
+      simplify: 0,
+      curves: true,
+    },
+    /* end w2-gen-d */
     /* w2-gen-b */
     diffGrowth: {
       label: 'Differential Growth',
@@ -3192,7 +3283,7 @@
         polyhedron: '#F472B6', topoform: '#06B6D4', rasterPlane: '#F59E0B',
         scene3d: '#0EA5E9',
         text: '#A3E635', halftone: '#FB7185', imageWeave: '#5EEAD4', imageTrace: '#5EEAD4',
-        squiggleSpiral: '#F97316', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */
+        squiggleSpiral: '#F97316', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#A1A1AA',
       },
     },
@@ -3211,7 +3302,7 @@
         polyhedron: '#FF00AA', topoform: '#00B8D4', rasterPlane: '#FFD600',
         scene3d: '#536DFE',
         text: '#76FF03', halftone: '#FF4081', imageWeave: '#18FFFF', imageTrace: '#18FFFF',
-        squiggleSpiral: '#FF6D00', waveInterference: '#00B0FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */
+        squiggleSpiral: '#FF6D00', waveInterference: '#00B0FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#00BFA5', /* w2-gen-d */
         _group: '#78909C', _pen: '#B0BEC5', _default: '#BDBDBD',
       },
     },
@@ -3230,7 +3321,7 @@
         polyhedron: '#F9A8D4', topoform: '#67E8F9', rasterPlane: '#FDE68A',
         scene3d: '#7DD3FC',
         text: '#BEF264', halftone: '#FDA4AF', imageWeave: '#A5F3FC', imageTrace: '#A5F3FC',
-        squiggleSpiral: '#FDBA74', waveInterference: '#7DD3FC', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */
+        squiggleSpiral: '#FDBA74', waveInterference: '#7DD3FC', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#5EEAD4', /* w2-gen-d */
         _group: '#9CA3AF', _pen: '#D1D5DB', _default: '#E5E7EB',
       },
     },
@@ -3249,7 +3340,7 @@
         polyhedron: '#E11D48', topoform: '#CA8A04', rasterPlane: '#FBBF24',
         scene3d: '#64748B',
         text: '#A3E635', halftone: '#F43F5E', imageWeave: '#0D9488', imageTrace: '#0D9488',
-        squiggleSpiral: '#EA580C', waveInterference: '#0284C7', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */
+        squiggleSpiral: '#EA580C', waveInterference: '#0284C7', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#0F766E', /* w2-gen-d */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#78716C',
       },
     },
@@ -3268,7 +3359,7 @@
         polyhedron: '#F472B6', topoform: '#06B6D4', rasterPlane: '#FACC15',
         scene3d: '#1D4ED8',
         text: '#5EEAD4', halftone: '#C084FC', imageWeave: '#67E8F9', imageTrace: '#67E8F9',
-        squiggleSpiral: '#FB923C', waveInterference: '#22D3EE', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */
+        squiggleSpiral: '#FB923C', waveInterference: '#22D3EE', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */
         _group: '#64748B', _pen: '#94A3B8', _default: '#6366F1',
       },
     },
@@ -3287,7 +3378,7 @@
         polyhedron: '#FB7185', topoform: '#38BDF8', rasterPlane: '#F59E0B',
         scene3d: '#60A5FA',
         text: '#FCD34D', halftone: '#F43F5E', imageWeave: '#22D3EE', imageTrace: '#22D3EE',
-        squiggleSpiral: '#FDBA74', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */
+        squiggleSpiral: '#FDBA74', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#99F6E4', /* w2-gen-d */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#F97316',
       },
     },
@@ -3306,7 +3397,7 @@
         polyhedron: '#F9A8D4', topoform: '#22D3EE', rasterPlane: '#BEF264',
         scene3d: '#38BDF8',
         text: '#65A30D', halftone: '#FCD34D', imageWeave: '#5EEAD4', imageTrace: '#5EEAD4',
-        squiggleSpiral: '#F59E0B', waveInterference: '#06B6D4', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */
+        squiggleSpiral: '#F59E0B', waveInterference: '#06B6D4', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#14B8A6', /* w2-gen-d */
         _group: '#6B7280', _pen: '#A1A1AA', _default: '#22C55E',
       },
     },
@@ -3325,7 +3416,7 @@
         polyhedron: '#A1A1AA', topoform: '#71717A', rasterPlane: '#F4F4F5',
         scene3d: '#8E8E96',
         text: '#E4E4E7', halftone: '#D4D4D8', imageWeave: '#71717A', imageTrace: '#71717A',
-        squiggleSpiral: '#78716C', waveInterference: '#D4D4D8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */
+        squiggleSpiral: '#78716C', waveInterference: '#D4D4D8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#A8A29E', /* w2-gen-d */
         _group: '#6B7280', _pen: '#A1A1AA', _default: '#A1A1AA',
       },
     },
@@ -3344,7 +3435,7 @@
         polyhedron: '#FF6B9D', topoform: '#40C4FF', rasterPlane: '#FFD600',
         scene3d: '#448AFF',
         text: '#76FF03', halftone: '#FF4081', imageWeave: '#18FFFF', imageTrace: '#18FFFF',
-        squiggleSpiral: '#FF9100', waveInterference: '#40C4FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */
+        squiggleSpiral: '#FF9100', waveInterference: '#40C4FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#1DE9B6', /* w2-gen-d */
         _group: '#78909C', _pen: '#B0BEC5', _default: '#FF6B9D',
       },
     },

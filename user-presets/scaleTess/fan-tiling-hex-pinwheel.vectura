@@ -1,0 +1,28 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Fan Tiling Hex Pinwheel",
+  "meta": {
+    "presetId": "scaleTess-fan-tiling-hex-pinwheel",
+    "group": "Studies",
+    "system": "scaleTess",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "scaleTess",
+      "params": {
+        "mode": "hexFan",
+        "tileSize": 34,
+        "rowStagger": 0.5,
+        "threads": 12,
+        "fansPerTile": 2,
+        "fanTurn": 60,
+        "penCycle": 4,
+        "erosion": 0.25,
+        "erosionAngle": 90,
+        "erosionNoise": 0.6
+      }
+    }
+  ]
+}

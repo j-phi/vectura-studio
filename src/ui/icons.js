@@ -76,6 +76,7 @@
     smartTrace:   () => layerSvg(`<path d="M1.6 9.4C1.6 4 4 2 6 2s4.4 2 4.4 7.4z"/><circle cx="6" cy="6.6" r="1.2"/>`)/* w2-image-c */,
     imageTrace:   () => layerSvg(`<path d="M1.6 2.6h8.8M1.6 5.2h8.8M1.6 7.8h8.8"/><path d="M2.2 10 5 1.8M5 10l2.8-8.2"/>`),
     squiggleSpiral: () => layerSvg(`<path d="M6 6.2q.5-.6 1 0t.2 1.2-1.3.9-1.8-.2-.8-1.9.9-1.9 2.2-.6 2.3.7.8 2.4"/>`),
+    scaleTess: () => layerSvg(`<path d="M1 6a2.5 2.5 0 0 1 5 0M3.5 6a1 1 0 0 1 2 0M6 6a2.5 2.5 0 0 1 5 0M8.5 6a1 1 0 0 1 2 0M3.5 10a2.5 2.5 0 0 1 5 0M6 10a1 1 0 0 1 0 0"/>`), // w2-gen-d
     waveInterference: () => layerSvg(`<circle cx="4.2" cy="6" r="1.4"/><circle cx="4.2" cy="6" r="3.2"/><circle cx="7.8" cy="6" r="1.4"/><circle cx="7.8" cy="6" r="3.2"/>`),
     /* w2-gen-b */
     diffGrowth: () => layerSvg(`<path d="M6 2.2c2 0 3.4 1.2 3.2 2.6s-1.6 1-1.2 2.4 1 2-.8 2.6-2.2-.8-3.2-.2-2.6.6-3-1S3.6 8 2.8 6.6s.4-2.6 1.6-3S5 2.2 6 2.2z"/>`),

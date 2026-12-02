@@ -1,0 +1,30 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Eroding Sea",
+  "meta": {
+    "presetId": "wavetable-eroding-sea",
+    "group": "Organic",
+    "system": "wavetable",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "wavetable",
+      "params": {
+        "lines": 60,
+        "quantizeLevels": 6,
+        "quantizeSoftness": 0.3,
+        "spacingLaw": "easeIn",
+        "spacingAmount": 0.6,
+        "envelopeShape": "bump",
+        "envelopeWidth": 55,
+        "envelopeLift": -8,
+        "dropoutRamp": 0.7,
+        "dropoutDirection": "down",
+        "dropoutDash": 7,
+        "jitter": 0.3
+      }
+    }
+  ]
+}

@@ -238,6 +238,13 @@
         "params": {}
       },
       {
+        "id": "scaletess-default",
+        "name": "Default",
+        "preset_system": "scaleTess",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "scene3d-default",
         "name": "Default",
         "preset_system": "scene3d",
@@ -3675,6 +3682,43 @@
         }
       },
       {
+        "id": "scaleTess-fan-tiling-hex-pinwheel",
+        "name": "Fan Tiling Hex Pinwheel",
+        "preset_system": "scaleTess",
+        "group": "Studies",
+        "params": {
+          "mode": "hexFan",
+          "tileSize": 34,
+          "rowStagger": 0.5,
+          "threads": 12,
+          "fansPerTile": 2,
+          "fanTurn": 60,
+          "penCycle": 4,
+          "erosion": 0.25,
+          "erosionAngle": 90,
+          "erosionNoise": 0.6
+        }
+      },
+      {
+        "id": "scaleTess-scale-tessellation-seigaiha",
+        "name": "Scale Tessellation Seigaiha",
+        "preset_system": "scaleTess",
+        "group": "Classic",
+        "params": {
+          "mode": "scales",
+          "tileSize": 20,
+          "rowStagger": 0.5,
+          "arcsPerTile": 5,
+          "dotRing": true,
+          "dotSize": 0.6,
+          "dotCount": 16,
+          "occlusionOrder": "topDown",
+          "erosion": 0.35,
+          "erosionAngle": 90,
+          "erosionNoise": 0.6
+        }
+      },
+      {
         "id": "scene3d-cad-wireframe",
         "name": "CAD Wireframe",
         "preset_system": "scene3d",
@@ -6182,6 +6226,26 @@
           "smoothing": 0.7000000000000001,
           "simplify": 0.7000000000000001,
           "curves": false
+        }
+      },
+      {
+        "id": "wavetable-eroding-sea",
+        "name": "Eroding Sea",
+        "preset_system": "wavetable",
+        "group": "Organic",
+        "params": {
+          "lines": 60,
+          "quantizeLevels": 6,
+          "quantizeSoftness": 0.3,
+          "spacingLaw": "easeIn",
+          "spacingAmount": 0.6,
+          "envelopeShape": "bump",
+          "envelopeWidth": 55,
+          "envelopeLift": -8,
+          "dropoutRamp": 0.7,
+          "dropoutDirection": "down",
+          "dropoutDash": 7,
+          "jitter": 0.3
         }
       },
       {

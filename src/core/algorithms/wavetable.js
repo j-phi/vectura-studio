@@ -31,6 +31,91 @@
         const dampenExtremes = Boolean(p.dampenExtremes);
         const overlapPadding = Math.max(0, p.overlapPadding ?? 0);
         const flatCaps = Boolean(p.flatCaps);
+        let maxAmpForQuantize = () => 1;
+        /* w2-gen-d: envelope pack. Every control defaults to off, so saved files render unchanged. */
+        const fin = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : d);
+        const quantizeLevels = Math.round(Math.max(0, fin(p.quantizeLevels, 0)));
+        const quantizeOn = quantizeLevels >= 2;
+        const quantizeSoft = Math.max(0, Math.min(1, fin(p.quantizeSoftness, 0.25)));
+        const spacingLaw = ['easeIn', 'easeOut', 'center', 'edges'].includes(p.spacingLaw) ? p.spacingLaw : 'even';
+        const spacingK = Math.max(0, Math.min(1, fin(p.spacingAmount, 0.5)));
+        const thicknessLaw = ['grow', 'shrink', 'center'].includes(p.thicknessLaw) ? p.thicknessLaw : 'off';
+        const thicknessPasses = Math.round(Math.max(0, Math.min(6, fin(p.thicknessPasses, 0))));
+        const thicknessGap = Math.max(0.05, fin(p.thicknessGap, 0.4));
+        const envelopeShape = ['bump', 'notch'].includes(p.envelopeShape) ? p.envelopeShape : 'off';
+        const envelopeCenter = 0.5 + Math.max(-50, Math.min(50, fin(p.envelopeCenter, 0))) / 100;
+        const envelopeHalf = Math.max(0.025, Math.min(0.5, fin(p.envelopeWidth, 40) / 200));
+        const envelopeLift = envelopeShape === 'bump' ? fin(p.envelopeLift, 0) : 0;
+        const fanOn = p.fanMode === 'polar' && (p.lineStructure || 'horizontal') === 'horizontal';
+        const fanSweepRad = (Math.max(20, Math.min(360, fin(p.fanSweep, 180))) * Math.PI) / 180;
+        const fanInner = Math.max(0, Math.min(0.9, fin(p.fanInner, 15) / 100));
+        const dropoutRamp = Math.max(0, Math.min(1, fin(p.dropoutRamp, 0)));
+        const dropoutDirection = ['up', 'left', 'right'].includes(p.dropoutDirection) ? p.dropoutDirection : 'down';
+        const dropoutDash = Math.max(1, fin(p.dropoutDash, 6));
+        const jitterAmt = Math.max(0, Math.min(1, fin(p.jitter, 0)));
+        const bumpAt = (xNorm) => {
+          const u = (xNorm - envelopeCenter) / envelopeHalf;
+          return Math.abs(u) >= 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * u));
+        };
+        const envelopeAt = (xNorm) => {
+          if (envelopeShape === 'off') return 1;
+          const b = bumpAt(xNorm);
+          return envelopeShape === 'bump' ? b : 1 - b;
+        };
+        const warpRow = (t) => {
+          const k = spacingK;
+          switch (spacingLaw) {
+            case 'easeIn': return Math.pow(t, 1 + 3 * k);
+            case 'easeOut': return 1 - Math.pow(1 - t, 1 + 3 * k);
+            case 'center': return t + (0.95 * k * Math.sin(Math.PI * 2 * t)) / (Math.PI * 2);
+            case 'edges': return t - (0.95 * k * Math.sin(Math.PI * 2 * t)) / (Math.PI * 2);
+            default: return t;
+          }
+        };
+        const shapeNoise = (off) => {
+          if (!quantizeOn) return off;
+          const step = (2 * maxAmpForQuantize()) / quantizeLevels;
+          if (step <= 1e-9) return off;
+          const v = off / step + 0.5;
+          const fl = Math.floor(v);
+          const fr = v - fl;
+          const w = quantizeSoft;
+          let ramp = 0;
+          if (w > 0 && fr > 1 - w) {
+            const u = (fr - (1 - w)) / w;
+            ramp = u * u * (3 - 2 * u);
+          }
+          return (fl + ramp) * step;
+        };
+        const lineJitter = (i, space) => {
+          if (!(jitterAmt > 0) || !noise || typeof noise.noise2D !== 'function') return 0;
+          return noise.noise2D(i * 13.37 + 0.5, 91.3) * jitterAmt * space * 0.5;
+        };
+        const gradientFor = (tRow, j) => {
+          if (dropoutDirection === 'up') return 1 - tRow;
+          if (dropoutDirection === 'right') return j / pts;
+          if (dropoutDirection === 'left') return 1 - j / pts;
+          return tRow;
+        };
+        // Splits a row into dashes where noise drops cells; the drop odds rise along the gradient.
+        const fragmentRow = (path, rowIndex, tRow) => {
+          if (!(dropoutRamp > 0) || !noise || typeof noise.noise2D !== 'function') return [path];
+          const out = [];
+          let run = [];
+          for (let j = 0; j < path.length; j++) {
+            const cell = Math.floor((j * xStep) / dropoutDash);
+            const u = (noise.noise2D(cell * 3.17 + 0.25, rowIndex * 17.71 + 5.5) + 1) / 2;
+            const keep = u >= dropoutRamp * gradientFor(tRow, j);
+            if (keep) run.push(path[j]);
+            else {
+              if (run.length > 1) out.push(run);
+              run = [];
+            }
+          }
+          if (run.length > 1) out.push(run);
+          return out;
+        };
+        /* end w2-gen-d */
         // Edge / Vertical Noise Dampening: computed by the shared Falloff core
         // (saved keys edgeFade*, verticalFade* are unchanged).
         const Falloff = window.Vectura.Falloff;
@@ -269,6 +354,7 @@
             };
           });
         const maxAmp = noiseSamplers.reduce((sum, sampler) => sum + Math.abs(sampler.amplitude || 0), 0) || 1;
+        maxAmpForQuantize = () => maxAmp;
         const lineStructure = [
           'horizontal',
           'vertical',
@@ -299,10 +385,10 @@
               maxAmplitude: maxAmp,
             });
           });
-          return combined ?? 0;
+          return shapeNoise(combined ?? 0);
         };
         const resolveVerticalNoiseAmplitude = (noiseValue, strength = 1) => -(noiseValue * strength);
-        const getEdgeTaper = (xNorm) => (edgeFn ? edgeFn(xNorm) : 1);
+        const getEdgeTaper = (xNorm) => (edgeFn ? edgeFn(xNorm) : 1) * (envelopeShape === 'off' ? 1 : envelopeAt(xNorm)); // w2-gen-d: envelope
         const getVerticalTaper = (yNorm) => (verticalFn ? verticalFn(yNorm) : 1);
         const displacePoint = (
           baseX,
@@ -323,7 +409,7 @@
           const dx = amp * lineOffsetX;
           const dy = amp * lineOffsetY;
           let x = baseX + dx;
-          let y = baseY + dy;
+          let y = baseY + dy - (envelopeLift ? envelopeLift * bumpAt(xNorm) : 0); // w2-gen-d: envelope lift
           if (dampenExtremes) {
             const minY = inset;
             const maxY = height - inset;
@@ -441,8 +527,11 @@
           const rowPaths = new Array(lineCount);
           rowOrder.forEach((i) => {
             const path = [];
-            const by = localStartY + i * localSpace;
             const tRow = lineCount <= 1 ? 0.5 : i / (lineCount - 1);
+            // w2-gen-d: spacing law + jitter (even / 0 reproduces the original row position exactly)
+            const by =
+              (spacingLaw === 'even' ? localStartY + i * localSpace : localStartY + warpRow(tRow) * localTotalHeight) +
+              lineJitter(i, localSpace);
             const vTaper = getVerticalTaper(tRow);
             const xOffset = p.tilt * i;
             const currY = overlapPadding > 0 ? new Array(pts + 1) : null;
@@ -453,7 +542,7 @@
               const dx = amp * lineOffsetX;
               const dy = amp * lineOffsetY;
               let x = baseX + dx;
-              let y = by + dy;
+              let y = by + dy - (envelopeLift ? envelopeLift * bumpAt(j / pts) : 0); // w2-gen-d: envelope lift
               if (dampenExtremes) {
                 const minY = inset;
                 const maxY = height - inset;
@@ -500,8 +589,26 @@
             });
             if (snake.length) paths.push(snake);
           } else {
-            rowPaths.forEach((path) => {
-              if (path) paths.push(path);
+            rowPaths.forEach((path, idx) => {
+              if (!path) return;
+              if (!(dropoutRamp > 0) && !(thicknessPasses > 0 && thicknessLaw !== 'off')) {
+                paths.push(path);
+                return;
+              }
+              // w2-gen-d: dropout dashes + thickness build-up (parallel passes)
+              const tRow = lineCount <= 1 ? 0.5 : idx / (lineCount - 1);
+              let extra = 0;
+              if (thicknessPasses > 0 && thicknessLaw !== 'off') {
+                const law = thicknessLaw === 'grow' ? tRow : thicknessLaw === 'shrink' ? 1 - tRow : 1 - Math.abs(tRow * 2 - 1);
+                extra = Math.round(thicknessPasses * law);
+              }
+              for (let k = 0; k <= extra; k++) {
+                const base = k === 0 ? path : path.map((pt) => ({ x: pt.x, y: pt.y + k * thicknessGap }));
+                fragmentRow(base, idx, tRow).forEach((frag) => {
+                  if (k > 0) frag.meta = { thicknessPass: k };
+                  paths.push(frag);
+                });
+              }
             });
             if (continuity === 'double') {
               for (let i = 0; i < rowPaths.length - 1; i++) {
@@ -530,8 +637,28 @@
             paths.push(top, bottom);
           }
         };
+        // w2-gen-d: polar fan. x maps to angle, y to radius; points stay dense so the layer's curve fit stays smooth.
+        const applyPolarFan = () => {
+          const sweepNarrow = fanSweepRad <= Math.PI + 1e-6;
+          const ox = inset + innerW / 2;
+          const oy = sweepNarrow ? inset + innerH : inset + innerH / 2;
+          const R = sweepNarrow
+            ? Math.min(innerH, innerW / 2 / Math.max(0.05, Math.sin(Math.min(fanSweepRad / 2, Math.PI / 2))))
+            : Math.min(innerW, innerH) / 2;
+          const r0 = R * fanInner;
+          paths.forEach((path) => {
+            for (let k = 0; k < path.length; k++) {
+              const xn = (path[k].x - inset) / Math.max(1e-6, innerW);
+              const yn = (path[k].y - inset) / Math.max(1e-6, innerH);
+              const th = -Math.PI / 2 + (xn - 0.5) * fanSweepRad;
+              const rr = r0 + yn * (R - r0);
+              path[k] = { x: ox + Math.cos(th) * rr, y: oy + Math.sin(th) * rr };
+            }
+          });
+        };
         if (resolvedLineStructure === 'horizontal') {
           buildHorizontalPaths();
+          if (fanOn) applyPolarFan();
           return paths;
         }
         if (resolvedLineStructure === 'horizontal-vertical') {
