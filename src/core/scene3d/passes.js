@@ -46,9 +46,19 @@
     { id: 'hidden', label: 'Hidden only (dashed)' },
     { id: 'both', label: 'Visible and hidden' },
   ]);
+  // Which hatch layer of the fill a pass takes: the primary ruling or the crossing / third families (tagged by the
+  // generators as `meta.hatchFam` >= 1). 'any' = every fill line (the legacy pass).
+  const LAYERS = Object.freeze([
+    { id: 'any', label: 'All hatch' },
+    { id: 'primary', label: 'Primary hatch' },
+    { id: 'cross', label: 'Crossing hatch' },
+  ]);
+  const LAYER_IDS = LAYERS.map((l) => l.id);
   const MASK_IDS = MASKS.map((m) => m.id);
   const VIS_IDS = VISIBILITIES.map((v) => v.id);
   const MAX_PASSES = 24;
+  const ECHO_MAX = 4;
+  const JITTER_WAVE_MM = 14; // a drift wavelength well above any stroke detail: jitter never reads as a zigzag
   const DEFAULT_THRESHOLD = 0.5;
 
   const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -62,6 +72,11 @@
     const m = metaOf(path);
     const t = m && m.sceneTarget;
     return Boolean(t && (t.occluded === true || t.edgeClass === 'hidden'));
+  };
+  // The hatch layer of a fill path: 'cross' when a generator tagged it a crossing / third family, else 'primary'.
+  const hatchLayerOf = (path) => {
+    const m = metaOf(path);
+    return m && m.hatchFam > 0 ? 'cross' : 'primary';
   };
   const familyOf = (path) => {
     const m = metaOf(path);
@@ -89,6 +104,17 @@
     threshold: Number.isFinite(over.threshold) ? clamp(over.threshold, 0.05, 0.95) : DEFAULT_THRESHOLD,
     visibility: VIS_IDS.includes(over.visibility) ? over.visibility : 'visible',
     enabled: over.enabled !== false,
+    // w2: hatch layer (fill passes) and real light occlusion in the tone test. Both default off, so a saved pass
+    // without them is the wave 1 pass.
+    layer: LAYER_IDS.includes(over.layer) ? over.layer : 'any',
+    occlusion: over.occlusion === true,
+    // w2: echo (extra offset copies of the pass's ink) and jitter (a hand-drawn drift). Both are pure post-passes on the
+    // composed lines, so they never recompute the scene; 0 = off.
+    echo: Number.isFinite(over.echo) ? clamp(Math.round(over.echo), 0, ECHO_MAX) : 0,
+    echoOffset: Number.isFinite(over.echoOffset) ? clamp(over.echoOffset, 0.1, 5) : 0.8,
+    echoAngle: Number.isFinite(over.echoAngle) ? clamp(over.echoAngle, -180, 180) : 45,
+    jitter: Number.isFinite(over.jitter) ? clamp(over.jitter, 0, 2) : 0,
+    jitterSeed: Number.isFinite(over.jitterSeed) ? Math.round(clamp(over.jitterSeed, 0, 9999)) : 1,
   });
 
   const normalizePasses = (list) => {
@@ -149,47 +175,78 @@
   // Rasterises the front faces' diffuse intensity into a depth-tested grid (one cell = CELL mm). Built once per compose
   // state (cached by the engine on the compose key) and only when some enabled pass has a tone mask.
   const CELL = 0.5;
-  const stats = { samplers: 0 };
-  const buildToneSampler = (assembled, bounds) => {
+  const DRAFT_CELL = 1.5; // drag frames: a coarse grid keeps an occluded mask lag-free
+  const stats = { samplers: 0, occludedSamplers: 0, rays: 0 };
+  // opts: { occlusion?: true (objects shade each other: a real light-occlusion ray per sampled point, objects that cast
+  // shadows only), draft?: true (coarse grid for drag frames) }.
+  const buildToneSampler = (assembled, bounds, opts) => {
     const S3 = Scene3D;
     stats.samplers += 1;
     if (!S3.Params || !S3.Scene || !S3.Regions) return null;
+    const occlusion = Boolean(opts && opts.occlusion);
+    const cell = opts && opts.draft ? DRAFT_CELL : CELL;
     const p = S3.Params.normalizeParams(assembled);
     const scene = S3.Scene.assembleScene(p, bounds || {});
     const lights = Array.isArray(p.lights) ? p.lights : [];
     const W = Math.max(1, Number(bounds && bounds.width) || 200);
     const H = Math.max(1, Number(bounds && bounds.height) || 200);
-    const nx = Math.ceil(W / CELL) + 1;
-    const ny = Math.ceil(H / CELL) + 1;
+    const nx = Math.ceil(W / cell) + 1;
+    const ny = Math.ceil(H / cell) + 1;
     const tone = new Float32Array(nx * ny).fill(NaN);
     const depth = new Float32Array(nx * ny).fill(-Infinity);
-    const intensityOf = (face) => {
-      if (!lights.length) return 1;
+    // Occlusion: casters = every object whose cast toggle is not Off; a receiver is never blocked by its own faces.
+    let occluders = null;
+    const SR = S3.ShadowReceive;
+    if (occlusion && SR && typeof SR.buildOccluderSet === 'function') {
+      stats.occludedSamplers += 1;
+      const toggles = typeof SR.resolveToggles === 'function' ? SR.resolveToggles(p) : null;
+      occluders = SR.buildOccluderSet(scene.objects, { filter: (rec) => (toggles ? toggles.castOf(rec.id) : true) });
+      if (!occluders.triangles || !occluders.triangles.length) occluders = null;
+    }
+    const faceCentroid = (face) => {
       const wv = face.worldVerts || [];
       let cx = 0; let cy = 0; let cz = 0;
       wv.forEach((q) => { cx += q.x; cy += q.y; cz += q.z; });
       const n = Math.max(1, wv.length);
-      const I = S3.Regions.combinedIntensity(face.normalWorld, { x: cx / n, y: cy / n, z: cz / n }, lights);
+      return { x: cx / n, y: cy / n, z: cz / n };
+    };
+    const intensityOf = (face) => {
+      if (!lights.length) return 1;
+      const I = S3.Regions.combinedIntensity(face.normalWorld, faceCentroid(face), lights);
       return clamp(Number.isFinite(I) ? I : 1, 0, 1);
     };
-    const tri = (a, b, c, val) => {
-      const minX = Math.max(0, Math.floor(Math.min(a.x, b.x, c.x) / CELL));
-      const maxX = Math.min(nx - 1, Math.ceil(Math.max(a.x, b.x, c.x) / CELL));
-      const minY = Math.max(0, Math.floor(Math.min(a.y, b.y, c.y) / CELL));
-      const maxY = Math.min(ny - 1, Math.ceil(Math.max(a.y, b.y, c.y) / CELL));
+    // Per-sample intensity with the occlusion test: the world point comes from the face's own vertices (barycentric
+    // weights of the screen triangle), so a lit face point under another object's shadow reads dark.
+    const sampleIntensity = (rec, face, wp) => {
+      const shadowFn = (pt, lt) => {
+        if (lt && lt.castShadows === false) return false;
+        stats.rays += 1;
+        return SR.pointInShadow(pt, lt, occluders, { excludeObjectId: rec.id });
+      };
+      const I = S3.Regions.combinedIntensity(face.normalWorld, wp, lights, shadowFn);
+      return clamp(Number.isFinite(I) ? I : 1, 0, 1);
+    };
+    const tri = (a, b, c, val, occl) => {
+      const minX = Math.max(0, Math.floor(Math.min(a.x, b.x, c.x) / cell));
+      const maxX = Math.min(nx - 1, Math.ceil(Math.max(a.x, b.x, c.x) / cell));
+      const minY = Math.max(0, Math.floor(Math.min(a.y, b.y, c.y) / cell));
+      const maxY = Math.min(ny - 1, Math.ceil(Math.max(a.y, b.y, c.y) / cell));
       const d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
       if (Math.abs(d) < 1e-12) return;
       for (let j = minY; j <= maxY; j++) {
-        const y = j * CELL;
+        const y = j * cell;
         for (let i = minX; i <= maxX; i++) {
-          const x = i * CELL;
+          const x = i * cell;
           const w1 = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / d;
           const w2 = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / d;
           const w3 = 1 - w1 - w2;
           if (w1 < -1e-6 || w2 < -1e-6 || w3 < -1e-6) continue;
           const z = w1 * (a.z || 0) + w2 * (b.z || 0) + w3 * (c.z || 0);
           const k = j * nx + i;
-          if (z >= depth[k]) { depth[k] = z; tone[k] = val; }
+          if (z >= depth[k]) {
+            depth[k] = z;
+            tone[k] = occl ? occl(w1, w2, w3) : val;
+          }
         }
       }
     };
@@ -197,15 +254,28 @@
       (rec.faces || []).forEach((face) => {
         if (!face.front || !face.polygon || face.polygon.length < 3) return;
         const val = intensityOf(face);
-        for (let k = 1; k + 1 < face.polygon.length; k++) tri(face.polygon[0], face.polygon[k], face.polygon[k + 1], val);
+        const wv = face.worldVerts;
+        // an unlit face (value ~0 before shadows) cannot get lighter: skip the rays
+        const canOcclude = occluders && Array.isArray(wv) && wv.length === face.polygon.length && val > 0.001;
+        for (let k = 1; k + 1 < face.polygon.length; k++) {
+          let occl = null;
+          if (canOcclude) {
+            const A = wv[0]; const B = wv[k]; const C = wv[k + 1];
+            occl = (w1, w2, w3) => sampleIntensity(rec, face, {
+              x: w1 * A.x + w2 * B.x + w3 * C.x, y: w1 * A.y + w2 * B.y + w3 * C.y, z: w1 * A.z + w2 * B.z + w3 * C.z,
+            });
+          }
+          tri(face.polygon[0], face.polygon[k], face.polygon[k + 1], val, occl);
+        }
       });
     });
     return {
-      cell: CELL,
+      cell,
+      occluded: Boolean(occluders),
       // Intensity 0..1 under (x, y) in document mm; 1 (fully lit) where no object surface lies (ground, paper).
       at: (x, y) => {
-        const i = clamp(Math.round(x / CELL), 0, nx - 1);
-        const j = clamp(Math.round(y / CELL), 0, ny - 1);
+        const i = clamp(Math.round(x / cell), 0, nx - 1);
+        const j = clamp(Math.round(y / cell), 0, ny - 1);
         const v = tone[j * nx + i];
         return Number.isNaN(v) ? 1 : v;
       },
@@ -263,12 +333,76 @@
     });
   };
 
+  // ── Echo and jitter (deterministic, per pass) ─────────────────────────────────────────────────────────────
+  const hash01 = (a, b) => {
+    let h = (Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul((b | 0) + 0x165667b1, 0x85ebca6b)) >>> 0;
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+    h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0;
+    return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+  };
+  const shiftAnchors = (anchors, dx, dy) => anchors.map((a) => {
+    const o = { ...a };
+    Object.keys(o).forEach((k) => {
+      const v = o[k];
+      if (k === 'x') o.x = v + dx; else if (k === 'y') o.y = v + dy;
+      else if (v && typeof v === 'object' && Number.isFinite(v.x) && Number.isFinite(v.y)) o[k] = { ...v, x: v.x + dx, y: v.y + dy };
+    });
+    return o;
+  });
+  // A rigid shift of the whole path (anchors and curve flags follow), plus, for a long unanchored polyline, a slow smooth
+  // bend along its length. A straight 2-point line only moves, so it stays straight.
+  const displace = (path, dx, dy, bend, seedA, seedB) => {
+    const q = copyPath(path, true);
+    const m = q.meta ? { ...q.meta } : null;
+    const anchored = Boolean(m && Array.isArray(m.anchors));
+    const doBend = bend > 0 && !anchored && q.length >= 8;
+    let s = 0;
+    let ph1 = 0; let ph2 = 0; let nx = 0; let ny = 0;
+    if (doBend) {
+      ph1 = hash01(seedA, seedB + 11) * Math.PI * 2; ph2 = hash01(seedA, seedB + 29) * Math.PI * 2;
+      const a = hash01(seedA, seedB + 47) * Math.PI * 2; nx = Math.cos(a); ny = Math.sin(a);
+    }
+    for (let i = 0; i < q.length; i++) {
+      const pt = q[i];
+      if (!pt || typeof pt !== 'object') continue;
+      if (doBend && i > 0 && q[i - 1]) s += Math.hypot(pt.x - q[i - 1].x, pt.y - q[i - 1].y);
+      const w = doBend ? bend * (Math.sin((s / JITTER_WAVE_MM) * Math.PI * 2 + ph1) * 0.6 + Math.sin((s / (JITTER_WAVE_MM * 2.3)) * Math.PI * 2 + ph2) * 0.4) : 0;
+      pt.x += dx + nx * w; pt.y += dy + ny * w;
+    }
+    if (m) {
+      if (anchored) m.anchors = shiftAnchors(m.anchors, dx, dy);
+      q.meta = m;
+    }
+    return q;
+  };
+  // Apply a pass's echo and jitter to the pieces it produced (the pieces are never mutated).
+  const decorate = (pass, pieces, index) => {
+    const jit = pass.jitter > 0;
+    const echo = pass.echo;
+    if (!jit && !echo) return pieces;
+    const out = [];
+    const ang = pass.echoAngle * Math.PI / 180;
+    pieces.forEach((piece, k) => {
+      const key = index * 131 + k;
+      const base = jit
+        ? displace(piece, (hash01(pass.jitterSeed, key) - 0.5) * 2 * pass.jitter, (hash01(pass.jitterSeed, key + 7) - 0.5) * 2 * pass.jitter, pass.jitter * 0.5, pass.jitterSeed, key)
+        : piece;
+      out.push(base);
+      for (let e = 1; e <= echo; e++) {
+        const d = pass.echoOffset * e;
+        const dx = Math.cos(ang) * d; const dy = Math.sin(ang) * d;
+        out.push(displace(base, dx, dy, jit ? pass.jitter * 0.5 : 0, pass.jitterSeed + e, key));
+      }
+    });
+    return out;
+  };
+
   const canonicalShape = (passes) => {
     if (passes.length > FAMILIES.length) return false;
     let at = -1;
     return passes.every((p) => {
       const idx = FAMILY_IDS.indexOf(p.family);
-      const ok = idx > at && p.enabled && !p.pen && p.mask === 'all';
+      const ok = idx > at && p.enabled && !p.pen && p.mask === 'all' && p.layer === 'any' && !p.echo && !(p.jitter > 0);
       at = idx;
       return ok;
     });
@@ -290,22 +424,26 @@
       list.forEach((p) => { visFor[p.family] = p; });
       if (paths.every((p) => { const ps = visFor[familyOf(p)]; return ps && admits(ps, isOccluded(p)); })) return paths;
     }
-    let sampler;
-    const getSampler = () => {
-      if (sampler === undefined) sampler = (ctx && typeof ctx.sampler === 'function' ? ctx.sampler() : null) || null;
-      return sampler;
+    // One sampler per mode (plain / with light occlusion), built lazily and only when a tone mask needs it.
+    const samplers = {};
+    const getSampler = (occlusion) => {
+      const k = occlusion ? 'occ' : 'plain';
+      if (samplers[k] === undefined) samplers[k] = (ctx && typeof ctx.sampler === 'function' ? ctx.sampler(Boolean(occlusion)) : null) || null;
+      return samplers[k];
     };
     const claimed = new Set();
     const out = [];
     list.forEach((pass) => {
       if (!pass.enabled) return;
+      let srcIndex = 0;
       byFamily[pass.family].forEach((src) => {
         if (!admits(pass, isOccluded(src))) return;
-        const pieces = pass.mask === 'all' ? [src] : splitByMask(src, pass, getSampler());
+        if (pass.layer !== 'any' && pass.family === 'fill' && hatchLayerOf(src) !== pass.layer) return;
+        const pieces = pass.mask === 'all' ? [src] : splitByMask(src, pass, getSampler(pass.occlusion));
         // a path an earlier pass already drew shares no point objects with this pass's copy
         const reuse = claimed.has(src);
         claimed.add(src);
-        pieces.forEach((piece) => {
+        decorate(pass, pieces, srcIndex++).forEach((piece) => {
           const meta = metaOf(piece);
           const penChange = pass.pen && (!meta || meta.penId !== pass.pen);
           if (!reuse && !penChange) { out.push(piece); return; }
@@ -370,6 +508,18 @@
       ],
     },
     {
+      id: 'level-hatching',
+      label: 'Level hatching',
+      passes: [
+        { family: 'fill', name: 'Level 1: primary hatch', layer: 'primary', mask: 'shadow', threshold: 0.8, occlusion: true },
+        { family: 'fill', name: 'Level 2: crossing hatch', layer: 'cross', mask: 'shadow', threshold: 0.5, occlusion: true, penSlot: 1 },
+        { family: 'outline', name: 'Outline' },
+        { family: 'detail', name: 'Creases & interior' },
+        { family: 'shadow', name: 'Cast shadow' },
+        { family: 'ground', name: 'Ground' },
+      ],
+    },
+    {
       id: 'shadows-only',
       label: 'Shadows only',
       passes: [
@@ -396,7 +546,7 @@
 
   // Which preset a stack still is (ignoring ids and pen choices), or null for a custom stack.
   const shape = (passes) => JSON.stringify(normalizePasses(passes).map((p) => [
-    p.family, p.name, p.mask, p.mask === 'band' ? p.band : 0, p.mask === 'band' ? p.bands : 0, p.visibility, p.enabled, p.pen ? 1 : 0,
+    p.family, p.name, p.mask, p.mask === 'band' ? p.band : 0, p.mask === 'band' ? p.bands : 0, p.visibility, p.enabled, p.pen ? 1 : 0, p.layer, p.occlusion, p.echo, p.jitter > 0 ? 1 : 0, p.mask === 'all' || p.mask === 'band' ? 0 : p.threshold,
   ]));
   const matchPreset = (params, pens) => {
     if (!hasExplicit(params)) return 'default';
@@ -409,8 +559,8 @@
   const signature = (params) => (hasExplicit(params) ? JSON.stringify(normalizePasses(params.passes)) : '');
 
   Scene3D.Passes = {
-    FAMILIES, MASKS, VISIBILITIES, PRESETS, MAX_PASSES,
-    familyOf, isOccluded, familyLabel,
+    FAMILIES, MASKS, VISIBILITIES, LAYERS, PRESETS, MAX_PASSES,
+    familyOf, hatchLayerOf, isOccluded, familyLabel,
     newPass, normalizePasses, defaultStack, resolve, hasExplicit, needsHidden, prepare,
     buildToneSampler, assemble, presetStack, matchPreset, signature, stats,
   };

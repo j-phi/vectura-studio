@@ -34,6 +34,7 @@
   const globalScope = typeof window !== 'undefined' ? window : globalThis;
   const Vectura = (globalScope.Vectura = globalScope.Vectura || {});
   const Scene3D = (Vectura.Scene3D = Vectura.Scene3D || {});
+  const HATCH_FAM = new WeakMap(); /* w2-scene3d: frame line -> crossing hatch family id */
   const CFG = Vectura.SCENE3D_SURFACE_LOCK || {};
 
   const NZ_CULL = CFG.NZ_CULL || 0.08;
@@ -896,6 +897,7 @@
     // D0 (contract A26): optional per-run pen / weight channels. A line carries penId / weightScale only when its run sets them; a MarkSet
     // without the channels takes none of these branches (frame output byte-identical).
     const rband = ms.runBand || null; const penTiers = meta.penTiers === true; // WD-D2 (contract A28): a run draws only where its tone band holds; runPen k is the nib tier k - 1
+    const rfam = ms.runFamily; /* w2-scene3d */
     const rpen = ms.runPen || null; const rwt = ms.runWeight || null; const penIds = Array.isArray(meta.penIds) ? meta.penIds : null;
     const WU = Scene3D.SurfaceLockMarkSet.WEIGHT_UNIT;
     const penOf = (r) => (rpen && rpen[r] > 0 && penIds && penIds[rpen[r] - 1] ? penIds[rpen[r] - 1] : null);
@@ -1042,6 +1044,7 @@
         const last = join && s === subs.length - 1;
         if (minMark > 0 && !last && lineLength(line) < minMark) continue;
         line.back = false;
+        if (rfam[r] > 0) HATCH_FAM.set(line, rfam[r]); /* w2-scene3d: crossing / third hatch family, read by the pass stack (side table: the frame lines stay byte-identical) */
         if (rpen || rwt) { const pid = penOf(r); const ws = wtOf(r); if (pid) line.penId = pid; if (ws) line.weightScale = ws; if (penTiers && rpen && rpen[r] > 0) line.penTier = rpen[r] - 1; }
         out.push(line); acc.runsOut += 1; acc.verticesOut += line.length;
         if (join) { tail = last ? line : null; tailRun = r; }
@@ -1552,8 +1555,8 @@
           const seg = clipFills ? occ.segFor(meshes[i]) : null;
           const runs = [];
           // WD-D2: a frame line may carry its pen (penTier / penId) and width (weightScale); the run keeps them for the emit
-          const penOf = (line) => (line.penTier !== undefined || line.penId !== undefined || line.weightScale !== undefined
-            ? { penTier: line.penTier, penId: line.penId, weightScale: line.weightScale } : null);
+          const penOf = (line) => (line.penTier !== undefined || line.penId !== undefined || line.weightScale !== undefined || HATCH_FAM.has(line)
+            ? { penTier: line.penTier, penId: line.penId, weightScale: line.weightScale, hfam: HATCH_FAM.get(line) } : null);
           if (!clipFills) {
             for (let k = 0; k < lines.length; k++) { const x = penOf(lines[k]); runs.push(x ? { pts: lines[k], visible: true, pen: x } : { pts: lines[k], visible: true }); }
           } else {

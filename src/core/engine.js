@@ -4407,14 +4407,24 @@
     _assembleScenePasses(group, passList, paths, assembled, bounds, key) {
       const Passes = window.Vectura?.Scene3D?.Passes;
       if (!Passes || !passList) return paths;
-      const sampler = () => {
+      /* w2-scene3d */
+      // One sampler per (compose key, mode): plain or with light occlusion. A frame with no compose key (the drag warp tier)
+      // builds the occluded one on a coarse grid and caches it by the pose-less state, so orbiting stays lag-free.
+      const sampler = (occlusion) => {
+        const draft = Boolean(occlusion) && (!key || group._pathsFromDraft === true);
+        const mode = occlusion ? (draft ? 'occDraft' : 'occ') : 'plain';
         const cache = group._scenePassTone;
-        if (key && cache && cache.key === key) return cache.sampler;
+        if (key && cache && cache.key === key && cache[mode] !== undefined) return cache[mode];
         let made = null;
-        try { made = Passes.buildToneSampler(assembled, bounds); } catch (err) { made = null; }
-        group._scenePassTone = key ? { key, sampler: made } : null;
+        try { made = Passes.buildToneSampler(assembled, bounds, { occlusion: Boolean(occlusion), draft }); } catch (err) { made = null; }
+        if (key) {
+          const keep = cache && cache.key === key ? cache : { key };
+          keep[mode] = made;
+          group._scenePassTone = keep;
+        } else group._scenePassTone = null;
         return made;
       };
+      /* end w2-scene3d */
       try { return Passes.assemble(paths, passList, { sampler }); } catch (err) { console.error('[Engine] Scene pass stack failed:', err); return paths; }
     }
 
