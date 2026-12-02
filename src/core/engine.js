@@ -4403,18 +4403,29 @@
       /* w2-scene3d */
       // One sampler per (compose key, mode): plain or with light occlusion. A frame with no compose key (the drag warp tier)
       // builds the occluded one on a coarse grid and caches it by the pose-less state, so orbiting stays lag-free.
+      // The no-key frame is keyed by its own pose-less-hash state (the assembled params), so repeated frames at one state hit; every
+      // draft sampler is also ray-budgeted (Passes.DRAFT_RAY_BUDGET), so a fresh pose per drag frame stays bounded.
+      let draftKey = null;
+      const stateKey = () => {
+        if (key) return key;
+        if (draftKey === null) {
+          try { const j = JSON.stringify(assembled); draftKey = j && j.length < 400000 ? `draft:${j}` : ''; } catch (err) { draftKey = ''; }
+        }
+        return draftKey || null;
+      };
       const sampler = (occlusion) => {
         const draft = Boolean(occlusion) && (!key || group._pathsFromDraft === true);
         const mode = occlusion ? (draft ? 'occDraft' : 'occ') : 'plain';
+        const ck = stateKey();
         const cache = group._scenePassTone;
-        if (key && cache && cache.key === key && cache[mode] !== undefined) return cache[mode];
+        if (ck && cache && cache.key === ck && cache[mode] !== undefined) return cache[mode];
         let made = null;
         try { made = Passes.buildToneSampler(assembled, bounds, { occlusion: Boolean(occlusion), draft }); } catch (err) { made = null; }
-        if (key) {
-          const keep = cache && cache.key === key ? cache : { key };
+        if (ck) {
+          const keep = cache && cache.key === ck ? cache : { key: ck };
           keep[mode] = made;
           group._scenePassTone = keep;
-        } else group._scenePassTone = null;
+        }
         return made;
       };
       /* end w2-scene3d */

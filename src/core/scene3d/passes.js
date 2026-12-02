@@ -176,6 +176,7 @@
   // state (cached by the engine on the compose key) and only when some enabled pass has a tone mask.
   const CELL = 0.5;
   const DRAFT_CELL = 1.5; // drag frames: a coarse grid keeps an occluded mask lag-free
+  const DRAFT_RAY_BUDGET = 1500; // shadow rays per drag-frame sampler
   const stats = { samplers: 0, occludedSamplers: 0, rays: 0 };
   // opts: { occlusion?: true (objects shade each other: a real light-occlusion ray per sampled point, objects that cast
   // shadows only), draft?: true (coarse grid for drag frames) }.
@@ -226,13 +227,21 @@
       const I = S3.Regions.combinedIntensity(face.normalWorld, wp, lights, shadowFn);
       return clamp(Number.isFinite(I) ? I : 1, 0, 1);
     };
-    const tri = (a, b, c, val, occl) => {
+    // Pass 1 rasterises depth only and remembers which triangle won each cell; pass 2 shades each cell once, so a cell a closer
+    // face later overwrites never costs a shadow ray.
+    const owner = new Int32Array(nx * ny).fill(-1);
+    const bw1 = new Float32Array(nx * ny);
+    const bw2 = new Float32Array(nx * ny);
+    const tris = [];
+    const tri = (a, b, c, val, shade) => {
       const minX = Math.max(0, Math.floor(Math.min(a.x, b.x, c.x) / cell));
       const maxX = Math.min(nx - 1, Math.ceil(Math.max(a.x, b.x, c.x) / cell));
       const minY = Math.max(0, Math.floor(Math.min(a.y, b.y, c.y) / cell));
       const maxY = Math.min(ny - 1, Math.ceil(Math.max(a.y, b.y, c.y) / cell));
       const d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
       if (Math.abs(d) < 1e-12) return;
+      const id = tris.length;
+      tris.push({ val, shade, face: shade ? shade.face : null });
       for (let j = minY; j <= maxY; j++) {
         const y = j * cell;
         for (let i = minX; i <= maxX; i++) {
@@ -245,7 +254,7 @@
           const k = j * nx + i;
           if (z >= depth[k]) {
             depth[k] = z;
-            tone[k] = occl ? occl(w1, w2, w3) : val;
+            owner[k] = id; bw1[k] = w1; bw2[k] = w2;
           }
         }
       }
@@ -258,17 +267,36 @@
         // an unlit face (value ~0 before shadows) cannot get lighter: skip the rays
         const canOcclude = occluders && Array.isArray(wv) && wv.length === face.polygon.length && val > 0.001;
         for (let k = 1; k + 1 < face.polygon.length; k++) {
-          let occl = null;
-          if (canOcclude) {
-            const A = wv[0]; const B = wv[k]; const C = wv[k + 1];
-            occl = (w1, w2, w3) => sampleIntensity(rec, face, {
-              x: w1 * A.x + w2 * B.x + w3 * C.x, y: w1 * A.y + w2 * B.y + w3 * C.y, z: w1 * A.z + w2 * B.z + w3 * C.z,
-            });
-          }
-          tri(face.polygon[0], face.polygon[k], face.polygon[k + 1], val, occl);
+          tri(face.polygon[0], face.polygon[k], face.polygon[k + 1], val, canOcclude ? { rec, face, A: wv[0], B: wv[k], C: wv[k + 1] } : null);
         }
       });
     });
+    // Ray budget (draft frames): above it, rays run on a coarse block lattice and the rest of each block copies its anchor when
+    // both cells belong to the same face; past the hard cap a cell keeps its unshadowed value.
+    const budget = opts && typeof opts.maxRays === 'number' ? opts.maxRays : (opts && opts.draft ? DRAFT_RAY_BUDGET : Infinity);
+    let candidates = 0;
+    if (Number.isFinite(budget)) for (let k = 0; k < owner.length; k++) if (owner[k] >= 0 && tris[owner[k]].shade) candidates += 1;
+    const stride = candidates > budget ? Math.ceil(Math.sqrt(candidates / Math.max(1, budget))) : 1;
+    const raysAtStart = stats.rays;
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i;
+        const id = owner[k];
+        if (id < 0) continue;
+        const t = tris[id];
+        if (!t.shade) { tone[k] = t.val; continue; }
+        if (stride > 1) {
+          const ak = (j - (j % stride)) * nx + (i - (i % stride));
+          if (ak !== k && owner[ak] >= 0 && tris[owner[ak]].face === t.face && !Number.isNaN(tone[ak])) { tone[k] = tone[ak]; continue; }
+        }
+        if (stats.rays - raysAtStart >= budget) { tone[k] = t.val; continue; }
+        const w1 = bw1[k]; const w2 = bw2[k]; const w3 = 1 - w1 - w2;
+        const { A, B, C } = t.shade;
+        tone[k] = sampleIntensity(t.shade.rec, t.shade.face, {
+          x: w1 * A.x + w2 * B.x + w3 * C.x, y: w1 * A.y + w2 * B.y + w3 * C.y, z: w1 * A.z + w2 * B.z + w3 * C.z,
+        });
+      }
+    }
     return {
       cell,
       occluded: Boolean(occluders),
@@ -351,23 +379,61 @@
   });
   // A rigid shift of the whole path (anchors and curve flags follow), plus, for a long unanchored polyline, a slow smooth
   // bend along its length. A straight 2-point line only moves, so it stays straight.
-  const displace = (path, dx, dy, bend, seedA, seedB) => {
-    const q = copyPath(path, true);
-    const m = q.meta ? { ...q.meta } : null;
-    const anchored = Boolean(m && Array.isArray(m.anchors));
-    const doBend = bend > 0 && !anchored && q.length >= 8;
-    let s = 0;
-    let ph1 = 0; let ph2 = 0; let nx = 0; let ny = 0;
-    if (doBend) {
-      ph1 = hash01(seedA, seedB + 11) * Math.PI * 2; ph2 = hash01(seedA, seedB + 29) * Math.PI * 2;
-      const a = hash01(seedA, seedB + 47) * Math.PI * 2; nx = Math.cos(a); ny = Math.sin(a);
+  const JITTER_STEP_MM = 1.5; // the bend is sampled at this fixed arclength step, whatever the source vertex spacing
+  const JITTER_MAX_SAMPLES = 4000;
+  // Resamples a polyline at a fine arclength step (original end points kept; a closed path ends exactly on its start).
+  const resampleByLength = (path, closed) => {
+    const cum = [0];
+    for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y));
+    const total = cum[cum.length - 1];
+    if (!(total > 0)) return { pts: path, total: 0 };
+    const n = Math.max(2, Math.min(JITTER_MAX_SAMPLES, Math.ceil(total / JITTER_STEP_MM)));
+    const pts = [];
+    let seg = 1;
+    for (let k = 0; k <= n; k++) {
+      const t = (k / n) * total;
+      while (seg < path.length - 1 && cum[seg] < t) seg++;
+      const a = path[seg - 1]; const b = path[seg];
+      const span = cum[seg] - cum[seg - 1];
+      const f = span > 0 ? Math.min(1, Math.max(0, (t - cum[seg - 1]) / span)) : 0;
+      const o = { ...b, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+      if (Number.isFinite(a.z) && Number.isFinite(b.z)) o.z = a.z + (b.z - a.z) * f;
+      pts.push(o);
     }
-    for (let i = 0; i < q.length; i++) {
-      const pt = q[i];
-      if (!pt || typeof pt !== 'object') continue;
-      if (doBend && i > 0 && q[i - 1]) s += Math.hypot(pt.x - q[i - 1].x, pt.y - q[i - 1].y);
-      const w = doBend ? bend * (Math.sin((s / JITTER_WAVE_MM) * Math.PI * 2 + ph1) * 0.6 + Math.sin((s / (JITTER_WAVE_MM * 2.3)) * Math.PI * 2 + ph2) * 0.4) : 0;
-      pt.x += dx + nx * w; pt.y += dy + ny * w;
+    if (closed) pts[pts.length - 1] = { ...pts[0] };
+    return { pts, total };
+  };
+  // A rigid shift of the whole path (anchors and curve flags follow), plus, for a long unanchored polyline, a slow smooth
+  // bend along its length. The bend is evaluated on an arclength resampling (so sparse vertices never zigzag) and is periodic
+  // on a closed path (whole wave cycles per loop, so the seam stays shut). A straight 2-point line only moves.
+  const displace = (path, dx, dy, bend, seedA, seedB) => {
+    const m0 = path.meta ? { ...path.meta } : null;
+    const anchored = Boolean(m0 && Array.isArray(m0.anchors));
+    const first = path[0]; const last = path[path.length - 1];
+    const closed = Boolean(path.length >= 3 && first && last && Math.hypot(first.x - last.x, first.y - last.y) < 1e-6);
+    let q = copyPath(path, true);
+    const m = q.meta ? { ...q.meta } : null;
+    const doBend = bend > 0 && !anchored && q.length >= 8 && q.every((pt) => pt && Number.isFinite(pt.x) && Number.isFinite(pt.y));
+    if (doBend) {
+      const rs = resampleByLength(q, closed);
+      if (rs.total > 0) {
+        const keep = {};
+        Object.keys(path).forEach((k) => { if (!isIndexKey(k)) keep[k] = path[k]; });
+        q = Object.assign(rs.pts, keep);
+        const L = rs.total;
+        const ph1 = hash01(seedA, seedB + 11) * Math.PI * 2; const ph2 = hash01(seedA, seedB + 29) * Math.PI * 2;
+        const ang = hash01(seedA, seedB + 47) * Math.PI * 2; const nx = Math.cos(ang); const ny = Math.sin(ang);
+        let w1 = JITTER_WAVE_MM; let w2 = JITTER_WAVE_MM * 2.3;
+        if (closed) { w1 = L / Math.max(1, Math.round(L / w1)); w2 = L / Math.max(1, Math.round(L / w2)); }
+        for (let i = 0; i < q.length; i++) {
+          const pt = q[i];
+          const sa = (i / (q.length - 1)) * L; // the resampling is uniform in arclength
+          const w = bend * (Math.sin((sa / w1) * Math.PI * 2 + ph1) * 0.6 + Math.sin((sa / w2) * Math.PI * 2 + ph2) * 0.4);
+          pt.x += dx + nx * w; pt.y += dy + ny * w;
+        }
+      }
+    } else {
+      for (let i = 0; i < q.length; i++) { const pt = q[i]; if (pt && typeof pt === 'object') { pt.x += dx; pt.y += dy; } }
     }
     if (m) {
       if (anchored) m.anchors = shiftAnchors(m.anchors, dx, dy);
@@ -562,7 +628,7 @@
     FAMILIES, MASKS, VISIBILITIES, LAYERS, PRESETS, MAX_PASSES,
     familyOf, hatchLayerOf, isOccluded, familyLabel,
     newPass, normalizePasses, defaultStack, resolve, hasExplicit, needsHidden, prepare,
-    buildToneSampler, assemble, presetStack, matchPreset, signature, stats,
+    buildToneSampler, DRAFT_RAY_BUDGET, assemble, presetStack, matchPreset, signature, stats,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Scene3D.Passes;
 })();

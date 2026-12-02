@@ -37,12 +37,13 @@ describe('Scene3D pass echo and jitter', () => {
     const out = run([line2(), long()], { jitter: 1.5, jitterSeed: 2 });
     expect(out[0].length).toBe(2);
     const o = long(); const j = out[1];
-    let maxStep = 0;
-    for (let i = 1; i < j.length; i++) {
-      const d0 = { x: j[i].x - o[i].x, y: j[i].y - o[i].y }; const d1 = { x: j[i - 1].x - o[i - 1].x, y: j[i - 1].y - o[i - 1].y };
-      maxStep = Math.max(maxStep, Math.hypot(d0.x - d1.x, d0.y - d1.y));
+    let maxTurn = 0;
+    for (let i = 2; i < j.length; i++) {
+      const t0 = Math.atan2(j[i - 1].y - j[i - 2].y, j[i - 1].x - j[i - 2].x);
+      const t1 = Math.atan2(j[i].y - j[i - 1].y, j[i].x - j[i - 1].x);
+      maxTurn = Math.max(maxTurn, Math.abs(t1 - t0));
     }
-    expect(maxStep).toBeLessThan(0.7); // points 2 mm apart drift together (slope < 0.35)
+    expect(maxTurn).toBeLessThan(0.3);
     expect(Math.hypot(j[0].x - o[0].x, j[0].y - o[0].y)).toBeGreaterThan(0);
   });
   it('anchors follow a rigid echo shift', () => {
@@ -65,5 +66,54 @@ describe('Scene3D pass echo and jitter', () => {
     const c0 = s.eng.sceneComposeStats.composes;
     expect(set({ echo: 2, jitter: 0.8 }).length).toBeGreaterThanOrEqual(base * 3 - 0);
     expect(s.eng.sceneComposeStats.composes).toBe(c0);
+  });
+  it('jitter on sparse vertices stays smooth (resampled before bending)', () => {
+    const o = mk(Array.from({ length: 9 }, (_, i) => [i * 10, 20]));
+    const out = run([o], { jitter: 2, jitterSeed: 5 })[0];
+    expect(out.length).toBeGreaterThan(30);
+    let maxTurn = 0;
+    for (let i = 2; i < out.length; i++) {
+      const a = Math.atan2(out[i - 1].y - out[i - 2].y, out[i - 1].x - out[i - 2].x);
+      const b = Math.atan2(out[i].y - out[i - 1].y, out[i].x - out[i - 1].x);
+      maxTurn = Math.max(maxTurn, Math.abs(b - a));
+    }
+    expect(maxTurn).toBeLessThan(0.25);
+  });
+  it('jitter keeps a closed outline closed', () => {
+    const pts = Array.from({ length: 12 }, (_, i) => [50 + 30 * Math.cos((i / 12) * Math.PI * 2), 50 + 30 * Math.sin((i / 12) * Math.PI * 2)]);
+    pts.push(pts[0]);
+    const out = run([mk(pts)], { jitter: 2, jitterSeed: 9 })[0];
+    const f = out[0]; const l = out[out.length - 1];
+    expect(Math.hypot(f.x - l.x, f.y - l.y)).toBeLessThan(1e-6);
+  });
+  describe('shaded tone sampler cost', () => {
+    const twoLit = () => {
+      const s = buildSurfaceLockScene(V, { kind: 'two', markSpace: 'pose', mapper: 'hatch' });
+      s.group.params.lights = [{ type: 'directional', azimuth: 90, elevation: 12, intensity: 1, castShadows: true }];
+      s.composeFull();
+      return s;
+    };
+    it('a draft sampler stays inside its ray budget', () => {
+      const s = twoLit();
+      const bounds = { width: s.eng.currentProfile.width, height: s.eng.currentProfile.height };
+      const a = s.group._sceneAssembled;
+      const r0 = P.stats.rays;
+      P.buildToneSampler(a, bounds, { occlusion: true, draft: true, maxRays: Infinity });
+      const full = P.stats.rays - r0;
+      const r1 = P.stats.rays;
+      P.buildToneSampler(a, bounds, { occlusion: true, draft: true });
+      const budgeted = P.stats.rays - r1;
+      expect(full).toBeGreaterThan(P.DRAFT_RAY_BUDGET);
+      expect(budgeted).toBeLessThanOrEqual(P.DRAFT_RAY_BUDGET * 1.1);
+    });
+    it('a drag frame at an unchanged state reuses the sampler', () => {
+      const s = twoLit();
+      s.group.params.passes = [P.newPass('fill', { mask: 'light', occlusion: true })];
+      s.setPose({ camYaw: 31 });
+      s.composePreview();
+      const n0 = P.stats.samplers;
+      s.composePreview(); s.composePreview();
+      expect(P.stats.samplers).toBe(n0);
+    });
   });
 });

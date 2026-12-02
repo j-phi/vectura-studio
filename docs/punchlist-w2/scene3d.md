@@ -20,6 +20,7 @@ Shared (small, wrapped in `w2-scene3d` comments): `src/core/algorithms/scene3d.j
 
 ## Help guide text
 "Hatch: split a fill pass into the primary ruling and the crossing hatch. Cut: where light turns to shadow for a Light or Shadow tone. Shading: let objects shade each other so one object's shadow reads as shadow on the next. Echo draws offset copies of the pass; Jitter adds a slow hand-drawn drift."
+(Jitter now resamples a path at 1.5 mm before bending and closes the bend on closed outlines.)
 
 ## Shortcuts
 None added.
@@ -29,7 +30,7 @@ None added.
 - **Hidden lines dashed** already exists from wave 1 (Hidden only / Both visibility). **Halos** (a knockout gap around visible lines) not built.
 - **Horizon profiles:** not built.
 - Tagging heuristic: on the curved pose path the first family a side opens is "primary"; a law that opens several primary families in sequence (coarse / wide tiers) reads the later ones as crossing.
-- A level-hatch pass with Shading on builds a ray-tested sampler (cost scales with covered cells); it is cached per compose key, drag frames use the coarse grid. No hard perf budget test was added.
+- A level-hatch pass with Shading on builds a ray-tested sampler. Cells are shaded once after depth resolve (no rays for overwritten cells). Drag frames use the coarse grid, are cached by an assembled-state key, and are capped at `Passes.DRAFT_RAY_BUDGET` rays (block-lattice sampling above it). A drag frame at a new pose still rebuilds the (budgeted) sampler.
 - `scene3d-surface-lock-config` and `scene3d-surface-lock-frame-identity` fingerprint tests fail on unmodified main in this sandbox as well. `npm run test:feedback`: 79 vitest tests pass; the Playwright step cannot launch a browser here.
 
 ## PRH ideas
