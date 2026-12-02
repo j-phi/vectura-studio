@@ -22,6 +22,12 @@
    levels, blur, invert), stack (tonal masks, several styles per layer), ink report and thumbnail UI with no new
    generator, defaults, preset or panel plumbing; the stack already carries per-entry pens.
 
+## Review fixes
+
+- The Ink set pen count is saved in the document (`settings.inkMix.count`; absent in older files = follow the pen list), tracked by the unsaved-changes fingerprint and by undo history.
+- Stepping the count with no set chosen now pushes history; the regenerate step only touches Image Trace layers with a role or Optical mix entry.
+- Visual check (Playwright, in-process server, 1600x1000): Ink set section opened, stepper 1 to 5, Apply and recolor, Save as set prompt; Optical mix on a synthetic photo (lit sphere) on Kraft paper with Kraft and white at 5 pens (white pen included); switching to Process mix recolored the pens with the geometry object unchanged (same path array, 22437 paths) and no console errors.
+
 ## Files touched
 
 New:
@@ -34,6 +40,7 @@ New:
 
 Shared (additive, `w2-ink-a` blocks):
 - `index.html` — Ink set section markup (before `#pens-global-section`), script tags for the config/core files, the panel and the tone style
+- `src/app/app.js` — captureState / applyState / _documentFingerprint carry `inkMix.count`
 - `src/ui/ui.js` — `InkSetPanel.installOn` and one `initInkSetSection()` call
 - `src/ui/skin/components.css` — one block at the end
 - `src/core/algorithms/image-trace.js` — `inkRolePen` / `roleWidthMm`, `role` kept by `normalizeStack`, role -> `meta.penId`
