@@ -17,7 +17,7 @@ describe('GcodeExport golden files', () => {
   test('servo-Z GRBL, defaults (M3 S pen, bottom-left origin)', () => {
     expect(build({}, 'servo-300x200').files[0].text).toBe(golden('servo-300x200-default.nc'));
   });
-  test('exact paths, no arcs, inches, M1 pause, centered origin', () => {
+  test('exact paths, no arcs, inches, M0 pause (M1 request ignored for GRBL), centered origin', () => {
     const r = build({ pathMode: 'exact', arcs: false, units: 'in', pause: 'M1', origin: 'center' }, 'grbl-a3');
     expect(r.files[0].text).toBe(golden('grbl-a3-exact-inch-center.nc'));
   });
@@ -49,9 +49,10 @@ describe('GcodeExport behavior', () => {
     const doc = G.prepare(inp, { ordering: 'document', pathMode: 'exact' }, M.modelOf('uunatek-3-a3'));
     expect(doc.sections[0].paths[0][0]).toEqual({ x: 90, y: 90 });
   });
-  test('pen change pauses with M0 or M1 and goes home first; per-pen files carry no pause', () => {
+  test('pen change pauses with M0 (M1 is forced to M0 on GRBL) and goes home first; per-pen files carry no pause', () => {
     expect(lines(build()).filter((l) => l.startsWith('M0')).length).toBe(1);
-    expect(lines(build({ pause: 'M1' })).filter((l) => l.startsWith('M1')).length).toBe(1);
+    expect(lines(build({ pause: 'M1' })).filter((l) => l.startsWith('M1')).length).toBe(0);
+    expect(lines(build({ pause: 'M1' })).filter((l) => l.startsWith('M0')).length).toBe(1);
     const per = build({ files: 'per-pen' });
     expect(per.files.length).toBe(2);
     per.files.forEach((f) => expect(f.text).not.toMatch(/^M[01] /m));

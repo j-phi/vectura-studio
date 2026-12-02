@@ -6,7 +6,9 @@
  * Each model carries defaults-first settings (the wizard shows these and hides the rest under "Advanced"), a
  * one-line "verify" note (what to check before the first real plot), and the safety facts MachineChecks uses
  * (travel area, pen mechanism and Z direction). UUNATEK models link to the Send to Plotter profile registry
- * (src/config/plotters.js) through `profileId` so the two never disagree about work area or speeds.
+ * (src/config/plotters.js) through `profileId`; GcodeExport reads that profile's feed cap (PlotSafety.feedCapInfo) and edge
+ * margin at export time, so the file can never ask for a faster move than Send to Plotter would allow. Other models
+ * carry their own `maxFeedXY`. Pen-change pauses: only models with `honorsM1: true` may offer M1 (GRBL ignores it).
  *
  * Exposes window.Vectura.OUTPUT_MACHINES (and module.exports for tests).
  */
@@ -53,6 +55,8 @@
     defaults: Object.assign({}, GCODE_DEFAULTS, { origin: 'top-left', drawFeed: 4000, travelFeed: 10000 }),
     pen: zPen(),
     accel: 2000,
+    maxFeedXY: 15000, // fallback only; the linked profile's limits win
+    honorsM1: false,
   });
 
   const OUTPUT_MACHINE_TYPES = [
@@ -85,6 +89,7 @@
       defaults: Object.assign({}, GCODE_DEFAULTS, { origin: 'bottom-left', drawFeed: 3000, travelFeed: 6000 }),
       pen: zPen({ up: 2, down: 0, downIs: 'negative', zMin: -10, zMax: 10 }),
       accel: 500,
+      maxFeedXY: 10000, honorsM1: false,
     },
     {
       id: 'grbl-a3', typeId: 'grbl', name: 'Generic GRBL, A3 (420 x 297 mm)', workArea: { width: 420, height: 297 }, tested: false,
@@ -92,6 +97,7 @@
       defaults: Object.assign({}, GCODE_DEFAULTS, { origin: 'bottom-left', drawFeed: 3000, travelFeed: 6000 }),
       pen: zPen({ up: 2, down: 0, downIs: 'negative', zMin: -10, zMax: 10 }),
       accel: 500,
+      maxFeedXY: 10000, honorsM1: false,
     },
     {
       id: 'servo-300x200', typeId: 'servo', name: 'Servo-Z GRBL, 300 x 200 mm', workArea: { width: 300, height: 200 }, tested: false,
@@ -99,6 +105,7 @@
       defaults: Object.assign({}, GCODE_DEFAULTS, { origin: 'bottom-left', drawFeed: 3000, travelFeed: 6000 }),
       pen: servoPen({ up: 0, down: 1000, upTemplate: 'M3 S{s}', downTemplate: 'M3 S{s}' }),
       accel: 500,
+      maxFeedXY: 10000, honorsM1: false,
     },
     {
       id: 'servo-a3', typeId: 'servo', name: 'Servo-Z GRBL, A3 (420 x 297 mm)', workArea: { width: 420, height: 297 }, tested: false,
@@ -106,6 +113,7 @@
       defaults: Object.assign({}, GCODE_DEFAULTS, { origin: 'bottom-left', drawFeed: 3000, travelFeed: 6000 }),
       pen: servoPen(),
       accel: 500,
+      maxFeedXY: 10000, honorsM1: false,
     },
     uunatekModel('a3', 420, 297, true),
     uunatekModel('a2', 594, 420, false),
@@ -133,15 +141,15 @@
       accel: 1500,
     },
     {
-      id: 'nextdraw-8511', typeId: 'nextdraw', name: 'NextDraw 8511 (Letter)', workArea: { width: 216, height: 279 }, tested: false, modelNumber: 1,
-      verify: 'Install the nextdraw Python package and confirm the model number against the vendor API page for your unit.',
+      id: 'nextdraw-8511', typeId: 'nextdraw', name: 'NextDraw 8511 (Letter)', workArea: { width: 216, height: 279 }, tested: false, modelNumber: 8,
+      verify: 'Model number 8 is NextDraw 8511 in the vendor Python API docs (bantam.tools/nd_py). Install the nextdraw Python package and confirm the model number against the vendor API page for your unit.',
       defaults: { pathMode: 'optimised', ordering: 'nearest', crop: true, units: 'mm', origin: 'top-left', grouping: 'per-pen', files: 'single', bridgeGap: 0, closedStart: false, drawFeed: 3400, travelFeed: 9000, speedPenDown: 25, speedPenUp: 75, penPosDown: 40, penPosUp: 60 },
       pen: { mechanism: 'servo', zFeed: 0, downDelay: 0.1, upDelay: 0.1, up: 60, down: 40, zMin: 0, zMax: 100, downIs: 'lower', minLift: 5 },
       accel: 1500,
     },
     {
-      id: 'nextdraw-1117', typeId: 'nextdraw', name: 'NextDraw 1117 (Tabloid)', workArea: { width: 432, height: 279 }, tested: false, modelNumber: 2,
-      verify: 'Confirm the model number and travel area in the vendor documentation: the numbers here are rounded.',
+      id: 'nextdraw-1117', typeId: 'nextdraw', name: 'NextDraw 1117 (Tabloid)', workArea: { width: 432, height: 279 }, tested: false, modelNumber: 9,
+      verify: 'Model number 9 is NextDraw 1117 in the vendor Python API docs (bantam.tools/nd_py). Confirm the travel area: the numbers here are rounded.',
       defaults: { pathMode: 'optimised', ordering: 'nearest', crop: true, units: 'mm', origin: 'top-left', grouping: 'per-pen', files: 'single', bridgeGap: 0, closedStart: false, drawFeed: 3400, travelFeed: 9000, speedPenDown: 25, speedPenUp: 75, penPosDown: 40, penPosUp: 60 },
       pen: { mechanism: 'servo', zFeed: 0, downDelay: 0.1, upDelay: 0.1, up: 60, down: 40, zMin: 0, zMax: 100, downIs: 'lower', minLift: 5 },
       accel: 1500,

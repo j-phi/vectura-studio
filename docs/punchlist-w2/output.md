@@ -3,7 +3,7 @@
 ## What was built
 - Machine catalogue `src/config/output-machines.js` (`Vectura.OUTPUT_MACHINES`): generic GRBL (Z pen), generic servo-Z, UUNATEK 3.0 (A3 to A0, linked to `src/config/plotters.js` profiles by `profileId`), AxiDraw (V3, A3, XLX), NextDraw (8511, 1117). Each model has defaults-first settings, pen facts and a "what to verify" note.
 - Device output wizard (File > Device Output...): machine type, model, then settings (path style, units, origin, crop, mask split) with Advanced collapsed. Live estimate, ink table, safety checks and export. Files only; the panel states this in its header.
-- G-code builder (`gcode-export.js`): exact / optimised / smooth paths, G2/G3 arcs fitted within tolerance (the arc must also hug each chord), nearest-path or document order, M0/M1 pen-change pause, mm or inches, three origins, crop to page, per-pen files. The estimate runs through `PlotEstimate` on a PlotJob-shaped job, the same one Send to Plotter uses.
+- G-code builder (`gcode-export.js`): exact / optimised / smooth paths, G2/G3 arcs fitted within tolerance (the arc must also hug each chord), nearest-path or document order, M0 pen-change pause (M1 only for a model with `honorsM1`; GRBL ignores M1, so none offer it), mm or inches (Z pen heights are typed in the chosen units), three origins, crop to page, per-pen files. The estimate runs through `PlotEstimate` on a PlotJob-shaped job, the same one Send to Plotter uses.
 - AxiDraw / NextDraw (`axidraw-export.js`): one SVG with a layer per pen plus a Python script. The script previews by default and moves a machine only with `--plot`. Files only.
 - Machine safety checks (`machine-checks.js`): travel limits, page vs travel area, Z range, wrong-direction Z, pen never lifts, low lift, long plunge or contact at travel end. Each has a message and fix hint. Error-level checks (or a failed split) block export; warnings do not. Nothing relaxes `PlotSafety`.
 - Ink grouping: one run per ink (default) or canvas layer order; `penOrder` option; ink table with paths and length.
@@ -28,6 +28,8 @@ Shared (small, additive, wrapped in w2-output comments): `index.html` (menu item
 None. Escape closes the wizard.
 
 ## Known gaps
+- Review round: feeds are clamped to the linked Send to Plotter profile cap (UUNATEK: PlotSafety.feedCapInfo, 15000 standard mode; generic models 10000) with a "speed was lowered" warning; a feed of 0 or less blocks export. The live preview skips arc fitting above 120k points (flagged in the panel); the exported file always gets arcs. Arc fit keeps vertex drift plus chord sagitta within the tolerance. Edge-margin (profile `edgeMargin`) is a warning, not an error. NextDraw model numbers are now 8 (8511) and 9 (1117) per the vendor Python API page (bantam.tools/nd_py); 2234 (10) is not in the catalogue.
+- Generic GRBL and servo feed caps (10000) are conservative placeholders, not vendor numbers.
 - Hardware-untested: only the UUNATEK 3.0 A3 is marked tested; AxiDraw and NextDraw model numbers and travel areas are rounded and must be confirmed against vendor docs.
 - Wizard settings are not remembered between sessions; no menu entry from inside Send to Plotter.
 - Split by mask uses the first closed outlines of one named layer; no nested or multiple-mask UI.

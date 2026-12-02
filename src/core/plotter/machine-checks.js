@@ -34,6 +34,9 @@
       return out;
     }
     const centered = o.origin === 'center';
+    // Send to Plotter keeps jobs inside the profile's edge margin; a file that skirts the frame is flagged the same way.
+    // (The margin does not apply on a side where the work origin itself sits in the corner.)
+    const em = isNum(ex.edgeMargin) ? ex.edgeMargin : 0;
     const lim = centered
       ? { minX: -wa.width / 2, maxX: wa.width / 2, minY: -wa.height / 2, maxY: wa.height / 2 }
       : { minX: 0, maxX: wa.width, minY: 0, maxY: wa.height };
@@ -46,6 +49,12 @@
       out.push(item('travel-limits', 'error', 'The drawing goes outside the travel limits',
         `With origin ${o.origin}, the artwork reaches ${over.join(', ')}.`,
         'Turn on "Crop to page", move the artwork onto the page, or choose an origin that matches where you will park the pen.'));
+    } else if (em > 0 && (
+      (centered && (b.minX < lim.minX + em - 0.01 || b.minY < lim.minY + em - 0.01)) ||
+      b.maxX > lim.maxX - em + 0.01 || b.maxY > lim.maxY - em + 0.01)) {
+      out.push(item('travel-margin', 'warn', 'The drawing is close to the machine frame',
+        `The artwork comes within ${em} mm of the end of travel. Send to Plotter keeps ${em} mm clear of the frame, and a move into the end stop can lose steps.`,
+        `Shrink the artwork a little or move it so it stays ${em} mm inside the travel area.`));
     } else {
       out.push(item('travel-limits', 'ok', 'Inside the travel limits', `The drawing fits in ${wa.width} x ${wa.height} mm.`, ''));
     }
@@ -104,10 +113,23 @@
     return out;
   };
 
+  const checkFeeds = (o) => {
+    const out = [];
+    (o.feedIssues || []).forEach((f) => {
+      const name = f.key === 'drawFeed' ? 'Draw' : 'Travel';
+      if (f.kind === 'range') {
+        out.push(item('feed-range', 'error', `${name} speed is not usable`, `${name} speed must be a number above 0 mm/min.`, 'Enter a positive speed in Advanced.'));
+      } else {
+        out.push(item('feed-clamped', 'warn', `${name} speed was lowered`, `${f.from} mm/min is above this machine's limit, so the file uses ${f.to} mm/min.`, 'Pick a speed at or under the limit to remove this note.'));
+      }
+    });
+    return out;
+  };
+
   const check = (model, options, extents) => {
     if (!model) return [item('model', 'error', 'No machine selected', 'Pick a machine first.', 'Go back to step 1.')];
     const o = options || {};
-    return checkTravel(model, o, extents || {}).concat(checkZ(model, o));
+    return checkTravel(model, o, extents || {}).concat(checkZ(model, o), checkFeeds(o));
   };
 
   const summarize = (list) => ({

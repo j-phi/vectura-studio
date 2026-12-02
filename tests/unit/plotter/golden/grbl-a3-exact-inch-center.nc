@@ -3,7 +3,7 @@
 ; Units: in | Origin: center (Y increases up the page) | Page: 100 x 100 mm
 ; Paths: exact | Order: nearest | Arcs: off | Crop to page: yes
 ; Pens: 2 | Paths: 3 | Estimated time: 9 s
-; Pen changes pause with M1
+; Pen changes pause with M0
 G20
 G90
 G17
@@ -60,7 +60,7 @@ G1 X-0.0925 Y0.7819
 G1 X0 Y0.7874
 G1 Z0.0787 F196.85
 G1 X0 Y0 F236.22
-M1 ; Change to pen 2: Red
+M0 ; Change to pen 2: Red
 ; --- Pen 2: Red (#ff0000) | 1 paths ---
 G1 X-1.7717 Y-1.5748
 G1 Z0 F196.85
