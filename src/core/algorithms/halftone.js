@@ -234,6 +234,13 @@
       const cx = m + dW / 2; const cy = m + dH / 2;
       const halfW = rectW / 2; const halfH = rectH / 2;
 
+      /* w2-image-e */
+      // Glyph Field: one pen glyph per lattice node (off by default; saved files unchanged).
+      if (p.glyphMode === true && Vectura.HalftoneGlyph) {
+        const noiseField = Vectura.ImageNoiseField ? Vectura.ImageNoiseField.create(p, noise, bounds) : null;
+        return Vectura.HalftoneGlyph.generate(p, { luma, rectW, rectH, cx, cy, noiseField });
+      }
+      /* end w2-image-e */
       const spacing = Math.max(0.4, finite(p.dotSpacing, 4.8));
       const maxD = Math.max(0, finite(p.maxDotSize, 4.2));
       const minD = clamp(finite(p.minDotSize, 0), 0, maxD);
