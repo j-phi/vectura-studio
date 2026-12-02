@@ -1,0 +1,17 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Heart",
+  "meta": {
+    "presetId": "curveshape-heart",
+    "group": "Classic",
+    "system": "curveShape",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "curveShape",
+      "params": { "kind": "heart", "heartWidth": 100, "size": 70 }
+    }
+  ]
+}

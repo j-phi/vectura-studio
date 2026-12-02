@@ -975,6 +975,44 @@
           submenuValue: 'polygon',
           icon: I['shape-polygon'](),
         },
+        /* w2-workflow */
+        'shape-star': {
+          label: 'Star',
+          submenuKind: 'shape',
+          submenuValue: 'star',
+          icon: I['shape-star'](),
+        },
+        'shape-heart': {
+          label: 'Heart',
+          submenuKind: 'shape',
+          submenuValue: 'heart',
+          icon: I['shape-heart'](),
+        },
+        'shape-spiral': {
+          label: 'Spiral',
+          submenuKind: 'shape',
+          submenuValue: 'spiral',
+          icon: I['shape-spiral'](),
+        },
+        'shape-spirograph': {
+          label: 'Spirograph',
+          submenuKind: 'shape',
+          submenuValue: 'spirograph',
+          icon: I['shape-spirograph'](),
+        },
+        'shape-lissajous': {
+          label: 'Lissajous',
+          submenuKind: 'shape',
+          submenuValue: 'lissajous',
+          icon: I['shape-lissajous'](),
+        },
+        'shape-rose': {
+          label: 'Rose',
+          submenuKind: 'shape',
+          submenuValue: 'rose',
+          icon: I['shape-rose'](),
+        },
+        /* end w2-workflow */
         hand: {
           label: 'Hand (Space)',
           ariaLabel: 'Hand Tool (Space)',
@@ -1003,6 +1041,14 @@
           submenuValue: 'delete',
           icon: I['pen-delete'](),
         },
+        /* w2-workflow */
+        'pen-freehand': {
+          label: 'Freehand (Smooth Draw)',
+          submenuKind: 'pen',
+          submenuValue: 'freehand',
+          icon: I['pen-freehand'](),
+        },
+        /* end w2-workflow */
         'pen-anchor': {
           label: 'Anchor Point Tool (Shift + C)',
           submenuKind: 'pen',
@@ -1133,10 +1179,10 @@
         'direct',
         'lasso',
         'type',
-        { type: 'group', tool: 'shape', subtools: ['shape-rect', 'shape-oval', 'shape-line', 'shape-polygon'], submenuAttrs: 'data-menu="shape" aria-label="Shape subtools"' },
+        { type: 'group', tool: 'shape', subtools: ['shape-rect', 'shape-oval', 'shape-line', 'shape-polygon', 'shape-star', 'shape-heart', 'shape-spiral', 'shape-spirograph', 'shape-lissajous', 'shape-rose'], submenuAttrs: 'data-menu="shape" aria-label="Shape subtools"' },
         'algo-draw',
         'hand',
-        { type: 'group', tool: 'pen', subtools: ['pen-draw', 'pen-add', 'pen-delete', 'pen-anchor'], submenuAttrs: 'data-menu="pen" aria-label="Pen subtools"' },
+        { type: 'group', tool: 'pen', subtools: ['pen-draw', 'pen-freehand', 'pen-add', 'pen-delete', 'pen-anchor'], submenuAttrs: 'data-menu="pen" aria-label="Pen subtools"' },
         { type: 'group', tool: 'fill', subtools: ['fill-erase', 'fill-pattern', 'fill-pattern-erase'], submenuAttrs: 'aria-label="Fill subtools"' },
         { divider: true },
         { type: 'group', tool: 'scissor', subtools: ['scissor-line', 'scissor-rect', 'scissor-circle'], submenuAttrs: 'aria-label="Scissor subtools"' },

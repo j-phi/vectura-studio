@@ -1,0 +1,17 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Rose (5/2)",
+  "meta": {
+    "presetId": "curveshape-rose-5-2",
+    "group": "Classic",
+    "system": "curveShape",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "curveShape",
+      "params": { "kind": "rose", "petals": 5, "petalDenominator": 2, "size": 75 }
+    }
+  ]
+}

@@ -128,9 +128,14 @@
                 <span class="top-menu-shortcut" data-shortcut-mac="Shift+Cmd+S" data-shortcut-win="Shift+Ctrl+S"></span>
               </button>
               <button id="btn-import-svg" class="top-menu-item" type="button" role="menuitem">
-                <span>Import SVG…</span>
+                <span>Import SVG or JSON…</span>
                 <span class="top-menu-shortcut" data-shortcut-mac="Cmd+I" data-shortcut-win="Ctrl+I"></span>
               </button>
+              <!-- w2-workflow -->
+              <button id="btn-link-file" class="top-menu-item" type="button" role="menuitem">
+                <span>Link File…</span>
+              </button>
+              <!-- end w2-workflow -->
               <button id="btn-import-3d" class="top-menu-item" type="button" role="menuitem">
                 <span>Import 3D Model…</span>
               </button>
@@ -509,7 +514,7 @@
     </button>
   </header>
   <input id="file-open-vectura" type="file" accept=".vectura,application/json" class="hidden" />
-  <input id="file-import-svg" type="file" accept=".svg,image/svg+xml" class="hidden" />
+  <input id="file-import-svg" type="file" accept=".svg,image/svg+xml,.json,application/json" class="hidden" /> <!-- w2-workflow: JSON paths -->
   <input id="file-import-3d" type="file" accept=".obj,.stl,model/obj,model/stl,application/vnd.ms-pki.stl" class="hidden" />
   <input id="file-import-pattern-svg" type="file" accept=".svg,image/svg+xml" class="hidden" />
 
@@ -1185,6 +1190,13 @@
   <!-- end w2-gen-c -->
   <script src="./src/config/descriptions.js?v=1.5.67" defer></script>
   <script src="./src/config/hints.js?v=1.5.67" defer></script>
+  <!-- w2-workflow -->
+  <script src="./src/config/onboarding.js?v=1.5.67" defer></script>
+  <script src="./src/config/freehand.js?v=1.5.67" defer></script>
+  <script src="./src/config/parametric-shapes.js?v=1.5.67" defer></script>
+  <script src="./src/config/json-path-import.js?v=1.5.67" defer></script>
+  <script src="./src/config/file-link.js?v=1.5.67" defer></script>
+  <!-- end w2-workflow -->
   <script src="./src/config/patterns.js?v=1.5.67" defer></script>
   <script src="./src/config/noise-image-presets.js?v=1.5.67" defer></script>
   <script src="./src/core/utils.js?v=1.5.67" defer></script>
@@ -1269,6 +1281,11 @@
        polyline / draw-time quadratic). Consumed by the renderer, the SVG exporter,
        the export preview, and the flatteners — must load before all of them. -->
   <script src="./src/core/path-draw.js?v=1.5.67" defer></script>
+  <!-- w2-workflow -->
+  <script src="./src/core/freehand-cleanup.js?v=1.5.67" defer></script>
+  <script src="./src/core/json-path-import.js?v=1.5.67" defer></script>
+  <script src="./src/core/file-link.js?v=1.5.67" defer></script>
+  <!-- end w2-workflow -->
   <script src="./src/core/path-boolean.js?v=1.5.67" defer></script>
   <!-- Tools Parity Phase 1 Lane C: path-edit ops (simplify/smooth/anchor/flip);
        consumes geometry-utils + path-boolean, before UI. -->
@@ -1432,6 +1449,9 @@
   <!-- end w2-output -->
   <script src="./src/core/algorithms/stitch.js?v=1.5.67" defer></script>
   <!-- w2-gen-d --><script src="./src/core/algorithms/scale-tess.js?v=1.5.67" defer></script><!-- end w2-gen-d -->
+  <!-- w2-workflow -->
+  <script src="./src/core/algorithms/curve-shape.js?v=1.5.67" defer></script>
+  <!-- end w2-workflow -->
   <script src="./src/core/algorithms/moire.js?v=1.5.67" defer></script>
   <!-- w2-gen-c -->
   <script src="./src/core/algorithms/marbling.js?v=1.5.67" defer></script>
@@ -1579,6 +1599,13 @@
   <script src="./src/ui/shell/bottom-pane.js?v=1.5.67" defer></script>
   <script src="./src/ui/shell/toolbar.js?v=1.5.67" defer></script>
   <script src="./src/ui/shell/hint-bar.js?v=1.5.67" defer></script>
+  <!-- w2-workflow -->
+  <script src="./src/ui/shell/canvas-onboarding.js?v=1.5.67" defer></script>
+  <script src="./src/ui/shell/freehand-tool.js?v=1.5.67" defer></script>
+  <script src="./src/ui/shell/shape-flyout.js?v=1.5.67" defer></script>
+  <script src="./src/ui/shell/path-file-import.js?v=1.5.67" defer></script>
+  <script src="./src/ui/shell/file-link.js?v=1.5.67" defer></script>
+  <!-- end w2-workflow -->
   <!-- Phase 2 (parity): Contextual Task Bar framework (Lane G) then
        its sub-modes (Lane H) — modes MUST load after the framework so it can
        feature-detect ContextBar. -->

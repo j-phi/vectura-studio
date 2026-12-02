@@ -1196,6 +1196,23 @@
       curves: true,
     },
     /* end w2-gen-c */
+    /* w2-workflow */
+    curveShape: {
+      label: 'Curve Shape',
+      preset: 'curveshape-default',
+      kind: 'star',
+      size: 70,
+      shapeRotation: 0,
+      points: 5,
+      innerRatio: 0.4,
+      heartWidth: 100,
+      petals: 5,
+      petalDenominator: 1,
+      smoothing: 0,
+      simplify: 0,
+      curves: true,
+    },
+    /* end w2-workflow */
     moire: {
       label: 'Moire Curtain',
       preset: 'moire-default',

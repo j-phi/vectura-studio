@@ -77,6 +77,10 @@
     radialRays:
       'Hairline spokes in staggered, dashed rings around a tiltable hole. Wavy rays can fan into an arch, the outer edge can be ragged by the Noise Rack, and several annuli can be stacked with offsets.',
     /* end w2-gen-c */
+    /* w2-workflow */
+    curveShape:
+      'A single parametric outline: a star with straight edges, a heart curve, or a rose curve. Place it from the Shape tool and keep editing Points, Inner Radius, Petals and Size afterward.',
+    /* end w2-workflow */
     moire:
       'Two to four fields of parallel lines or concentric circles, each warped by a wave and the Noise Rack and offset by a phase, so they interfere. Each field gets its own pen.',
     /* w2-gen-a */
