@@ -131,6 +131,19 @@ describe('wavetable envelope pack', () => {
     expect(inner / outer).toBeCloseTo(0.2, 2);
   });
 
+  test('polar fan never mirrors points through the center when Inner Radius is 0', () => {
+    const fan = gen({ lines: 30, fanMode: 'polar', fanSweep: 120, fanInner: 0, amplitude: 60 });
+    const ox = BOUNDS.width / 2;
+    const oy = BOUNDS.height - BOUNDS.m;
+    fan.forEach((path) => path.forEach((pt) => {
+      const deg = (Math.atan2(pt.y - oy, pt.x - ox) * 180) / Math.PI;
+      if (Math.hypot(pt.x - ox, pt.y - oy) > 1e-6) {
+        expect(deg).toBeLessThanOrEqual(-30 + 1e-6);
+        expect(deg).toBeGreaterThanOrEqual(-150 - 1e-6);
+      }
+    }));
+  });
+
   test('dropout fragments lines into dashes, more toward the end of the gradient', () => {
     const solid = gen({ ...FLAT, lines: 30 });
     const dashed = gen({ ...FLAT, lines: 30, dropoutRamp: 1, dropoutDash: 6, dropoutDirection: 'down' });
