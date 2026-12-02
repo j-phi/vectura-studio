@@ -146,4 +146,15 @@ describe('Scene3D passes panel', () => {
     // an outline pass has no hatch layer control
     expect(select(cards()[2], 'Outline hatch layer')).toBeNull();
   });
+
+  test('w2: echo writes the pass and reveals its gap and angle', () => {
+    mountFresh();
+    host.querySelectorAll('.s3p-eye')[0].click(); host.querySelectorAll('.s3p-eye')[0].click();
+    const name = group.params.passes[0].name;
+    expect(select(cards()[0], `${name} echo copies`).value).toBe('0');
+    expect(cards()[0].querySelector(`[aria-label="${name} echo gap"]`)).toBeNull();
+    choose(select(cards()[0], `${name} echo copies`), '2');
+    expect(group.params.passes[0].echo).toBe(2);
+    expect(cards()[0].querySelector(`[aria-label="${name} echo gap"]`)).not.toBeNull();
+  });
 });

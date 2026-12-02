@@ -206,6 +206,29 @@
           onChange: (v) => patch((t) => { t.occlusion = v === 'occluded'; }),
         }));
       }
+      comps.push(UI.Select(field(body, 'Echo'), {
+        options: [0, 1, 2, 3, 4].map((n) => ({ value: String(n), label: n === 0 ? 'Off' : `${n} cop${n === 1 ? 'y' : 'ies'}` })),
+        value: String(pass.echo || 0),
+        ariaLabel: `${pass.name} echo copies`,
+        onChange: (v) => patch((t) => { t.echo = Number(v); }),
+      }));
+      if (pass.echo > 0) {
+        comps.push(UI.Slider(field(body, 'Echo gap'), {
+          value: pass.echoOffset, min: 0.1, max: 5, step: 0.1, defaultValue: P.newPass(pass.family).echoOffset,
+          ariaLabel: `${pass.name} echo gap`,
+          onCommit: (v) => patch((t) => { t.echoOffset = Number(v); }),
+        }));
+        comps.push(UI.Slider(field(body, 'Echo angle'), {
+          value: pass.echoAngle, min: -180, max: 180, step: 5, defaultValue: P.newPass(pass.family).echoAngle,
+          ariaLabel: `${pass.name} echo angle`,
+          onCommit: (v) => patch((t) => { t.echoAngle = Number(v); }),
+        }));
+      }
+      comps.push(UI.Slider(field(body, 'Jitter'), {
+        value: pass.jitter, min: 0, max: 2, step: 0.05, defaultValue: 0,
+        ariaLabel: `${pass.name} jitter`,
+        onCommit: (v) => patch((t) => { t.jitter = Number(v); }),
+      }));
       /* end w2-scene3d */
       comps.push(UI.Select(field(body, 'Show'), {
         options: P.VISIBILITIES.map((m) => ({ value: m.id, label: m.label })),

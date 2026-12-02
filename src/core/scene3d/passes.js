@@ -57,6 +57,8 @@
   const MASK_IDS = MASKS.map((m) => m.id);
   const VIS_IDS = VISIBILITIES.map((v) => v.id);
   const MAX_PASSES = 24;
+  const ECHO_MAX = 4;
+  const JITTER_WAVE_MM = 14; // a drift wavelength well above any stroke detail: jitter never reads as a zigzag
   const DEFAULT_THRESHOLD = 0.5;
 
   const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -106,6 +108,13 @@
     // without them is the wave 1 pass.
     layer: LAYER_IDS.includes(over.layer) ? over.layer : 'any',
     occlusion: over.occlusion === true,
+    // w2: echo (extra offset copies of the pass's ink) and jitter (a hand-drawn drift). Both are pure post-passes on the
+    // composed lines, so they never recompute the scene; 0 = off.
+    echo: Number.isFinite(over.echo) ? clamp(Math.round(over.echo), 0, ECHO_MAX) : 0,
+    echoOffset: Number.isFinite(over.echoOffset) ? clamp(over.echoOffset, 0.1, 5) : 0.8,
+    echoAngle: Number.isFinite(over.echoAngle) ? clamp(over.echoAngle, -180, 180) : 45,
+    jitter: Number.isFinite(over.jitter) ? clamp(over.jitter, 0, 2) : 0,
+    jitterSeed: Number.isFinite(over.jitterSeed) ? Math.round(clamp(over.jitterSeed, 0, 9999)) : 1,
   });
 
   const normalizePasses = (list) => {
@@ -324,12 +333,76 @@
     });
   };
 
+  // ── Echo and jitter (deterministic, per pass) ─────────────────────────────────────────────────────────────
+  const hash01 = (a, b) => {
+    let h = (Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul((b | 0) + 0x165667b1, 0x85ebca6b)) >>> 0;
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+    h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0;
+    return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+  };
+  const shiftAnchors = (anchors, dx, dy) => anchors.map((a) => {
+    const o = { ...a };
+    Object.keys(o).forEach((k) => {
+      const v = o[k];
+      if (k === 'x') o.x = v + dx; else if (k === 'y') o.y = v + dy;
+      else if (v && typeof v === 'object' && Number.isFinite(v.x) && Number.isFinite(v.y)) o[k] = { ...v, x: v.x + dx, y: v.y + dy };
+    });
+    return o;
+  });
+  // A rigid shift of the whole path (anchors and curve flags follow), plus, for a long unanchored polyline, a slow smooth
+  // bend along its length. A straight 2-point line only moves, so it stays straight.
+  const displace = (path, dx, dy, bend, seedA, seedB) => {
+    const q = copyPath(path, true);
+    const m = q.meta ? { ...q.meta } : null;
+    const anchored = Boolean(m && Array.isArray(m.anchors));
+    const doBend = bend > 0 && !anchored && q.length >= 8;
+    let s = 0;
+    let ph1 = 0; let ph2 = 0; let nx = 0; let ny = 0;
+    if (doBend) {
+      ph1 = hash01(seedA, seedB + 11) * Math.PI * 2; ph2 = hash01(seedA, seedB + 29) * Math.PI * 2;
+      const a = hash01(seedA, seedB + 47) * Math.PI * 2; nx = Math.cos(a); ny = Math.sin(a);
+    }
+    for (let i = 0; i < q.length; i++) {
+      const pt = q[i];
+      if (!pt || typeof pt !== 'object') continue;
+      if (doBend && i > 0 && q[i - 1]) s += Math.hypot(pt.x - q[i - 1].x, pt.y - q[i - 1].y);
+      const w = doBend ? bend * (Math.sin((s / JITTER_WAVE_MM) * Math.PI * 2 + ph1) * 0.6 + Math.sin((s / (JITTER_WAVE_MM * 2.3)) * Math.PI * 2 + ph2) * 0.4) : 0;
+      pt.x += dx + nx * w; pt.y += dy + ny * w;
+    }
+    if (m) {
+      if (anchored) m.anchors = shiftAnchors(m.anchors, dx, dy);
+      q.meta = m;
+    }
+    return q;
+  };
+  // Apply a pass's echo and jitter to the pieces it produced (the pieces are never mutated).
+  const decorate = (pass, pieces, index) => {
+    const jit = pass.jitter > 0;
+    const echo = pass.echo;
+    if (!jit && !echo) return pieces;
+    const out = [];
+    const ang = pass.echoAngle * Math.PI / 180;
+    pieces.forEach((piece, k) => {
+      const key = index * 131 + k;
+      const base = jit
+        ? displace(piece, (hash01(pass.jitterSeed, key) - 0.5) * 2 * pass.jitter, (hash01(pass.jitterSeed, key + 7) - 0.5) * 2 * pass.jitter, pass.jitter * 0.5, pass.jitterSeed, key)
+        : piece;
+      out.push(base);
+      for (let e = 1; e <= echo; e++) {
+        const d = pass.echoOffset * e;
+        const dx = Math.cos(ang) * d; const dy = Math.sin(ang) * d;
+        out.push(displace(base, dx, dy, jit ? pass.jitter * 0.5 : 0, pass.jitterSeed + e, key));
+      }
+    });
+    return out;
+  };
+
   const canonicalShape = (passes) => {
     if (passes.length > FAMILIES.length) return false;
     let at = -1;
     return passes.every((p) => {
       const idx = FAMILY_IDS.indexOf(p.family);
-      const ok = idx > at && p.enabled && !p.pen && p.mask === 'all' && p.layer === 'any';
+      const ok = idx > at && p.enabled && !p.pen && p.mask === 'all' && p.layer === 'any' && !p.echo && !(p.jitter > 0);
       at = idx;
       return ok;
     });
@@ -362,6 +435,7 @@
     const out = [];
     list.forEach((pass) => {
       if (!pass.enabled) return;
+      let srcIndex = 0;
       byFamily[pass.family].forEach((src) => {
         if (!admits(pass, isOccluded(src))) return;
         if (pass.layer !== 'any' && pass.family === 'fill' && hatchLayerOf(src) !== pass.layer) return;
@@ -369,7 +443,7 @@
         // a path an earlier pass already drew shares no point objects with this pass's copy
         const reuse = claimed.has(src);
         claimed.add(src);
-        pieces.forEach((piece) => {
+        decorate(pass, pieces, srcIndex++).forEach((piece) => {
           const meta = metaOf(piece);
           const penChange = pass.pen && (!meta || meta.penId !== pass.pen);
           if (!reuse && !penChange) { out.push(piece); return; }
@@ -472,7 +546,7 @@
 
   // Which preset a stack still is (ignoring ids and pen choices), or null for a custom stack.
   const shape = (passes) => JSON.stringify(normalizePasses(passes).map((p) => [
-    p.family, p.name, p.mask, p.mask === 'band' ? p.band : 0, p.mask === 'band' ? p.bands : 0, p.visibility, p.enabled, p.pen ? 1 : 0, p.layer, p.occlusion, p.mask === 'all' || p.mask === 'band' ? 0 : p.threshold,
+    p.family, p.name, p.mask, p.mask === 'band' ? p.band : 0, p.mask === 'band' ? p.bands : 0, p.visibility, p.enabled, p.pen ? 1 : 0, p.layer, p.occlusion, p.echo, p.jitter > 0 ? 1 : 0, p.mask === 'all' || p.mask === 'band' ? 0 : p.threshold,
   ]));
   const matchPreset = (params, pens) => {
     if (!hasExplicit(params)) return 'default';
