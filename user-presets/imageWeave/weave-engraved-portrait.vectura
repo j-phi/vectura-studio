@@ -1,0 +1,38 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Engraved Portrait",
+  "meta": {
+    "presetId": "weave-engraved-portrait",
+    "group": "Engraving",
+    "system": "imageWeave",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "imageWeave",
+      "params": {
+        "weaveStyle": "ribbon",
+        "lineCount": 170,
+        "lineAngle": -12,
+        "ribbonWidth": 100,
+        "widthGamma": 0.85,
+        "ribbonCutoff": 8,
+        "widthPasses": 4,
+        "passGap": 0.4,
+        "reliefSource": "mask",
+        "reliefAmount": 2.4,
+        "reliefBlur": 7,
+        "carrierAmp": 0,
+        "posterLevels": 0,
+        "secondPenOffset": 0,
+        "detail": 72,
+        "contrast": 12,
+        "brightness": 0,
+        "blackPoint": 3,
+        "whitePoint": 97,
+        "invert": false
+      }
+    }
+  ]
+}

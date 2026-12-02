@@ -440,7 +440,7 @@
     },
 
     ensureWavetableNoises(layer) {
-      if (!layer || (layer.type !== 'wavetable' && layer.type !== 'rainfall' && layer.type !== 'terrain' && layer.type !== 'moire' && layer.type !== 'radialRays' /* w2-gen-c */)) return [];
+      if (!layer || (layer.type !== 'wavetable' && layer.type !== 'rainfall' && layer.type !== 'terrain' && layer.type !== 'moire' && layer.type !== 'radialRays' /* w2-gen-c */ && /* w2-image-e */ layer.type !== 'halftone' && layer.type !== 'imageWeave' /* end w2-image-e */)) return [];
       const { base, templates } = this.getWavetableNoiseTemplates('wavetable');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {

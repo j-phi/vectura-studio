@@ -1,0 +1,38 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Cross Lattice Moire",
+  "meta": {
+    "presetId": "dotscreen-cross-lattice-moire",
+    "group": "Lattice",
+    "system": "halftone",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "halftone",
+      "params": {
+        "glyphMode": true,
+        "glyphLattice": "square",
+        "glyphShape": "plus",
+        "dotSpacing": 3.6,
+        "gridAngle": 14,
+        "glyphMaxSize": 1.5,
+        "glyphMinSize": 0.3,
+        "glyphSizeSource": "tone",
+        "glyphAngleSource": "tone",
+        "glyphAngle": 0,
+        "glyphAngleRange": 28,
+        "glyphAspectSource": "fixed",
+        "glyphBands": 1,
+        "glyphMerge": true,
+        "dotThreshold": 6,
+        "maxDots": 9000,
+        "brightness": 0,
+        "contrast": 12,
+        "gamma": 1,
+        "invert": false
+      }
+    }
+  ]
+}
