@@ -275,6 +275,10 @@
           });
         }
       } else {
+        /* w2-lettering */
+        // A project saved with an imported JSON font carries its data on the layer.
+        if (p.customFontData && Vectura.StrokeFontJson) Vectura.StrokeFontJson.ensure(p.font, p.customFontData);
+        /* end w2-lettering */
         laid = Font.layout(str, {
           size, tracking: builtinTracking, lineHeight, align, font: p.font || 'sans',
           // Synthetic stroke styling (no-ops at their defaults): shear about the

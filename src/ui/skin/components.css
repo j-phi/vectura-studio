@@ -20762,3 +20762,13 @@ textarea.stp-in { height: auto; padding: 10px 12px; font-family: var(--font-mono
 /* Save As needs the File System Access API: the `hidden` attribute must win over .top-menu-item's display. */
 #btn-save-vectura-as[hidden] { display: none; }
 /* === w1-touchfix end === */
+
+/* w2-lettering */
+.vtp-fontio { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.vtp-fontio-btn { flex: 1 1 auto; min-height: 28px; padding: 4px 8px; font: inherit; font-size: 11px; color: var(--ui-text); background: var(--ui-ctrl); border: 1px solid var(--ui-border); border-radius: 6px; cursor: pointer; }
+.vtp-fontio-btn:hover { background: var(--ui-ctrl-hov); }
+.vtp-fontio-msg { flex: 1 1 100%; font-size: 11px; line-height: 1.35; color: var(--ui-text-dim); }
+.vtp-fontio-msg:empty { display: none; }
+.vtp-fontio-msg.err { color: var(--ui-danger, #d9534f); }
+.vtp-panel.vtp-dropping { outline: 2px dashed var(--ui-accent); outline-offset: -2px; }
+/* end w2-lettering */

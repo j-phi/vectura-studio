@@ -256,8 +256,26 @@
     cache[ch] = out;
     return out;
   };
-  const packFaces = () => PACK_ORDER.filter((id) => packFace(id))
-    .map((id) => ({ id, label: packFace(id).label, group: packFace(id).group || 'Single-stroke' }));
+  // w2-lettering: user (imported) faces register at runtime via registerFace(); they
+  // list after the bundled pack. Data is the same shape as a pack face.
+  const userFaceIds = [];
+  const registerFace = (data) => {
+    if (!data || typeof data.id !== 'string' || !data.glyphs) return false;
+    Vectura.StrokeFontData = Vectura.StrokeFontData || {};
+    Vectura.StrokeFontData[data.id] = data;
+    if (PACK_ORDER.indexOf(data.id) < 0 && userFaceIds.indexOf(data.id) < 0) userFaceIds.push(data.id);
+    return true;
+  };
+  const unregisterFace = (id) => {
+    const i = userFaceIds.indexOf(id);
+    if (i < 0) return false;
+    userFaceIds.splice(i, 1);
+    if (Vectura.StrokeFontData) delete Vectura.StrokeFontData[id];
+    return true;
+  };
+  const isUserFace = (id) => userFaceIds.indexOf(id) >= 0;
+  const packFaces = () => PACK_ORDER.concat(userFaceIds).filter((id) => packFace(id))
+    .map((id) => ({ id, label: packFace(id).label, group: packFace(id).group || 'Single-stroke', user: userFaceIds.indexOf(id) >= 0 }));
 
   // Vertical anchor modes for stroke text. `cells` carry baselineY (mm, y down);
   // `size` is the cap height in mm. Returns the layout-space y that lands on the
@@ -726,6 +744,10 @@
     isFace: (id) => !!packFace(id),
     faceLabel: (id) => { const f = packFace(id); return f ? f.label : null; },
     faceData: packFace,
+    registerFace,
+    unregisterFace,
+    isUserFace,
+    builtinGlyphs: () => G,
     faceGlyph: (id, ch) => { const f = packFace(id); return f ? packGlyph(f, ch) : glyph(ch); },
     valignModes: VALIGN_MODES,
     verticalAnchors,

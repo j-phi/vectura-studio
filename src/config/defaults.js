@@ -1687,6 +1687,10 @@
       italicAngle: 12.5,
       monospace: false,
       vAlign: 'auto',
+      /* w2-lettering */
+      // Source JSON of an imported single-stroke font (docs/stroke-font-json.md); null otherwise.
+      customFontData: null,
+      /* end w2-lettering */
       // Affine glyph scaling as a percentage of natural size (100 = unscaled).
       vScale: 100,
       hScale: 100,

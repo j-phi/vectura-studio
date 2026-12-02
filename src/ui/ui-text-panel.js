@@ -178,9 +178,18 @@
     const isBuiltinId = (v) => v === builtinFamily.id || styleIds.indexOf(v) >= 0;
     const styleLabelOf = (v) => { const s = builtinStyles.find((x) => x.id === v); return s ? s.label : builtinStyles[0].label; };
     // Single-stroke pack faces (src/core/text/fonts): listed in their own picker group.
-    const packFaceList = (SF.packFaces && SF.packFaces()) || [];
-    const packValues = packFaceList.map((f) => f.id);
-    const isPack = (v) => packValues.indexOf(v) >= 0;
+    // w2-lettering: imported JSON faces (user: true) list in their own "Imported" group.
+    let packFaceList = (SF.packFaces && SF.packFaces()) || [];
+    let packValues = packFaceList.filter((f) => !f.user).map((f) => f.id);
+    let userValues = packFaceList.filter((f) => f.user).map((f) => f.id);
+    const isPack = (v) => packValues.indexOf(v) >= 0 || userValues.indexOf(v) >= 0;
+    const isUserFace = (v) => userValues.indexOf(v) >= 0;
+    const refreshFaceLists = () => {
+      packFaceList = (SF.packFaces && SF.packFaces()) || [];
+      packValues = packFaceList.filter((f) => !f.user).map((f) => f.id);
+      userValues = packFaceList.filter((f) => f.user).map((f) => f.id);
+      packFaceList.forEach((f) => { strokeLabel[f.id] = f.label; });
+    };
     const builtinValues = [builtinFamily.id];
     const strokeLabel = { [builtinFamily.id]: builtinFamily.label };
     builtinStyles.forEach((s) => { strokeLabel[s.id] = builtinFamily.label; });
@@ -1279,7 +1288,7 @@
       fpList.innerHTML = '';
       if (query || tagsActive) {
         const hits = [];
-        if (!tagsActive) builtinValues.concat(packValues).forEach((v) => { if (passSearch(v, query)) hits.push(v); });
+        if (!tagsActive) builtinValues.concat(packValues, userValues).forEach((v) => { if (passSearch(v, query)) hits.push(v); });
         families.forEach((f) => { const v = idToKey(f.id); if (passTag(v) && passSearch(v, query)) hits.push(v); });
         if (hits.length) { addOptions(hits.slice(0, MATCH_CAP)); if (hits.length > MATCH_CAP) addHint(`+ ${hits.length - MATCH_CAP} more — refine your search`); }
         else addHint('No fonts match these filters.');
@@ -1298,6 +1307,7 @@
       }
       addSection('Built-in single-stroke'); addOptions(builtinValues);
       if (packValues.length) { addSection('Single-stroke'); addOptions(packValues); }
+      if (userValues.length) { addSection('Imported'); addOptions(userValues); }
     }
     function moveActive(dir) {
       const rows = Array.from(fpList.querySelectorAll('.vtp-fp-opt'));
@@ -1377,7 +1387,10 @@
       // Vectura style, else fall to the first (Regular). Web keys pass through.
       let target = v;
       if (v === builtinFamily.id) target = isBuiltinId(layer.params.font) && layer.params.font !== builtinFamily.id ? layer.params.font : styleIds[0];
-      pushHist(); layer.params.font = target; flush();
+      pushHist(); layer.params.font = target;
+      // w2-lettering: an imported face travels with the layer so projects stay portable.
+      layer.params.customFontData = isUserFace(target) && SF.faceData(target) ? (SF.faceData(target).source || null) : null;
+      flush();
       ensureWeb(target);
       if (isWeb(target) && GF.loadWeight) GF.loadWeight(keyToId(target), layer.params.fontWeight).then(() => renderSpec()).catch(() => {});
       syncFontTrigger();
@@ -1450,6 +1463,66 @@
       if (vs && !web) vs.value = (isBuiltinId(p.font) && p.font !== builtinFamily.id) ? p.font : styleIds[0];
       const ws = ref('styleSelect'); if (ws) ws.value = p.fontWeight || 'Regular';
     }
+
+    // ── w2-lettering: JSON stroke-font import / export ────────────────────
+    const fontMsg = ref('fontMsg');
+    const showFontMsg = (lines, isErr) => {
+      if (!fontMsg) return;
+      fontMsg.classList.toggle('err', !!isErr);
+      fontMsg.replaceChildren();
+      (Array.isArray(lines) ? lines : [lines]).forEach((t) => { const d = document.createElement('div'); d.textContent = t; fontMsg.appendChild(d); });
+    };
+    const importFontText = (text) => {
+      const J = Vectura.StrokeFontJson;
+      if (!J) { showFontMsg('Font import is not available in this build.', true); return false; }
+      const r = J.importFont(text);
+      if (!r.ok) { showFontMsg(r.errors, true); return false; }
+      refreshFaceLists();
+      pushHist();
+      layer.params.font = r.id;
+      layer.params.customFontData = r.source;
+      flush();
+      syncFontTrigger(); refresh(); renderSpec();
+      showFontMsg(`Imported "${r.label}". It is now the face for this text.`, false);
+      return true;
+    };
+    const importFontFile = (file) => {
+      if (!file) return;
+      const J = Vectura.StrokeFontJson;
+      if (J && file.size > J.LIMITS.bytes) { showFontMsg('That file is larger than 2 MB, which is too big for a stroke font.', true); return; }
+      const reader = new FileReader();
+      reader.onload = () => importFontText(String(reader.result || ''));
+      reader.onerror = () => showFontMsg('That file could not be read.', true);
+      reader.readAsText(file);
+    };
+    const fontFile = ref('fontFile');
+    listen(ref('fontImport'), 'click', () => { if (fontFile) fontFile.click(); });
+    listen(fontFile, 'change', () => { importFontFile(fontFile.files && fontFile.files[0]); fontFile.value = ''; });
+    listen(ref('fontExport'), 'click', () => {
+      const J = Vectura.StrokeFontJson;
+      const v = layer.params.font;
+      if (!J || isWeb(v)) { showFontMsg('Pick a single-stroke face first. Web outline faces cannot be exported.', true); return; }
+      const doc = J.exportFont(isPack(v) ? v : builtinFamily.id);
+      if (!doc) { showFontMsg('Could not export this face.', true); return; }
+      const blob = new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${doc.id || 'stroke-font'}.stroke-font.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      showFontMsg(`Exported "${doc.label}" as ${a.download}.`, false);
+    });
+    listen(root, 'dragover', (e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0) { e.preventDefault(); root.classList.add('vtp-dropping'); } });
+    listen(root, 'dragleave', (e) => { if (e.target === root) root.classList.remove('vtp-dropping'); });
+    listen(root, 'drop', (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      root.classList.remove('vtp-dropping');
+      if (!f) return;
+      e.preventDefault();
+      importFontFile(f);
+    });
+    // A layer saved with an imported face re-registers it before the first paint.
+    try { if (layer.params.customFontData && Vectura.StrokeFontJson) { Vectura.StrokeFontJson.ensure(layer.params.font, layer.params.customFontData); refreshFaceLists(); } } catch (_) { /* */ }
 
     // ── init ──────────────────────────────────────────────────────────────
     updateFitSwap();
@@ -1579,6 +1652,13 @@
           <span class="vtp-fp-tagmini" data-ref="fpTagMini"></span>
           <svg class="vtp-fp-chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
+      </div>
+
+      <div class="vtp-fontio" data-ref="fontIo">
+        <button type="button" class="vtp-fontio-btn" data-ref="fontImport" title="Import a single-line font from a JSON file (or drop one on this panel). See docs/stroke-font-json.md.">Import JSON font</button>
+        <button type="button" class="vtp-fontio-btn" data-ref="fontExport" title="Save the current single-stroke face as a JSON font file">Export face</button>
+        <input type="file" accept=".json,application/json" hidden data-ref="fontFile" aria-label="Import JSON stroke font">
+        <div class="vtp-fontio-msg" data-ref="fontMsg" role="status" aria-live="polite"></div>
       </div>
 
       <div class="vtp-field-block" data-ref="variantField">
