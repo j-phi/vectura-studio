@@ -1740,6 +1740,89 @@
       { id: 's12phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: 'deg', showIf: (p) => (p.sourceCount ?? 3) >= 12 },
       { id: 's12amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 12 },
     ],
+    /* w2-gen-b */
+    diffGrowth: [
+      { type: 'section', label: 'Boundary' },
+      {
+        id: 'boundary', label: 'Boundary', type: 'select',
+        options: [
+          { value: 'circle', label: 'Circle' },
+          { value: 'rectangle', label: 'Rectangle' },
+          { value: 'margin', label: 'Page Margin' },
+        ],
+      },
+      { id: 'boundarySize', label: 'Boundary Size', type: 'range', min: 20, max: 100, step: 1, displayUnit: '%', randomMin: 60, randomMax: 100, showIf: (p) => p.boundary !== 'margin' },
+      { type: 'section', label: 'Start' },
+      {
+        id: 'startShape', label: 'Start Curve', type: 'select',
+        options: [
+          { value: 'loop', label: 'Closed Loop' },
+          { value: 'line', label: 'Open Line' },
+        ],
+      },
+      { id: 'startSize', label: 'Start Size', type: 'range', min: 2, max: 100, step: 1, displayUnit: 'mm', randomMin: 6, randomMax: 30 },
+      { type: 'section', label: 'Growth' },
+      { id: 'iterations', label: 'Growth Iterations', type: 'range', min: 10, max: 1500, step: 10, randomMin: 150, randomMax: 600 },
+      { id: 'spacing', label: 'Spacing', type: 'range', min: 0.8, max: 8, step: 0.1, displayUnit: 'mm', randomMin: 1.4, randomMax: 3.5 },
+      { id: 'maxNodes', label: 'Max Nodes', type: 'range', min: 200, max: 12000, step: 100, randomMin: 2000, randomMax: 6000 },
+      { id: 'growth', label: 'Growth Rate', type: 'range', min: 0, max: 10, step: 0.1, randomMin: 0.5, randomMax: 4 },
+      {
+        type: 'sectionHint',
+        showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.diffGrowth?.noticeForParams?.(p)),
+        text: (p) => window.Vectura?.AlgorithmRegistry?.diffGrowth?.noticeForParams?.(p)?.message || '',
+      },
+      { type: 'section', label: 'Forces' },
+      { id: 'attraction', label: 'Attraction', type: 'range', min: 0, max: 1, step: 0.01, randomMin: 0.3, randomMax: 0.8 },
+      { id: 'repulsion', label: 'Repulsion', type: 'range', min: 0, max: 2, step: 0.01, randomMin: 0.3, randomMax: 1.2 },
+      { id: 'alignment', label: 'Alignment', type: 'range', min: 0, max: 1, step: 0.01, randomMin: 0.1, randomMax: 0.7 },
+      { id: 'curl', label: 'Curl Bias', type: 'range', min: -1, max: 1, step: 0.01, randomMin: -0.5, randomMax: 0.5 },
+      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+      { type: 'section', label: 'Noise' },
+      { id: 'noiseInfluence', label: 'Noise Influence', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (p.noises || []).some((n) => n.enabled !== false) },
+      { type: 'noiseList', source: 'flowfield' },
+    ],
+    cellMosaic: [
+      { type: 'section', label: 'Cells' },
+      { id: 'cells', label: 'Cells', type: 'range', min: 8, max: 2500, step: 1, randomMin: 80, randomMax: 500 },
+      { id: 'relax', label: 'Relaxation', type: 'range', min: 0, max: 20, step: 1, randomMin: 3, randomMax: 10 },
+      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+      {
+        id: 'clip', label: 'Clip To', type: 'select',
+        options: [
+          { value: 'margin', label: 'Page Margin' },
+          { value: 'page', label: 'Page' },
+        ],
+      },
+      { type: 'section', label: 'Size Field' },
+      {
+        id: 'sizeField', label: 'Size Field', type: 'select',
+        options: [
+          { value: 'radial', label: 'Radial' },
+          { value: 'linear', label: 'Linear' },
+          { value: 'noise', label: 'Noise' },
+          { value: 'uniform', label: 'Uniform' },
+        ],
+      },
+      { id: 'sizeRatio', label: 'Size Ratio', type: 'range', min: 1, max: 12, step: 0.1, displayUnit: 'x', randomMin: 2, randomMax: 7, showIf: (p) => p.sizeField !== 'uniform' },
+      { id: 'invertField', label: 'Invert Field', type: 'checkbox', showIf: (p) => p.sizeField !== 'uniform' },
+      { id: 'fieldX', inlineGroup: 'pair-fieldX-cm', label: 'Center X', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => (p.sizeField || 'radial') === 'radial' },
+      { id: 'fieldY', inlineGroup: 'pair-fieldX-cm', label: 'Center Y', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => (p.sizeField || 'radial') === 'radial' },
+      { id: 'fieldAngle', label: 'Direction', type: 'range', min: 0, max: 360, step: 1, displayUnit: 'deg', showIf: (p) => p.sizeField === 'linear' },
+      { id: 'noiseScale', label: 'Default Noise Scale', type: 'range', min: 0.002, max: 0.1, step: 0.001, showIf: (p) => p.sizeField === 'noise' && !(p.noises || []).some((n) => n.enabled !== false) },
+      { type: 'section', label: 'Drawing' },
+      { id: 'gap', label: 'Gap Between Cells', type: 'range', min: 0, max: 10, step: 0.1, displayUnit: 'mm', randomMin: 0.4, randomMax: 3 },
+      { id: 'contours', label: 'Contours Per Cell', type: 'range', min: 1, max: 12, step: 1, randomMin: 1, randomMax: 6 },
+      { id: 'contourSpacing', label: 'Contour Spacing', type: 'range', min: 0.3, max: 6, step: 0.1, displayUnit: 'mm', randomMin: 0.6, randomMax: 2.5 },
+      { id: 'fillet', label: 'Fillet Radius', type: 'range', min: 0, max: 12, step: 0.1, displayUnit: 'mm', randomMin: 0, randomMax: 5 },
+      {
+        type: 'sectionHint',
+        showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.cellMosaic?.noticeForParams?.(p)),
+        text: (p) => window.Vectura?.AlgorithmRegistry?.cellMosaic?.noticeForParams?.(p)?.message || '',
+      },
+      { type: 'section', label: 'Noise' },
+      { type: 'noiseList', source: 'flowfield', showIf: (p) => p.sizeField === 'noise' },
+    ],
+    /* end w2-gen-b */
     text: [
       { id: 'text', label: 'Text', type: 'textarea', rows: 2, placeholder: 'Type your text…' },
       {
@@ -2840,6 +2923,7 @@
     'topoform', 'rasterPlane', 'text', 'halftone', 'imageWeave', 'imageTrace',
     'stitch', 'moire',
     'squiggleSpiral', 'waveInterference',
+    /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
   ];
   const presetOptionsFor = (system) => {
     const lib = (window.Vectura && window.Vectura.PresetLibraries

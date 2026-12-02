@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Coral Reef",
+  "meta": {
+    "presetId": "diffgrowth-coral-reef",
+    "group": "Organic",
+    "system": "diffGrowth",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "diffGrowth",
+      "params": {
+        "boundary": "circle",
+        "boundarySize": 92,
+        "spacing": 2,
+        "iterations": 300,
+        "maxNodes": 9000,
+        "curl": 0.25,
+        "repulsion": 0.7,
+        "seed": 7
+      }
+    }
+  ]
+}

@@ -38,6 +38,12 @@
       'One continuous Archimedean spiral whose line carries a sine squiggle perpendicular to the path. Darker areas of a picture (or a radial ramp or noise field) make bigger squiggles.',
     waveInterference:
       'Circular wave sources are summed or multiplied into one field, and evenly spaced contour lines of that field are drawn as smooth interference rings. Each source has its own position, wavelength, phase and amplitude.',
+    /* w2-gen-b */
+    diffGrowth:
+      'A closed loop or open line that folds like coral as it grows inside a boundary. Nodes pull on their neighbors, align into smooth curves and push away from nearby nodes; long edges split so the line keeps lengthening. Curl Bias twists the folds and a Noise Rack stack makes some regions grow faster. Draws one smooth curve.',
+    cellMosaic:
+      'Size-graded Voronoi cells: seed points follow a radial, linear or noise size field and are Lloyd-relaxed. Each cell is drawn with nested inset contours, a gap between cells and rounded corners, clipped to the page or margin.',
+    /* end w2-gen-b */
     phylla:
       'Arranges points in a spiral pattern based on the golden angle, with stacked Noise Rack fields adding controlled organic drift.',
     boids:

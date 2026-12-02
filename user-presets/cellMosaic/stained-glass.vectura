@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Stained Glass",
+  "meta": {
+    "presetId": "cellmosaic-stained-glass",
+    "group": "Mosaic",
+    "system": "cellMosaic",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "cellMosaic",
+      "params": {
+        "cells": 160,
+        "sizeField": "radial",
+        "sizeRatio": 6,
+        "gap": 1.6,
+        "contours": 2,
+        "contourSpacing": 1.4,
+        "fillet": 3,
+        "seed": 4
+      }
+    }
+  ]
+}

@@ -19,6 +19,7 @@ const ALGO_TYPES = [
   'imageWeave', 'text', 'grid', 'phylla', 'boids', 'attractor', 'hyphae',
   'shapePack', 'terrain', 'spirograph', 'spiralizer', 'polyhedron',
   'topoform', 'rasterPlane', 'stitch', 'moire', 'squiggleSpiral', 'waveInterference', 'imageTrace',
+  /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
 ];
 
 // type → reason. These are excluded from the per-type sweep AND accounted for

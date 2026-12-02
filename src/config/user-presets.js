@@ -30,6 +30,20 @@
         "params": {}
       },
       {
+        "id": "cellmosaic-default",
+        "name": "Default",
+        "preset_system": "cellMosaic",
+        "group": "Classic",
+        "params": {}
+      },
+      {
+        "id": "diffgrowth-default",
+        "name": "Default",
+        "preset_system": "diffGrowth",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "flowfield-default",
         "name": "Default",
         "preset_system": "flowfield",
@@ -453,6 +467,105 @@
           "alignWeight": 1.5,
           "cohWeight": 0.9,
           "alignDist": 30
+        }
+      },
+      {
+        "id": "cellmosaic-noise-cobbles",
+        "name": "Noise Cobbles",
+        "preset_system": "cellMosaic",
+        "group": "Mosaic",
+        "params": {
+          "cells": 420,
+          "sizeField": "noise",
+          "noiseScale": 0.018,
+          "sizeRatio": 5,
+          "gap": 0.9,
+          "contours": 3,
+          "contourSpacing": 0.9,
+          "fillet": 1.5,
+          "seed": 12
+        }
+      },
+      {
+        "id": "cellmosaic-pebble-field",
+        "name": "Pebble Field",
+        "preset_system": "cellMosaic",
+        "group": "Mosaic",
+        "params": {
+          "cells": 260,
+          "sizeField": "uniform",
+          "relax": 10,
+          "gap": 2,
+          "contours": 4,
+          "contourSpacing": 1.1,
+          "fillet": 6,
+          "seed": 9
+        }
+      },
+      {
+        "id": "cellmosaic-stained-glass",
+        "name": "Stained Glass",
+        "preset_system": "cellMosaic",
+        "group": "Mosaic",
+        "params": {
+          "cells": 160,
+          "sizeField": "radial",
+          "sizeRatio": 6,
+          "gap": 1.6,
+          "contours": 2,
+          "contourSpacing": 1.4,
+          "fillet": 3,
+          "seed": 4
+        }
+      },
+      {
+        "id": "diffgrowth-brain-fold",
+        "name": "Brain Fold",
+        "preset_system": "diffGrowth",
+        "group": "Organic",
+        "params": {
+          "boundary": "margin",
+          "startSize": 30,
+          "spacing": 2.6,
+          "iterations": 170,
+          "maxNodes": 8000,
+          "growth": 3,
+          "alignment": 0.5,
+          "attraction": 0.6,
+          "repulsion": 0.9,
+          "seed": 21
+        }
+      },
+      {
+        "id": "diffgrowth-coral-reef",
+        "name": "Coral Reef",
+        "preset_system": "diffGrowth",
+        "group": "Organic",
+        "params": {
+          "boundary": "circle",
+          "boundarySize": 92,
+          "spacing": 2,
+          "iterations": 300,
+          "maxNodes": 9000,
+          "curl": 0.25,
+          "repulsion": 0.7,
+          "seed": 7
+        }
+      },
+      {
+        "id": "diffgrowth-fern-line",
+        "name": "Fern Line",
+        "preset_system": "diffGrowth",
+        "group": "Organic",
+        "params": {
+          "boundary": "rectangle",
+          "boundarySize": 80,
+          "startShape": "line",
+          "startSize": 40,
+          "spacing": 2.2,
+          "iterations": 220,
+          "curl": -0.4,
+          "seed": 3
         }
       },
       {
