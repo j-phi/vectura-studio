@@ -17,7 +17,7 @@
   const FORMAT = 'vectura-stroke-font';
   const VERSION = 1;
   const CAP = 14;
-  const LIMITS = { bytes: 2 * 1024 * 1024, glyphs: 2048, strokesPerGlyph: 64, pointsPerGlyph: 4000, coord: 10000, keyLen: 32 };
+  const LIMITS = { bytes: 2 * 1024 * 1024, glyphs: 2048, strokesPerGlyph: 64, pointsPerGlyph: 4000, coord: 10000, keyLen: 32, capMin: 0.001, capMax: 100000 };
   const ID_PREFIX = 'ss-user-';
   const MAX_ERRORS = 8;
 
@@ -40,8 +40,10 @@
     if (!m || typeof m !== 'object') add('Add a "metrics" section with at least a "capHeight" (in your grid units).');
     else {
       if (!isNum(m.capHeight) || m.capHeight <= 0) add('"metrics.capHeight" must be a number greater than zero.');
+      else if (m.capHeight < LIMITS.capMin || m.capHeight > LIMITS.capMax) add(`"metrics.capHeight" must be between ${LIMITS.capMin} and ${LIMITS.capMax} grid units.`);
       ['baseline', 'xHeight', 'descender', 'mono'].forEach((k) => {
         if (m[k] != null && !isNum(m[k])) add(`"metrics.${k}" must be a number.`);
+        else if (m[k] != null && Math.abs(m[k]) > LIMITS.capMax) add(`"metrics.${k}" is out of range.`);
       });
       if (isNum(m.xHeight) && isNum(m.capHeight) && (m.xHeight <= 0 || m.xHeight > m.capHeight * 1.5)) add('"metrics.xHeight" should be between 0 and the cap height.');
       if (isNum(m.mono) && m.mono <= 0) add('"metrics.mono" must be greater than zero.');
@@ -56,7 +58,7 @@
         const k = keys[i]; const gl = g[k];
         if (k.length > LIMITS.keyLen) { add(`Glyph key ${quote(k)} is too long.`); continue; }
         if (!gl || typeof gl !== 'object') { add(`Glyph ${quote(k)} should be an object with "advance" and "strokes".`); continue; }
-        if (!isNum(gl.advance) || gl.advance < 0) add(`Glyph ${quote(k)}: "advance" must be a number of zero or more.`);
+        if (!isNum(gl.advance) || gl.advance < 0 || gl.advance > LIMITS.coord) add(`Glyph ${quote(k)}: "advance" must be a number from zero to ${LIMITS.coord}.`);
         if (!Array.isArray(gl.strokes)) { add(`Glyph ${quote(k)}: "strokes" must be a list of polylines (use [] for a blank glyph like space).`); continue; }
         if (gl.strokes.length > LIMITS.strokesPerGlyph) { add(`Glyph ${quote(k)} has more than ${LIMITS.strokesPerGlyph} strokes.`); continue; }
         let pts = 0;
@@ -149,14 +151,34 @@
     return { id, label, face, source };
   };
 
+  // A face id is the slug of the font's name, so two different fonts can share it. Each registered
+  // face remembers a hash of its source: a different font arriving under a taken id gets a
+  // hash-suffixed id, and ensure() re-registers a layer's own source if the id holds another font.
+  const registeredHash = Object.create(null);
+  const hashSource = (source) => {
+    const t = JSON.stringify(source);
+    let h = 2166136261;
+    for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  };
+  const lastSource = Object.create(null); // id -> the source object last registered (a cheap identity fast path)
+  const holds = (SF, id) => SF.isFace(id) && Object.prototype.hasOwnProperty.call(registeredHash, id);
+
   /** Parse + register. Returns { ok, errors, id?, label?, source? }. */
-  const importFont = (text) => {
+  const importFont = (text, opts = {}) => {
     const r = parse(text);
     if (!r.ok) return r;
     const SF = Vectura.StrokeFont;
     if (!SF || !SF.registerFace) return { ok: false, errors: ['The stroke font engine is not ready yet. Try again in a moment.'] };
-    SF.registerFace(r.face);
-    return { ok: true, errors: [], id: r.id, label: r.label, source: r.source };
+    const hash = hashSource(r.source);
+    let id = opts.asId || r.id;
+    if (!opts.asId && holds(SF, id) && registeredHash[id] !== hash) id = `${r.id}-${hash.slice(0, 6)}`;
+    if (!(holds(SF, id) && registeredHash[id] === hash)) {
+      SF.registerFace(Object.assign({}, r.face, { id }));
+      registeredHash[id] = hash;
+    }
+    lastSource[id] = r.source;
+    return { ok: true, errors: [], id, label: r.label, source: r.source };
   };
 
   const flatToPoints = (flat) => {
@@ -205,9 +227,15 @@
   const ensure = (faceId, source) => {
     const SF = Vectura.StrokeFont;
     if (!SF || !faceId || typeof faceId !== 'string' || faceId.indexOf(ID_PREFIX) !== 0) return false;
-    if (SF.isFace(faceId)) return true;
-    if (!source) return false;
-    const r = importFont(source);
+    if (!source) return SF.isFace(faceId);
+    if (SF.isFace(faceId) && lastSource[faceId] === source) return true;
+    // The layer's own source decides: an id that holds a different font is re-registered with this one.
+    const p = parse(source);
+    if (!p.ok) return SF.isFace(faceId);
+    const hash = hashSource(p.source);
+    if (faceId !== p.id && faceId !== `${p.id}-${hash.slice(0, 6)}`) return false;
+    if (holds(SF, faceId) && registeredHash[faceId] === hash) { lastSource[faceId] = source; return true; }
+    const r = importFont(source, { asId: faceId });
     return r.ok && r.id === faceId;
   };
 
