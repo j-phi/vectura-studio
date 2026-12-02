@@ -1541,6 +1541,11 @@
     if (typeof this.bindSendToPlotterButton === 'function') {
       this.bindSendToPlotterButton();
     }
+    /* w2-output */
+    if (typeof this.bindDeviceOutputButton === 'function') {
+      this.bindDeviceOutputButton();
+    }
+    /* end w2-output */
     if (typeof this.bindFileIoListeners === 'function') {
       this.bindFileIoListeners();
     }
@@ -2099,6 +2104,13 @@
   if (window.Vectura?.UI?.Modals?.SendToPlotter?.installOn) {
     window.Vectura.UI.Modals.SendToPlotter.installOn(UI.prototype);
   }
+
+  /* w2-output */
+  // Device output wizard (File > Device Output...): file export for GRBL, UUNATEK, AxiDraw and NextDraw machines.
+  if (window.Vectura?.UI?.Modals?.DeviceOutput?.installOn) {
+    window.Vectura.UI.Modals.DeviceOutput.installOn(UI.prototype);
+  }
+  /* end w2-output */
 
   // (Vectura aliased above)
   // Preserve namespace members other modules attach to window.Vectura.UI BEFORE

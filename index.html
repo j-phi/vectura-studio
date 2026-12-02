@@ -144,6 +144,11 @@
               <button id="btn-send-to-plotter" class="top-menu-item" type="button" role="menuitem">
                 <span>Send to Plotter…</span>
               </button>
+              <!-- w2-output -->
+              <button id="btn-device-output" class="top-menu-item" type="button" role="menuitem">
+                <span>Device Output…</span>
+              </button>
+              <!-- end w2-output -->
               <button id="btn-settings" class="top-menu-item" type="button" role="menuitem">
                 <span>Document Setup</span>
                 <span class="top-menu-shortcut" data-shortcut-mac="Cmd+K" data-shortcut-win="Ctrl+K"></span>
@@ -1400,6 +1405,13 @@
   <script src="./src/core/preview-scheduler.js?v=1.5.67" defer></script>
   <script src="./src/core/fields/influence-maps.js?v=1.5.67" defer></script>
   <script src="./src/core/plot-estimate.js?v=1.5.67" defer></script>
+  <!-- w2-output -->
+  <script src="./src/config/output-machines.js?v=1.5.67" defer></script>
+  <script src="./src/core/plotter/output-paths.js?v=1.5.67" defer></script>
+  <script src="./src/core/plotter/machine-checks.js?v=1.5.67" defer></script>
+  <script src="./src/core/plotter/axidraw-export.js?v=1.5.67" defer></script>
+  <script src="./src/core/plotter/gcode-export.js?v=1.5.67" defer></script>
+  <!-- end w2-output -->
   <script src="./src/core/algorithms/stitch.js?v=1.5.67" defer></script>
   <script src="./src/core/algorithms/moire.js?v=1.5.67" defer></script>
   <!-- w2-gen-c -->
@@ -1650,6 +1662,9 @@
   <script src="./src/ui/modals/image-source.js?v=1.5.67" defer></script>
   <script src="./src/ui/modals/export-svg.js?v=1.5.67" defer></script>
   <script src="./src/ui/modals/send-to-plotter.js?v=1.5.67" defer></script>
+  <!-- w2-output -->
+  <script src="./src/ui/modals/device-output.js?v=1.5.67" defer></script>
+  <!-- end w2-output -->
   <script src="./src/ui/plotter-machine-tools.js?v=1.5.67" defer></script>
   <!-- Meridian Unit 1.10 (2026-05-20): `_ui-legacy.js` deleted; its IIFE
        (helper locals, satellite bootstrap block, `class UI` stub, legacy

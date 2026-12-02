@@ -20835,3 +20835,72 @@ textarea.stp-in { height: auto; padding: 10px 12px; font-family: var(--font-mono
 .fx-editor .fx-overlay-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--vx-type-color, var(--ui-accent)) 18%, transparent); }
 .fx-editor .fx-overlay-btn:disabled { opacity: .4; cursor: default; }
 /* end w2-effects-b */
+/* w2-output */
+/* Device output wizard (src/ui/modals/device-output.js). Distance-readable: 18px body, 52px hit targets. */
+.vectura-modal.dvo-dialog {
+  --dvo-font: 18px; --dvo-font-small: 16px; --dvo-font-heading: 22px; --dvo-hit: 52px;
+  --dvo-ok: var(--ui-ok, #7bc98f); --dvo-warn: var(--ui-warn, #e8b25a);
+  width: min(1400px, 96vw); height: 90vh; max-width: none; max-height: none;
+  background: var(--ui-panel-alt, var(--ui-panel)); color: var(--ui-text); font-family: var(--font-ui);
+}
+.vectura-modal.dvo-dialog > .dvo-modal-body { padding: 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.dvo-root { flex: 1; min-height: 0; display: flex; flex-direction: column; font-size: var(--dvo-font); line-height: 1.4; }
+.dvo-head { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding: 10px 20px; border-bottom: 1px solid var(--ui-border); }
+.dvo-title { margin: 0; font-size: var(--dvo-font-small); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ui-accent); }
+.dvo-steps { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dvo-step { padding: 6px 14px; border-radius: 9999px; color: var(--ui-muted); border: 1px solid transparent; }
+.dvo-step.is-active { color: var(--ui-text); border-color: var(--ui-accent); font-weight: 700; }
+.dvo-step.is-done { color: var(--ui-text-2); }
+.dvo-spacer { flex: 1; }
+.dvo-files-only { color: var(--ui-text-2); font-size: var(--dvo-font-small); }
+.dvo-main { flex: 1; min-height: 0; overflow: auto; padding: 18px 22px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 22px; }
+.dvo-lead { flex-basis: 100%; margin: 0; font-size: var(--dvo-font-heading); font-weight: 600; }
+.dvo-cards { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.dvo-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; min-height: 140px; padding: 16px 18px; border: 1px solid var(--ui-border); border-radius: var(--radius-md); background: var(--ui-ctrl); color: var(--ui-text); font: inherit; cursor: pointer; }
+.dvo-card:hover { background: var(--ui-ctrl-hov); border-color: var(--ui-accent); }
+.dvo-card:focus-visible, .dvo-btn:focus-visible, .dvo-seg-btn:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.dvo-card-title { font-size: var(--dvo-font-heading); font-weight: 700; }
+.dvo-card-blurb { color: var(--ui-text-2); }
+.dvo-card-out { margin-top: auto; color: var(--ui-accent-text, var(--ui-accent)); font-weight: 600; }
+.dvo-card-verify { color: var(--ui-text-2); font-size: var(--dvo-font-small); }
+.dvo-col { min-width: 320px; flex: 1 1 420px; display: flex; flex-direction: column; gap: 12px; }
+.dvo-h { margin: 6px 0 0; font-size: var(--dvo-font-heading); font-weight: 700; }
+.dvo-verify { margin: 0; padding: 12px 14px; border-left: 4px solid var(--dvo-warn); background: color-mix(in srgb, var(--dvo-warn) 10%, transparent); }
+.dvo-field { display: flex; flex-direction: column; gap: 6px; }
+.dvo-field.is-bool { flex-direction: row; align-items: center; gap: 12px; min-height: var(--dvo-hit); }
+.dvo-label { font-weight: 600; }
+.dvo-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.dvo-seg-btn, .dvo-btn { min-height: var(--dvo-hit); padding: 0 20px; border: 1px solid var(--ui-border); border-radius: var(--radius-md); background: var(--ui-ctrl); color: var(--ui-text); font: 600 var(--dvo-font) var(--font-ui); cursor: pointer; }
+.dvo-seg-btn:hover, .dvo-btn:hover:not(:disabled) { background: var(--ui-ctrl-hov); border-color: var(--ui-border-hi); }
+.dvo-seg-btn.is-on { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent, var(--ui-bg)); }
+.dvo-btn.is-primary { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent, var(--ui-bg)); min-height: 64px; font-size: 22px; font-weight: 700; }
+.dvo-btn:disabled { opacity: 0.45; cursor: default; }
+.dvo-adv { border: 1px solid var(--ui-border); border-radius: var(--radius-md); padding: 0 14px 12px; }
+.dvo-adv > summary { min-height: var(--dvo-hit); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.dvo-adv-field select, .dvo-adv-field input[type="number"] { min-height: 44px; font-size: var(--dvo-font); }
+.dvo-adv-field input[type="checkbox"] { width: 28px; height: 28px; }
+.dvo-actions { display: flex; gap: 12px; margin-top: 8px; }
+.dvo-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.dvo-fact { display: flex; flex-direction: column; padding: 10px 14px; border: 1px solid var(--ui-border); border-radius: var(--radius-md); }
+.dvo-fact-v { font-size: 26px; font-weight: 700; font-family: var(--font-mono); }
+.dvo-fact-l { color: var(--ui-text-2); font-size: var(--dvo-font-small); }
+.dvo-checks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.dvo-check { padding: 10px 14px; border-left: 5px solid var(--ui-border); background: var(--ui-ctrl); }
+.dvo-check.is-error { border-left-color: var(--ui-danger); }
+.dvo-check.is-warn { border-left-color: var(--dvo-warn); }
+.dvo-check.is-ok { border-left-color: var(--dvo-ok); }
+.dvo-fix { color: var(--ui-text-2); }
+.dvo-table { width: 100%; border-collapse: collapse; }
+.dvo-table th, .dvo-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--ui-border); }
+.dvo-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: middle; border: 1px solid var(--ui-border-hi, var(--ui-border)); }
+.dvo-exportbar { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; position: sticky; bottom: 0; padding: 10px 0 4px; background: var(--ui-panel-alt, var(--ui-panel)); }
+.dvo-msg { margin: 0; }
+.dvo-msg.is-error { color: var(--ui-danger-text, var(--ui-danger)); font-weight: 600; }
+.dvo-msg.is-ok { color: var(--dvo-ok); font-weight: 600; }
+.dvo-names { margin: 0; color: var(--ui-text-2); font-size: var(--dvo-font-small); word-break: break-all; }
+.dvo-status { margin: 0; min-height: 1.4em; color: var(--ui-muted); }
+/* step 3: the settings and the result scroll on their own, so a safety message stays in view while a field is edited */
+.dvo-main.is-split { flex-wrap: nowrap; overflow: hidden; align-content: stretch; }
+.dvo-main.is-split > .dvo-col { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 6px; }
+@media (max-width: 860px) { .dvo-main.is-split { flex-wrap: wrap; overflow: auto; } .dvo-main.is-split > .dvo-col { flex: 1 1 100%; overflow: visible; } }
+/* end w2-output */
