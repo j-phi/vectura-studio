@@ -675,7 +675,7 @@
     el.querySelector('.pen-pick-tab[data-tab="pens"]').textContent = labels.TAB_PENS;
     el.querySelector('.pen-pick-tab[data-tab="new"]').textContent = labels.TAB_NEW;
     /* w2-ink-b */
-    el.querySelector('.pen-pick-tab[data-tab="catalogue"]').textContent = (Vectura.PEN_CATALOGUE && Vectura.PEN_CATALOGUE.UI && Vectura.PEN_CATALOGUE.UI.TAB) || 'Catalogue';
+    el.querySelector('.pen-pick-tab[data-tab="catalogue"]').textContent = (Vectura.PEN_CATALOGUE && Vectura.PEN_CATALOGUE.UI && Vectura.PEN_CATALOGUE.UI.TAB) || 'Catalog';
     /* end w2-ink-b */
     el.querySelector('.pen-pick-add').textContent = labels.ADD_PEN;
     const studioBtn = el.querySelector('.pen-pick-studio');

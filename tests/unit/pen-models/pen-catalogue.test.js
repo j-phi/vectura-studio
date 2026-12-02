@@ -117,4 +117,46 @@ describe('pen catalogue (product -> model mapping)', () => {
     expect(C.filter({ brand: 'Pilot', band: 'xbroad' })).toEqual([]);
     expect(C.filter({ query: 'zzzz-no-pen' })).toEqual([]);
   });
+
+  it('estimated follows model confidence, flags and notes across every family (fix: ink-b review)', () => {
+    C.families().forEach((f) => {
+      const model = V.PEN_MODELS.MODELS[f.model];
+      C.sizesOf(f).forEach((s) => {
+        const raw = f.sizes.find((x) => x.label === s.label);
+        const expected = Boolean(raw.estimated || f.estimated || model.confidence < 0.8 || /\bestimated\b/i.test(f.source.note));
+        expect(s.estimated, `${f.id} ${s.label}`).toBe(expected);
+      });
+    });
+    ['staedtler-pigment-liner-308', 'uni-pin-fineliner', 'pilot-g2', 'uniball-signo-um153', 'sakura-gelly-roll-classic', 'sakura-gelly-roll-metallic', 'sakura-gelly-roll-moonlight', 'sakura-gelly-roll-stardust', 'uni-posca', 'sharpie-permanent', 'pentel-sign-pen', 'pentel-hybrid-dual-metallic'].forEach((id) => {
+      const f = C.get(id);
+      C.sizesOf(f).forEach((s) => expect(s.estimated, `${id} ${s.label}`).toBe(true));
+    });
+    expect(C.makePen('pilot-g2', '0.7', 'Black').desc).toContain('(estimated)');
+  });
+
+  it('Posca shows the documented PC-1M / PC-3M widths', () => {
+    const sizes = C.sizesOf(C.get('uni-posca'));
+    expect(sizes.find((s) => s.label === 'PC-1M').displayMm).toBe(1.0);
+    expect(sizes.find((s) => s.label === 'PC-3M').displayMm).toBe(1.5);
+    expect(sizes.find((s) => s.label === 'PC-1MR').displayMm).toBe(0.7);
+  });
+
+  it('Micron colors and codes are limited to the sizes the stock list carries', () => {
+    const m = C.get('sakura-pigma-micron');
+    const names = (size) => C.coloursOf(m, size).map((c) => c.name);
+    ['Yellow', 'Royal Blue', 'Burgundy', 'Fresh Green'].forEach((n) => {
+      expect(names('05')).toContain(n);
+      ['005', '01', '02', '03', '04', '08'].forEach((sz) => expect(names(sz)).not.toContain(n));
+    });
+    expect(C.coloursOf(m, '04').some((c) => c.code)).toBe(false);
+    expect(C.coloursOf(m, '05').find((c) => c.name === 'Black').code).toBe('49');
+    expect(m.source.note).not.toMatch(/005-08/);
+    expect(C.makePen(m, '04', 'Yellow').color).toBe(C.coloursOf(m, '04')[0].hex);
+  });
+
+  it('UI copy uses American spelling', () => {
+    const UIs = JSON.stringify(V.PEN_CATALOGUE.UI);
+    expect(UIs).not.toMatch(/colour|catalogue/i);
+    C.families().forEach((f) => expect(f.source.note, f.id).not.toMatch(/colour/i));
+  });
 });

@@ -1,5 +1,5 @@
 /**
- * Pen product catalogue — window.Vectura.PEN_CATALOGUE.   (w2-ink-b)
+ * Pen product catalog — window.Vectura.PEN_CATALOGUE.   (w2-ink-b)
  *
  * Real pen products (brand, family, nib sizes, colours) mapped onto the pen
  * MODELS in src/config/pen-models.js, so every rendering trait (edge, bleed,
@@ -64,14 +64,15 @@
     {
       id: 'sakura-pigma-micron', brand: 'Sakura', family: 'Pigma Micron', product: 'Pigma Micron fineliner', kind: 'fineliner',
       model: 'sakura-pigma-micron', defaultSize: '05',
+      codedSizes: ['005', '01', '02', '03', '05', '08'],
       sizes: [sz('003', '003'), sz('005', '005'), sz('01', '01'), sz('02', '02'), sz('03', '03'), sz('04', '04'), sz('05', '05'), sz('08', '08'), sz('10', '10'), sz('12', '12')],
       colours: [
         col('Black', { code: '49' }), col('Blue', { code: '36' }), col('Red', { code: '19' }), col('Green', { code: '29' }),
-        col('Brown', { code: '12' }), col('Burgundy', { code: '22' }), col('Purple', { code: '24' }), col('Rose', { code: '21' }),
-        col('Orange', { code: '05' }), col('Yellow', { code: '03' }), col('Fresh Green', { code: '32' }), col('Royal Blue', { code: '138' }),
+        col('Brown', { code: '12' }), col('Burgundy', { code: '22', sizes: ['05'] }), col('Purple', { code: '24' }), col('Rose', { code: '21' }),
+        col('Orange', { code: '05' }), col('Yellow', { code: '03', sizes: ['05'] }), col('Fresh Green', { code: '32', sizes: ['05'] }), col('Royal Blue', { code: '138', sizes: ['05'] }),
         col('Sepia', { code: '117' }), col('Gray (cool)'),
       ],
-      source: src('Colour codes are the number after the nib size in the Sakura stock numbers (XSDK005-49 = 005, black), from the Jackson\'s Art Micron list. Sizes 005-08 are confirmed there; 003, 04, 10 and 12 follow the model sizes (Sakura tip sizes).', [MICRON_PDF]),
+      source: src('Color codes are the number after the nib size in the Sakura stock numbers (XSDK005-49 = 005, black), from the Jackson\'s Art Micron list. Sizes 005, 01, 02, 03, 05 and 08 are confirmed there (codes are only shown on those; Yellow, Royal Blue, Burgundy and Fresh Green are listed in 05 only); 003, 04, 10 and 12 follow the model sizes (Sakura tip sizes).', [MICRON_PDF]),
     },
     {
       id: 'staedtler-pigment-liner-308', brand: 'Staedtler', family: 'Pigment Liner 308', product: 'Pigment Liner 308', kind: 'fineliner',
@@ -80,7 +81,7 @@
       colours: [
         col('Black', { code: '9' }), col('Red'), col('Blue'), col('Green'), col('Brown'), col('Orange'), col('Violet'), col('Yellow'), col('Grey'),
       ],
-      source: src('Line widths and the black code (-9, e.g. 30805-9 = 0.5 black) are from the Staedtler product page; other colour codes are not published there, so none are given. Laid widths are estimated (nominal + 0.02 / 0.04).', [STAEDTLER]),
+      source: src('Line widths and the black code (-9, e.g. 30805-9 = 0.5 black) are from the Staedtler product page; other color codes are not published there, so none are given. Laid widths are estimated (nominal + 0.02 / 0.04).', [STAEDTLER]),
     },
     {
       id: 'uni-pin-fineliner', brand: 'Uni', family: 'PIN', product: 'uni PIN fineliner', kind: 'fineliner',
@@ -101,7 +102,7 @@
       model: 'pilot-g2', defaultSize: '0.5', estimated: true,
       sizes: [sz('0.38', '0.38', { estimated: true }), sz('0.5', '0.5', { estimated: true }), sz('0.7', '0.7', { estimated: true })],
       colours: [col('Black'), col('Blue'), col('Red'), col('Green'), col('Purple'), col('Orange'), col('Pink'), col('Navy'), col('Burgundy')],
-      source: src(`Tip sizes 0.38 / 0.5 / 0.7 are the common Juice sizes; the model is the Pilot G2 (same maker, gel ink), so laid widths and colours are estimated. See ${DOC}.`),
+      source: src(`Tip sizes 0.38 / 0.5 / 0.7 are the common Juice sizes; the model is the Pilot G2 (same maker, gel ink), so laid widths and colors are estimated. See ${DOC}.`),
     },
     {
       id: 'pilot-hi-tec-c', brand: 'Pilot', family: 'Hi-Tec-C', product: 'Hi-Tec-C needle-point gel', kind: 'gel',
@@ -143,23 +144,23 @@
       model: 'sakura-gelly-roll-moonlight', defaultSize: '08',
       sizes: [sz('06', '06'), sz('08', '08'), sz('10', '10')],
       colours: [],
-      source: src(`Fluorescent gel; colours come from the model. See ${DOC} (sakura-gelly-roll-moonlight).`),
+      source: src(`Fluorescent gel; colors come from the model. See ${DOC} (sakura-gelly-roll-moonlight).`),
     },
     {
       id: 'sakura-gelly-roll-stardust', brand: 'Sakura', family: 'Gelly Roll Stardust', product: 'Gelly Roll Stardust', kind: 'metallic',
       model: 'sakura-gelly-roll-stardust', defaultSize: '10 (bold)',
       sizes: [sz('fine', 'fine'), sz('10 (bold)', '10 (bold)')],
       colours: [],
-      source: src(`Glitter gel; colours come from the model. See ${DOC} (sakura-gelly-roll-stardust).`),
+      source: src(`Glitter gel; colors come from the model. See ${DOC} (sakura-gelly-roll-stardust).`),
     },
     {
       id: 'uni-posca', brand: 'Uni', family: 'Posca', product: 'Posca paint marker', kind: 'paint',
       model: 'uni-posca-pc1mr', defaultSize: 'PC-1MR',
       sizes: [
-        sz('PC-1MR', 'PC-1MR (0.7 pin)'), sz('PC-1M', 'PC-1M (0.7-1.0 bullet)'), sz('PC-3M', 'PC-3M (0.9-1.3)'), sz('PC-5M', 'PC-5M (2.5)'),
+        sz('PC-1MR', 'PC-1MR (0.7 pin)'), sz('PC-1M', 'PC-1M (0.7-1.0 bullet)', { documentedMm: 1.0 }), sz('PC-3M', 'PC-3M (0.9-1.3)', { documentedMm: 1.5 }), sz('PC-5M', 'PC-5M (2.5)'),
       ],
       colours: [col('White'), col('Black'), col('Metallic Gold'), col('Metallic Silver'), col('Pink'), col('Light Blue'), col('Pastel Green'), col('Fluo Pink'), col('Fluo Yellow'), col('Ruby Red'), col('Prussian Blue')],
-      source: src('Tip names and sizes (PC-1MR 0.7, PC-1M 1.0, PC-3M 1.5, PC-5M 2.5 mm) are from the Uni Posca Pen Guide; the PC-3M model size keeps the older 0.9-1.3 label. Posca colour numbers are not in that guide, so none are given.', [POSCA_PDF]),
+      source: src('Tip names and sizes (PC-1MR 0.7, PC-1M 1.0, PC-3M 1.5, PC-5M 2.5 mm) are from the Uni Posca Pen Guide; the pen model keeps nominal widths of 0.85 and 1.1 mm for PC-1M and PC-3M (laid 1.0 and 1.3), so the picker shows the documented widths and the line is flagged estimated. Posca color numbers are not in that guide, so none are given.', [POSCA_PDF]),
     },
     {
       id: 'sharpie-permanent', brand: 'Sharpie', family: 'Permanent', product: 'Sharpie Extra Fine / Ultra Fine / Fine', kind: 'marker',
@@ -199,7 +200,7 @@
         col('Copper', { hex: '#b8673a', effect: 'metallic', approx: true }),
         col('Bronze', { hex: '#8a6a3a', effect: 'metallic', approx: true }),
       ],
-      source: src(`Not one product: metallic paint markers share the Posca model with a metallic special ink. Widths and colours are estimated. See ${DOC}.`),
+      source: src(`Not one product: metallic paint markers share the Posca model with a metallic special ink. Widths and colors are estimated. See ${DOC}.`),
     },
     {
       id: 'generic-mechanical-pencil', brand: 'Generic', family: 'Mechanical pencil', product: 'Mechanical pencil (graphite lead)', kind: 'pencil',
@@ -233,14 +234,14 @@
   ]);
 
   const UI = Object.freeze({
-    TAB: 'Catalogue',
-    SEARCH_PLACEHOLDER: 'Search pens (brand, product, colour)',
+    TAB: 'Catalog',
+    SEARCH_PLACEHOLDER: 'Search pens (brand, product, color)',
     ALL_BRANDS: 'All brands',
     ALL_FAMILIES: 'All families',
     ALL_WIDTHS: 'Any width',
     NO_RESULTS: 'No pens match these filters.',
     SIZE: 'Size',
-    COLOUR: 'Colour',
+    COLOR: 'Color',
     ADD_DOCUMENT: 'Add to document',
     ADD_MY_PENS: 'Add to My pens',
     ESTIMATED: 'estimated',
@@ -250,7 +251,9 @@
   });
 
   Vectura.PEN_CATALOGUE = {
-    REV: '2026-12-ink-b1',
+    REV: '2026-12-ink-b2',
+    // A size is flagged estimated when its model's confidence is below this.
+    ESTIMATED_BELOW: 0.8,
     FAMILIES: Object.freeze(FAMILIES.map((f) => Object.freeze(f))),
     KINDS, KIND_ORDER, WIDTH_BANDS, UI,
   };
