@@ -31,6 +31,7 @@
     let sequence = Seq().createSequence();
     let playing = false;
     let busy = false; // an export is stepping through frames
+    let cancelled = false; // the document was replaced during an export: stop and restore nothing
     let saved = null; // the user's document, captured before playback or export
     let raf = null;
     let startedAt = 0;
@@ -88,10 +89,10 @@
 
     // ── applying frames ─────────────────────────────────────────────────
     // Frames that keep the same pens and sheet go through the light path (layers, page colour, redraw). A frame
-    // whose pens or sheet differ, and the very first frame, take the full App#applyState (which validates them).
+    // whose pens or sheet differ (or whose margin, stroke width or precision differ), and the very first frame, take the full App#applyState (which validates them).
     const heavyKey = (st) => {
       const s = (st && st.settings) || {};
-      return JSON.stringify([s.pens, s.paperSize, s.paperWidth, s.paperHeight, s.paperOrientation, s.documentUnits]);
+      return JSON.stringify([s.pens, s.paperSize, s.paperWidth, s.paperHeight, s.paperOrientation, s.documentUnits, s.margin, s.strokeWidth, s.precision]);
     };
     const applyFrame = (st) => {
       const key = heavyKey(st);
@@ -193,11 +194,19 @@
       if (count > E.maxFrames) {
         count = E.maxFrames;
         fps = count / (total / 1000);
-        note = ` Playback is ${fps.toFixed(1)} frames a second to stay within ${E.maxFrames} frames.`;
+        note = fps < 1
+          ? ` Playback is one frame every ${(1 / fps).toFixed(1)} seconds to stay within ${E.maxFrames} frames.`
+          : ` Playback is ${fps.toFixed(1)} frames a second to stay within ${E.maxFrames} frames.`;
       }
       busy = true;
+      cancelled = false;
       saved = app.captureState();
       lastPenKey = null;
+      // The document shows frames while rendering: lock the canvas and panes (as playback does) and swallow keys, so an edit or
+      // an Open cannot land between frames and be overwritten when the saved state is restored.
+      G.document.body.classList.add('presentation-playing');
+      keyGuard = swallowKeys;
+      G.document.addEventListener('keydown', keyGuard, true);
       emit();
       const frames = [];
       let paths = 0;
@@ -205,6 +214,7 @@
       let precision = 2;
       try {
         for (let i = 0; i < count; i += 1) {
+          if (cancelled) return false;
           const t = sequence.loop ? (i / count) * total : (i / (count - 1)) * total;
           applyFrame(Seq().stateAt(sequence, t));
           const snap = ui.getExportSnapshot();
@@ -228,19 +238,21 @@
             throw new Error(`The sequence holds more than ${E.maxPaths.toLocaleString()} paths across its frames. Shorten the durations or reduce Density/Count on the heaviest layer.`);
           }
           frames.push({ background: settings().bgColor || null, groups });
-          if (i % 2 === 1) await tick0();
+          if (i % 2 === 1) { await tick0(); if (cancelled) return false; }
         }
       } catch (err) {
         toast(err && err.message ? err.message : 'Could not render the sequence.', 'danger', 8000);
         return false;
       } finally {
-        const back = saved;
+        const back = cancelled ? null : saved; // a replaced document is never overwritten by the old one
         saved = null;
         busy = false;
         lastPenKey = null;
+        finish();
         if (back) app.applyState(back);
         emit();
       }
+      if (cancelled) return false;
       if (!paths) { toast('Animated export needs line-mode paths (no continuous strokes found)', 'danger'); return false; }
       const svg = builder.buildSequence(frames, { width: dims.width, height: dims.height, fps, precision });
       const filename = 'vectura-sequence.svg';
@@ -262,7 +274,10 @@
       emit();
     };
     // Called before a document is replaced (open, new, recovery): playback must not capture the wrong document.
-    const beforeDocumentReplace = () => { if (playing) { playing = false; finish(); saved = null; lastPenKey = null; emit(); } };
+    const beforeDocumentReplace = () => {
+      if (busy) { cancelled = true; saved = null; lastPenKey = null; finish(); return; }
+      if (playing) { playing = false; finish(); saved = null; lastPenKey = null; emit(); }
+    };
 
     return {
       get sequence() { return sequence; },

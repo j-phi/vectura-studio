@@ -93,6 +93,11 @@ describe('AnimatedSvg.buildSequence (snapshot sequence flipbook)', () => {
   const line = [{ x: 0, y: 0 }, { x: 5, y: 5 }];
   const frame = (stroke, bg) => ({ background: bg, groups: [{ stroke, strokeWidth: 0.3, polylines: [line] }] });
 
+  test('fps below 1 spreads the frames over their true duration', () => {
+    const svg = A.buildSequence([frame('#f00', '#fff'), frame('#0f0', '#eee')], { width: 10, height: 10, fps: 0.5 });
+    expect(svg).toContain('dur="4s"');
+  });
+
   test('one group per frame, each shown for its own slice of a looping timeline', () => {
     const svg = A.buildSequence([frame('#f00', '#fff'), frame('#0f0', '#eee'), frame('#00f', '#ddd')], { width: 100, height: 50, fps: 2 });
     expect(svg.match(/<g display=/g)).toHaveLength(3);

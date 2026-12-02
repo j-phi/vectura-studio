@@ -83,6 +83,36 @@ describe('SnapshotSequence interpolation', () => {
   });
 });
 
+describe('SnapshotSequence discrete and whole-number params', () => {
+  let S; let V;
+  beforeEach(() => { V = loadFoundationModules(['src/config/presentation.js', 'src/core/snapshot-sequence.js']); S = V.SnapshotSequence; });
+
+  test('every key ending in seed switches at the midpoint, not just "seed"', () => {
+    const a = state([layer('L1', { seed: 1, noiseSeed: 100, crackSeed: 7, ratio: 0 })]);
+    const b = state([layer('L1', { seed: 3, noiseSeed: 201, crackSeed: 9, ratio: 1 })]);
+    const lo = S.interpolateState(a, b, 0.4).engine.layers[0].params;
+    const hi = S.interpolateState(a, b, 0.6).engine.layers[0].params;
+    expect([lo.seed, lo.noiseSeed, lo.crackSeed]).toEqual([1, 100, 7]);
+    expect([hi.seed, hi.noiseSeed, hi.crackSeed]).toEqual([3, 201, 9]);
+    expect(lo.ratio).toBeCloseTo(0.4);
+  });
+
+  test('integer-step controls blend to whole numbers; select controls switch', () => {
+    V.UI = { CONTROL_DEFS: { spiral: [
+      { id: 'arms', type: 'range', min: 1, max: 40, step: 1 },
+      { id: 'tight', type: 'range', min: 0, max: 5, step: 0.1 },
+      { id: 'mode', type: 'select', options: [] },
+    ] } };
+    const a = state([layer('L1', { arms: 3, tight: 1, mode: 0 })]);
+    const b = state([layer('L1', { arms: 10, tight: 2, mode: 2 })]);
+    const p = S.interpolateState(a, b, 0.33).engine.layers[0].params;
+    expect(Number.isInteger(p.arms)).toBe(true);
+    expect(p.arms).toBe(5);
+    expect(p.tight).toBeCloseTo(1.33);
+    expect(p.mode).toBe(0);
+  });
+});
+
 describe('SnapshotSequence timeline', () => {
   let S;
   beforeEach(() => { S = load(); });

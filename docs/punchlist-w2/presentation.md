@@ -22,6 +22,7 @@ Shared (small, additive, `w2-presentation` blocks): index.html (4 script tags, V
 - Shortcuts: Esc or Space stops playback; Alt+Left/Right on a focused card moves it.
 
 ## Known gaps
+- Review fixes: any key ending in "seed" switches at the midpoint; integer-step range controls (from the control registry) blend then round, select controls switch; margin, stroke width and precision count as heavy keys; export allows fps below 1 (toast says "one frame every N seconds"); export locks the canvas/panes and keys, and a document replace cancels it without restoring the old document. Integer params of a layer type with no registry entry still blend as fractions.
 - Layers present in only one frame do not fade: they appear or vanish at the midpoint. Pens, sheet size and text/select values switch at the midpoint.
 - Each playback frame rebuilds the document, so heavy documents play below 30 fps (frames are dropped by time, never slowed). Frames whose pens or sheet differ take the slower full restore path.
 - Thumbnails are the canvas at capture time (including selection handles); about 3 KB each, up to 24 snapshots.
