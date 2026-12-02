@@ -58,6 +58,10 @@
     marbling:     () => layerSvg(`<circle cx="6" cy="6" r="1.6"/><circle cx="6" cy="6" r="3.4"/><path d="M1.5 9.5q2.5-2 4.5 0t4.5 0"/>`),
     radialRays:   () => layerSvg(`<circle cx="6" cy="6" r="1.3"/><path d="M6 1.5v2M6 8.5v2M1.5 6h2M8.5 6h2M2.8 2.8l1.4 1.4M7.8 7.8l1.4 1.4M9.2 2.8L7.8 4.2M4.2 7.8L2.8 9.2"/>`),
     /* end w2-gen-c */
+    /* w2-gen-a */
+    truchet:      () => layerSvg(`<path d="M1 4a3 3 0 0 0 3-3M5 1a3 3 0 0 0 3 3M1 8a3 3 0 0 1 3 3M11 4a3 3 0 0 0-3 3M8 11a3 3 0 0 0 3-3"/>`),
+    aperiodic:    () => layerSvg(`<path d="M6 1l3.5 3.5L6 8 2.5 4.5zM2.5 4.5L1 9l5-1M9.5 4.5L11 9 6 8"/>`),
+    /* end w2-gen-a */
     spirograph:   () => layerSvg(`<path d="M6 6c1.8-3.1 5-2.2 4.3.5S6.8 9.7 4.9 8.5 2.7 4.5 5.2 3.7 8.4 5.3 7.5 7.4"/><circle cx="6" cy="6" r=".7" fill="currentColor" stroke="none"/>`),
     spiralizer: () => layerSvg(`<path d="M2.2 2.8C2.2 1.5 9.8 2.1 9.8 3.4 9.8 4.7 2.2 4.1 2.2 5.4 2.2 6.7 9.8 6.1 9.8 7.4 9.8 8.7 2.2 8.1 2.2 9.4"/>`),
     polyhedron:   () => layerSvg(`<path d="M6 1.5 10 3.8v4.4L6 10.5 2 8.2V3.8z"/><path d="M2 3.8 6 6l4-2.2"/><path d="M6 6v4.5"/>`),

@@ -1,0 +1,22 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Default",
+  "meta": {
+    "presetId": "aperiodic-default",
+    "group": "Classic",
+    "system": "aperiodic",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "aperiodic",
+      "params": {
+        "preset": "aperiodic-default",
+        "tiling": "penroseP3",
+        "generations": 6,
+        "tileScale": 14
+      }
+    }
+  ]
+}

@@ -9,6 +9,13 @@
   if (!Array.isArray(Vectura.PRESETS)) Vectura.PRESETS = [];
   Vectura.PRESETS.push(...[
       {
+        "id": "aperiodic-default",
+        "name": "Default",
+        "preset_system": "aperiodic",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "attractor-default",
         "name": "Default",
         "preset_system": "attractor",
@@ -371,11 +378,55 @@
         }
       },
       {
+        "id": "truchet-default",
+        "name": "Default",
+        "preset_system": "truchet",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "waveinterference-default",
         "name": "Default",
         "preset_system": "waveInterference",
         "group": "Classic",
         "params": {}
+      },
+      {
+        "id": "aperiodic-kites-and-darts",
+        "name": "Kites and Darts",
+        "preset_system": "aperiodic",
+        "group": "Classic",
+        "params": {
+          "tiling": "penroseP2",
+          "tileScale": 22,
+          "drawOutline": true,
+          "drawArcs": true
+        }
+      },
+      {
+        "id": "aperiodic-octagon-inset",
+        "name": "Octagon Inset",
+        "preset_system": "aperiodic",
+        "group": "Studies",
+        "params": {
+          "tiling": "ammannBeenker",
+          "tileScale": 18,
+          "drawOutline": true,
+          "drawInset": true,
+          "insetAmount": 35
+        }
+      },
+      {
+        "id": "aperiodic-penrose-tracks",
+        "name": "Penrose Tracks",
+        "preset_system": "aperiodic",
+        "group": "Classic",
+        "params": {
+          "tiling": "penroseP3",
+          "tileScale": 16,
+          "drawOutline": false,
+          "drawArcs": true
+        }
       },
       {
         "id": "attractor-aizawa-shell",
@@ -5897,6 +5948,66 @@
           "smoothing": 0,
           "simplify": 0,
           "curves": true
+        }
+      },
+      {
+        "id": "truchet-hex-tubes",
+        "name": "Hex Tubes",
+        "preset_system": "truchet",
+        "group": "Studies",
+        "params": {
+          "tileSet": "hex",
+          "tileSize": 14,
+          "tubeMode": true,
+          "tubeWidth": 16,
+          "weaveMix": 45,
+          "placement": "wave",
+          "fieldScale": 70,
+          "fieldWarp": 80
+        }
+      },
+      {
+        "id": "truchet-quadtree-smith",
+        "name": "Quadtree Smith",
+        "preset_system": "truchet",
+        "group": "Studies",
+        "params": {
+          "tileSet": "smith",
+          "tileSize": 28,
+          "splitDepth": 2,
+          "splitChance": 55,
+          "placement": "stripes",
+          "fieldScale": 50,
+          "fieldAngle": 30,
+          "fieldMix": 15
+        }
+      },
+      {
+        "id": "truchet-radial-ribbons",
+        "name": "Radial Ribbons",
+        "preset_system": "truchet",
+        "group": "Studies",
+        "params": {
+          "tileSet": "woven",
+          "tileSize": 10,
+          "tubeWidth": 22,
+          "crossGap": 5,
+          "placement": "radial",
+          "fieldScale": 45,
+          "fieldMix": 10
+        }
+      },
+      {
+        "id": "truchet-triple-tracks",
+        "name": "Triple Tracks",
+        "preset_system": "truchet",
+        "group": "Classic",
+        "params": {
+          "tileSet": "nested",
+          "tileSize": 16,
+          "arcLines": 3,
+          "lineGap": 9,
+          "placement": "random"
         }
       },
       {

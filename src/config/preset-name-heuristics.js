@@ -35,6 +35,8 @@
     stitch: 'Stitch',
     moire: 'Moire',
     /* w2-gen-c */ marbling: 'Marbling', radialRays: 'Radial Rays', /* end w2-gen-c */
+    /* w2-gen-a */ truchet: 'Truchet',
+    aperiodic: 'Aperiodic', /* end w2-gen-a */
     harmonograph: 'Harmonograph',
     pendula: 'Pendula',
     wavetable: 'Wavetable',

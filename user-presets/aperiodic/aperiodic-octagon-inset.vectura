@@ -1,0 +1,23 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Octagon Inset",
+  "meta": {
+    "presetId": "aperiodic-octagon-inset",
+    "group": "Studies",
+    "system": "aperiodic",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "aperiodic",
+      "params": {
+        "tiling": "ammannBeenker",
+        "tileScale": 18,
+        "drawOutline": true,
+        "drawInset": true,
+        "insetAmount": 35
+      }
+    }
+  ]
+}

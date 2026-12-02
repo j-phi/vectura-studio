@@ -1,0 +1,22 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Default",
+  "meta": {
+    "presetId": "truchet-default",
+    "group": "Classic",
+    "system": "truchet",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "truchet",
+      "params": {
+        "preset": "truchet-default",
+        "tileSet": "smith",
+        "tileSize": 12,
+        "placement": "random"
+      }
+    }
+  ]
+}

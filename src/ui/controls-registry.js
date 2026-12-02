@@ -2714,6 +2714,92 @@
     { type: 'noiseList' },
   ];
   /* end w2-gen-c */
+  /* w2-gen-a */
+  CONTROL_DEFS.truchet = [
+    { type: 'section', label: 'Tiles' },
+    {
+      id: 'tileSet',
+      label: 'Tile Set',
+      type: 'select',
+      options: [
+        { value: 'smith', label: 'Smith Quarter Arcs' },
+        { value: 'nested', label: 'Nested Arcs' },
+        { value: 'diagonal', label: 'Diagonal' },
+        { value: 'woven', label: 'Woven Ribbons' },
+        { value: 'hex', label: 'Hexagon Lattice' },
+        { value: 'triangle', label: 'Triangle Lattice' },
+      ],
+    },
+    { id: 'tileSize', label: 'Tile Size', type: 'range', min: 3, max: 60, step: 0.5, displayUnit: 'mm', livePreview: true },
+    {
+      type: 'sectionHint',
+      text: 'Too many tiles: raise Tile Size.',
+      showIf: (p) => {
+        const m = (window.Vectura || {}).TruchetMath;
+        return !!m && m.estimateTiles(p, 297, 210) > m.MAX_TILES;
+      },
+    },
+    { id: 'arcLines', label: 'Lines per Arc', type: 'range', min: 1, max: 5, step: 1, showIf: (p) => (p.tileSet === 'nested' || p.tileSet === 'hex' || p.tileSet === 'triangle') && !p.tubeMode, livePreview: true },
+    { id: 'lineGap', label: 'Line Gap', type: 'range', min: 1, max: 20, step: 0.5, displayUnit: '%', showIf: (p) => (p.tileSet === 'nested' || p.tileSet === 'hex' || p.tileSet === 'triangle') && !p.tubeMode && (p.arcLines || 1) > 1, livePreview: true },
+    { id: 'weaveMix', label: 'Weave Share', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => p.tileSet === 'hex', livePreview: true },
+    { type: 'section', label: 'Tube Mode' },
+    { id: 'tubeMode', label: 'Draw Tracks as Tubes', type: 'checkbox', showIf: (p) => p.tileSet !== 'woven' },
+    { id: 'tubeWidth', label: 'Tube Width', type: 'range', min: 4, max: 40, step: 1, displayUnit: '%', showIf: (p) => p.tubeMode || p.tileSet === 'woven', livePreview: true },
+    { id: 'crossGap', label: 'Crossing Gap', type: 'range', min: 0, max: 20, step: 0.5, displayUnit: '%', showIf: (p) => p.tileSet === 'woven' || (p.tileSet === 'hex' && (p.weaveMix || 0) > 0), livePreview: true },
+    { type: 'section', label: 'Placement' },
+    {
+      id: 'placement',
+      label: 'Placement Field',
+      type: 'select',
+      options: [
+        { value: 'random', label: 'Random' },
+        { value: 'stripes', label: 'Stripes' },
+        { value: 'radial', label: 'Radial' },
+        { value: 'wave', label: 'Wave' },
+        { value: 'noise', label: 'Noise Rack' },
+      ],
+    },
+    { id: 'fieldScale', label: 'Field Period', type: 'range', min: 8, max: 300, step: 1, displayUnit: 'mm', showIf: (p) => ['stripes', 'radial', 'wave'].includes(p.placement), livePreview: true },
+    { id: 'fieldAngle', label: 'Field Angle', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.placement === 'stripes' || p.placement === 'wave', livePreview: true },
+    { id: 'fieldWarp', label: 'Wave Depth', type: 'range', min: 0, max: 200, step: 1, displayUnit: '%', showIf: (p) => p.placement === 'wave', livePreview: true },
+    { id: 'fieldBias', label: 'Variant Bias', type: 'range', min: -50, max: 50, step: 1, displayUnit: '%', showIf: (p) => p.placement !== 'random', livePreview: true },
+    { id: 'fieldMix', label: 'Random Mix', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => p.placement !== 'random', livePreview: true },
+    { type: 'section', label: 'Multi-Scale Splitting', showIf: (p) => ['smith', 'nested', 'diagonal', 'woven'].includes(p.tileSet) },
+    { id: 'splitDepth', label: 'Split Depth', type: 'range', min: 0, max: 4, step: 1, showIf: (p) => ['smith', 'nested', 'diagonal', 'woven'].includes(p.tileSet), livePreview: true },
+    { id: 'splitChance', label: 'Split Chance', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => ['smith', 'nested', 'diagonal', 'woven'].includes(p.tileSet) && (p.splitDepth || 0) > 0, livePreview: true },
+    { type: 'noiseList' },
+  ];
+
+  CONTROL_DEFS.aperiodic = [
+    { type: 'section', label: 'Tiling' },
+    {
+      id: 'tiling',
+      label: 'Tiling',
+      type: 'select',
+      options: [
+        { value: 'penroseP3', label: 'Penrose Rhombs (P3)' },
+        { value: 'penroseP2', label: 'Penrose Kites and Darts (P2)' },
+        { value: 'ammannBeenker', label: 'Ammann-Beenker' },
+      ],
+    },
+    { id: 'generations', label: 'Generations', type: 'range', min: 1, max: 9, step: 1, showIf: (p) => p.tiling !== 'ammannBeenker', livePreview: true },
+    { id: 'tileScale', label: 'Tile Scale', type: 'range', min: 3, max: 80, step: 0.5, displayUnit: 'mm', livePreview: true },
+    {
+      type: 'sectionHint',
+      text: 'Too many tiles: raise Tile Scale.',
+      showIf: (p) => {
+        const m = (window.Vectura || {}).AperiodicMath;
+        return !!m && m.estimateTiles(p, 297, 210) > m.MAX_TILES;
+      },
+    },
+    { id: 'rotation', label: 'Rotation', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', livePreview: true },
+    { type: 'section', label: 'Tile Decoration' },
+    { id: 'drawOutline', label: 'Outline (each edge once)', type: 'checkbox' },
+    { id: 'drawArcs', label: 'Connected Arc Tracks', type: 'checkbox' },
+    { id: 'drawInset', label: 'Inset Outlines', type: 'checkbox' },
+    { id: 'insetAmount', label: 'Inset Depth', type: 'range', min: 5, max: 70, step: 1, displayUnit: '%', showIf: (p) => p.drawInset, livePreview: true },
+  ];
+  /* end w2-gen-a */
 
   CONTROL_DEFS.spirograph = [
     { type: 'section', label: 'Main Shape' },
@@ -3277,6 +3363,7 @@
     'smartTrace', /* w2-image-c */
     'squiggleSpiral', 'waveInterference', 'scaleTess', /* w2-gen-d */
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
+    /* w2-gen-a */ 'truchet', 'aperiodic', /* end w2-gen-a */
   ];
   const presetOptionsFor = (system) => {
     const lib = (window.Vectura && window.Vectura.PresetLibraries
