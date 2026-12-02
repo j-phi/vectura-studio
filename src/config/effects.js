@@ -73,7 +73,7 @@
       mirror: { label: 'Mirror' },
     },
     // Registration order (the order the kernel files load).
-    types: ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise', 'vortex', 'polarwrap', 'dashchop'],
+    types: ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise', 'vortex', 'polarwrap', 'dashchop', /* w2-effects-a */ 'shatter', 'split', 'warp', 'lens' /* end w2-effects-a */],
     defaults: {
       ripple: { amplitude: 1.1, wavelength: 9, phase: 0, direction: 'radial', limitExtremes: false },
       jitter: { amount: 0.6, limitExtremes: false },
@@ -85,7 +85,18 @@
       vortex: { strength: 120, radius: 60, falloff: 60, direction: 'cw', center: 'layer', cx: 0, cy: 0 },
       polarwrap: { innerRadius: 15, outerRadius: 60, startAngle: 0, sweep: 360, flip: false, center: 'layer', cx: 0, cy: 0 },
       dashchop: { minRun: 2, maxRun: 6, minGap: 1, maxGap: 3, fieldScale: 40, penScale: 80, bandAngle: 0 },
+      /* w2-effects-a */
+      shatter: { mode: 'glass', pieces: 40, spread: 6, falloff: 40, rotation: 12, scaleVar: 10, center: 'layer', cx: 0, cy: 0 },
+      split: { mode: 'checker', cols: 4, rows: 4, gap: 2, offset: 4, angle: 0, rotation: 4, alternate: true, scatter: 0 },
+      warp: { style: 'arc', bend: 40, hDistort: 0, vDistort: 0 },
+      lens: { mode: 'expand', amount: 60, twist: 0, radius: 50, center: 'layer', cx: 0, cy: 0 },
+      /* end w2-effects-a */
     },
+    /* w2-effects-a */
+    // Shatter and Split cut every path at cell boundaries. Past maxPieces the effect stops cutting, leaves the
+    // remaining paths whole and says which control to lower. Pieces shorter than minPieceMm are dropped.
+    cutBudget: { maxPieces: 60000, minPieceMm: 0.05 },
+    /* end w2-effects-a */
     // Dash chop budget: dashes are separate paths, so a dense layer with short runs multiplies the path count.
     // Past maxDashes the effect stops chopping, leaves the rest as it was and says which control to raise.
     dashChop: { maxDashes: 60000, minDashMm: 0.3 },
@@ -127,6 +138,38 @@
         penScale: { min: 5, max: 400, step: 1, unit: 'mm', scale: 'mm' },
         bandAngle: { min: 0, max: 360, step: 1, unit: 'deg' },
       },
+      /* w2-effects-a */
+      shatter: {
+        pieces: { min: 4, max: 200, step: 1, unit: null },
+        spread: { min: 0, max: 80, step: 0.5, unit: 'mm', scale: 'mm' },
+        falloff: { min: 0, max: 100, step: 1, unit: '%' },
+        rotation: { min: 0, max: 90, step: 1, unit: 'deg' },
+        scaleVar: { min: 0, max: 60, step: 1, unit: '%' },
+        cx: { min: -300, max: 300, step: 0.5, unit: 'mm', scale: 'mm' },
+        cy: { min: -300, max: 300, step: 0.5, unit: 'mm', scale: 'mm' },
+      },
+      split: {
+        cols: { min: 1, max: 24, step: 1, unit: null },
+        rows: { min: 1, max: 24, step: 1, unit: null },
+        gap: { min: 0, max: 40, step: 0.5, unit: 'mm', scale: 'mm' },
+        offset: { min: 0, max: 60, step: 0.5, unit: 'mm', scale: 'mm' },
+        angle: { min: 0, max: 360, step: 1, unit: 'deg' },
+        rotation: { min: 0, max: 45, step: 1, unit: 'deg' },
+        scatter: { min: 0, max: 100, step: 1, unit: '%' },
+      },
+      warp: {
+        bend: { min: -100, max: 100, step: 1, unit: '%' },
+        hDistort: { min: -100, max: 100, step: 1, unit: '%' },
+        vDistort: { min: -100, max: 100, step: 1, unit: '%' },
+      },
+      lens: {
+        amount: { min: 0, max: 100, step: 1, unit: '%' },
+        twist: { min: -360, max: 360, step: 1, unit: 'deg' },
+        radius: { min: 2, max: 400, step: 1, unit: 'mm', scale: 'mm' },
+        cx: { min: -300, max: 300, step: 0.5, unit: 'mm', scale: 'mm' },
+        cy: { min: -300, max: 300, step: 0.5, unit: 'mm', scale: 'mm' },
+      },
+      /* end w2-effects-a */
     },
     // Presentation hints for the editors ("type.key" -> info trigger text).
     info: {
@@ -158,6 +201,33 @@
       'dashchop.fieldScale': 'Size of the noise cells that vary dash and gap lengths. Larger is smoother.',
       'dashchop.penScale': 'Size of the bands that hand dashes to different pens. Larger bands are broader.',
       'dashchop.bandAngle': 'Direction the pen bands run across the art.',
+      /* w2-effects-a */
+      'shatter.mode': 'Impact glass cracks outward from one point in rays and rings; Voronoi cuts the art into irregular cells.',
+      'shatter.pieces': 'About how many pieces the art breaks into.',
+      'shatter.spread': 'How far pieces slide away from the impact point, in millimeters.',
+      'shatter.falloff': 'At 0 every piece moves the same; higher values move pieces near the impact more than far ones.',
+      'shatter.rotation': 'The most a piece may turn, in degrees. Each piece picks its own turn.',
+      'shatter.scaleVar': 'How much a piece may grow or shrink, as a percent.',
+      'shatter.center': 'Layer places the impact relative to the layer’s center; Page relative to the page center.',
+      'split.mode': 'Checkerboard cuts a grid; Columns and Rows cut straight strips.',
+      'split.cols': 'How many columns the art is cut into.',
+      'split.rows': 'How many rows the art is cut into.',
+      'split.gap': 'Extra space opened between neighboring pieces, in millimeters.',
+      'split.offset': 'How far each piece slides along the direction, in millimeters.',
+      'split.angle': 'Direction pieces slide. 0 slides along the strip: up for columns, sideways for rows.',
+      'split.rotation': 'How far each piece turns, in degrees.',
+      'split.alternate': 'Neighboring pieces slide and turn in opposite directions.',
+      'split.scatter': 'Randomizes each piece’s slide and turn. The seed picks the pattern.',
+      'warp.style': 'Arc lifts the middle; Bulge swells it outward; Flag waves with the left edge fixed; Wave ripples across.',
+      'warp.bend': 'How strongly the style bends the art. Negative values bend the other way.',
+      'warp.hDistort': 'Squeezes the top and stretches the bottom (or the reverse when negative).',
+      'warp.vDistort': 'Squeezes the left and stretches the right (or the reverse when negative).',
+      'lens.mode': 'Expand magnifies the middle of the lens; Contract pulls the art in toward it.',
+      'lens.amount': 'How strongly the lens pushes the art outward or pulls it inward.',
+      'lens.twist': 'Turns the art inside the lens, most at the center. Nothing turns at the rim.',
+      'lens.radius': 'Size of the lens in millimeters. Nothing beyond it moves.',
+      'lens.center': 'Layer centers the lens on the layer; Page centers it on the page.',
+      /* end w2-effects-a */
     },
     labels: {
       ripple: 'Ripple',
@@ -170,6 +240,12 @@
       vortex: 'Vortex',
       polarwrap: 'Polar wrap',
       dashchop: 'Dash chop',
+      /* w2-effects-a */
+      shatter: 'Shatter',
+      split: 'Split',
+      warp: 'Warp',
+      lens: 'Lens',
+      /* end w2-effects-a */
     },
   };
 
