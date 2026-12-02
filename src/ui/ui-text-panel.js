@@ -102,6 +102,10 @@
     ulWeight:   { param: 'underlineThickness', min: 1, max: 40, step: 1, dec: 0, perpx: 0.3, label: 'Underline Weight', hint: '↔ drag · pen passes', unit: 'px', icon: I.weight, steppers: true },
     boldOffset: { param: 'boldOffset', min: 0, max: 2, step: 0.05, dec: 2, perpx: 0.01, label: 'Bold Offset', hint: '↔ drag · 0 = one pen width', unit: 'mm', icon: I.weight },
     italicAngle: { param: 'italicAngle', min: -30, max: 30, step: 0.5, dec: 1, perpx: 0.1, label: 'Italic Angle', hint: '↔ drag · − backslants', unit: '°', icon: I.rotation },
+    /* w2-lettering */
+    sigInset:   { param: 'signatureInset', min: 0, max: 80, step: 0.5, dec: 1, perpx: 0.1, label: 'Inset', hint: '↔ drag · from the corner', unit: 'mm', icon: I.tracking },
+    sigPadding: { param: 'signaturePadding', min: 0, max: 20, step: 0.25, dec: 2, perpx: 0.03, label: 'Knockout Padding', hint: '↔ drag · clear space', unit: 'mm', icon: I.tracking },
+    /* end w2-lettering */
     ulBreakGap: { param: 'underlineBreakGap', min: 0, max: 8, step: 0.25, dec: 2, perpx: 0.03, label: 'Break Padding', hint: '↔ drag', unit: 'mm', icon: I.tracking },
   };
 
@@ -642,6 +646,8 @@
     makeScrub(ref('slot-jitter'), 'jitter');
     makeScrub(ref('strokeGrid'), 'boldOffset');
     makeScrub(ref('strokeGrid'), 'italicAngle');
+    makeScrub(ref('sigGrid'), 'sigInset'); // w2-lettering
+    makeScrub(ref('sigGrid'), 'sigPadding');
     makeScrub(ref('offsetsGrid'), 'offsetX');
     makeScrub(ref('offsetsGrid'), 'offsetY');
     makeScrub(ref('indentsGrid'), 'indL');
@@ -703,6 +709,22 @@
       listen(el, 'click', flip);
       listen(el, 'keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
     };
+    /* w2-lettering */
+    // Signature mode: natural-size text pinned to a corner / margin band. Switching it on
+    // leaves fit-to-frame and brings an oversized face down to the configured cap height.
+    const updateSigReveal = () => { const r = ref('sigReveal'); if (r) r.classList.toggle('open', !!layer.params.signature); };
+    const todayIso = () => { const d = new Date(); const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+    bindToggle('sigToggle', 'signature', () => {
+      if (layer.params.signature) {
+        layer.params.fitToFrame = false;
+        const target = Number(DEF.signatureFontSize) || 8;
+        if (!(Number(layer.params.fontSize) <= 20)) layer.params.fontSize = target;
+        refresh();
+      }
+      updateSigReveal();
+    });
+    bindToggle('sigKnockToggle', 'signatureKnockout');
+    /* end w2-lettering */
     bindToggle('fitToggle', 'fitToFrame', updateFitSwap);
     bindToggle('outlineToggle', 'outlineStroke', updateThickReveal);
     bindToggle('mergeToggle', 'mergeOverlaps', updateMergeReveal);
@@ -773,6 +795,21 @@
     bindSelect('ulThickenMode', 'underlineThickenMode', 'parallel');
     bindSelect('ulStyle', 'underlineStyle', 'solid');
     bindSelect('vAlignSelect', 'vAlign', 'auto');
+    /* w2-lettering */
+    bindSelect('sigCorner', 'signatureCorner', 'br');
+    bindSelect('sigZone', 'signatureZone', 'inside');
+    (() => {
+      const el = ref('sigDate');
+      if (!el) return;
+      el.value = layer.params.signatureDate || 'none';
+      listen(el, 'change', (e) => {
+        pushHist();
+        layer.params.signatureDate = e.target.value;
+        if (e.target.value !== 'none' && !layer.params.signatureDateValue) layer.params.signatureDateValue = todayIso();
+        flush();
+      });
+    })();
+    /* end w2-lettering */
     bindToggle('ulBreakToggle', 'underlineBreak', updateDecorReveal);
 
     // ── OpenType buttons + selects ─────────────────────────────────────────
@@ -1528,6 +1565,7 @@
     updateFitSwap();
     updateThickReveal();
     updateMergeReveal();
+    updateSigReveal(); // w2-lettering
     updateFillInsetReveal();
     updateDecorReveal();
     refresh();
@@ -1659,6 +1697,36 @@
         <button type="button" class="vtp-fontio-btn" data-ref="fontExport" title="Save the current single-stroke face as a JSON font file">Export face</button>
         <input type="file" accept=".json,application/json" hidden data-ref="fontFile" aria-label="Import JSON stroke font">
         <div class="vtp-fontio-msg" data-ref="fontMsg" role="status" aria-live="polite"></div>
+      </div>
+
+      <!-- w2-lettering: signature -->
+      <div class="vtp-row-toggle" style="margin-top:9px;">
+        <span class="vtp-rt-label">Signature</span><span class="vtp-rt-sub">pin to a corner, clear lines behind</span>
+        <button type="button" class="vtp-sw-toggle" data-ref="sigToggle" role="switch" aria-checked="false" aria-label="Signature mode"><span class="vtp-knob"></span></button>
+      </div>
+      <div class="vtp-reveal" data-ref="sigReveal">
+        <div class="vtp-reveal-inner">
+          <div class="vtp-field-block" style="margin-top:8px;">
+            <div class="vtp-field-cap"><label>Corner</label></div>
+            <select class="vtp-vselect" data-ref="sigCorner">
+              <option value="br">Bottom right</option><option value="bc">Bottom center</option><option value="bl">Bottom left</option>
+              <option value="tr">Top right</option><option value="tc">Top center</option><option value="tl">Top left</option>
+            </select>
+          </div>
+          <div class="vtp-field-block" style="margin-top:7px;">
+            <div class="vtp-field-cap"><label>Placement</label></div>
+            <select class="vtp-vselect" data-ref="sigZone"><option value="inside">Inside the margins</option><option value="margin">In the margin band</option></select>
+          </div>
+          <div class="vtp-field-block" style="margin-top:7px;">
+            <div class="vtp-field-cap"><label>Date line</label></div>
+            <select class="vtp-vselect" data-ref="sigDate"><option value="none">None</option><option value="iso">2026-12-02 style</option><option value="long">Dec 2, 2026 style</option></select>
+          </div>
+          <div class="vtp-row-toggle" style="margin-top:9px;">
+            <span class="vtp-rt-label">Knock Out</span><span class="vtp-rt-sub">clear other layers behind it</span>
+            <button type="button" class="vtp-sw-toggle" data-ref="sigKnockToggle" role="switch" aria-checked="true" aria-label="Knock out lines behind the signature"><span class="vtp-knob"></span></button>
+          </div>
+          <div class="vtp-grid2" data-ref="sigGrid" style="margin-top:7px;"></div>
+        </div>
       </div>
 
       <div class="vtp-field-block" data-ref="variantField">
