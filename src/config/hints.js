@@ -60,6 +60,12 @@
       seg('Double-tap', 'to finish the path'),
     ] },
     /* w2-workflow */
+    'shape-star': { hint: [seg('Drag', 'a box to place a star; edit it in the layer controls')] },
+    'shape-heart': { hint: [seg('Drag', 'a box to place a heart; edit it in the layer controls')] },
+    'shape-spiral': { hint: [seg('Drag', 'a box to place a spiral; edit it in the layer controls')] },
+    'shape-spirograph': { hint: [seg('Drag', 'a box to place a spirograph; edit it in the layer controls')] },
+    'shape-lissajous': { hint: [seg('Drag', 'a box to place a lissajous; edit it in the layer controls')] },
+    'shape-rose': { hint: [seg('Drag', 'a box to place a rose; edit it in the layer controls')] },
     'pen-freehand': { hint: [
       seg('Drag', 'to draw a stroke; it is smoothed into curves'),
       seg('Lift', 'near the start to close the shape'),
@@ -153,6 +159,12 @@
         ],
       },
       /* w2-workflow */
+      'shape-star': { name: 'Star', hint: [seg('Drag', 'a box to place a star'), seg('Edit', 'its settings in the layer controls')] },
+      'shape-heart': { name: 'Heart', hint: [seg('Drag', 'a box to place a heart'), seg('Edit', 'its settings in the layer controls')] },
+      'shape-spiral': { name: 'Spiral', hint: [seg('Drag', 'a box to place a spiral'), seg('Edit', 'its settings in the layer controls')] },
+      'shape-spirograph': { name: 'Spirograph', hint: [seg('Drag', 'a box to place a spirograph'), seg('Edit', 'its settings in the layer controls')] },
+      'shape-lissajous': { name: 'Lissajous', hint: [seg('Drag', 'a box to place a lissajous'), seg('Edit', 'its settings in the layer controls')] },
+      'shape-rose': { name: 'Rose', hint: [seg('Drag', 'a box to place a rose'), seg('Edit', 'its settings in the layer controls')] },
       'pen-freehand': {
         name: 'Freehand',
         hint: [

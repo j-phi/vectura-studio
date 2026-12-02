@@ -2248,6 +2248,29 @@
     { id: 'repeatRotation', label: 'Repeat Rotation', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.repeats || 1) > 1, livePreview: true },
   ];
 
+  /* w2-workflow */
+  CONTROL_DEFS.curveShape = [
+    { type: 'section', label: 'Shape' },
+    {
+      id: 'kind',
+      label: 'Shape',
+      type: 'select',
+      options: [
+        { value: 'star', label: 'Star' },
+        { value: 'heart', label: 'Heart' },
+        { value: 'rose', label: 'Rose' },
+      ],
+    },
+    { id: 'points', label: 'Points', type: 'range', min: 3, max: 24, step: 1, showIf: (p) => p.kind === 'star', livePreview: true },
+    { id: 'innerRatio', label: 'Inner Radius', type: 'range', min: 0.05, max: 0.98, step: 0.01, showIf: (p) => p.kind === 'star', livePreview: true },
+    { id: 'heartWidth', label: 'Width', type: 'range', min: 40, max: 160, step: 1, displayUnit: '%', showIf: (p) => p.kind === 'heart', livePreview: true },
+    { id: 'petals', label: 'Petals', type: 'range', min: 1, max: 12, step: 1, showIf: (p) => p.kind === 'rose', livePreview: true },
+    { id: 'petalDenominator', label: 'Petal Denominator', type: 'range', min: 1, max: 8, step: 1, showIf: (p) => p.kind === 'rose', livePreview: true },
+    { id: 'size', label: 'Size', type: 'range', min: 10, max: 150, step: 1, displayUnit: '%', livePreview: true },
+    { id: 'shapeRotation', label: 'Rotation', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', livePreview: true },
+  ];
+  /* end w2-workflow */
+
   CONTROL_DEFS.moire = [
     { type: 'section', label: 'Fields' },
     { id: 'fieldCount', label: 'Fields', type: 'range', min: 2, max: 4, step: 1, livePreview: true },
@@ -2838,7 +2861,7 @@
     'lissajous', 'wavetable', 'topo', 'grid', 'rainfall', 'phylla',
     'spiral', 'shapePack', 'spirograph', 'spiralizer', 'polyhedron',
     'topoform', 'rasterPlane', 'text', 'halftone', 'imageWeave', 'imageTrace',
-    'stitch', 'moire',
+    'stitch', 'moire', 'curveShape', /* w2-workflow */
     'squiggleSpiral', 'waveInterference',
   ];
   const presetOptionsFor = (system) => {

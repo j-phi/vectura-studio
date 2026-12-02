@@ -57,6 +57,10 @@
       'Imports an external SVG, converts filled shapes to plottable line fills (hatch, wavelines, contour, etc.), and applies Noise Rack point displacement.',
     stitch:
       'String art: pick two guide curves, place points along each, and draw straight threads from point i on one curve to point i x Step + Offset on the other. Repeat with rotation and skip threads for open weaves.',
+    /* w2-workflow */
+    curveShape:
+      'A single parametric outline: a star with straight edges, a heart curve, or a rose curve. Place it from the Shape tool and keep editing Points, Inner Radius, Petals and Size afterward.',
+    /* end w2-workflow */
     moire:
       'Two to four fields of parallel lines or concentric circles, each warped by a wave and the Noise Rack and offset by a phase, so they interfere. Each field gets its own pen.',
     spirograph:

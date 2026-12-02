@@ -34,6 +34,7 @@
     lissajous: 'Lissajous',
     stitch: 'Stitch',
     moire: 'Moire',
+    curveShape: 'Curve Shape', /* w2-workflow */
     harmonograph: 'Harmonograph',
     pendula: 'Pendula',
     wavetable: 'Wavetable',

@@ -1,0 +1,17 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Pentagram",
+  "meta": {
+    "presetId": "curveshape-pentagram",
+    "group": "Classic",
+    "system": "curveShape",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "curveShape",
+      "params": { "kind": "star", "points": 5, "innerRatio": 0.382, "size": 70 }
+    }
+  ]
+}

@@ -78,6 +78,7 @@
     spirograph: 'Studies',
     stitch: 'Studies',
     moire: 'Studies',
+    curveShape: 'Studies', /* w2-workflow */
     pendula: 'Studies',
     spiral: 'Studies',
     grid: 'Studies',

@@ -30,6 +30,13 @@
         "params": {}
       },
       {
+        "id": "curveshape-default",
+        "name": "Default",
+        "preset_system": "curveShape",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "flowfield-default",
         "name": "Default",
         "preset_system": "flowfield",
@@ -453,6 +460,53 @@
           "alignWeight": 1.5,
           "cohWeight": 0.9,
           "alignDist": 30
+        }
+      },
+      {
+        "id": "curveshape-heart",
+        "name": "Heart",
+        "preset_system": "curveShape",
+        "group": "Classic",
+        "params": {
+          "kind": "heart",
+          "heartWidth": 100,
+          "size": 70
+        }
+      },
+      {
+        "id": "curveshape-pentagram",
+        "name": "Pentagram",
+        "preset_system": "curveShape",
+        "group": "Classic",
+        "params": {
+          "kind": "star",
+          "points": 5,
+          "innerRatio": 0.382,
+          "size": 70
+        }
+      },
+      {
+        "id": "curveshape-rose-5-2",
+        "name": "Rose (5/2)",
+        "preset_system": "curveShape",
+        "group": "Classic",
+        "params": {
+          "kind": "rose",
+          "petals": 5,
+          "petalDenominator": 2,
+          "size": 75
+        }
+      },
+      {
+        "id": "curveshape-rose",
+        "name": "Rose (5 Petals)",
+        "preset_system": "curveShape",
+        "group": "Classic",
+        "params": {
+          "kind": "rose",
+          "petals": 5,
+          "petalDenominator": 1,
+          "size": 75
         }
       },
       {
