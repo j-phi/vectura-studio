@@ -35,7 +35,7 @@ shadows with extra strands. Spiral, Radial, Truchet and Hilbert follow tone with
 least 1.45 times the pen width apart. No new shortcuts.
 
 ## Known gaps
-- Continuous Line runs synchronously inside `generate` (bounded by Max Points, effort units and a time valve); only the
+- Continuous Line runs synchronously inside `generate` (bounded by an internal point cap (evenly subsampled, message names Point Spacing), effort units and a time valve); only the
   style thumbnails go through PreviewScheduler. No Web Worker yet.
 - Continuous Line reads as a loose maze at default settings; tone contrast improves with lower Point Spacing.
 - No new presets in `user-presets/imageTrace/`.

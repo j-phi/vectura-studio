@@ -44,11 +44,11 @@
       const paths = [];
       if ((W / cell) * (H / cell) > maxTiles) {
         cell = Math.sqrt((W * H) / maxTiles);
-        U.addNote(paths, 'Spacing', 'Truchet tile cap reached: raise Spacing to keep the full picture.');
+        U.addNote(paths, 'Tile Size', 'Truchet tile cap reached: raise Tile Size to keep the full picture.');
       }
       const cutoff = clamp(num(p.toneCutoff, 0.08), 0, 0.5);
       const seed = (rng && typeof rng.nextInt === 'function' ? rng.nextInt() : Math.floor(num(p.seed, 1))) | 0;
-      const nx = Math.max(1, Math.round(W / cell)); const ny = Math.max(1, Math.round(H / cell));
+      const nx = Math.max(1, Math.floor(W / cell + 1e-9)); const ny = Math.max(1, Math.floor(H / cell + 1e-9)); // floor: a tile never shrinks below the pen-safe minimum
       const cw = W / nx; const ch = H / ny; const cs = Math.min(cw, ch);
       const offsetsFor = (n) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * k);
       const arc = (ox, oy, a0, offset, out) => {

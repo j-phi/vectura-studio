@@ -119,7 +119,7 @@ describe('style specifics', () => {
 
   test('continuous: point cap adds a note naming the control and effort is bounded in time', () => {
     const paths = gen('continuous', grad({ gamma: 0.3 }), { spacingMm: 0.5, maxPoints: 300 });
-    expect(paths.notes.some((n) => /Spacing|Max Points/.test(n.control))).toBe(true);
+    expect(paths.notes.some((n) => n.control === 'Point Spacing')).toBe(true);
     const t0 = Date.now();
     gen('continuous', grad({ gamma: 0.3 }), { spacingMm: 0.7, maxPoints: 9000, optimizeEffort: 100 });
     expect(Date.now() - t0).toBeLessThan(12000);

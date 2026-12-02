@@ -36,7 +36,7 @@
       let pitchEff = pitch;
       if ((2 * Math.PI * maxR) / pitchEff > maxRays) {
         pitchEff = (2 * Math.PI * maxR) / maxRays;
-        U.addNote(paths, 'Spacing', 'Radial ray cap reached: raise Spacing to keep the full picture.');
+        U.addNote(paths, 'Ray Spacing', 'Radial ray cap reached: raise Ray Spacing to keep the full picture.');
       }
       // number of rays: smallest power of two with outer spacing <= pitch
       let levels = 0;
@@ -47,7 +47,7 @@
       const maxSamples = Math.max(1000, Math.floor(num(p.maxSamples, 1500000)));
       if ((N * maxR) / step > maxSamples) {
         step = (N * maxR) / maxSamples;
-        U.addNote(paths, 'Spacing', 'Radial sampling budget reached: raise Spacing.');
+        U.addNote(paths, 'Ray Spacing', 'Radial sampling budget reached: raise Ray Spacing.');
       }
       const a0 = (num(p.startAngleDeg, 0) * Math.PI) / 180;
       const inside = (x, y) => x >= R.x0 - 1e-9 && x <= R.x1 + 1e-9 && y >= R.y0 - 1e-9 && y <= R.y1 + 1e-9;

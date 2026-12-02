@@ -40,7 +40,7 @@
       const arc = (Math.PI * maxR * maxR) / pitch;
       if (arc / step > maxPoints) {
         step = arc / maxPoints;
-        U.addNote(paths, 'Spacing', 'Spiral sampling budget reached: raise Spacing so the squiggle stays smooth.');
+        U.addNote(paths, 'Turn Spacing', 'Spiral sampling budget reached: raise Turn Spacing so the squiggle stays smooth.');
       }
       const inside = (x, y) => x >= R.x0 - 1e-9 && x <= R.x1 + 1e-9 && y >= R.y0 - 1e-9 && y <= R.y1 + 1e-9;
       const b = pitch / (2 * Math.PI);
