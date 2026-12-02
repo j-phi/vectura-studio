@@ -25,6 +25,7 @@ Shared (additive, `w2-gen-a` blocks): `index.html` (3 script tags before `algori
 - No shortcuts added.
 
 ## Known gaps
+- Truchet tubes use one width for the whole layer, sized from the smallest tile laid (so Split Depth with Tube Mode narrows all tubes). Hex weave tiles are skipped (with a hint on Weave Mix) while Lines per Arc is above 1.
 - Truchet quadtree: arcs of a small tile next to a larger one do not meet at the same port, so tracks end at the size change.
 - Truchet woven tubes reach about half a tube width past the page margin (outline of the edge tiles is not clipped).
 - Aperiodic Ammann-Beenker uses the multigrid with fixed phase offsets (no Generations, no per-phase control); the Penrose patch is always centered on a vertex (5-fold star).
