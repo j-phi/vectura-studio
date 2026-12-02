@@ -30,6 +30,11 @@
     warp: 'Warp',
     lens: 'Lens',
     /* end w2-effects-a */
+    /* w2-effects-b */
+    roughen: 'Roughen',
+    linefilter: 'Line filter',
+    imageoverlay: 'Image overlay',
+    /* end w2-effects-b */
   };
 
   // Menu item labels (effect-type items apply at once: no ellipsis).
@@ -49,6 +54,11 @@
     warp: 'Warp',
     lens: 'Lens',
     /* end w2-effects-a */
+    /* w2-effects-b */
+    roughen: 'Roughen',
+    linefilter: 'Line filter',
+    imageoverlay: 'Image overlay',
+    /* end w2-effects-b */
     'mirror:line': 'Line',
     'mirror:radial': 'Radial',
     'mirror:arc': 'Arc',
@@ -72,6 +82,11 @@
     warp: 'Bends art with an arc, bulge, flag or wave',
     lens: 'Expands or contracts art with a twist',
     /* end w2-effects-a */
+    /* w2-effects-b */
+    roughen: 'Rough, hand-drawn edges from noise',
+    linefilter: 'Shows part of the drawing order',
+    imageoverlay: 'Lines wiggle to reveal a picture',
+    /* end w2-effects-b */
     'mirror:line': 'Reflect across a straight axis',
     'mirror:radial': 'N-fold kaleidoscope around a point',
     'mirror:arc': 'Reflect through a circular surface',
@@ -80,8 +95,8 @@
 
   // Add-effect menu content (Effect menu, Add effect submenu, footer fx menu).
   const categories = [
-    { id: 'distort', label: 'Distort', items: ['ripple', 'noise', 'jitter', 'twist', 'vortex', 'polarwrap', /* w2-effects-a */ 'warp', 'lens' /* end w2-effects-a */] },
-    { id: 'shape', label: 'Shape', items: ['taper', 'dashchop', /* w2-effects-a */ 'shatter', 'split' /* end w2-effects-a */] },
+    { id: 'distort', label: 'Distort', items: ['ripple', 'noise', 'jitter', 'twist', 'vortex', 'polarwrap', /* w2-effects-a */ 'warp', 'lens' /* end w2-effects-a */, /* w2-effects-b */ 'roughen', 'imageoverlay' /* end w2-effects-b */] },
+    { id: 'shape', label: 'Shape', items: ['taper', 'dashchop', /* w2-effects-a */ 'shatter', 'split' /* end w2-effects-a */, /* w2-effects-b */ 'linefilter' /* end w2-effects-b */] },
     { id: 'clip', label: 'Clip', items: ['clip'] },
     { id: 'mirror', label: 'Mirror', items: ['mirror:line', 'mirror:radial', 'mirror:arc', 'mirror:wallpaper'] },
   ];
