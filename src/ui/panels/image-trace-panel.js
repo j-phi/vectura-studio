@@ -91,6 +91,37 @@
       contrast: { label: 'Tone Contrast', min: 0.2, max: 4, step: 0.05 },
     },
     /* end w2-image-a */
+    /* w2-image-b */
+    flow: {
+      flowMode: { label: 'Direction Field', options: [['contour', 'Tone contours'], ['edges', 'Image edges'], ['noise', 'Flowing noise'], ['circles', 'Circles'], ['rays', 'Rays'], ['straight', 'Straight'], ['waves', 'Waves'], ['angle', 'Straight (legacy)']] },
+      spacingMm: { label: 'Line Gap', min: 0.2, max: 8, step: 0.05, unit: ' mm' },
+      gapPens: { label: 'Gap In Pen Widths (0 = use Line Gap)', min: 0, max: 20, step: 0.1 },
+      lightSpacingFactor: { label: 'Light Area Gap Factor', min: 1, max: 8, step: 0.1 },
+      angleDeg: { label: 'Angle', min: 0, max: 180, step: 1, unit: '°' },
+      edgeBlend: { label: 'Bend Along Edges', min: 0, max: 1, step: 0.01 },
+      clearance: { label: 'Clearance Share', min: 0.3, max: 0.95, step: 0.01 },
+      turnLimitDeg: { label: 'Turn Limit (per mm)', min: 1, max: 180, step: 1, unit: '°' },
+      seedMode: { label: 'Seeds', options: [['random', 'Random'], ['center', 'Center-out'], ['grid', 'Grid']] },
+      centerX: { label: 'Center X', min: 0, max: 1, step: 0.01 },
+      centerY: { label: 'Center Y', min: 0, max: 1, step: 0.01 },
+      noiseScaleMm: { label: 'Noise Scale', min: 2, max: 200, step: 1, unit: ' mm' },
+      waveLengthMm: { label: 'Wave Length', min: 2, max: 150, step: 1, unit: ' mm' },
+      waveAmpDeg: { label: 'Wave Strength', min: 0, max: 90, step: 1, unit: '°' },
+      contourSmoothMm: { label: 'Field Smoothing', min: 1, max: 30, step: 0.5, unit: ' mm' },
+      minLengthMm: { label: 'Shortest Line', min: 0, max: 30, step: 0.5, unit: ' mm' },
+    },
+    topography: {
+      spacingMm: { label: 'Contour Spacing', min: 0.2, max: 10, step: 0.05, unit: ' mm' },
+      seedX: { label: 'Source X', min: 0, max: 1, step: 0.01 },
+      seedY: { label: 'Source Y', min: 0, max: 1, step: 0.01 },
+      toneInfluence: { label: 'Tone Influence', min: 0, max: 1, step: 0.01 },
+      detailMm: { label: 'Detail', min: 0.2, max: 3, step: 0.05, unit: ' mm' },
+      smoothMm: { label: 'Smoothing', min: 0, max: 8, step: 0.1, unit: ' mm' },
+      backgroundCutoff: { label: 'Background Cutoff (0 = off)', min: 0, max: 0.9, step: 0.01 },
+      minIslandMm2: { label: 'Smallest Island', min: 0, max: 200, step: 1, unit: ' mm²' },
+      maxLevels: { label: 'Max Contours', min: 10, max: 1000, step: 10 },
+    },
+    /* end w2-image-b */
   };
   /* w2-image-d */
   // Non-numeric controls (select / text) and which controls are the headline (shown) vs folded away per style.
@@ -143,7 +174,7 @@
       const def = style.defaults[key];
       const m = table[key] || {};
       /* w2-image-d */
-      if (m.type === 'select' || m.type === 'text') { out.push({ key, label: m.label || prettify(key), type: m.type, options: m.options || [], def, headline: !!m.headline }); return; }
+      if (m.type === 'select' || m.type === 'text' || Array.isArray(m.options) /* w2-image-b */) { out.push({ key, label: m.label || prettify(key), type: m.type || 'select', options: m.options || [], def, headline: !!m.headline }); return; }
       /* end w2-image-d */
       if (typeof def === 'boolean' || m.type === 'checkbox') { out.push({ key, label: m.label || prettify(key), type: 'checkbox', def: !!def, headline: !!m.headline }); return; }
       if (typeof def !== 'number') return;
@@ -444,6 +475,14 @@
         paramsHost.appendChild(row);
         return;
       }
+      if (d.type === 'select') { // w2-image-b
+        const row = document.createElement('label');
+        row.className = 'it-field';
+        row.innerHTML = `<span class="it-label">${esc(d.label)}</span><select>${d.options.map((o) => `<option value="${esc(o[0])}" ${String(cur) === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+        row.querySelector('select').onchange = (e) => apply(() => { entry.params = { ...entry.params, [d.key]: e.target.value }; }, { rebuild: false });
+        paramsHost.appendChild(row);
+        return;
+      } // end w2-image-b
       const isSpacing = d.key === 'spacingMm';
       const min = isSpacing ? Math.max(d.min, Math.ceil(minSp / d.step) * d.step) : d.min;
       mkSlider(paramsHost, {

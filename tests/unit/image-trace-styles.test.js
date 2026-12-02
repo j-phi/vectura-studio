@@ -9,6 +9,7 @@ const FILES = [
   'src/core/algorithms/image-source-util.js',
   'src/config/tone.js', 'src/core/tone/tone-map.js', 'src/core/tone/stroke-styles.js',
   'src/core/tone/line-style-util.js',
+  'src/core/tone/contour-trace.js',
   'src/core/tone/styles/hatch.js', 'src/core/tone/styles/cross-hatch.js',
   'src/core/tone/styles/waves.js', 'src/core/tone/styles/contour.js',
   'src/core/algorithms/image-trace.js',
