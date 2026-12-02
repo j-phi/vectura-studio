@@ -1049,6 +1049,15 @@
             </button>
             <div id="paper-section-body" class="global-section-body"></div>
           </div>
+          <!-- w2-ink-a: Ink set (roles, pen count, My ink sets). Body rendered by src/ui/panels/ink-set-panel.js. -->
+          <div id="ink-set-global-section" class="global-section collapsed">
+            <button id="ink-set-section-header" class="global-section-header" type="button" aria-expanded="false" aria-controls="ink-set-section-body">
+              <span class="global-section-title">Ink set</span>
+              <span class="global-section-toggle" aria-hidden="true"></span>
+            </button>
+            <div id="ink-set-section-body" class="global-section-body"></div>
+          </div>
+          <!-- end w2-ink-a -->
           <div id="pens-global-section" class="global-section">
             <button id="pens-section-header" class="global-section-header" type="button" aria-expanded="false">
               <span class="global-section-title">Pens</span>
@@ -1199,6 +1208,11 @@
   <script src="./src/core/user-library-store.js?v=1.5.67" defer></script>
   <script src="./src/core/pen-library.js?v=1.5.67" defer></script>
   <!-- w2-ink-b --><script src="./src/config/pen-catalogue.js?v=1.5.67" defer></script><script src="./src/core/pen-catalogue.js?v=1.5.67" defer></script><!-- end w2-ink-b -->
+  <!-- w2-ink-a -->
+  <script src="./src/config/ink-sets.js?v=1.5.67" defer></script>
+  <script src="./src/core/ink-mix.js?v=1.5.67" defer></script>
+  <script src="./src/core/ink-library.js?v=1.5.67" defer></script>
+  <!-- end w2-ink-a -->
   <script src="./src/core/pen-studio/store.js?v=1.5.67" defer></script>
   <script src="./src/core/pen-studio/draft.js?v=1.5.67" defer></script>
   <script src="./src/core/pen-studio/lab.js?v=1.5.67" defer></script>
@@ -1378,6 +1392,7 @@
   <script src="./src/core/tone/styles/cross-hatch.js?v=1.5.67" defer></script>
   <script src="./src/core/tone/styles/waves.js?v=1.5.67" defer></script>
   <script src="./src/core/tone/styles/contour.js?v=1.5.67" defer></script>
+  <!-- w2-ink-a --><script src="./src/core/tone/styles/optical-mix.js?v=1.5.67" defer></script><!-- end w2-ink-a -->
   <script src="./src/core/algorithms/image-trace.js?v=1.5.67" defer></script>
   <script src="./src/core/scene3d/passes.js?v=1.5.67" defer></script>
   <script src="./src/core/algorithms/squiggle-spiral.js?v=1.5.67" defer></script>
@@ -1464,6 +1479,7 @@
   <script src="./src/ui/panels/influence-panel.js?v=1.5.67" defer></script>
   <script src="./src/ui/panels/paper-panel.js?v=1.5.67" defer></script>
   <!-- w2-ink-b --><script src="./src/ui/panels/paper-catalogue-menu.js?v=1.5.67" defer></script><!-- end w2-ink-b -->
+  <!-- w2-ink-a --><script src="./src/ui/panels/ink-set-panel.js?v=1.5.67" defer></script><!-- end w2-ink-a -->
   <script src="./src/ui/panels/paper-texture-import.js?v=1.5.67" defer></script>
   <script src="./src/ui/shell/layout-classifier.js?v=1.5.67" defer></script>
   <script src="./src/ui/shell/pane-state.js?v=1.5.67" defer></script>

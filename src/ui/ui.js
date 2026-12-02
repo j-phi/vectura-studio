@@ -1631,6 +1631,7 @@
     this.initPensSection();
     // Paper selector: the Paper section above Pens in the Pen / Paper tab.
     if (typeof this.initPaperSection === 'function') this.initPaperSection();
+    /* w2-ink-a */ if (typeof this.initInkSetSection === 'function') this.initInkSetSection(); /* end w2-ink-a */
     this.renderLayers();
     this.renderPens();
     this.initPaletteControls();
@@ -1784,6 +1785,12 @@
   if (window.Vectura?.UI?.PaperPanel?.installOn) {
     window.Vectura.UI.PaperPanel.installOn(UI.prototype);
   }
+
+  /* w2-ink-a */
+  if (window.Vectura?.UI?.InkSetPanel?.installOn) {
+    window.Vectura.UI.InkSetPanel.installOn(UI.prototype);
+  }
+  /* end w2-ink-a */
 
   // Phase 2 step 3: hand legacy IIFE-locals to shell/workspace.js.
   if (window.Vectura?.UI?.Workspace?.bind) {
