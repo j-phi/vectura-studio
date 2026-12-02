@@ -86,3 +86,27 @@ describe('AnimatedSvg.buildDrawOn (draw-on SVG export core)', () => {
     expect(A.buildDrawOn([square], { width: 10, height: 10 })).not.toContain('<rect');
   });
 });
+
+describe('AnimatedSvg.buildSequence (snapshot sequence flipbook)', () => {
+  let A;
+  beforeAll(() => { A = loadBuilder(); });
+  const line = [{ x: 0, y: 0 }, { x: 5, y: 5 }];
+  const frame = (stroke, bg) => ({ background: bg, groups: [{ stroke, strokeWidth: 0.3, polylines: [line] }] });
+
+  test('one group per frame, each shown for its own slice of a looping timeline', () => {
+    const svg = A.buildSequence([frame('#f00', '#fff'), frame('#0f0', '#eee'), frame('#00f', '#ddd')], { width: 100, height: 50, fps: 2 });
+    expect(svg.match(/<g display=/g)).toHaveLength(3);
+    expect(svg).toContain('dur="1.5s"');
+    expect(svg).toContain('repeatCount="indefinite"');
+    expect(svg).toContain('values="inline;none" keyTimes="0;0.33333"');
+    expect(svg).toContain('values="none;inline;none" keyTimes="0;0.33333;0.66667"');
+    expect(svg).toContain('values="none;inline" keyTimes="0;0.66667"');
+    expect(svg).toContain('viewBox="0 0 100 50"');
+  });
+
+  test('colours that are not plain colour values are replaced, so no markup can ride in', () => {
+    const svg = A.buildSequence([{ background: '"><script>', groups: [{ stroke: '"/><script>', polylines: [line] }] }], {});
+    expect(svg).not.toContain('<script');
+    expect(svg).toContain('stroke="black"');
+  });
+});

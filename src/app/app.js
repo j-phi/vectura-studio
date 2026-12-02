@@ -1157,6 +1157,7 @@
         confirmLabel: 'New canvas',
       }))) return false;
       const MACHINES = window.Vectura.MACHINES || {};
+      /* w2-presentation */ window.Vectura.UI?.Presentation?.fileBeforeReplace?.(); /* end w2-presentation */
       const state = this.captureState();
       state.engine.layers = [];
       state.engine.activeLayerId = null;
@@ -1199,6 +1200,7 @@
       this.currentRecentId = null; // a Save after New Canvas starts a new recent
       this.documentName = null;
       this.documentHandle = null; // New Canvas has no file to save over
+      /* w2-presentation */ window.Vectura.UI?.Presentation?.fileLoaded?.(null); /* end w2-presentation */
       this.render();
       return true;
     }

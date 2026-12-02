@@ -88,5 +88,47 @@
     );
   };
 
-  Vectura.AnimatedSvg = { buildDrawOn, polylineLength };
+
+  /* w2-presentation */
+  // Snapshot sequence: a flipbook. Every frame is a <g> of static paths shown for its slice of one looping timeline
+  // (SMIL discrete `display`), so the interpolated animation plays anywhere an SVG does.
+  //   frames: Array<{ background?: string, groups: Array<{ stroke, strokeWidth, polylines }> }>
+  //   opts:   { width, height, fps, precision }
+  const buildSequence = (frames, opts = {}) => {
+    const width = opts.width ?? 100;
+    const height = opts.height ?? 100;
+    const fps = Math.max(1, opts.fps ?? 8);
+    const p = Number.isFinite(opts.precision) ? opts.precision : 2;
+    const list = frames || [];
+    const n = Math.max(1, list.length);
+    const dur = round(n / fps, 4);
+    const safe = (v, fallback) => (typeof v === 'string' && /^[#a-zA-Z0-9(),.%\s-]{1,40}$/.test(v) ? v : fallback);
+    const body = list.map((frame, i) => {
+      const bg = frame.background && safe(frame.background, null)
+        ? `<rect x="0" y="0" width="${width}" height="${height}" fill="${safe(frame.background, '#fff')}" />` : '';
+      const paths = (frame.groups || []).map((g) => {
+        const d = (g.polylines || []).filter((pts) => Array.isArray(pts) && pts.length > 1).map((pts) => pointsToPathD(pts, p)).join(' ');
+        if (!d) return '';
+        return `<path d="${d}" fill="none" stroke="${safe(g.stroke, 'black')}" stroke-width="${Number(g.strokeWidth) || 0.3}" stroke-linecap="round" stroke-linejoin="round" />`;
+      }).join('');
+      const a = round(i / n, 5);
+      const b = round((i + 1) / n, 5);
+      let values;
+      let keyTimes;
+      if (n === 1) { values = 'inline;inline'; keyTimes = '0;1'; }
+      else if (i === 0) { values = 'inline;none'; keyTimes = `0;${b}`; }
+      else if (i === n - 1) { values = 'none;inline'; keyTimes = `0;${a}`; }
+      else { values = 'none;inline;none'; keyTimes = `0;${a};${b}`; }
+      return `<g display="${i === 0 ? 'inline' : 'none'}">${bg}${paths}` +
+        `<animate attributeName="display" values="${values}" keyTimes="${keyTimes}" calcMode="discrete" dur="${dur}s" repeatCount="indefinite" /></g>`;
+    });
+    return (
+      `<?xml version="1.0" standalone="no"?>` +
+      `<svg width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">` +
+      body.join('') + `</svg>`
+    );
+  };
+  /* end w2-presentation */
+
+  Vectura.AnimatedSvg = { buildDrawOn, polylineLength, buildSequence };
 })();

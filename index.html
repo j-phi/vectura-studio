@@ -141,6 +141,11 @@
               <button id="btn-export-animated" class="top-menu-item" type="button" role="menuitem">
                 <span>Export Animated SVG…</span>
               </button>
+              <!-- w2-presentation -->
+              <button id="btn-export-sequence" class="top-menu-item" type="button" role="menuitem">
+                <span>Export Snapshot Sequence as Animated SVG…</span>
+              </button>
+              <!-- end w2-presentation -->
               <button id="btn-send-to-plotter" class="top-menu-item" type="button" role="menuitem">
                 <span>Send to Plotter…</span>
               </button>
@@ -337,6 +342,12 @@
               <button id="btn-view-context-bar-toggle" class="top-menu-item" type="button" role="menuitem">
                 <span>Contextual Task Bar <span class="view-menu-checkmark text-vectura-accent ml-1" id="view-context-bar-checkmark" style="visibility: hidden;">✓</span></span>
               </button>
+              <hr class="top-menu-sep" role="separator">
+              <!-- w2-presentation -->
+              <button id="btn-view-snapshot-sequence" class="top-menu-item" type="button" role="menuitemcheckbox" aria-checked="false">
+                <span>Snapshot Sequence <span class="view-menu-checkmark text-vectura-accent ml-1" id="view-snapshot-sequence-checkmark" style="visibility: hidden;">✓</span></span>
+              </button>
+              <!-- end w2-presentation -->
               <hr class="top-menu-sep" role="separator">
               <!-- Special inks: view-only "Lights off" (glow-in-the-dark inks emit; never saved). -->
               <button id="btn-view-lights-off" class="top-menu-item" type="button" role="menuitemcheckbox" aria-checked="false">
@@ -1597,6 +1608,12 @@
   <script src="./src/ui/panels/wallpaper-presets.js?v=1.5.67" defer></script>
   <script src="./src/ui/panels/mirror-panel.js?v=1.5.67" defer></script>
   <script src="./src/ui/panels/output-sim.js?v=1.5.67" defer></script>
+  <!-- w2-presentation -->
+  <script src="./src/config/presentation.js?v=1.5.67" defer></script>
+  <script src="./src/core/snapshot-sequence.js?v=1.5.67" defer></script>
+  <script src="./src/ui/panels/presentation-controller.js?v=1.5.67" defer></script>
+  <script src="./src/ui/panels/presentation-panel.js?v=1.5.67" defer></script>
+  <!-- end w2-presentation -->
   <script src="./src/ui/panels/morph-panel.js?v=1.5.67" defer></script>
   <script src="./src/ui/panels/scene3d-passes.js?v=1.5.67" defer></script>
   <script src="./src/ui/panels/scene3d-panel.js?v=1.5.67" defer></script>
