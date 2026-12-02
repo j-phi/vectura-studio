@@ -36,6 +36,15 @@
       tighten: { label: 'Tighten With Tone', min: 0, max: 0.9, step: 0.01 },
       skipLight: { label: 'Skip White Areas', type: 'checkbox' },
     },
+    /* w2-ink-a */
+    opticalmix: {
+      angleDeg: { label: 'Base Angle', min: 0, max: 180, step: 1, unit: '°' },
+      spacingMm: { label: 'Line Spacing', min: 0.2, max: 8, step: 0.05, unit: ' mm' },
+      pens: { label: 'Pens (0 = sheet)', min: 0, max: 5, step: 1 },
+      spread: { label: 'Tonal Spread', min: 0, max: 0.95, step: 0.01 },
+      segmentMm: { label: 'Dither Segment', min: 0.4, max: 8, step: 0.1, unit: ' mm' },
+    },
+    /* end w2-ink-a */
     contour: {
       levels: { label: 'Levels', min: 1, max: 24, step: 1 },
       detailMm: { label: 'Detail', min: 0.2, max: 3, step: 0.05, unit: ' mm' },

@@ -66,6 +66,7 @@
       maskLo: finite(e.maskLo, 0.3),
       maskHi: finite(e.maskHi, 1),
       penId: typeof e.penId === 'string' ? e.penId : '',
+      role: typeof e.role === 'string' ? e.role : '', // w2-ink-a
       params: e.params && typeof e.params === 'object' ? e.params : {},
     }));
     return out;
@@ -177,6 +178,30 @@
     };
   };
 
+  /* w2-ink-a */
+  // Pen id for an ink role (Key, Shadow, Accent, Tint, Paper) at the entry's pen count, or null.
+  const inkRolePen = (role, entry) => {
+    const M = Vectura.InkMix;
+    if (!role || !M) return null;
+    const own = entry && entry.params && Number(entry.params.pens) > 0 ? Number(entry.params.pens) : null;
+    return M.resolvePenId(role, { count: own != null ? own : M.sheetCount() });
+  };
+  // Widest pen among the roles an entry will use: line pitch clamps against it.
+  const roleWidthMm = (entry, fallbackMm) => {
+    const M = Vectura.InkMix;
+    const pensList = Array.isArray(Vectura.SETTINGS && Vectura.SETTINGS.pens) ? Vectura.SETTINGS.pens : [];
+    if (!M || !entry) return fallbackMm;
+    let roles = [];
+    if (entry.role) roles = [entry.role];
+    else if (entry.style === 'opticalmix') {
+      const own = entry.params && Number(entry.params.pens) > 0 ? Number(entry.params.pens) : M.sheetCount();
+      roles = M.activeRoles(own);
+    }
+    const widths = roles.map((r) => { const pen = M.resolvePen(r, { pens: pensList, count: entry.params && Number(entry.params.pens) > 0 ? Number(entry.params.pens) : M.sheetCount() }); return pen && Number(pen.width) > 0 ? Number(pen.width) : fallbackMm; });
+    return widths.length ? Math.max(...widths) : fallbackMm;
+  };
+  /* end w2-ink-a */
+
   // Generates one stack entry's strokes (already clipped by its mask). Exposed for tests and thumbnails.
   const generateEntry = (tone, entry, penWidthMm, rng) => {
     const TS = Vectura.ToneStyles;
@@ -227,7 +252,7 @@
       const all = [];
       let budgetLeft = CONFIG.maxPaths;
       stack.forEach((entry, idx) => {
-        const info = { id: entry.id, style: entry.style, inkMm: 0, notes: [], visible: entry.visible, penWidthMm: pens.widthOf(entry.penId) };
+        const info = { id: entry.id, style: entry.style, inkMm: 0, notes: [], visible: entry.visible, penWidthMm: roleWidthMm(entry, pens.widthOf(entry.penId)) /* w2-ink-a */ };
         report.entries.push(info);
         if (!entry.visible) return;
         const { paths, notes } = generateEntry(tone, entry, info.penWidthMm, rng);
@@ -238,6 +263,11 @@
           if (budgetLeft <= 0) break;
           path.meta = { ...(path.meta || {}), algorithm: 'imageTrace', style: entry.style, stackIndex: idx };
           if (penId) path.meta.penId = penId;
+          /* w2-ink-a: a stroke that names an ink role gets that role's pen (strokes keep the role, so a palette
+             change recolors them without regenerating; see Vectura.InkMix) */
+          const roleId = inkRolePen(path.meta.role || entry.role, entry);
+          if (roleId) path.meta.penId = roleId;
+          /* end w2-ink-a */
           info.inkMm += polyLength(path);
           all.push(path); budgetLeft -= 1;
         }

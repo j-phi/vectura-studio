@@ -78,6 +78,7 @@
     const plan = M.planApply(set, pens, n, { recolor: opts.recolor });
     if (!plan.add.length && !plan.recolor.length && M.sheetCount(S0) === M.clampCount(n)) return plan;
     if (app && app.pushHistory) app.pushHistory();
+    const roleMapChanged = plan.add.length > 0 || M.sheetCount(S0) !== M.clampCount(n);
     const labels = M.roles();
     plan.add.forEach((i) => {
       const pen = newPen(plan.colors[i], (labels[i] && labels[i].label) || `Pen ${i + 1}`);
@@ -96,7 +97,8 @@
     state.setId = set.id;
     if (ui && ui.renderPens) ui.renderPens();
     if (ui && ui.renderLayers) ui.renderLayers();
-    regenRoleLayers(app);
+    // Recoloring only changes pen colors (strokes name pens), so geometry regenerates only when the role map changed.
+    if (roleMapChanged) regenRoleLayers(app);
     if (app && app.render) app.render();
     refreshInkSetUI();
     return plan;
