@@ -20762,3 +20762,10 @@ textarea.stp-in { height: auto; padding: 10px 12px; font-family: var(--font-mono
 /* Save As needs the File System Access API: the `hidden` attribute must win over .top-menu-item's display. */
 #btn-save-vectura-as[hidden] { display: none; }
 /* === w1-touchfix end === */
+
+/* w2-image-d */
+.it-fold { margin-top: 8px; }
+.it-fold > summary { cursor: pointer; font-size: 11px; color: var(--ui-text-2); user-select: none; }
+.it-param-field { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; }
+.it-param-field select, .it-param-field input[type="text"] { width: 100%; }
+/* end w2-image-d */

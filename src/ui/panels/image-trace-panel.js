@@ -44,6 +44,39 @@
       maxTone: { label: 'Darkest Level', min: 0.1, max: 0.98, step: 0.01 },
     },
   };
+  /* w2-image-d */
+  // Non-numeric controls (select / text) and which controls are the headline (shown) vs folded away per style.
+  Object.assign(META, {
+    wander: {
+      inkAmount: { label: 'Ink amount', min: 0, max: 1, step: 0.01, headline: true },
+      mode: { label: 'Mode', type: 'select', options: [['free', 'Free'], ['maze', 'Maze'], ['curly', 'Curly'], ['swirl', 'Swirl'], ['edge', 'Edge-boosted']] },
+      candidates: { label: 'Directions tried', min: 3, max: 25, step: 1 },
+      turnLimitDeg: { label: 'Turn limit', min: 5, max: 170, step: 1, unit: '°' },
+      minStrokeMm: { label: 'Min stroke', min: 0, max: 60, step: 0.5, unit: ' mm' },
+      modeStrength: { label: 'Mode strength', min: 0, max: 2, step: 0.05 },
+    },
+    letters: {
+      cellMm: { label: 'Cell size', min: 1.5, max: 20, step: 0.1, unit: ' mm', headline: true },
+      mode: { label: 'Mode', type: 'select', options: [['ranked', 'Ranked letters'], ['word', 'Spell a word']] },
+      word: { label: 'Word', type: 'text' },
+      charset: { label: 'Letters', type: 'text' },
+      font: { label: 'Font', type: 'select', options: [['sans', 'Regular'], ['italic', 'Oblique'], ['condensed', 'Condensed'], ['wide', 'Wide']] },
+      variety: { label: 'Variety', min: 0, max: 1, step: 0.01 },
+      fill: { label: 'Cell fill', min: 0.3, max: 1, step: 0.01 },
+      minSize: { label: 'Lightest size', min: 0.1, max: 1, step: 0.01 },
+    },
+    worm: {
+      threshold: { label: 'Dots to worms at', min: 0.1, max: 1, step: 0.01, headline: true },
+      minDistanceMm: { label: 'Min distance', min: 0.4, max: 6, step: 0.05, unit: ' mm' },
+      wormLength: { label: 'Worm length', min: 2, max: 40, step: 1 },
+      flowSmoothMm: { label: 'Flow smoothing', min: 0.5, max: 12, step: 0.1, unit: ' mm' },
+      edgeFadeMm: { label: 'Edge fade', min: 0, max: 40, step: 0.5, unit: ' mm' },
+      invert: { label: 'Dark paper (invert)', type: 'checkbox' },
+      dotMode: { label: 'Dot', type: 'select', options: [['circle', 'Circle'], ['tap', 'Tap']] },
+      sparseFactor: { label: 'Light spacing', min: 1, max: 10, step: 0.1 },
+    },
+  });
+  /* end w2-image-d */
   const HIDDEN = new Set(['stepMm', 'penWidthMm', 'maxLines', 'maxSamples', 'maxPoints', 'toneCutoff', 'maxPaths']);
 
   const prettify = (key) => {
@@ -61,13 +94,16 @@
       if (HIDDEN.has(key)) return;
       const def = style.defaults[key];
       const m = table[key] || {};
-      if (typeof def === 'boolean' || m.type === 'checkbox') { out.push({ key, label: m.label || prettify(key), type: 'checkbox', def: !!def }); return; }
+      /* w2-image-d */
+      if (m.type === 'select' || m.type === 'text') { out.push({ key, label: m.label || prettify(key), type: m.type, options: m.options || [], def, headline: !!m.headline }); return; }
+      /* end w2-image-d */
+      if (typeof def === 'boolean' || m.type === 'checkbox') { out.push({ key, label: m.label || prettify(key), type: 'checkbox', def: !!def, headline: !!m.headline }); return; }
       if (typeof def !== 'number') return;
       const unit = m.unit != null ? m.unit : (/Deg$/.test(key) ? '°' : /Mm$/.test(key) ? ' mm' : '');
       const max = m.max != null ? m.max : Math.max(1, def * 4);
       const min = m.min != null ? m.min : 0;
       const step = m.step != null ? m.step : (max - min > 20 ? 1 : 0.05);
-      out.push({ key, label: m.label || prettify(key), type: 'range', min, max, step, unit, def });
+      out.push({ key, label: m.label || prettify(key), type: 'range', min, max, step, unit, def, headline: !!m.headline });
     });
     return out;
   };
@@ -84,6 +120,7 @@
   const trace = () => Vectura.ImageTrace;
 
   const selection = new Map(); // layer id -> selected stack index
+  const foldState = new Map(); // layer id:style -> folded section open (w2-image-d)
   const thumbCache = new Map(); // key -> array of polylines (normalized 0..1)
   let scheduler = null;
   const getScheduler = () => {
@@ -319,10 +356,38 @@
       bind('maskLo', 'Mask from (ink)'); bind('maskHi', 'Mask to (ink)');
     }
 
-    const paramsHost = host.querySelector('[data-it-params]');
+    const paramsHost0 = host.querySelector('[data-it-params]');
     const minSp = T.minSpacingMm(penWidth());
+    /* w2-image-d: styles that mark a headline control show only that one; the rest fold into "More controls". */
+    let foldHost = null;
+    const hasHeadline = defs.some((d) => d.headline);
     defs.forEach((d) => {
+      let paramsHost = paramsHost0;
+      if (hasHeadline && !d.headline) {
+        if (!foldHost) {
+          const det = document.createElement('details');
+          det.className = 'it-fold'; det.setAttribute('data-it-fold', '');
+          det.innerHTML = '<summary>More controls</summary>';
+          foldHost = document.createElement('div'); det.appendChild(foldHost);
+          paramsHost0.appendChild(det);
+          if (foldState.get(layer.id + ':' + entry.style)) det.open = true;
+          det.addEventListener('toggle', () => foldState.set(layer.id + ':' + entry.style, det.open));
+        }
+        paramsHost = foldHost;
+      }
       const cur = entry.params && entry.params[d.key] != null ? entry.params[d.key] : d.def;
+      if (d.type === 'select' || d.type === 'text') {
+        const row = document.createElement('label');
+        row.className = 'it-field it-param-field';
+        const ctl = d.type === 'select'
+          ? `<select>${d.options.map((o) => `<option value="${esc(o[0])}" ${String(cur) === String(o[0]) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`
+          : `<input type="text" value="${esc(cur)}" spellcheck="false" />`;
+        row.innerHTML = `<span class="it-label">${esc(d.label)}</span>${ctl}`;
+        const el = row.querySelector(d.type === 'select' ? 'select' : 'input');
+        el.addEventListener(d.type === 'select' ? 'change' : 'change', (e) => apply(() => { entry.params = { ...entry.params, [d.key]: e.target.value }; }, { rebuild: false }));
+        paramsHost.appendChild(row);
+        return;
+      }
       if (d.type === 'checkbox') {
         const row = document.createElement('label');
         row.className = 'it-check';
