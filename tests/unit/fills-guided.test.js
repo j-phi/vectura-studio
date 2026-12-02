@@ -219,6 +219,26 @@ describe('Guided fill + pen-down through the fill record', () => {
   });
 });
 
+describe('Guided fill spacing grid (review fix)', () => {
+  test('a rejected too-short line does not keep blocking its neighbours in narrow corners', () => {
+    const GF = require('../../src/core/fills/guided-fill.js');
+    // spiky star: its tips are narrow corners where short stub lines get rejected
+    const poly = [[56.3, 30], [34.8, 34.8], [30, 57.3], [23.4, 36.6], [3.5, 30], [25.5, 25.5], [30, 5.7], [35.6, 24.4]].map(([x, y]) => ({ x, y }));
+    const sp = 3;
+    const pts = GF.generate([poly], { spacingMm: sp, angleDeg: 0 }).flat();
+    let unfilled = 0;
+    for (let x = 0.5; x < 60; x += 1.5) {
+      for (let y = 0.5; y < 60; y += 1.5) {
+        if (!inPoly(poly, x, y)) continue;
+        let d = Infinity;
+        for (const p of pts) d = Math.min(d, Math.hypot(p.x - x, p.y - y));
+        if (d > sp * 1.2) unfilled += 1;
+      }
+    }
+    expect(unfilled).toBeLessThanOrEqual(6); // 10 before the fix
+  });
+});
+
 describe('Pen-down single surviving region (review fix)', () => {
   let runtime; let gen;
   beforeAll(async () => {

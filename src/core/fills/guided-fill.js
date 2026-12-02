@@ -294,6 +294,19 @@
         const arr = hashMap.get(k);
         const rec = [x, y, id, seq];
         if (arr) arr.push(rec); else hashMap.set(k, [rec]);
+        pending.push([k, rec]);
+      };
+      // Points of the line being traced must block itself while it is traced, but a rejected (too short) line
+      // must not keep blocking its neighbours, so they are withdrawn on rejection.
+      const pending = [];
+      const withdrawPending = () => {
+        for (let n = 0; n < pending.length; n++) {
+          const arr = hashMap.get(pending[n][0]);
+          if (!arr) continue;
+          const at = arr.indexOf(pending[n][1]);
+          if (at >= 0) arr.splice(at, 1);
+        }
+        pending.length = 0;
       };
       const tooClose = (x, y, dist, id, seq) => {
         const cx = Math.floor(x / cell); const cy = Math.floor(y / cell);
@@ -355,6 +368,7 @@
       const tryLine = (sx, sy) => {
         if (out.length >= maxLines) { capped = true; return false; }
         const id = ++totalLines;
+        pending.length = 0;
         addPt(sx, sy, id, 0);
         const fwd = traceDir(sx, sy, 1, id);
         const bwd = traceDir(sx, sy, -1, id);
@@ -372,7 +386,8 @@
         }
         let length = 0;
         for (let i = 1; i < line.length; i++) length += Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y);
-        if (line.length < 3 || length < Math.max(0.6 * base, 4 * step)) return true;
+        if (line.length < 3 || length < Math.max(0.6 * base, 4 * step)) { withdrawPending(); return true; }
+        pending.length = 0;
         line.meta = { algorithm: 'guided-fill', pass: passIndex };
         out.push(line);
         totalPoints += line.length;
