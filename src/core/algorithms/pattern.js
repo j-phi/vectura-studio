@@ -4776,7 +4776,8 @@
     const topo = classifyRegionTopology(effectiveRegions, _compositeNonzero);
     if (topo.valid.length <= 1) {
       if (!topo.valid.length) return [];
-      return generatePatternFillPaths({ ...fill, regions: [topo.valid[0]], region: topo.valid[0], padding: 0 });
+      // w2-fills: call the inner generator directly so the FillsExt hook (pen-down inset/join/outline) is not applied twice.
+      return _runPatternFill({ ...fill, regions: [topo.valid[0]], region: topo.valid[0], padding: 0 });
     }
     switch (fillType) {
       case 'hatch': {

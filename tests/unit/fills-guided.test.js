@@ -218,3 +218,29 @@ describe('Guided fill + pen-down through the fill record', () => {
     expect(gen).toBeTruthy();
   });
 });
+
+describe('Pen-down single surviving region (review fix)', () => {
+  let runtime; let gen;
+  beforeAll(async () => {
+    runtime = await loadVecturaRuntime();
+    gen = runtime.window.Vectura.AlgorithmRegistry._generatePatternFillPaths;
+  });
+  afterAll(() => runtime.cleanup());
+
+  test('a multi-region fill with one surviving region joins and outlines exactly once', () => {
+    const outer = rect(0, 0, 80, 50);
+    const degenerate = [{ x: 200, y: 0 }, { x: 210, y: 0 }, { x: 220, y: 0 }];
+    const ext = runtime.window.Vectura.FillsExt;
+    const origRun = ext.run; let calls = 0;
+    ext.run = (...a) => { calls += 1; return origRun(...a); };
+    try {
+      gen({
+        fillType: 'hatch', density: 4, angle: 0, padding: 0,
+        regions: [outer, degenerate], region: outer,
+        penDown: 'on', penDownOutline: 'on', penDownInset: 0,
+      });
+    } finally { ext.run = origRun; }
+    // the pen-down hook (inset, join, outline) must run once, not again on the lone surviving region
+    expect(calls).toBe(1);
+  });
+});
