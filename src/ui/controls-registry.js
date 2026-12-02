@@ -1216,6 +1216,12 @@
       // — observed up to 7.4s locally (60s+ on CI) at resolution 215 × levels 35.
       { id: 'resolution', label: 'Resolution', type: 'range', min: 40, max: 240, step: 5, randomMax: 90, infoKey: 'topo.resolution' },
       { id: 'levels', label: 'Contour Levels', type: 'range', min: 4, max: 60, step: 1, randomMax: 20, infoKey: 'topo.levels' },
+      /* w2-fills */
+      { id: 'indexEvery', label: 'Index Every Nth', type: 'range', min: 0, max: 12, step: 1, randomMax: 0 },
+      { id: 'indexPenSlot', label: 'Index Pen (0 = Same)', type: 'range', min: 0, max: 8, step: 1, randomMax: 0, showIf: (p) => Number(p.indexEvery) >= 1 || !!p.indexCoast },
+      { id: 'indexCoast', label: 'Coastline At Sea Level', type: 'checkbox' },
+      { id: 'seaLevel', label: 'Sea Level', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => !!p.indexCoast },
+      /* end w2-fills */
       { type: 'noiseList' },
       { id: 'sensitivity', label: 'Sensitivity', type: 'range', min: 0.3, max: 2.5, step: 0.05, infoKey: 'topo.sensitivity' },
       // Randomize stays within +/-0.5: +/-1 pushes every contour level off the field and blanks the layer (F16).

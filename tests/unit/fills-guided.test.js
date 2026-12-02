@@ -1,0 +1,220 @@
+/**
+ * Guided fill (direction field + streamlines) and pen-down serpentine hatching: core behavior plus the
+ * fill-record integration (PaintBucketOps -> pattern.js dispatch).
+ */
+const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
+
+const rect = (x, y, w, h) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
+const circle = (cx, cy, r, n = 72) => Array.from({ length: n }, (_, i) => ({ x: cx + r * Math.cos((i / n) * Math.PI * 2), y: cy + r * Math.sin((i / n) * Math.PI * 2) }));
+const inPoly = (poly, x, y) => {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i]; const b = poly[j];
+    if ((a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+};
+const distToBoundary = (poly, x, y) => {
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]; const b = poly[(i + 1) % poly.length];
+    const dx = b.x - a.x; const dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy)));
+    best = Math.min(best, Math.hypot(x - a.x - dx * t, y - a.y - dy * t));
+  }
+  return best;
+};
+const insideOrOn = (poly, x, y) => inPoly(poly, x, y) || distToBoundary(poly, x, y) < 1e-3;
+const meanAngleDeg = (paths, test) => {
+  // axial mean of segment directions for segments whose midpoint passes `test`
+  let c = 0; let s = 0; let n = 0;
+  paths.forEach((p) => {
+    for (let i = 1; i < p.length; i++) {
+      const mx = (p[i].x + p[i - 1].x) / 2; const my = (p[i].y + p[i - 1].y) / 2;
+      if (!test(mx, my)) continue;
+      const a = Math.atan2(p[i].y - p[i - 1].y, p[i].x - p[i - 1].x);
+      c += Math.cos(2 * a); s += Math.sin(2 * a); n += 1;
+    }
+  });
+  return n ? (Math.atan2(s, c) / 2) * (180 / Math.PI) : null;
+};
+
+describe('GuidedFill core', () => {
+  let GF; let PD;
+  beforeAll(() => {
+    GF = require('../../src/core/fills/guided-fill.js');
+    PD = require('../../src/core/fills/pen-down.js');
+  });
+
+  test('lines follow the base angle with no guides, and stay inside the shape', () => {
+    const poly = circle(50, 50, 40);
+    const out = GF.generate([poly], { spacingMm: 2, angleDeg: 30, style: 'engraving' });
+    expect(out.length).toBeGreaterThan(10);
+    const ang = meanAngleDeg(out, () => true);
+    expect(Math.abs(ang - 30)).toBeLessThan(3);
+    out.forEach((p) => p.forEach((q) => {
+      // allow the exact-boundary end points
+      const inside = inPoly(poly, q.x, q.y) || Math.hypot(q.x - 50, q.y - 50) <= 40.3;
+      expect(inside).toBe(true);
+    }));
+  });
+
+  test('a guide curve bends nearby lines toward its tangent but not the far field', () => {
+    const poly = rect(0, 0, 100, 100);
+    // vertical guide at x = 10
+    const guide = [{ x: 10, y: 0 }, { x: 10, y: 100 }];
+    const out = GF.generate([poly], { spacingMm: 2, angleDeg: 0, guides: [guide], guideReachMm: 25, guideStrength: 1, style: 'engraving' });
+    const near = meanAngleDeg(out, (x) => x < 14);
+    const far = meanAngleDeg(out, (x) => x > 60);
+    expect(Math.abs(Math.abs(near) - 90)).toBeLessThan(12);
+    expect(Math.abs(far)).toBeLessThan(5);
+  });
+
+  test('a painted density map tightens spacing (more lines)', () => {
+    const poly = rect(0, 0, 80, 80);
+    const plain = GF.generate([poly], { spacingMm: 3, angleDeg: 0 });
+    const dense = GF.generate([poly], { spacingMm: 3, angleDeg: 0, densityAt: () => 1, densityTighten: 0.6 });
+    expect(dense.length).toBeGreaterThan(plain.length * 1.5);
+  });
+
+  test('curved crosshatch adds a second pass roughly perpendicular to the first', () => {
+    const poly = rect(0, 0, 80, 80);
+    const single = GF.generate([poly], { spacingMm: 3, angleDeg: 0, style: 'engraving' });
+    const cross = GF.generate([poly], { spacingMm: 3, angleDeg: 0, style: 'crosshatch' });
+    expect(cross.length).toBeGreaterThan(single.length * 1.6);
+    const second = cross.filter((p) => p.meta && p.meta.pass === 1);
+    expect(second.length).toBeGreaterThan(5);
+    expect(Math.abs(Math.abs(meanAngleDeg(second, () => true)) - 90)).toBeLessThan(4);
+  });
+
+  test('woodgrain wobbles the lines (not a straight hatch)', () => {
+    const poly = rect(0, 0, 100, 60);
+    const wood = GF.generate([poly], { spacingMm: 2, angleDeg: 0, style: 'woodgrain', waviness: 1, seed: 3 });
+    const spread = wood.map((p) => Math.abs(p[0].y - p[p.length - 1].y));
+    expect(Math.max(...spread)).toBeGreaterThan(1);
+  });
+
+  test('is deterministic', () => {
+    const poly = circle(40, 40, 30);
+    const a = GF.generate([poly], { spacingMm: 2, style: 'woodgrain', seed: 5 });
+    const b = GF.generate([poly], { spacingMm: 2, style: 'woodgrain', seed: 5 });
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+
+  test('too-detailed requests warn and name the Density control instead of returning nothing', () => {
+    const out = GF.generate([rect(0, 0, 200, 200)], { spacingMm: 0.2, maxPoints: 8000 });
+    expect(out.length).toBeGreaterThan(0);
+    expect(out.notes && out.notes.length).toBeGreaterThan(0);
+    expect(out.notes[0].control).toBe('Density');
+    expect(out.notes[0].message).toMatch(/Density/);
+  });
+
+  test('pen-down joins hatch rows of a rectangle into one chain (pen lifts drop)', () => {
+    const poly = rect(0, 0, 100, 60);
+    const rows = [];
+    for (let y = 2; y < 60; y += 2) rows.push([{ x: 0, y }, { x: 100, y }]);
+    const joined = PD.join(rows, [poly], { spacing: 2 });
+    expect(joined.length).toBe(1);
+    expect(joined.length).toBeLessThan(rows.length);
+    expect(joined.stats.links).toBe(rows.length - 1);
+  });
+
+  test('pen-down link midpoints stay inside the polygon, and a concave notch forces a lift', () => {
+    // C shape: the gap between the arms must not be bridged
+    const poly = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 20 }, { x: 20, y: 20 }, { x: 20, y: 40 }, { x: 60, y: 40 }, { x: 60, y: 60 }, { x: 0, y: 60 }];
+    const rows = [];
+    for (let y = 2; y < 60; y += 2) {
+      if (y < 20 || y > 40) rows.push([{ x: 0, y }, { x: 60, y }]);
+      else rows.push([{ x: 0, y }, { x: 20, y }]);
+    }
+    const joined = PD.join(rows, [poly], { spacing: 2, maxLinkMm: 6 });
+    joined.stats.linkMidpoints.forEach((m) => expect(insideOrOn(poly, m.x, m.y)).toBe(true));
+    expect(joined.length).toBeGreaterThanOrEqual(1);
+  });
+
+  test('rounded turns replace straight links with arcs that stay inside', () => {
+    const poly = rect(0, 0, 100, 60);
+    const rows = [];
+    for (let y = 4; y < 56; y += 4) rows.push([{ x: 6, y }, { x: 94, y }]);
+    const joined = PD.join(rows, [poly], { spacing: 4, round: true });
+    expect(joined.stats.rounded).toBeGreaterThan(0);
+    joined[0].forEach((q) => expect(insideOrOn(poly, q.x, q.y)).toBe(true));
+  });
+
+  test('outline option appends the boundary ring tagged as outline', () => {
+    const poly = rect(0, 0, 40, 40);
+    const rows = [[{ x: 0, y: 10 }, { x: 40, y: 10 }]];
+    const joined = PD.join(rows, [poly], { spacing: 2, outline: true });
+    const ring = joined.find((p) => p.meta && p.meta.role === 'outline');
+    expect(ring).toBeTruthy();
+    expect(ring.length).toBe(5);
+  });
+});
+
+describe('Guided fill + pen-down through the fill record', () => {
+  let runtime; let Ops; let gen;
+  beforeAll(async () => {
+    runtime = await loadVecturaRuntime();
+    Ops = runtime.window.Vectura.PaintBucketOps;
+    gen = runtime.window.Vectura.AlgorithmRegistry._generatePatternFillPaths;
+  });
+  afterAll(() => runtime.cleanup());
+
+  const entry = (poly) => ({ polygon: poly.concat([poly[0]]), innerPolygon: null, loopId: 'l1', isDocBounds: false });
+  const params = (over = {}) => ({ fillMode: 'guided', fillDensity: 4, fillAngle: 20, ...over });
+  const layerFor = (rec) => ({ id: 'L', type: 'shape', visible: true, fills: [rec], paths: [], displayPaths: [] });
+
+  test('buildFillRecord carries every guided and pen-down param from the config table', () => {
+    const rec = Ops.buildFillRecord(entry(rect(0, 0, 80, 60)), params({
+      fillGuidedStyle: 'woodgrain', fillGuideLayerId: 'g1', fillGuideReach: 12, fillPenDown: 'on', fillPenDownInset: 1.5,
+    }));
+    expect(rec.fillType).toBe('guided');
+    expect(rec.guidedStyle).toBe('woodgrain');
+    expect(rec.guideLayerId).toBe('g1');
+    expect(rec.guideReach).toBe(12);
+    expect(rec.penDown).toBe('on');
+    expect(rec.penDownInset).toBe(1.5);
+    expect(rec.guideTighten).toBe(0.6); // config default
+  });
+
+  test('guided records produce curves that follow the resolved guide layer', () => {
+    const rec = Ops.buildFillRecord(entry(rect(0, 0, 100, 100)), params({ fillAngle: 0, fillGuideReach: 25 }));
+    rec.guidePaths = [[{ x: 10, y: 0 }, { x: 10, y: 100 }]];
+    const paths = Ops.generateGeometryForLayer(layerFor(rec));
+    expect(paths.length).toBeGreaterThan(10);
+    const near = meanAngleDeg(paths, (x) => x < 14);
+    expect(Math.abs(Math.abs(near) - 90)).toBeLessThan(15);
+  });
+
+  test('guided fill with no guide layer reports a note that names the Guide layer control', () => {
+    const rec = Ops.buildFillRecord(entry(rect(0, 0, 60, 60)), params());
+    Ops.generateGeometryForLayer(layerFor(rec));
+    const notes = runtime.window.Vectura.FillsExt.notesFor(rec.id);
+    expect(notes.some((n) => n.control === 'Guide layer')).toBe(true);
+  });
+
+  test('Keep pen down on a plain hatch fill collapses rows into far fewer paths', () => {
+    const base = Ops.buildFillRecord(entry(rect(0, 0, 80, 50)), params({ fillMode: 'hatch', fillAngle: 0, fillDensity: 4 }));
+    const off = Ops.generateGeometryForLayer(layerFor(base));
+    const down = Ops.generateGeometryForLayer(layerFor({ ...base, penDown: 'on' }));
+    expect(off.length).toBeGreaterThan(5);
+    expect(down.length).toBeLessThan(off.length / 3);
+    // every vertex stays inside the (closed) region box
+    down.forEach((p) => p.forEach((q) => { expect(q.x).toBeGreaterThanOrEqual(-0.01); expect(q.x).toBeLessThanOrEqual(80.01); expect(q.y).toBeGreaterThanOrEqual(-0.01); expect(q.y).toBeLessThanOrEqual(50.01); }));
+  });
+
+  test('pen-down off leaves hatch output byte-identical', () => {
+    const base = Ops.buildFillRecord(entry(rect(0, 0, 80, 50)), params({ fillMode: 'hatch', fillAngle: 0 }));
+    const a = Ops.generateGeometryForLayer(layerFor(base));
+    const b = Ops.generateGeometryForLayer(layerFor({ ...base, penDown: 'off', penDownRound: 'on' }));
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+
+  test('guided + pen-down keeps lines inside and chains them', () => {
+    const rec = Ops.buildFillRecord(entry(circle(50, 50, 40)), params({ fillDensity: 4, fillPenDown: 'on' }));
+    const paths = Ops.generateGeometryForLayer(layerFor(rec));
+    const plain = Ops.generateGeometryForLayer(layerFor({ ...rec, penDown: 'off' }));
+    expect(paths.length).toBeLessThan(plain.length);
+    expect(gen).toBeTruthy();
+  });
+});

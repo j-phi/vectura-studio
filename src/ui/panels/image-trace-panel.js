@@ -51,6 +51,10 @@
       smoothMm: { label: 'Smoothing', min: 0, max: 8, step: 0.1, unit: ' mm' },
       minTone: { label: 'Lightest Level', min: 0.02, max: 0.9, step: 0.01 },
       maxTone: { label: 'Darkest Level', min: 0.1, max: 0.98, step: 0.01 },
+      /* w2-fills */
+      indexEvery: { label: 'Index every Nth', min: 0, max: 12, step: 1 },
+      indexPenSlot: { label: 'Index pen (0 = same)', min: 0, max: 8, step: 1 },
+      /* end w2-fills */
     },
     /* w2-image-a */
     continuous: {

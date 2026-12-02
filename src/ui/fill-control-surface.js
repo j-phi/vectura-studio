@@ -43,9 +43,23 @@
     { value: 'weave',      label: 'Weave' },
   ];
 
+  /* w2-fills */
+  const GUIDED_OPTION = { value: 'guided', label: 'Guided' };
+  // Every ordinary layer is offered as a guide (the layer being filled is skipped at generation time).
+  const guideLayerOptions = () => {
+    const engine = Vectura.app?.engine || (typeof window !== 'undefined' ? window.app?.engine : null);
+    const opts = [{ value: '', label: 'None' }];
+    (engine?.layers || []).forEach((l) => {
+      if (!l || l.isGroup || l.containerRole) return;
+      opts.push({ value: l.id, label: l.name || l.id });
+    });
+    return opts;
+  };
+  /* end w2-fills */
+
   // Distance-bearing params persisted in mm; converted to/from doc units at
   // display time. (Kept in sync with paint-bucket-panel's DISTANCE_PARAMS.)
-  const DISTANCE_PARAMS = new Set(['fillDotLength', 'fillPadding', 'fillShiftX', 'fillShiftY', 'fillContourCenterPadding']);
+  const DISTANCE_PARAMS = new Set(['fillDotLength', 'fillPadding', 'fillShiftX', 'fillShiftY', 'fillContourCenterPadding', /* w2-fills */ 'fillGuideReach', 'fillPenDownInset' /* end w2-fills */]);
 
   // ── section registry ────────────────────────────────────────────────────
   // Additive extension point: future hosts (e.g. a 3D scene panel) register
@@ -137,6 +151,19 @@
     { id: 'fillWeaveAngle',              label: 'Angle',             type: 'angle', capKey: 'weaveAngle' },
     { id: 'fillWeaveOver',               label: 'Over',              type: 'range',  min: 1,    max: 6,   step: 1,    capKey: 'weaveOver' },
     { id: 'fillWeaveUnder',              label: 'Under',             type: 'range',  min: 1,    max: 6,   step: 1,    capKey: 'weaveUnder' },
+    /* w2-fills: Guided fill + pen-down hatching (option lists live in src/config/fills-guided.js) */
+    { id: 'fillGuidedStyle',             label: 'Style',             type: 'select', optionsFn: () => Vectura.FILLS_GUIDED_CONFIG?.STYLE_OPTIONS || [], capKey: 'guidedStyle' },
+    { id: 'fillGuideLayerId',            label: 'Guide layer',       type: 'select', optionsFn: () => guideLayerOptions(), capKey: 'guideLayer' },
+    { id: 'fillGuideReach',              label: 'Reach',       type: 'range',  min: 2,    max: 200, step: 1,    distance: true, capKey: 'guideReach' },
+    { id: 'fillGuideStrength',           label: 'Strength',    type: 'range',  min: 0,    max: 1,   step: 0.01, capKey: 'guideStrength' },
+    { id: 'fillGuideTighten',            label: 'Tighten',   type: 'range',  min: 0,    max: 0.9, step: 0.01, capKey: 'guideTighten' },
+    { id: 'fillGuideWaviness',           label: 'Waviness',          type: 'range',  min: 0,    max: 1,   step: 0.01, capKey: 'guideWaviness' },
+    { id: 'fillGuideSeed',               label: 'Seed',              type: 'range',  min: 0,    max: 999, step: 1,    capKey: 'guideSeed' },
+    { id: 'fillPenDown',                 label: 'Pen down',     type: 'select', optionsFn: () => Vectura.FILLS_GUIDED_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'penDown' },
+    { id: 'fillPenDownRound',            label: 'Round turns',     type: 'select', optionsFn: () => Vectura.FILLS_GUIDED_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'penDownRound' },
+    { id: 'fillPenDownOutline',          label: 'Outline',           type: 'select', optionsFn: () => Vectura.FILLS_GUIDED_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'penDownOutline' },
+    { id: 'fillPenDownInset',            label: 'Inset',             type: 'range',  min: 0,    max: 10,  step: 0.1,  distance: true, capKey: 'penDownInset' },
+    /* end w2-fills */
   ];
 
   // ── doc-unit helpers ────────────────────────────────────────────────────
@@ -186,7 +213,7 @@
       `;
     }
     if (ctrl.type === 'select') {
-      const opts = ctrl.options.map((o) =>
+      const opts = (ctrl.optionsFn ? ctrl.optionsFn() : ctrl.options).map((o) =>
         `<option value="${o.value}"${o.value === value ? ' selected' : ''}>${o.label}</option>`
       ).join('');
       return `
@@ -244,7 +271,7 @@
       controlsEl,
       params,
       typeKey = 'fillMode',
-      fillTypeOptions = FILL_TYPE_OPTIONS,
+      fillTypeOptions = (opts.typeKey || 'fillMode') === 'fillMode' ? FILL_TYPE_OPTIONS.concat([GUIDED_OPTION]) : FILL_TYPE_OPTIONS,
       exclude = [],
       idPrefix = 'pb',
       icons = (Vectura.Icons && Vectura.Icons.paintBucket) || {},

@@ -748,6 +748,12 @@
       preset: 'topo-mountain-range',
       resolution: 120,
       levels: 30,
+      /* w2-fills: index contours (0 = off) on a second pen, optional sea-level coastline */
+      indexEvery: 0,
+      indexPenSlot: 0,
+      indexCoast: false,
+      seaLevel: 0.35,
+      /* end w2-fills */
       noises: [
         {
           id: 'noise-1',

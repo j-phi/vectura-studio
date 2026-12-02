@@ -20,7 +20,7 @@
 
   ToneStyles.register('contour', {
     label: 'Contour',
-    defaults: { levels: 6, detailMm: 0.6, smoothMm: 1.2, minTone: 0.08, maxTone: 0.92, maxPoints: 1500000 },
+    defaults: { levels: 6, detailMm: 0.6, smoothMm: 1.2, minTone: 0.08, maxTone: 0.92, maxPoints: 1500000, /* w2-fills */ indexEvery: 0, indexPenSlot: 0 /* end w2-fills */ },
     generate(tone, params) {
       const c = cfg(); const p = params || {};
       const penW = U.num(p.penWidthMm, c.defaultPenWidthMm);
@@ -100,6 +100,11 @@
         }
       }
       if (capped) U.addNote(paths, 'Levels', 'Contour point budget reached: lower Levels or raise Detail (mm).');
+      /* w2-fills: every Nth contour to a second pen */
+      if (Vectura.IndexContour && U.num(p.indexEvery, 0) >= 1) {
+        Vectura.IndexContour.apply(paths, { every: U.num(p.indexEvery, 0), penSlot: U.num(p.indexPenSlot, 0) });
+      }
+      /* end w2-fills */
       return paths;
     },
   });

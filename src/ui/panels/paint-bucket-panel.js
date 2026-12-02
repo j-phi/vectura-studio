@@ -80,6 +80,9 @@
     fillWeaveUnder: 1,
     fillSensitivity: 5,
     penId: null,
+    /* w2-fills */
+    ...Object.fromEntries((Vectura.FILLS_GUIDED_CONFIG?.PARAMS || []).map(([, paramKey, def]) => [paramKey, def])),
+    /* end w2-fills */
   };
 
   function persistAndRedraw(state) {
@@ -280,6 +283,9 @@
       fillWeaveUnder: rec.weaveUnder,
       fillSensitivity: rec.sensitivity,
       penId: rec.penId,
+      /* w2-fills */
+      ...Object.fromEntries((Vectura.FILLS_GUIDED_CONFIG?.PARAMS || []).map(([recKey, paramKey]) => [paramKey, rec[recKey]])),
+      /* end w2-fills */
     };
   }
 
