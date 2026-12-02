@@ -78,6 +78,7 @@
     spirograph: 'Studies',
     stitch: 'Studies',
     moire: 'Studies',
+    /* w2-gen-c */ marbling: 'Studies', radialRays: 'Studies', /* end w2-gen-c */
     pendula: 'Studies',
     spiral: 'Studies',
     grid: 'Studies',

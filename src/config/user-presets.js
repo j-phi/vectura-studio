@@ -86,6 +86,13 @@
         "params": {}
       },
       {
+        "id": "marbling-default",
+        "name": "Default",
+        "preset_system": "marbling",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "moire-default",
         "name": "Default",
         "preset_system": "moire",
@@ -129,6 +136,13 @@
           "rotate": 38.3,
           "tilt": 0
         }
+      },
+      {
+        "id": "radialrays-default",
+        "name": "Default",
+        "preset_system": "radialRays",
+        "group": "Classic",
+        "params": {}
       },
       {
         "id": "rainfall-default",
@@ -1177,6 +1191,151 @@
         }
       },
       {
+        "id": "marbling-comb-feather",
+        "name": "Comb Feather",
+        "preset_system": "marbling",
+        "group": "Classic",
+        "params": {
+          "segment": 1.2,
+          "gestures": [
+            {
+              "type": "drop",
+              "x": 0,
+              "y": 0,
+              "radius": 50,
+              "rings": 14
+            },
+            {
+              "type": "drop",
+              "x": -60,
+              "y": 20,
+              "radius": 24,
+              "rings": 8
+            },
+            {
+              "type": "drop",
+              "x": 60,
+              "y": -20,
+              "radius": 24,
+              "rings": 8
+            },
+            {
+              "type": "comb",
+              "x": 0,
+              "y": 0,
+              "angle": 90,
+              "alpha": 45,
+              "spacing": 22,
+              "tines": 7
+            },
+            {
+              "type": "comb",
+              "x": 0,
+              "y": 0,
+              "angle": -90,
+              "alpha": 30,
+              "spacing": 22,
+              "tines": 7
+            }
+          ]
+        }
+      },
+      {
+        "id": "marbling-rake-stream",
+        "name": "Rake Stream",
+        "preset_system": "marbling",
+        "group": "Classic",
+        "params": {
+          "segment": 1.3,
+          "gestures": [
+            {
+              "type": "drop",
+              "x": -70,
+              "y": -30,
+              "radius": 28,
+              "rings": 9
+            },
+            {
+              "type": "drop",
+              "x": -20,
+              "y": 30,
+              "radius": 32,
+              "rings": 9
+            },
+            {
+              "type": "drop",
+              "x": 40,
+              "y": -20,
+              "radius": 26,
+              "rings": 9
+            },
+            {
+              "type": "drop",
+              "x": 85,
+              "y": 25,
+              "radius": 24,
+              "rings": 8
+            },
+            {
+              "type": "rake",
+              "x": 0,
+              "y": -25,
+              "angle": 0,
+              "alpha": 70,
+              "lambda": 14
+            },
+            {
+              "type": "rake",
+              "x": 0,
+              "y": 30,
+              "angle": 180,
+              "alpha": 70,
+              "lambda": 14
+            }
+          ]
+        }
+      },
+      {
+        "id": "marbling-swirl-pool",
+        "name": "Swirl Pool",
+        "preset_system": "marbling",
+        "group": "Classic",
+        "params": {
+          "segment": 1,
+          "gestures": [
+            {
+              "type": "drop",
+              "x": 0,
+              "y": 0,
+              "radius": 70,
+              "rings": 18
+            },
+            {
+              "type": "drop",
+              "x": 0,
+              "y": 0,
+              "radius": 30,
+              "rings": 8
+            },
+            {
+              "type": "swirl",
+              "x": 0,
+              "y": 0,
+              "angle": 260,
+              "radius": 90
+            },
+            {
+              "type": "rake",
+              "x": 0,
+              "y": 10,
+              "angle": 0,
+              "alpha": 40,
+              "lambda": 10
+            }
+          ]
+        }
+      },
+      {
         "id": "moire-ripple-rings",
         "name": "Ripple Rings",
         "preset_system": "moire",
@@ -2145,6 +2304,92 @@
           "bulge": 4,
           "rotate": -22,
           "tilt": 31
+        }
+      },
+      {
+        "id": "radialrays-stacked-annuli",
+        "name": "Stacked Annuli",
+        "preset_system": "radialRays",
+        "group": "Classic",
+        "params": {
+          "holeRadius": 18,
+          "ringCount": 3,
+          "spokeCount": 60,
+          "stagger": 50,
+          "rayLength": 8,
+          "ringGap": 2,
+          "instances": 4,
+          "instanceOffsetX": 0,
+          "instanceOffsetY": 10,
+          "instanceScale": 22,
+          "instanceRotation": 6,
+          "haloRings": 0,
+          "centerY": -20
+        }
+      },
+      {
+        "id": "radialrays-sunburst-hole",
+        "name": "Sunburst Hole",
+        "preset_system": "radialRays",
+        "group": "Classic",
+        "params": {
+          "holeRadius": 24,
+          "ringCount": 6,
+          "spokeCount": 90,
+          "stagger": 50,
+          "rayLength": 9,
+          "ringGap": 3,
+          "haloRings": 2,
+          "haloLength": 16,
+          "haloJitter": 70,
+          "noiseRings": 2
+        }
+      },
+      {
+        "id": "radialrays-tilted-halo",
+        "name": "Tilted Halo",
+        "preset_system": "radialRays",
+        "group": "Classic",
+        "params": {
+          "holeRadius": 30,
+          "ringCount": 5,
+          "spokeCount": 120,
+          "stagger": 33,
+          "rayLength": 10,
+          "ringGap": 2,
+          "gapLaw": "geometric",
+          "gapGrowth": 15,
+          "dashCount": 2,
+          "dashGap": 30,
+          "tilt": 55,
+          "tiltDirection": -20,
+          "haloRings": 2,
+          "haloLength": 18,
+          "showHole": true
+        }
+      },
+      {
+        "id": "radialrays-wavy-arch",
+        "name": "Wavy Arch",
+        "preset_system": "radialRays",
+        "group": "Classic",
+        "params": {
+          "holeRadius": 14,
+          "ringCount": 4,
+          "spokeCount": 96,
+          "stagger": 25,
+          "rayLength": 28,
+          "ringGap": 6,
+          "archMode": true,
+          "archSweep": 200,
+          "archCenter": 0,
+          "waveAmp": 6,
+          "waveCycles": 2.5,
+          "waveGrow": 1.5,
+          "waveSpread": 8,
+          "haloRings": 0,
+          "centerY": 40,
+          "noiseRings": 1
         }
       },
       {

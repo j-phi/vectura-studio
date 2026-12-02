@@ -1,0 +1,28 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Sunburst Hole",
+  "meta": {
+    "presetId": "radialrays-sunburst-hole",
+    "group": "Classic",
+    "system": "radialRays",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "radialRays",
+      "params": {
+        "holeRadius": 24,
+        "ringCount": 6,
+        "spokeCount": 90,
+        "stagger": 50,
+        "rayLength": 9,
+        "ringGap": 3,
+        "haloRings": 2,
+        "haloLength": 16,
+        "haloJitter": 70,
+        "noiseRings": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Stacked Annuli",
+  "meta": {
+    "presetId": "radialrays-stacked-annuli",
+    "group": "Classic",
+    "system": "radialRays",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "radialRays",
+      "params": {
+        "holeRadius": 18,
+        "ringCount": 3,
+        "spokeCount": 60,
+        "stagger": 50,
+        "rayLength": 8,
+        "ringGap": 2,
+        "instances": 4,
+        "instanceOffsetX": 0,
+        "instanceOffsetY": 10,
+        "instanceScale": 22,
+        "instanceRotation": 6,
+        "haloRings": 0,
+        "centerY": -20
+      }
+    }
+  ]
+}

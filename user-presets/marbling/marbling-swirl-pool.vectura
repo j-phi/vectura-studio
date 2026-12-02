@@ -1,0 +1,50 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Swirl Pool",
+  "meta": {
+    "presetId": "marbling-swirl-pool",
+    "group": "Classic",
+    "system": "marbling",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "marbling",
+      "params": {
+        "segment": 1.0,
+        "gestures": [
+          {
+            "type": "drop",
+            "x": 0,
+            "y": 0,
+            "radius": 70,
+            "rings": 18
+          },
+          {
+            "type": "drop",
+            "x": 0,
+            "y": 0,
+            "radius": 30,
+            "rings": 8
+          },
+          {
+            "type": "swirl",
+            "x": 0,
+            "y": 0,
+            "angle": 260,
+            "radius": 90
+          },
+          {
+            "type": "rake",
+            "x": 0,
+            "y": 10,
+            "angle": 0,
+            "alpha": 40,
+            "lambda": 10
+          }
+        ]
+      }
+    }
+  ]
+}

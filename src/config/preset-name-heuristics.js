@@ -34,6 +34,7 @@
     lissajous: 'Lissajous',
     stitch: 'Stitch',
     moire: 'Moire',
+    /* w2-gen-c */ marbling: 'Marbling', radialRays: 'Radial Rays', /* end w2-gen-c */
     harmonograph: 'Harmonograph',
     pendula: 'Pendula',
     wavetable: 'Wavetable',

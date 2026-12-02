@@ -2281,6 +2281,83 @@
     { type: 'noiseList' },
   ];
 
+  /* w2-gen-c */
+  CONTROL_DEFS.marbling = [
+    { type: 'section', label: 'Gestures' },
+    { type: 'marblingGestures' },
+    { type: 'section', label: 'Resample' },
+    {
+      type: 'sectionHint',
+      showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.marbling?.noticeForParams?.(p)),
+      text: (p) => window.Vectura?.AlgorithmRegistry?.marbling?.noticeForParams?.(p)?.message || '',
+    },
+    { id: 'segment', label: 'Resample Step', type: 'range', min: 0.3, max: 6, step: 0.1, displayUnit: 'mm', livePreview: true },
+  ];
+
+  CONTROL_DEFS.radialRays = [
+    { type: 'section', label: 'Hole and Tilt' },
+    { id: 'centerX', label: 'Center X', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
+    { id: 'centerY', label: 'Center Y', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
+    { id: 'holeRadius', label: 'Hole Radius', type: 'range', min: 0, max: 120, step: 0.5, displayUnit: 'mm', livePreview: true },
+    { id: 'showHole', label: 'Draw Hole Outline', type: 'checkbox' },
+    { id: 'tilt', label: 'Tilt', type: 'range', min: 0, max: 80, step: 1, displayUnit: '°', livePreview: true },
+    { id: 'tiltDirection', label: 'Tilt Direction', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => (p.tilt || 0) > 0, livePreview: true },
+    { type: 'section', label: 'Rings' },
+    { id: 'ringCount', label: 'Rings', type: 'range', min: 1, max: 24, step: 1, livePreview: true },
+    { id: 'spokeCount', label: 'Spokes', type: 'range', min: 3, max: 360, step: 1, livePreview: true },
+    { id: 'spokeStep', label: 'Spokes per Ring', type: 'range', min: -30, max: 60, step: 1, livePreview: true },
+    { id: 'stagger', label: 'Angular Stagger', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', livePreview: true },
+    { id: 'rayLength', label: 'Ray Length', type: 'range', min: 1, max: 60, step: 0.5, displayUnit: 'mm', livePreview: true },
+    { id: 'lengthGrowth', label: 'Length Growth', type: 'range', min: -30, max: 60, step: 1, displayUnit: '%', livePreview: true },
+    {
+      id: 'gapLaw',
+      label: 'Gap Law',
+      type: 'select',
+      options: [
+        { value: 'constant', label: 'Constant' },
+        { value: 'linear', label: 'Linear' },
+        { value: 'geometric', label: 'Geometric' },
+      ],
+    },
+    { id: 'ringGap', label: 'Ring Gap', type: 'range', min: 0, max: 40, step: 0.5, displayUnit: 'mm', livePreview: true },
+    { id: 'gapGrowth', label: 'Gap Growth', type: 'range', min: -5, max: 60, step: 0.5, showIf: (p) => p.gapLaw && p.gapLaw !== 'constant', livePreview: true },
+    {
+      type: 'sectionHint',
+      text: 'Too many rays: lower Spokes, Rings, Dashes or Instances.',
+      showIf: (p) => {
+        const m = (window.Vectura || {}).RadialRaysMath;
+        return !!m && m.estimatePaths(p) > m.MAX_PATHS;
+      },
+    },
+    { type: 'section', label: 'Dashes' },
+    { id: 'dashCount', label: 'Dashes per Ray', type: 'range', min: 1, max: 8, step: 1, livePreview: true },
+    { id: 'dashGap', label: 'Dash Gap', type: 'range', min: 0, max: 90, step: 1, displayUnit: '%', showIf: (p) => (p.dashCount || 1) > 1, livePreview: true },
+    { type: 'section', label: 'Wave' },
+    { id: 'waveAmp', label: 'Wave Amplitude', type: 'range', min: 0, max: 40, step: 0.5, displayUnit: 'mm', livePreview: true },
+    { id: 'waveCycles', label: 'Wave Cycles', type: 'range', min: 0.25, max: 12, step: 0.25, showIf: (p) => (p.waveAmp || 0) > 0, livePreview: true },
+    { id: 'waveGrow', label: 'Wave Growth', type: 'range', min: 0, max: 4, step: 0.1, showIf: (p) => (p.waveAmp || 0) > 0, livePreview: true },
+    { id: 'waveSpread', label: 'Phase per Ray', type: 'range', min: -90, max: 90, step: 1, displayUnit: '°', showIf: (p) => (p.waveAmp || 0) > 0, livePreview: true },
+    { type: 'section', label: 'Arch' },
+    { id: 'archMode', label: 'Arch Mode', type: 'checkbox' },
+    { id: 'archSweep', label: 'Sweep', type: 'range', min: 10, max: 360, step: 1, displayUnit: '°', showIf: (p) => !!p.archMode, livePreview: true },
+    { id: 'archCenter', label: 'Arch Direction', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => !!p.archMode, livePreview: true },
+    { type: 'section', label: 'Halo' },
+    { id: 'haloRings', label: 'Halo Rings', type: 'range', min: 0, max: 8, step: 1, livePreview: true },
+    { id: 'haloLength', label: 'Halo Length', type: 'range', min: 1, max: 60, step: 0.5, displayUnit: 'mm', showIf: (p) => (p.haloRings || 0) > 0, livePreview: true },
+    { id: 'haloJitter', label: 'Halo Ragged', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => (p.haloRings || 0) > 0, livePreview: true },
+    { id: 'haloDensity', label: 'Halo Density', type: 'range', min: 20, max: 400, step: 5, displayUnit: '%', showIf: (p) => (p.haloRings || 0) > 0, livePreview: true },
+    { type: 'section', label: 'Instances' },
+    { id: 'instances', label: 'Instances', type: 'range', min: 1, max: 8, step: 1, livePreview: true },
+    { id: 'instanceOffsetX', label: 'Offset X', type: 'range', min: -100, max: 100, step: 1, displayUnit: 'mm', showIf: (p) => (p.instances || 1) > 1, livePreview: true },
+    { id: 'instanceOffsetY', label: 'Offset Y', type: 'range', min: -100, max: 100, step: 1, displayUnit: 'mm', showIf: (p) => (p.instances || 1) > 1, livePreview: true },
+    { id: 'instanceScale', label: 'Scale per Instance', type: 'range', min: -40, max: 100, step: 1, displayUnit: '%', showIf: (p) => (p.instances || 1) > 1, livePreview: true },
+    { id: 'instanceRotation', label: 'Rotation per Instance', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => (p.instances || 1) > 1, livePreview: true },
+    { type: 'section', label: 'Outer Edge Noise' },
+    { id: 'noiseRings', label: 'Noisy Outer Rings', type: 'range', min: 0, max: 24, step: 1, livePreview: true },
+    { type: 'noiseList' },
+  ];
+  /* end w2-gen-c */
+
   CONTROL_DEFS.spirograph = [
     { type: 'section', label: 'Main Shape' },
     {
@@ -2839,6 +2916,7 @@
     'spiral', 'shapePack', 'spirograph', 'spiralizer', 'polyhedron',
     'topoform', 'rasterPlane', 'text', 'halftone', 'imageWeave', 'imageTrace',
     'stitch', 'moire',
+    'marbling', 'radialRays', /* w2-gen-c */
     'squiggleSpiral', 'waveInterference',
   ];
   const presetOptionsFor = (system) => {

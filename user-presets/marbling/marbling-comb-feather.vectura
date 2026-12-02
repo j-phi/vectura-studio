@@ -1,0 +1,60 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Comb Feather",
+  "meta": {
+    "presetId": "marbling-comb-feather",
+    "group": "Classic",
+    "system": "marbling",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "marbling",
+      "params": {
+        "segment": 1.2,
+        "gestures": [
+          {
+            "type": "drop",
+            "x": 0,
+            "y": 0,
+            "radius": 50,
+            "rings": 14
+          },
+          {
+            "type": "drop",
+            "x": -60,
+            "y": 20,
+            "radius": 24,
+            "rings": 8
+          },
+          {
+            "type": "drop",
+            "x": 60,
+            "y": -20,
+            "radius": 24,
+            "rings": 8
+          },
+          {
+            "type": "comb",
+            "x": 0,
+            "y": 0,
+            "angle": 90,
+            "alpha": 45,
+            "spacing": 22,
+            "tines": 7
+          },
+          {
+            "type": "comb",
+            "x": 0,
+            "y": 0,
+            "angle": -90,
+            "alpha": 30,
+            "spacing": 22,
+            "tines": 7
+          }
+        ]
+      }
+    }
+  ]
+}
