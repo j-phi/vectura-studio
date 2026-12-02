@@ -20811,3 +20811,9 @@ textarea.stp-in { height: auto; padding: 10px 12px; font-family: var(--font-mono
 .ink-set-hint { margin: 0; font-size: 10px; line-height: 1.4; opacity: 0.65; }
 @media (pointer: coarse) { .ink-set-step, .ink-set-btn, .ink-set-select { min-height: 44px; } .ink-set-step { width: 44px; } }
 /* === w2-ink-a end === */
+/* w2-image-d */
+.it-fold { margin-top: 8px; }
+.it-fold > summary { cursor: pointer; font-size: 11px; color: var(--ui-text-2); user-select: none; }
+.it-param-field { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; }
+.it-param-field select, .it-param-field input[type="text"] { width: 100%; }
+/* end w2-image-d */
