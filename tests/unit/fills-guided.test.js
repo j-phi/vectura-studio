@@ -120,16 +120,22 @@ describe('GuidedFill core', () => {
   });
 
   test('pen-down link midpoints stay inside the polygon, and a concave notch forces a lift', () => {
-    // C shape: the gap between the arms must not be bridged
-    const poly = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 20 }, { x: 20, y: 20 }, { x: 20, y: 40 }, { x: 60, y: 40 }, { x: 60, y: 60 }, { x: 0, y: 60 }];
+    // C shape open to the right: a 4 mm slot (y 20..24, x 20..60) separates two arms joined by a stem at x 0..20.
+    const poly = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 20 }, { x: 20, y: 20 }, { x: 20, y: 24 }, { x: 60, y: 24 }, { x: 60, y: 44 }, { x: 0, y: 44 }];
     const rows = [];
-    for (let y = 2; y < 60; y += 2) {
-      if (y < 20 || y > 40) rows.push([{ x: 0, y }, { x: 60, y }]);
-      else rows.push([{ x: 0, y }, { x: 20, y }]);
-    }
-    const joined = PD.join(rows, [poly], { spacing: 2, maxLinkMm: 6 });
+    for (let y = 2; y <= 18; y += 2) rows.push(rows.length % 2 === 0 ? [{ x: 0, y }, { x: 60, y }] : [{ x: 60, y }, { x: 0, y }]);
+    for (let y = 26; y <= 42; y += 2) rows.push(rows.length % 2 === 1 ? [{ x: 60, y }, { x: 0, y }] : [{ x: 0, y }, { x: 60, y }]);
+    // the top arm's last row ends at x = 60, so the nearest bottom-arm end (60, 26) is only reachable through the slot
+    const joined = PD.join(rows, [poly], { spacing: 2, maxLinkMm: 10 });
+    expect(joined.length).toBe(2); // exactly one pen lift, at the slot
+    expect(joined.stats.links).toBe(rows.length - 2);
     joined.stats.linkMidpoints.forEach((m) => expect(insideOrOn(poly, m.x, m.y)).toBe(true));
-    expect(joined.length).toBeGreaterThanOrEqual(1);
+    // no link bridges the slot
+    joined.forEach((chain) => chain.forEach((q, i) => {
+      if (!i) return;
+      const mx = (q.x + chain[i - 1].x) / 2; const my = (q.y + chain[i - 1].y) / 2;
+      expect(insideOrOn(poly, mx, my)).toBe(true);
+    }));
   });
 
   test('rounded turns replace straight links with arcs that stay inside', () => {
