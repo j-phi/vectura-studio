@@ -24,6 +24,12 @@
     vortex: 'Vortex',
     polarwrap: 'Polar wrap',
     dashchop: 'Dash chop',
+    /* w2-effects-a */
+    shatter: 'Shatter',
+    split: 'Split',
+    warp: 'Warp',
+    lens: 'Lens',
+    /* end w2-effects-a */
   };
 
   // Menu item labels (effect-type items apply at once: no ellipsis).
@@ -37,6 +43,12 @@
     vortex: 'Vortex',
     polarwrap: 'Polar wrap',
     dashchop: 'Dash chop',
+    /* w2-effects-a */
+    shatter: 'Shatter',
+    split: 'Split',
+    warp: 'Warp',
+    lens: 'Lens',
+    /* end w2-effects-a */
     'mirror:line': 'Line',
     'mirror:radial': 'Radial',
     'mirror:arc': 'Arc',
@@ -54,6 +66,12 @@
     vortex: 'Swirls art around a center',
     polarwrap: 'Bends art into a ring or fan',
     dashchop: 'Cuts lines into varied dashes and pens',
+    /* w2-effects-a */
+    shatter: 'Cracks art into pieces that drift apart',
+    split: 'Cuts art into tiles that slide apart',
+    warp: 'Bends art with an arc, bulge, flag or wave',
+    lens: 'Expands or contracts art with a twist',
+    /* end w2-effects-a */
     'mirror:line': 'Reflect across a straight axis',
     'mirror:radial': 'N-fold kaleidoscope around a point',
     'mirror:arc': 'Reflect through a circular surface',
@@ -62,8 +80,8 @@
 
   // Add-effect menu content (Effect menu, Add effect submenu, footer fx menu).
   const categories = [
-    { id: 'distort', label: 'Distort', items: ['ripple', 'noise', 'jitter', 'twist', 'vortex', 'polarwrap'] },
-    { id: 'shape', label: 'Shape', items: ['taper', 'dashchop'] },
+    { id: 'distort', label: 'Distort', items: ['ripple', 'noise', 'jitter', 'twist', 'vortex', 'polarwrap', /* w2-effects-a */ 'warp', 'lens' /* end w2-effects-a */] },
+    { id: 'shape', label: 'Shape', items: ['taper', 'dashchop', /* w2-effects-a */ 'shatter', 'split' /* end w2-effects-a */] },
     { id: 'clip', label: 'Clip', items: ['clip'] },
     { id: 'mirror', label: 'Mirror', items: ['mirror:line', 'mirror:radial', 'mirror:arc', 'mirror:wallpaper'] },
   ];
