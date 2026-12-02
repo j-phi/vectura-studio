@@ -25,6 +25,23 @@
   const MC = () => dep('./machine-checks.js', 'MachineChecks');
   const MACH = () => dep('../../config/output-machines.js', 'OUTPUT_MACHINES');
   const AX = () => dep('./axidraw-export.js', 'AxiDrawExport');
+  const PS = () => dep('./plot-safety.js', 'PlotSafety');
+  const profileList = () => {
+    const p = dep('../../config/plotters.js', 'PLOTTER_PROFILES');
+    const list = isNode && p ? p.PLOTTER_PROFILES : p; // in Node the module object is returned
+    return Array.isArray(list) ? list : [];
+  };
+
+  // Machine limits for a model: the linked Send to Plotter profile (PlotSafety feed cap + edge margin) when there is
+  // one, else the model's own numbers. Keeps the file from asking for a faster move than Send to Plotter allows.
+  const limitsFor = (model) => {
+    const prof = model && model.profileId ? profileList().find((p) => p.id === model.profileId) : null;
+    const safety = PS();
+    if (prof && safety && safety.feedCapInfo) {
+      return { maxFeedXY: safety.feedCapInfo(prof, null).cap, edgeMargin: safety.edgeMarginOf ? safety.edgeMarginOf(prof) : 2, source: 'profile' };
+    }
+    return { maxFeedXY: model && isNum(model.maxFeedXY) ? model.maxFeedXY : null, edgeMargin: null, source: 'model' };
+  };
 
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const fmt = (n, d) => {
@@ -50,10 +67,12 @@
     const m = (i + k) >> 1;
     const c = circleFrom3(p[i], p[m], p[k]);
     if (!c || c.r > maxRadius || c.r < 0.05) return null;
-    let sweep = 0; let sign = 0;
+    let sweep = 0; let sign = 0; let maxDev = 0; let maxSag = 0;
     let prev = Math.atan2(p[i].y - c.cy, p[i].x - c.cx);
     for (let j = i; j <= k; j++) {
-      if (Math.abs(Math.hypot(p[j].x - c.cx, p[j].y - c.cy) - c.r) > tol) return null;
+      const dev = Math.abs(Math.hypot(p[j].x - c.cx, p[j].y - c.cy) - c.r);
+      if (dev > tol) return null;
+      if (dev > maxDev) maxDev = dev;
       if (j === i) continue;
       const ang = Math.atan2(p[j].y - c.cy, p[j].x - c.cx);
       let da = ang - prev;
@@ -65,7 +84,11 @@
       if (Math.abs(da) > Math.PI * 0.75) return null;
       // the arc must hug each CHORD too, not only the vertices (a square's corners all sit on one circle)
       const chord = Math.hypot(p[j].x - p[j - 1].x, p[j].y - p[j - 1].y);
-      if (c.r - Math.sqrt(Math.max(0, c.r * c.r - (chord * chord) / 4)) > tol) return null;
+      // Vertex drift and chord sagitta add up, so the sum (a safe upper bound on the true arc-to-polyline distance)
+      // is what must stay inside the tolerance.
+      const sag = c.r - Math.sqrt(Math.max(0, c.r * c.r - (chord * chord) / 4));
+      if (sag > maxSag) maxSag = sag;
+      if (maxDev + maxSag > tol) return null;
       sweep += da; prev = ang;
     }
     if (Math.abs(sweep) > 2 * Math.PI - 0.05) return null;
@@ -103,14 +126,28 @@
     const M = MACH();
     const base = M ? M.defaultsFor(model && model.id) : {};
     const o = Object.assign({}, base, overrides || {});
-    const pen = Object.assign({}, (model && model.pen) || {}, (overrides && overrides.pen) || {});
-    if (isNum(o.penUp)) pen.up = o.penUp;
-    if (isNum(o.penDown)) pen.down = o.penDown;
-    o.pen = pen;
     o.units = o.units === 'in' ? 'in' : 'mm';
+    const pen = Object.assign({}, (model && model.pen) || {}, (overrides && overrides.pen) || {});
+    // A Z pen height is a length: typed in the chosen units, held in mm. (Servo S values are not lengths.)
+    const toMm = (v) => (o.units === 'in' && pen.mechanism === 'z' ? v * 25.4 : v);
+    if (isNum(o.penUp)) { o.penUp = toMm(o.penUp); pen.up = o.penUp; }
+    if (isNum(o.penDown)) { o.penDown = toMm(o.penDown); pen.down = o.penDown; }
+    o.pen = pen;
+    // Feeds: never above the machine cap. A feed that is not a positive number is reported by feedChecks().
+    const lim = limitsFor(model);
+    o.feedIssues = [];
+    ['drawFeed', 'travelFeed'].forEach((k) => {
+      if (!isNum(o[k]) || o[k] <= 0) { o.feedIssues.push({ key: k, kind: 'range' }); return; }
+      if (lim.maxFeedXY && o[k] > lim.maxFeedXY) { o.feedIssues.push({ key: k, kind: 'clamped', from: o[k], to: lim.maxFeedXY }); o[k] = lim.maxFeedXY; }
+    });
+    o.limits = lim;
+    // GRBL 1.1 ignores M1 (optional stop), so the machine would never wait for the pen swap. Only a model that
+    // honors M1 may use it; everything else gets M0.
+    if (!(model && model.honorsM1 === true)) o.pause = 'M0';
+    else o.pause = o.pause === 'M1' ? 'M1' : 'M0';
     if (!isNum(o.decimals) || (o.units === 'in' && o.decimals === 3 && !(overrides && isNum(overrides.decimals)))) o.decimals = o.units === 'in' ? 4 : 3;
     if (model && model.typeId && (model.typeId === 'axidraw' || model.typeId === 'nextdraw')) {
-      o.origin = 'top-left'; o.units = 'mm';
+      o.origin = 'top-left'; o.units = 'mm'; o.feedIssues = [];
       // the script's pen heights are percent of servo travel; the safety checks read the same numbers
       if (isNum(o.penPosUp)) pen.up = o.penPosUp;
       if (isNum(o.penPosDown)) pen.down = o.penPosDown;
@@ -265,7 +302,7 @@
     }
     const stats = estimateFor(sections, o, model);
     const bbox = bboxOf(sections);
-    const checks = MC() ? MC().check(model, o, { bbox, page: doc }) : [];
+    const checks = MC() ? MC().check(model, o, { bbox, page: doc, edgeMargin: o.limits && o.limits.edgeMargin }) : [];
     if (!sections.length) warnings.push('There is nothing to export: no paths are left after cropping.');
     const inks = sections.map((s) => ({ index: s.index, name: s.name, color: s.color, layers: s.layers || [], paths: s.paths.length, drawLength: s.paths.reduce((n, p) => n + op.pathLength(p), 0) }));
     return { options: o, model, sections, inks, stats, before, bbox, checks, warnings, errors, docSize: doc, name: input.name || 'vectura' };
@@ -284,10 +321,15 @@
     const x = extra || {};
     const stats = x.stats || prep.stats;
     const E = PE();
+    // Arc fitting is the slow part of a build. A live preview passes a point budget; over it, arcs are skipped (and
+    // flagged) and the real export rebuilds without a budget.
+    let totalPts = 0; sections.forEach((s) => s.paths.forEach((p) => { totalPts += p.length; }));
+    const arcsOn = !!o.arcs && !(isNum(x.arcBudget) && totalPts > x.arcBudget);
+    if (o.arcs && !arcsOn) prep.arcsSkipped = true;
     add('; Vectura Studio G-code (file export, nothing was sent to a machine)');
     add(`; Machine: ${model ? model.name : 'custom'}`);
     add(`; Units: ${o.units} | Origin: ${o.origin}${o.origin === 'top-left' ? ' (Y increases down the page)' : ' (Y increases up the page)'} | Page: ${fmt(prep.docSize.width, 2)} x ${fmt(prep.docSize.height, 2)} mm`);
-    add(`; Paths: ${o.pathMode}${o.pathMode === 'exact' ? '' : ` (simplify ${o.simplify} mm)`} | Order: ${o.ordering} | Arcs: ${o.arcs ? `on (tolerance ${o.arcTolerance} mm)` : 'off'} | Crop to page: ${o.crop ? 'yes' : 'no'}`);
+    add(`; Paths: ${o.pathMode}${o.pathMode === 'exact' ? '' : ` (simplify ${o.simplify} mm)`} | Order: ${o.ordering} | Arcs: ${arcsOn ? `on (tolerance ${o.arcTolerance} mm)` : 'off'} | Crop to page: ${o.crop ? 'yes' : 'no'}`);
     if (o.bridgeGap > 0) add(`; Pen-down bridging: gaps up to ${o.bridgeGap} mm`);
     add(`; Pens: ${sections.length} | Paths: ${stats.pathCount} | Estimated time: ${E && E.formatDuration ? E.formatDuration(stats.seconds) : Math.round(stats.seconds) + ' s'}`);
     if (sections.length > 1 && x.pause !== false) add(`; Pen changes pause with ${o.pause}`);
@@ -322,7 +364,7 @@
       s.paths.forEach((p) => {
         travelTo(p[0]);
         penDown();
-        if (o.arcs) {
+        if (arcsOn) {
           let cur = p[0];
           fitArcs(p, o.arcTolerance).forEach((seg) => {
             if (seg.t === 'A') {
@@ -340,7 +382,8 @@
     return lines.join('\n') + '\n';
   };
 
-  const build = (input, options, model) => {
+  const build = (input, options, model, runtime) => {
+    const rt = runtime || {};
     const prep = prepare(input, options, model);
     const o = prep.options;
     const base = slug(prep.name);
@@ -358,10 +401,10 @@
     if (o.files === 'per-pen' && prep.sections.length > 1) {
       prep.sections.forEach((s) => {
         const stats = estimateFor([s], o, model);
-        files.push({ name: `${base}-${mslug}-pen${s.index}-${slug(s.name)}.nc`, mime: 'text/plain', text: renderGcode(prep, [s], { pause: false, stats }) });
+        files.push({ name: `${base}-${mslug}-pen${s.index}-${slug(s.name)}.nc`, mime: 'text/plain', text: renderGcode(prep, [s], { pause: false, stats, arcBudget: rt.arcBudget }) });
       });
     } else {
-      files.push({ name: `${base}-${mslug}.nc`, mime: 'text/plain', text: renderGcode(prep, prep.sections) });
+      files.push({ name: `${base}-${mslug}.nc`, mime: 'text/plain', text: renderGcode(prep, prep.sections, { arcBudget: rt.arcBudget }) });
     }
     return Object.assign(prep, { files, blocked: false, blockers: [] });
   };

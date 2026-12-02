@@ -125,4 +125,21 @@ describe('Device output wizard', () => {
     await waitFor(() => document.querySelector('#dvo-bridge'));
     expect(document.querySelectorAll('#dvo-bridge tbody tr').length).toBe(3);
   });
+
+  test('review fixes: no M1 choice for GRBL, pen heights follow the units, feed field is capped', async () => {
+    click('#btn-device-output');
+    await waitFor(() => document.querySelector('[data-type="uunatek"]'));
+    await gotoSettings('uunatek', 'uunatek-3-a3');
+    expect(document.querySelector('#dvo-f-pause')).toBeNull();
+    expect(document.querySelector('#dvo-f-penUp').parentNode.textContent).toMatch(/Z, mm/);
+    expect(Number(document.querySelector('#dvo-f-travelFeed').getAttribute('max'))).toBe(15000);
+    click('.dvo-seg-btn[data-key="units"][data-value="in"]');
+    expect(document.querySelector('#dvo-f-penUp').parentNode.textContent).toMatch(/Z, inches/);
+    expect(Number(document.querySelector('#dvo-f-penDown').value)).toBeCloseTo(3.5 / 25.4, 3);
+    change('#dvo-f-penUp', 0.1);
+    await waitFor(() => !document.querySelector('.dvo-status')?.textContent);
+    await new Promise((r) => setTimeout(r, 300));
+    const text = window.Vectura.UI.Modals.DeviceOutput.getActive().result.files[0].text;
+    expect(text).toMatch(/Z0\.1 F/);
+  });
 });

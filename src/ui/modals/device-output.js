@@ -15,6 +15,7 @@
   const UI = Vectura.UI = Vectura.UI || {};
   const Modals = UI.Modals = UI.Modals || {};
 
+  const ARC_LIVE_BUDGET = 120000; // points the live preview will arc-fit; the real export has no limit
   const POINT_BUDGET = 600000; // points the live preview will process before it asks for a lighter job
   const SETTLE_MS = 120;
   let active = null;
@@ -43,13 +44,13 @@
     ['arcTolerance', 'Arc tolerance (mm)', 'num', { step: 0.01, min: 0.005, max: 1 }],
     ['simplify', 'Simplify (mm)', 'num', { step: 0.01, min: 0, max: 1 }],
     ['smoothAmount', 'Smooth passes', 'num', { step: 1, min: 0, max: 4 }],
-    ['pause', 'Pen-change pause', 'select', [['M0', 'M0 (always stop)'], ['M1', 'M1 (optional stop)']]],
+    ['pause', 'Pen-change pause', 'select', [['M0', 'M0 (always stop)'], ['M1', 'M1 (optional stop)']], { needs: 'honorsM1' }],
     ['penChangePosition', 'Pen change position', 'select', [['origin', 'Go to the origin first'], ['none', 'Stay where it is']]],
     ['returnToOrigin', 'Return to origin at the end', 'bool'],
-    ['drawFeed', 'Draw speed (mm/min)', 'num', { step: 100, min: 100, max: 30000 }],
-    ['travelFeed', 'Travel speed (mm/min)', 'num', { step: 100, min: 100, max: 30000 }],
-    ['penUp', 'Pen up (Z or S value)', 'num', { step: 0.1 }],
-    ['penDown', 'Pen down (Z or S value)', 'num', { step: 0.1 }],
+    ['drawFeed', 'Draw speed (mm/min)', 'num', { step: 100, min: 100, feed: true }],
+    ['travelFeed', 'Travel speed (mm/min)', 'num', { step: 100, min: 100, feed: true }],
+    ['penUp', 'Pen up', 'num', { step: 0.1, pen: true }],
+    ['penDown', 'Pen down', 'num', { step: 0.1, pen: true }],
     ['grouping', 'Ink grouping', 'select', [['per-pen', 'One run per ink (fewest pen changes)'], ['canvas-order', 'Follow layer order']]],
     ['files', 'Files', 'select', [['single', 'One file with pauses'], ['per-pen', 'One file per ink']]],
     ['bridgeGap', 'Bridge pen-down gaps up to (mm, 0 = off)', 'num', { step: 0.1, min: 0, max: 5 }],
@@ -81,6 +82,24 @@
 
     machines() { return Vectura.OUTPUT_MACHINES; }
     model() { return this.machines().modelOf(this.modelId); }
+    penIsZ() { const m = this.model(); return !!m && !!m.pen && m.pen.mechanism === 'z'; }
+    penUnitLabel() { return this.penIsZ() ? (this.settings.units === 'in' ? 'Z, inches' : 'Z, mm') : 'S value, not a length'; }
+    // value shown in a pen field: the model default is stored in mm, so show it in the chosen units
+    penShown(key) {
+      const m = this.model(); const pen = (m && m.pen) || {};
+      const v = this.settings[key] !== undefined ? this.settings[key] : (key === 'penUp' ? pen.up : pen.down);
+      if (this.settings[key] === undefined && this.penIsZ() && this.settings.units === 'in') return Number((v / 25.4).toFixed(4));
+      return v;
+    }
+    refreshPenFields() {
+      if (!this.body) return;
+      [['penUp', 'Pen up'], ['penDown', 'Pen down']].forEach(([k, t]) => {
+        const input = this.body.querySelector(`#dvo-f-${k}`); if (!input) return;
+        input.value = String(this.penShown(k));
+        const lab = input.parentNode && input.parentNode.querySelector('.dvo-label'); if (lab) lab.textContent = `${t} (${this.penUnitLabel()})`;
+      });
+    }
+    feedCap() { const m = this.model(); const GE = Vectura.GcodeExport; if (!m || !GE) return 0; const o = GE.resolveOptions(m, {}); return (o.limits && o.limits.maxFeedXY) || 0; }
     isAxi() { const m = this.model(); return !!m && (m.typeId === 'axidraw' || m.typeId === 'nextdraw'); }
 
     open() {
@@ -134,7 +153,15 @@
 
     set(key, value) {
       if (key === 'maskLayer') this.settings.splitMask = value ? { layer: value } : null;
-      else this.settings[key] = value;
+      else {
+        // Z pen heights are lengths: keep what the user typed meaning the same distance when the units switch.
+        if (key === 'units' && value !== this.settings.units && this.penIsZ()) {
+          const f = value === 'in' ? 1 / 25.4 : 25.4; const d = value === 'in' ? 4 : 2;
+          ['penUp', 'penDown'].forEach((k) => { if (Number.isFinite(this.settings[k])) this.settings[k] = Number((this.settings[k] * f).toFixed(d)); });
+        }
+        this.settings[key] = value;
+        if (key === 'units') this.refreshPenFields();
+      }
       this.scheduleRecompute();
     }
     scheduleRecompute() { clearTimeout(this.timer); this.timer = setTimeout(() => this.recompute(), SETTLE_MS); this.renderStatusBusy(); }
@@ -144,12 +171,14 @@
       const GE = Vectura.GcodeExport;
       if (!this.geo || this.geo.error || !GE) { this.result = null; this.renderResult(); return; }
       try {
-        this.result = GE.build({ groups: this.geo.groups, docSize: this.geo.docSize, name: (this.ui && this.ui.app && this.ui.app.projectName) || 'vectura' }, this.settings, this.model());
+        this.result = GE.build(this.buildInput(), this.settings, this.model(), { arcBudget: ARC_LIVE_BUDGET });
         if (Number(this.settings.bridgeGap) > 0) this.bridgeTable = this.bridgeCompare();
         else this.bridgeTable = null;
       } catch (err) { this.result = { error: err && err.message ? err.message : String(err), files: [], blocked: true, blockers: [String(err && err.message || err)], checks: [], inks: [] }; }
       this.renderResult();
     }
+
+    buildInput() { return { groups: this.geo.groups, docSize: this.geo.docSize, name: (this.ui && this.ui.app && this.ui.app.projectName) || 'vectura' }; }
 
     // before/after for the bridging table, per whole job, through the same estimator
     bridgeCompare() {
@@ -159,8 +188,13 @@
     }
 
     exportFiles() {
-      const r = this.result;
+      let r = this.result;
       if (!r || r.blocked || !r.files.length) return;
+      // the live preview skipped arc fitting on a big job; the real file gets the full treatment
+      if (r.arcsSkipped) {
+        try { r = Vectura.GcodeExport.build(this.buildInput(), this.settings, this.model()); } catch (err) { return; }
+        if (r.blocked || !r.files.length) { this.result = r; this.renderResult(); return; }
+      }
       const D = Vectura.Download;
       r.files.forEach((f) => {
         const blob = new Blob([f.text], { type: `${f.mime};charset=utf-8` });
@@ -235,17 +269,19 @@
         b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
     }
-    advField([key, label, kind, extra]) {
+    advField([key, label, kind, extra, opts]) {
       const m = this.model(); const pen = (m && m.pen) || {};
       let val = this.settings[key];
-      if (key === 'penUp') val = this.settings.penUp !== undefined ? this.settings.penUp : pen.up;
-      if (key === 'penDown') val = this.settings.penDown !== undefined ? this.settings.penDown : pen.down;
+      if (extra && extra.pen) { val = this.penShown(key); label = `${label} (${this.penUnitLabel()})`; }
       const id = `dvo-f-${key}`;
       let input;
       if (kind === 'bool') input = h('input', { type: 'checkbox', id, 'data-key': key, checked: !!val, onchange: (e) => this.set(key, e.target.checked) });
       else if (kind === 'select') input = h('select', { id, 'data-key': key, onchange: (e) => this.set(key, e.target.value) }, extra.map(([v, t]) => h('option', { value: v, selected: v === val }, t)));
       else {
-        input = h('input', Object.assign({ type: 'number', id, 'data-key': key, value: val === undefined ? '' : String(val), onchange: (e) => { const n = parseFloat(e.target.value); if (Number.isFinite(n)) this.set(key, n); } }, extra || {}));
+        const attrs = Object.assign({}, extra || {});
+        delete attrs.pen; delete attrs.feed;
+        if (extra && extra.feed) { const cap = this.feedCap(); if (cap) attrs.max = cap; }
+        input = h('input', Object.assign({ type: 'number', id, 'data-key': key, value: val === undefined ? '' : String(val), onchange: (e) => { const n = parseFloat(e.target.value); if (Number.isFinite(n)) this.set(key, n); } }, attrs));
       }
       return h('label', { class: `dvo-field dvo-adv-field${kind === 'bool' ? ' is-bool' : ''}`, for: id }, [h('span', { class: 'dvo-label', text: label }), input]);
     }
@@ -270,7 +306,7 @@
       if (this.advanced) det.setAttribute('open', '');
       det.addEventListener('toggle', () => { this.advanced = det.open; });
       det.appendChild(h('summary', { text: 'Advanced settings' }));
-      (axi ? ADV_AXI : ADV_GCODE).forEach((f) => det.appendChild(this.advField(f)));
+      (axi ? ADV_AXI : ADV_GCODE).filter((f) => !(f[4] && f[4].needs && !m[f[4].needs])).forEach((f) => det.appendChild(this.advField(f)));
       left.appendChild(det);
       left.appendChild(h('div', { class: 'dvo-actions' }, [h('button', { class: 'dvo-btn', type: 'button', id: 'dvo-back', text: 'Back', onclick: () => { this.step = 2; this.render(); } })]));
 
@@ -299,7 +335,7 @@
         this.fact('Pen travel', fmtLen(s.travelLength)),
         this.fact('Pen lifts', String(s.penLifts)),
       ]));
-      // checks
+      if (r.arcsSkipped) host.appendChild(h('p', { class: 'dvo-msg', id: 'dvo-arcs-note', text: `This drawing has a lot of points, so the preview skips arc fitting (G2/G3) to stay responsive. The exported file still uses arcs. Turn "Use arcs" off, or lower Resolution on the biggest layers, to make the preview match.` }));
       const checks = (r.checks || []).filter((c) => c.level !== 'ok');
       const list = h('ul', { class: 'dvo-checks', id: 'dvo-checks' });
       (r.errors || []).forEach((e) => list.appendChild(h('li', { class: 'dvo-check is-error' }, [h('strong', { text: 'Cannot export. ' }), e])));
