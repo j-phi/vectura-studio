@@ -228,6 +228,21 @@
     cells.sort((a, b) => (a.r - b.r) || (a.c - b.c));
     if (order === 'bottomUp') cells.reverse();
 
+    const bboxOf = (pts) => {
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        const q = pts[i];
+        if (q.x < minX) minX = q.x;
+        if (q.x > maxX) maxX = q.x;
+        if (q.y < minY) minY = q.y;
+        if (q.y > maxY) maxY = q.y;
+      }
+      return { minX, minY, maxX, maxY };
+    };
+    const boxesOverlap = (a, b) => a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
     const lines = cells.map((cell, index) => {
       const set = [];
       for (let k = 1; k <= arcs; k++) {
@@ -265,34 +280,57 @@
       // Occluder: the outer arc closed back through the center (full disc past 350 degrees).
       const outer = arcPoints(cell.cx, cell.cy, R, sweep, shape);
       const poly = sweep >= 350 * DEG ? outer : [...outer, { x: cell.cx, y: cell.cy }];
-      return { cell, index, set, poly };
+      return { cell, index, set, poly, box: bboxOf(poly) };
     });
 
     const reach = tileSize + margin * 2 + 1;
+    // Spatial grid (bucket = reach): only cells within reach on both axes can overlap, and those
+    // always sit in the 3x3 neighborhood. Tops are still applied to each cell in index order.
+    const grid = new Map();
+    const keyOf = (gx, gy) => gx * 100003 + gy;
     for (let j = 0; j < lines.length && order !== 'off' && PB; j++) {
       const top = lines[j];
-      for (let i = 0; i < j; i++) {
-        const under = lines[i];
-        if (Math.abs(under.cell.cx - top.cell.cx) > reach || Math.abs(under.cell.cy - top.cell.cy) > reach) continue;
-        const next = [];
-        under.set.forEach((item) => {
-          if (item.meta.kind === 'dot') {
-            if (!PB.pointInPolygon(item.center, PB.closePolygonIfNeeded(top.poly))) next.push(item);
-            return;
+      const gx = Math.floor(top.cell.cx / reach);
+      const gy = Math.floor(top.cell.cy / reach);
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          const bucket = grid.get(keyOf(gx + dx, gy + dy));
+          if (!bucket) continue;
+          for (let q = 0; q < bucket.length; q++) {
+            const under = bucket[q];
+            if (Math.abs(under.cell.cx - top.cell.cx) > reach || Math.abs(under.cell.cy - top.cell.cy) > reach) continue;
+            const next = [];
+            under.set.forEach((item) => {
+              if (item.meta.kind === 'dot') {
+                if (!PB.pointInPolygon(item.center, PB.closePolygonIfNeeded(top.poly))) next.push(item);
+                return;
+              }
+              // A path whose box misses the occluder's box cannot be clipped by it.
+              if (!boxesOverlap(bboxOf(item.pts), top.box)) {
+                next.push(item);
+                return;
+              }
+              PB.segmentPathByPolygons(item.pts, [top.poly]).forEach((piece) => next.push({ pts: piece, meta: item.meta }));
+            });
+            under.set = next;
           }
-          PB.segmentPathByPolygons(item.pts, [top.poly]).forEach((piece) => next.push({ pts: piece, meta: item.meta }));
-        });
-        under.set = next;
+        }
       }
+      const own = keyOf(gx, gy);
+      if (!grid.has(own)) grid.set(own, []);
+      grid.get(own).push(top);
     }
 
     lines.forEach((entry) => {
       entry.set.forEach((item) => {
-        const pieces = PB ? PB.segmentPathByPolygons(item.pts, [rect], { invert: true }) : [item.pts];
+        const ib = bboxOf(item.pts);
+        const inside = ib.minX >= x0 && ib.maxX <= x1 && ib.minY >= y0 && ib.maxY <= y1;
+        const pieces = PB && !inside ? PB.segmentPathByPolygons(item.pts, [rect], { invert: true }) : [item.pts];
         pieces.forEach((piece) => {
           if (piece.length < 2) return;
           const out = piece.map((pt) => ({ x: pt.x, y: pt.y }));
-          paths.push(stamp(out, item.meta.kind === 'dot' ? { kind: 'dot', closed: true } : item.meta, entry.cell.c + entry.cell.r));
+          const uncut = pieces.length === 1 && piece.length === item.pts.length;
+          paths.push(stamp(out, item.meta.kind === 'dot' ? (uncut ? { kind: 'dot', closed: true } : { kind: 'dot' }) : item.meta, entry.cell.c + entry.cell.r));
         });
       });
     });

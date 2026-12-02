@@ -651,7 +651,7 @@
               const xn = (path[k].x - inset) / Math.max(1e-6, innerW);
               const yn = (path[k].y - inset) / Math.max(1e-6, innerH);
               const th = -Math.PI / 2 + (xn - 0.5) * fanSweepRad;
-              const rr = r0 + yn * (R - r0);
+              const rr = Math.max(0, r0 + yn * (R - r0));
               path[k] = { x: ox + Math.cos(th) * rr, y: oy + Math.sin(th) * rr };
             }
           });

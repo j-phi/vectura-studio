@@ -55,8 +55,10 @@ squiggleSpiral, wavetable params, one color per LAYER_PALETTES entry), `src/conf
 No new shortcuts.
 
 ## Known gaps / follow-ups
-- Occlusion clipping is O(neighbors) polygon clips per cell; the default 22 mm page takes about 1.5 s headless. A spatial grid
-  would speed up very small tiles (budget caps it).
+- Scale Tessellation is in HEAVY_ALGORITHMS (Live / Generate switch). Occlusion uses a spatial grid plus bounding-box rejects, and
+  paths fully inside the page skip the page clip, so the default is well under 300 ms headless (was about 1.5 s).
+- Polar fan radius is clamped at 0, so noise below the first row no longer mirrors through the center. Dot rings cut by the page
+  edge are open (closed: false); only whole rings are closed.
 - Pen Cycle uses the document pens as-is (no per-cycle pen picker); with one pen it does nothing.
 - Hex Fan is hex-only; triangle and square lattices are not offered.
 - Wavetable thickness passes and dropout are horizontal-structure only (hidden elsewhere); polar fan likewise.

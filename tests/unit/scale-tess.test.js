@@ -119,4 +119,29 @@ describe('scaleTess generator', () => {
     expect(V.AlgorithmRegistry.scaleTess.noticeForParams({ tileSize: 4 })).toBeTruthy();
     expect(V.AlgorithmRegistry.scaleTess.noticeForParams({ tileSize: 22 })).toBeNull();
   });
+
+  test('is a heavy algorithm and the default generates well under 300 ms', () => {
+    expect(V.HEAVY_ALGORITHMS).toContain('scaleTess');
+    gen();
+    const t0 = Date.now();
+    gen();
+    expect(Date.now() - t0).toBeLessThan(300);
+  });
+
+  test('grid occlusion output is unchanged (golden signatures)', () => {
+    expect(pathSignature(gen())).toBe('71e8e02b047414902af4c9a80b9a13adac0f0e6cd0394f57d30f3e86cc9a0a2d');
+    expect(pathSignature(gen({ occlusionOrder: 'bottomUp', mode: 'fans', fanRibs: 6 }))).toBe('bc62ee39d37ef26f2aeb0367715a5b8515c7a01196370788fcf6855c013ffa6d');
+  });
+
+  test('dot rings cut by the page edge are open, uncut ones stay closed', () => {
+    const dots = kinds(gen({ dotRing: true, tileSize: 40, dotSize: 3, dotCount: 60 }), 'dot');
+    expect(dots.length).toBeGreaterThan(10);
+    const cut = dots.filter((d) => !d.meta.closed);
+    expect(cut.length).toBeGreaterThan(0);
+    dots.filter((d) => d.meta.closed).forEach((d) => {
+      expect(d[0].x).toBeCloseTo(d[d.length - 1].x, 9);
+      expect(d.length).toBe(15);
+    });
+    cut.forEach((d) => expect(d.length === 15 && d[0].x === d[14].x && d[0].y === d[14].y).toBe(false));
+  });
 });
