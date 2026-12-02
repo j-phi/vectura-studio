@@ -169,5 +169,36 @@ describe('Stroke font JSON import / export', () => {
       const r = J.parse(JSON.stringify(mini({ id: 'Other' })));
       expect(J.ensure('ss-user-ghost2', r.source)).toBe(false);
     });
+  describe('review fixes', () => {
+    const withL = (id, adv) => mini({ id, label: id, glyphs: { 'L': { advance: adv, strokes: [[[1, 10], [1, 0], [5, 0]]] } } });
+    test('two different fonts with the same name keep separate faces; re-import does not change the first', () => {
+      const a = J.importFont(JSON.stringify(withL('Twin Font', 6)));
+      const b = J.importFont(JSON.stringify(withL('Twin Font', 9)));
+      expect(a.ok && b.ok).toBe(true);
+      expect(b.id).not.toBe(a.id);
+      expect(SF.faceData(a.id).glyphs.L.w).not.toBe(SF.faceData(b.id).glyphs.L.w);
+      // The same file again is idempotent.
+      expect(J.importFont(JSON.stringify(withL('Twin Font', 6))).id).toBe(a.id);
+    });
+    test('ensure() puts a layer\'s own source back when its id now holds a different font', () => {
+      const a = J.importFont(JSON.stringify(withL('Clash', 6)));
+      const other = J.parse(JSON.stringify(withL('Clash', 9)));
+      expect(J.ensure(a.id, other.source)).toBe(true);
+      expect(SF.faceData(a.id).glyphs.L.w).toBe(SF.faceData(J.importFont(JSON.stringify(withL('Clash', 9))).id).glyphs.L.w);
+      expect(J.ensure(a.id, a.source)).toBe(true);
+      expect(SF.faceData(a.id).source.glyphs.L.advance).toBe(6);
+    });
+    test('capHeight must be a bounded scale (1e-320 would give NaN coordinates)', () => {
+      ['1e-320', 1e-9, 1e300].forEach((c) => {
+        const bad = mini(); bad.metrics.capHeight = typeof c === 'string' ? Number(c) : c;
+        const v = J.validate(bad);
+        expect(v.ok, String(c)).toBe(false);
+        expect(v.errors.join(' ')).toMatch(/capHeight/);
+      });
+      const huge = mini(); huge.glyphs.L.advance = 1e308;
+      expect(J.validate(huge).ok).toBe(false);
+      expect(J.validate(mini()).ok).toBe(true);
+    });
+  });
   });
 });

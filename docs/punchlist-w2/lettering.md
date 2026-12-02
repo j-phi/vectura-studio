@@ -35,3 +35,7 @@ None added.
 ## PRH ideas
 - Fuzz JSON import with huge counts, NaN, deep nesting and 2 MB files; fuzz knockout with thousands of lines under a signature.
 - Golden snapshots of the frame set and accent set per face; a join check for rounded corners with straight lines.
+
+## Review fixes
+- Imported-font ids: a different font arriving under a taken name gets a hash-suffixed id; `ensure()` re-registers a layer's own `customFontData` when its id holds another font, so two same-named fonts no longer collide. Layers saved before this keep their old (unsuffixed) ids; two such layers with different data under one id both render correctly because each re-registers its own source on generate.
+- `metrics.capHeight` must be 0.001 to 100000 grid units, and other metric and advance values are bounded, so a tiny cap height can no longer produce NaN coordinates.
