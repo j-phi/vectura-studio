@@ -242,7 +242,17 @@
 
   const setTab = (tab) => {
     if (!state) return;
-    const next = tab === 'new' ? 'new' : 'pens';
+    /* w2-ink-b */
+    const next = tab === 'new' ? 'new' : (tab === 'catalogue' && Vectura.PenCatalogue ? 'catalogue' : 'pens');
+    state.el.classList.toggle('pen-pick-wide', next === 'catalogue');
+    if (next === 'catalogue' && !state.catalogue && UI.PenCataloguePanel) {
+      state.catalogue = UI.PenCataloguePanel.mount(state.el.querySelector('.pen-pick-catalogue'), {
+        app: state.app,
+        onAdded: (pen, where) => { if (where === 'document') refresh(); },
+      });
+    }
+    if (next === 'catalogue') position();
+    /* end w2-ink-b */
     state.el.querySelectorAll('.pen-pick-tab').forEach((btn) => {
       const active = btn.dataset.tab === next;
       btn.classList.toggle('active', active);
@@ -600,6 +610,9 @@
         <div class="pen-pick-tabs" role="tablist">
           <button type="button" class="pen-pick-tab" role="tab" data-tab="pens"></button>
           <button type="button" class="pen-pick-tab" role="tab" data-tab="new"></button>
+          <!-- w2-ink-b -->
+          <button type="button" class="pen-pick-tab" role="tab" data-tab="catalogue"></button>
+          <!-- end w2-ink-b -->
         </div>
         <button type="button" class="pen-pick-eyedropper" title="">
           <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20.7 3.3a2.4 2.4 0 0 0-3.4 0l-2.8 2.8-1-1-1.4 1.4 1 1L4 16.6V20h3.4l9.1-9.1 1 1 1.4-1.4-1-1 2.8-2.8a2.4 2.4 0 0 0 0-3.4zM6.6 18H6v-.6l8.5-8.5.6.6L6.6 18z" fill="currentColor"/></svg>
@@ -633,6 +646,9 @@
         </label>
         <button type="button" class="pen-pick-add"></button>
       </div>
+      <!-- w2-ink-b -->
+      <div class="pen-pick-body hidden" data-tab="catalogue"><div class="pen-pick-catalogue"></div></div>
+      <!-- end w2-ink-b -->
     `;
     doc.body.appendChild(el);
 
@@ -658,6 +674,9 @@
     // Config-driven strings.
     el.querySelector('.pen-pick-tab[data-tab="pens"]').textContent = labels.TAB_PENS;
     el.querySelector('.pen-pick-tab[data-tab="new"]').textContent = labels.TAB_NEW;
+    /* w2-ink-b */
+    el.querySelector('.pen-pick-tab[data-tab="catalogue"]').textContent = (Vectura.PEN_CATALOGUE && Vectura.PEN_CATALOGUE.UI && Vectura.PEN_CATALOGUE.UI.TAB) || 'Catalogue';
+    /* end w2-ink-b */
     el.querySelector('.pen-pick-add').textContent = labels.ADD_PEN;
     const studioBtn = el.querySelector('.pen-pick-studio');
     studioBtn.textContent = (Vectura.UI_CONSTANTS && Vectura.UI_CONSTANTS.PEN_STUDIO && Vectura.UI_CONSTANTS.PEN_STUDIO.PICKER_OPEN) || 'Open Pen Studio';
@@ -837,7 +856,7 @@
     }
 
     refresh();
-    setTab(opts.tab === 'new' ? 'new' : 'pens');
+    setTab(opts.tab === 'new' || opts.tab === 'catalogue' ? opts.tab : 'pens');
     position();
 
     return {
