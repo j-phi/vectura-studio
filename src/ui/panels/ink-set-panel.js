@@ -49,13 +49,20 @@
   };
   const count = () => Vectura.InkMix.sheetCount(settings());
 
+  // Does an Image Trace layer have a stack entry whose pen follows an ink role (role set, or Optical mix)?
+  const layerUsesRoles = (layer) => {
+    if (!layer || layer.type !== 'imageTrace') return false;
+    const stack = layer.params && layer.params.stack;
+    return Array.isArray(stack) && stack.some((e) => e && (e.role || e.style === 'opticalmix'));
+  };
+
   // Regenerate layers whose strokes follow ink roles (Image Trace) after the pen count changes.
   const regenRoleLayers = (app) => {
     const engine = app && app.engine;
     if (!engine || !Array.isArray(engine.layers)) return;
     let any = false;
     engine.layers.forEach((layer) => {
-      if (layer && layer.type === 'imageTrace') { engine.generate(layer.id); any = true; }
+      if (layerUsesRoles(layer)) { engine.generate(layer.id); any = true; }
     });
     if (any && engine.computeAllDisplayGeometry) engine.computeAllDisplayGeometry();
   };
@@ -112,6 +119,7 @@
     const set = currentSet();
     // Stepping up adds the pens the new count needs, colored by the set; existing pens keep their color.
     if (set) return applySet(ui, set, next, { recolor: false }) && next;
+    if (ui && ui.app && ui.app.pushHistory) ui.app.pushHistory();
     M.setSheetCount(next, S0);
     regenRoleLayers(ui && ui.app);
     refreshInkSetUI();
