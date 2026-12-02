@@ -109,7 +109,12 @@
     o.pen = pen;
     o.units = o.units === 'in' ? 'in' : 'mm';
     if (!isNum(o.decimals) || (o.units === 'in' && o.decimals === 3 && !(overrides && isNum(overrides.decimals)))) o.decimals = o.units === 'in' ? 4 : 3;
-    if (model && model.typeId && (model.typeId === 'axidraw' || model.typeId === 'nextdraw')) { o.origin = 'top-left'; o.units = 'mm'; }
+    if (model && model.typeId && (model.typeId === 'axidraw' || model.typeId === 'nextdraw')) {
+      o.origin = 'top-left'; o.units = 'mm';
+      // the script's pen heights are percent of servo travel; the safety checks read the same numbers
+      if (isNum(o.penPosUp)) pen.up = o.penPosUp;
+      if (isNum(o.penPosDown)) pen.down = o.penPosDown;
+    }
     return o;
   };
 
