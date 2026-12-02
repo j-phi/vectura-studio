@@ -81,6 +81,30 @@ describe('Roughen effect', () => {
     expect(E.create('roughen').params.noises).toBeUndefined();
   });
 
+  test('a drag preview uses a much smaller point budget than the release pass, on the same noise field', () => {
+    const long = [line(0, 50, 20000, 50)]; // 20000 mm at Detail 1: 20000 points at full detail
+    const def = E.get('roughen');
+    const params = { ...E.create('roughen').params, size: 2, detail: 1, mode: 'corner' };
+    const ctx = (preview) => ({ ...bboxCtx(long), seed: 3, effect: { id: 'rough-prev' }, preview });
+    const CFG = runtime.window.Vectura.EFFECTS_CONFIG;
+    const keep = CFG.roughen.previewMaxPointsTotal;
+    CFG.roughen.previewMaxPointsTotal = 1000;
+    try {
+      const full = def.apply(long, params, ctx(false))[0];
+      const prev = def.apply(long, params, ctx(true))[0];
+      expect(full.length).toBeGreaterThan(15000);
+      expect(prev.length).toBeLessThan(1200);
+      // same field: where a preview point lands on a full-detail point (x = 20 k, with the preview spacing of 20 mm)
+      // the displaced position matches
+      const at = (path, x) => path.find((pt) => Math.abs(pt.x - x) < 1e-6);
+      [0, 2000, 10000].forEach((x) => {
+        const a = at(full, x); const b = at(prev, x);
+        expect(a && b).toBeTruthy();
+        expect(Math.abs(a.y - b.y)).toBeLessThan(1e-6);
+      });
+    } finally { CFG.roughen.previewMaxPointsTotal = keep; }
+  });
+
   test('size 0 leaves the line where it was', () => {
     const out = E.applyList(art(), [mk(E, 'roughen', { size: 0 })], bboxCtx(art())).paths[0];
     expect(maxDev(out, 50)).toBeLessThan(1e-9);
@@ -162,6 +186,13 @@ describe('Line filter effect', () => {
   test('offset slides the window around the order and wraps', () => {
     expect(ids(run({ mode: 'window', start: 0, end: 30, offset: 50 }))).toEqual([5, 6, 7]);
     expect(ids(run({ mode: 'window', start: 0, end: 30, offset: 90 }))).toEqual([0, 1, 9]);
+  });
+
+  test('a Start after the End wraps around the end of the order instead of swapping', () => {
+    expect(ids(run({ mode: 'window', start: 80, end: 20 }))).toEqual([0, 1, 8, 9]);
+    expect(ids(run({ mode: 'window', start: 80, end: 20, show: 'outside' }))).toEqual([2, 3, 4, 5, 6, 7]);
+    // Start equal to End keeps nothing (an empty window), as before
+    expect(ids(run({ mode: 'window', start: 40, end: 40 }))).toEqual([]);
   });
 
   test('outside shows the complement of the window', () => {
@@ -317,6 +348,42 @@ describe('Image overlay effect', () => {
     const paths = hatch();
     const out = run({ imageId: 'not-decoded-yet', imageSrc: 'data:image/png;base64,AAAA' }, paths);
     expect(out[0]).toHaveLength(2);
+  });
+
+  test('a picture stored by id alone (no embedded data URL) is found in the shared image store', () => {
+    V.NOISE_IMAGES = V.NOISE_IMAGES || {};
+    const w = 16; const h = 4; const data = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+      const i = (y * w + x) * 4; const v = x < w / 2 ? 0 : 255;
+      data[i] = v; data[i + 1] = v; data[i + 2] = v; data[i + 3] = 255;
+    }
+    V.NOISE_IMAGES['w2b-by-id'] = { width: w, height: h, data };
+    const paths = hatch();
+    const out = E.applyList(paths, [mk(E, 'imageoverlay', { imageId: 'w2b-by-id', imageSrc: '', amplitude: 1, frequency: 0.8, fit: 'stretch' })], bboxCtx(paths, { penWidthMm: 0.3 })).paths;
+    expect(devIn(out[2], 42, 2, 40)).toBeGreaterThan(0.5); // dark half wiggles
+    expect(devIn(out[2], 42, 62, 98)).toBeLessThan(0.05); // light half stays straight
+  });
+
+  test('a picture still decoding is decoded once, not on every apply', () => {
+    const IS = V.ImageSource;
+    const orig = IS.decode; let calls = 0; let cb = null;
+    IS.decode = (src, done) => { calls += 1; cb = done; return 'img-x'; };
+    try {
+      const src = 'data:image/png;base64,QUJDREVGRw==';
+      for (let i = 0; i < 4; i += 1) run({ imageId: '', imageSrc: src }, hatch());
+      expect(calls).toBe(1);
+      cb(null); // decode failed or finished: a later apply may start a new one
+      run({ imageId: '', imageSrc: src }, hatch());
+      expect(calls).toBe(2);
+    } finally { IS.decode = orig; }
+  });
+
+  test('the effect cache key never carries a picture data URL', () => {
+    const big = `data:image/jpeg;base64,${'A'.repeat(50000)}`;
+    const key = JSON.stringify(E.paramsKey({ amplitude: 1, imageSrc: big }));
+    expect(key.length).toBeLessThan(500);
+    expect(key).toBe(JSON.stringify(E.paramsKey({ amplitude: 1, imageSrc: big })));
+    expect(key).not.toBe(JSON.stringify(E.paramsKey({ amplitude: 1, imageSrc: `${big}B` })));
   });
 
   test('with no picture chosen the built-in sphere shows through', () => {

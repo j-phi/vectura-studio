@@ -168,11 +168,18 @@
         notice = `Roughen reduced its detail to ${E.fmt(1 / spacing)} per mm to stay within the point budget. Lower Detail, or split the art across layers.`;
       }
       if (id) { if (notice) notices.set(id, notice); else notices.delete(id); }
+      // The noise feature size follows the full-detail spacing, so a drag preview samples the same field, only
+      // coarser (the release pass draws every point). The preview has its own, much smaller, point budget.
+      const noiseSpacing = spacing;
+      if (ctx.preview) {
+        const previewBudget = Math.max(1000, num(T.previewMaxPointsTotal, 60000));
+        if (total / spacing > previewBudget) spacing = total / previewBudget;
+      }
 
       const Noise = Vectura.SimpleNoise;
       const NR = Vectura.NoiseRack;
       const seed = ctx.seed || 0;
-      const zoom = (corner ? num(T.cornerZoomPerPoint, 0.9) : num(T.smoothZoomPerPoint, 0.45)) / spacing;
+      const zoom = (corner ? num(T.cornerZoomPerPoint, 0.9) : num(T.smoothZoomPerPoint, 0.45)) / noiseSpacing;
       let amount;
       if (NR && NR.createEvaluator && NR.baseLayerShape && Noise) {
         const rack = NR.createEvaluator({ noise: new Noise(seed), seed });

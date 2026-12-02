@@ -67,7 +67,9 @@
     ],
   };
 
-  // Shrink a chosen file so the picture stored in the project stays small (long side per config).
+  // Shrink a chosen file to the stored long side. Returns the pixels (kept in the shared image store, which the
+  // project file saves) and a small preview URL for the panel; the effect params hold only the id and the preview,
+  // so cache keys and undo snapshots stay small.
   const shrink = (img, maxSide) => {
     const IS = Vectura.ImageSource;
     const w0 = img.naturalWidth || img.width;
@@ -83,7 +85,22 @@
     cx.imageSmoothingEnabled = true;
     cx.imageSmoothingQuality = 'high';
     cx.drawImage(img, 0, 0, size.w, size.h);
-    return cv.toDataURL('image/jpeg', 0.88);
+    const px = cx.getImageData(0, 0, size.w, size.h);
+    const t = document.createElement('canvas');
+    const k = Math.min(1, 96 / Math.max(size.w, size.h));
+    t.width = Math.max(1, Math.round(size.w * k));
+    t.height = Math.max(1, Math.round(size.h * k));
+    const tx = t.getContext('2d');
+    if (tx) tx.drawImage(cv, 0, 0, t.width, t.height);
+    return { raster: { width: px.width, height: px.height, data: px.data }, thumb: tx ? t.toDataURL('image/jpeg', 0.8) : '' };
+  };
+  // A stable id from the pixels, so choosing the same picture again reuses one stored copy.
+  const rasterId = (raster) => {
+    let h = 2166136261 >>> 0;
+    const d = raster.data;
+    const step = Math.max(1, Math.floor(d.length / 8192));
+    for (let i = 0; i < d.length; i += step) { h ^= d[i]; h = Math.imul(h, 16777619); }
+    return `fxo-${raster.width}x${raster.height}-${(h >>> 0).toString(36)}`;
   };
 
   const overlayEditor = {
@@ -115,9 +132,10 @@
 
       const renderPic = () => {
         const p = ctx.liveParams();
-        const has = Boolean(p.imageSrc);
+        const has = Boolean(p.imageId || p.imageSrc);
+        const thumbUrl = p.imageThumb || p.imageSrc || '';
         pic.innerHTML = `<div class="mp-ctrl-lbl vx-field-lbl">${esc(COPY.picture)}</div>`
-          + `<div class="fx-overlay-row"><div class="fx-overlay-thumb">${has ? `<img src="${esc(p.imageSrc)}" alt="">` : ''}</div>`
+          + `<div class="fx-overlay-row"><div class="fx-overlay-thumb">${thumbUrl ? `<img src="${esc(thumbUrl)}" alt="">` : ''}</div>`
           + `<div class="fx-overlay-meta"><div class="fx-overlay-name">${esc(has ? (p.imageName || 'Picture') : COPY.builtin)}</div>`
           + `<div class="fx-overlay-btns"><button type="button" class="fx-overlay-btn" data-act="choose">${esc(COPY.choose)}</button>`
           + `<button type="button" class="fx-overlay-btn" data-act="clear"${has ? '' : ' disabled'}>${esc(COPY.clear)}</button></div></div></div>`
@@ -125,7 +143,7 @@
         const file = pic.querySelector('[data-act="file"]');
         pic.querySelector('[data-act="choose"]').onclick = () => file.click();
         pic.querySelector('[data-act="clear"]').onclick = () => ctx.commit((pr) => {
-          pr.imageSrc = ''; pr.imageId = ''; pr.imageName = ''; pr.imageSourceKind = 'builtin';
+          pr.imageSrc = ''; pr.imageId = ''; pr.imageThumb = ''; pr.imageName = ''; pr.imageSourceKind = 'builtin';
         }, { gestureKey: `${ctx.ownerId}:${ctx.effectId}:image` });
         file.onchange = () => {
           const f = file.files && file.files[0];
@@ -134,14 +152,13 @@
           reader.onload = () => {
             const im = new Image();
             im.onload = () => {
-              const url = shrink(im, maxSide) || String(reader.result || '');
-              const IS = Vectura.ImageSource;
-              const id = IS && IS.decode ? IS.decode(url, () => {
-                const app = Vectura.app || window.app;
-                if (app && typeof app.regen === 'function') app.regen();
-              }) : '';
+              const shrunk = shrink(im, maxSide);
+              if (!shrunk) { notice.textContent = COPY.tooBig; notice.hidden = false; return; }
+              const id = rasterId(shrunk.raster);
+              const shared = (Vectura.NOISE_IMAGES = Vectura.NOISE_IMAGES || {});
+              if (!shared[id]) shared[id] = shrunk.raster;
               ctx.commit((pr) => {
-                pr.imageSrc = url; pr.imageId = id; pr.imageName = f.name || 'Picture'; pr.imageSourceKind = 'imported';
+                pr.imageSrc = ''; pr.imageId = id; pr.imageThumb = shrunk.thumb; pr.imageName = f.name || 'Picture'; pr.imageSourceKind = 'imported';
               }, { gestureKey: `${ctx.ownerId}:${ctx.effectId}:image` });
               renderPic();
             };
@@ -183,12 +200,42 @@
     },
   };
 
+  // The Size slider's unit follows the Size unit toggle (mm, or % of the art): shown beside the label, kept in sync.
+  const sizeUnitText = (p) => (p && p.sizeUnit === 'pct' ? '%' : 'mm');
+  const showSizeUnit = (host, p) => {
+    const lbl = host.querySelector('[data-fx-keys="size"] .vx-field-lbl');
+    if (!lbl) return;
+    let u = lbl.querySelector('.fx-unit');
+    if (!u) {
+      u = document.createElement('span');
+      u.className = 'fx-unit';
+      const before = lbl.querySelector('.fx-info');
+      lbl.insertBefore(document.createTextNode(' '), before);
+      lbl.insertBefore(u, before);
+    }
+    u.textContent = sizeUnitText(p);
+  };
+  const roughenEditor = (base) => ({
+    ...base,
+    mount(host, ctx) {
+      const inner = base.mount(host, ctx);
+      showSizeUnit(host, ctx.liveParams());
+      return {
+        ...inner,
+        syncParams(next) {
+          if (inner && inner.syncParams) inner.syncParams(next);
+          showSizeUnit(host, next);
+        },
+      };
+    },
+  });
+
   const register = () => {
     const ED = UI.EffectEditor;
     const REG = UI.EffectEditors;
     if (!ED || !ED.layoutEditor || !REG || typeof REG.register !== 'function') return;
     Object.keys(DRAWINGS).forEach((k) => { if (ED.DRAWINGS && !ED.DRAWINGS[k]) ED.DRAWINGS[k] = DRAWINGS[k]; });
-    REG.register('roughen', ED.layoutEditor(LAYOUTS.roughen, { ownsSeed: true }));
+    REG.register('roughen', roughenEditor(ED.layoutEditor(LAYOUTS.roughen, { ownsSeed: true })));
     REG.register('linefilter', ED.layoutEditor(LAYOUTS.linefilter));
     REG.register('imageoverlay', overlayEditor);
   };

@@ -96,7 +96,7 @@
       linefilter: { mode: 'window', start: 0, end: 100, offset: 0, every: 2, phase: 0, show: 'inside' },
       imageoverlay: {
         amplitude: 0.8, frequency: 0.8, invert: false, contrast: 0, fit: 'fit', shape: 'sine',
-        imageSrc: '', imageId: '', imageName: '', imageSourceKind: 'builtin',
+        imageSrc: '', imageId: '', imageThumb: '', imageName: '', imageSourceKind: 'builtin',
       },
       /* end w2-effects-b */
     },
@@ -111,7 +111,7 @@
     /* w2-effects-b */
     // Roughen: noise feature size as a share of the point spacing (Smooth fits curves through the points, so it
     // wants neighbors that move together; Corner wants them nearly independent), and the point budget.
-    roughen: { smoothZoomPerPoint: 0.25, cornerZoomPerPoint: 0.9, maxPointsTotal: 600000, minSpacingMm: 0.05 },
+    roughen: { smoothZoomPerPoint: 0.25, cornerZoomPerPoint: 0.9, maxPointsTotal: 600000, previewMaxPointsTotal: 60000, minSpacingMm: 0.05 },
     // Image overlay: a wiggle may not be tighter than this many pen widths per wavelength (half a wavelength
     // is then 1.5 pens, the same gap the tone styles keep between parallel lines), samples per wavelength for
     // the sine, the tone raster cell, the picture's long side kept in the effect, and the vertex budget.
