@@ -40,7 +40,7 @@
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const ease = (name, t) => (EASING[name] || EASING.linear)(clamp(Number.isFinite(t) ? t : 0, 0, 1));
   const easingNames = () => cfg().easings.map((e) => e.value).filter((n) => EASING[n]);
-  const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  const clone = (v) => (v === undefined ? undefined : Vectura.Utils.clone(v));
   const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 

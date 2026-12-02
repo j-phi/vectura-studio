@@ -1,6 +1,6 @@
 const { loadFoundationModules } = require('../../helpers/load-foundation-modules');
 
-const load = () => loadFoundationModules(['src/config/presentation.js', 'src/core/snapshot-sequence.js']).SnapshotSequence;
+const load = () => loadFoundationModules(['src/core/utils.js', 'src/config/presentation.js', 'src/core/snapshot-sequence.js']).SnapshotSequence;
 
 const layer = (id, params, extra = {}) => ({ id, type: 'spiral', name: id, params, strokeWidth: 0.3, visible: true, effects: [], ...extra });
 const state = (layers, bg = '#000000', extra = {}) => ({
@@ -85,7 +85,7 @@ describe('SnapshotSequence interpolation', () => {
 
 describe('SnapshotSequence discrete and whole-number params', () => {
   let S; let V;
-  beforeEach(() => { V = loadFoundationModules(['src/config/presentation.js', 'src/core/snapshot-sequence.js']); S = V.SnapshotSequence; });
+  beforeEach(() => { V = loadFoundationModules(['src/core/utils.js', 'src/config/presentation.js', 'src/core/snapshot-sequence.js']); S = V.SnapshotSequence; });
 
   test('every key ending in seed switches at the midpoint, not just "seed"', () => {
     const a = state([layer('L1', { seed: 1, noiseSeed: 100, crackSeed: 7, ratio: 0 })]);

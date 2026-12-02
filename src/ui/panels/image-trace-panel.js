@@ -482,14 +482,6 @@
         paramsHost.appendChild(row);
         return;
       }
-      if (d.type === 'select') { // w2-image-b
-        const row = document.createElement('label');
-        row.className = 'it-field';
-        row.innerHTML = `<span class="it-label">${esc(d.label)}</span><select>${d.options.map((o) => `<option value="${esc(o[0])}" ${String(cur) === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
-        row.querySelector('select').onchange = (e) => apply(() => { entry.params = { ...entry.params, [d.key]: e.target.value }; }, { rebuild: false });
-        paramsHost.appendChild(row);
-        return;
-      } // end w2-image-b
       const isSpacing = d.key === 'spacingMm';
       const min = isSpacing ? Math.max(d.min, Math.ceil(minSp / d.step) * d.step) : d.min;
       mkSlider(paramsHost, {

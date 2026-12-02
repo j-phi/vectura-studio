@@ -1542,12 +1542,9 @@
       const doc = J.exportFont(isPack(v) ? v : builtinFamily.id);
       if (!doc) { showFontMsg('Could not export this face.', true); return; }
       const blob = new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${doc.id || 'stroke-font'}.stroke-font.json`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      showFontMsg(`Exported "${doc.label}" as ${a.download}.`, false);
+      const fileName = `${doc.id || 'stroke-font'}.stroke-font.json`;
+      window.Vectura.Download.saveBlob(blob, fileName);
+      showFontMsg(`Exported "${doc.label}" as ${fileName}.`, false);
     });
     listen(root, 'dragover', (e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0) { e.preventDefault(); root.classList.add('vtp-dropping'); } });
     listen(root, 'dragleave', (e) => { if (e.target === root) root.classList.remove('vtp-dropping'); });

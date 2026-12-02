@@ -4,7 +4,7 @@
 const { loadFoundationModules } = require('../helpers/load-foundation-modules');
 
 const FILES = [
-  'src/config/smart-trace.js', 'src/core/trace/smart-trace-core.js',
+  'src/core/geometry-utils.js', 'src/config/smart-trace.js', 'src/core/trace/smart-trace-core.js',
   'src/core/algorithms/image-source-util.js', 'src/core/algorithms/smart-trace.js',
 ];
 

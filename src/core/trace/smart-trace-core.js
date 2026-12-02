@@ -220,14 +220,14 @@
     const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / dd, 0, 1);
     return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
   };
-  // Ramer-Douglas-Peucker over pts[lo..hi] (indices into `pts`, cyclic-free); marks keep[].
+  // Ramer-Douglas-Peucker over pts[lo..hi]; marks keep[]. Delegates to the shared Vectura.GeometryUtils.simplifyPath
+  // (kept points come back in order, so one forward scan maps them to indices).
   const rdp = (pts, lo, hi, tol, keep) => {
-    const stack = [[lo, hi]];
-    while (stack.length) {
-      const [s, e] = stack.pop();
-      let md = -1; let mi = -1;
-      for (let i = s + 1; i < e; i++) { const d = distSeg(pts[i], pts[s], pts[e]); if (d > md) { md = d; mi = i; } }
-      if (md > tol && mi >= 0) { keep[mi] = 1; stack.push([s, mi], [mi, e]); }
+    const run = pts.slice(lo, hi + 1);
+    const kept = Vectura.GeometryUtils.simplifyPath(run, tol);
+    let k = 0;
+    for (let i = 0; i < run.length && k < kept.length; i++) {
+      if (run[i] === kept[k]) { keep[lo + i] = 1; k++; }
     }
   };
 

@@ -13,8 +13,6 @@
  * Exposes window.Vectura.OUTPUT_MACHINES (and module.exports for tests).
  */
 (() => {
-  const clone = (v) => JSON.parse(JSON.stringify(v));
-
   const GCODE_DEFAULTS = {
     pathMode: 'optimised', // exact | optimised | smooth
     ordering: 'nearest', // nearest | document
@@ -167,8 +165,8 @@
     typeOf,
     modelsOf,
     modelOf,
-    // a fresh, editable copy of a model's defaults-first settings
-    defaultsFor: (modelId) => { const m = modelOf(modelId); return m ? clone(m.defaults) : clone(GCODE_DEFAULTS); },
+    // a fresh, editable copy of a model's defaults-first settings (flat scalars only, so a shallow copy is a full copy)
+    defaultsFor: (modelId) => { const m = modelOf(modelId); return Object.assign({}, m ? m.defaults : GCODE_DEFAULTS); },
   };
 
   if (typeof window !== 'undefined') {

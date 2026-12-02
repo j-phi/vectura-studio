@@ -4393,9 +4393,9 @@
           "colors": 4,
           "dropBackground": true,
           "penPerColor": true,
-          "speckle": 0.3,
-          "cornerThreshold": 55,
-          "traceSmoothing": 40
+          "speckle": 0.6,
+          "cornerThreshold": 48,
+          "traceSmoothing": 25
         }
       },
       {
