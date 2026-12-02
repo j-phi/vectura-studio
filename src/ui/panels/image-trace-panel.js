@@ -43,6 +43,45 @@
       minTone: { label: 'Lightest Level', min: 0.02, max: 0.9, step: 0.01 },
       maxTone: { label: 'Darkest Level', min: 0.1, max: 0.98, step: 0.01 },
     },
+    /* w2-image-a */
+    continuous: {
+      spacingMm: { label: 'Point Spacing', min: 0.4, max: 8, step: 0.05, unit: ' mm' },
+      shadowStart: { label: 'Shadow Starts', min: 0.1, max: 1, step: 0.01 },
+      shadowPasses: { label: 'Shadow Passes', min: 0, max: 3, step: 1 },
+      looseness: { label: 'Gesture Looseness', min: 0, max: 1, step: 0.01 },
+      optimizeEffort: { label: 'Tour Effort (2-opt)', min: 0, max: 100, step: 1 },
+    },
+    burin: {
+      angleDeg: { label: 'Angle', min: 0, max: 180, step: 1, unit: '°' },
+      spacingMm: { label: 'Line Spacing', min: 0.4, max: 10, step: 0.05, unit: ' mm' },
+      strands: { label: 'Strands (Swell)', min: 1, max: 5, step: 1 },
+      relief: { label: 'Relief Bend', min: 0, max: 1, step: 0.01 },
+      swellStart: { label: 'Swell Starts', min: 0.01, max: 0.9, step: 0.01 },
+    },
+    spiral: {
+      spacingMm: { label: 'Turn Spacing', min: 0.4, max: 8, step: 0.05, unit: ' mm' },
+      amplitudeMm: { label: 'Amplitude', min: 0, max: 6, step: 0.05, unit: ' mm' },
+      wavelengthMm: { label: 'Wavelength', min: 0.5, max: 12, step: 0.1, unit: ' mm' },
+      centerX: { label: 'Center X', min: 0, max: 100, step: 1, unit: '%' },
+      centerY: { label: 'Center Y', min: 0, max: 100, step: 1, unit: '%' },
+    },
+    radial: {
+      spacingMm: { label: 'Ray Spacing', min: 0.4, max: 8, step: 0.05, unit: ' mm' },
+      centerX: { label: 'Center X', min: 0, max: 100, step: 1, unit: '%' },
+      centerY: { label: 'Center Y', min: 0, max: 100, step: 1, unit: '%' },
+      startAngleDeg: { label: 'Start Angle', min: 0, max: 360, step: 1, unit: '°' },
+    },
+    truchet: {
+      spacingMm: { label: 'Tile Size', min: 1, max: 20, step: 0.1, unit: ' mm' },
+      bands: { label: 'Arcs Per Corner', min: 1, max: 4, step: 1 },
+    },
+    hilbert: {
+      minCellMm: { label: 'Finest Cell', min: 0.4, max: 8, step: 0.05, unit: ' mm' },
+      maxCellMm: { label: 'Coarsest Cell', min: 1, max: 40, step: 0.5, unit: ' mm' },
+      roundness: { label: 'Corner Rounding', min: 0, max: 3, step: 1 },
+      contrast: { label: 'Tone Contrast', min: 0.2, max: 4, step: 0.05 },
+    },
+    /* end w2-image-a */
   };
   const HIDDEN = new Set(['stepMm', 'penWidthMm', 'maxLines', 'maxSamples', 'maxPoints', 'toneCutoff', 'maxPaths']);
 
