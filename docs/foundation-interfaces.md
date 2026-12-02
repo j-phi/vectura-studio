@@ -126,3 +126,27 @@ h.cancel(); sched.cancel('layer-3'); sched.cancelAll(); sched.destroy();
   re-request if they still want those. Chosen over a worker per key for simplicity and bounded thread count.
 - A throwing `onDraft`/`onResult` settles the job as `error` (and calls `onError`); a throwing `onError` is swallowed.
 - `timers`, `idle` and `microtask` options inject scheduling primitives for tests.
+
+## F5. `Vectura.InkMix` — ink roles and the pen-count fallback (`src/core/ink-mix.js`, w2-ink-a)
+
+An ink set names five roles in order: Key, Shadow, Accent, Tint, Paper (`Vectura.INK_SETS.ROLES`). Pen i of the
+sheet carries role i. Choosing n pens (1 to 5) uses the first n roles; a role without its own pen falls back along
+`INK_SETS.FALLBACK` (Tint -> Accent -> Shadow -> Key; Paper -> Tint -> ...), so any n gives a coherent sheet.
+
+```js
+const M = Vectura.InkMix;
+M.resolveRole('tint', 3);                         // 'accent'  (the role that supplies Tint at 3 pens)
+M.penIndexForRole('tint', 3);                     // 2
+M.resolvePenId('tint', { pens, count: 3 });       // id of pens[2]; defaults: pens = SETTINGS.pens, count = sheetCount()
+M.resolvePen('key');                              // pen object (pens[0] when nothing else matches)
+M.sheetCount() / M.setSheetCount(n);              // SETTINGS.inkMix.count, else min(pens, 5); not saved with the document
+M.screenAngles(n, base);                          // pen i at base + 180 * i / n degrees
+```
+
+- A generator or tone style requests a role instead of a pen index: set `path.meta.role = 'accent'` on its paths
+  (or `entry.role` on an Image Trace stack entry). Image Trace resolves it to `meta.penId` at generation time, so a
+  palette change (pen colors) repaints without regenerating geometry, and a pen-count change regenerates.
+- `INK_SETS.UI` holds the panel copy; `Vectura.InkLibrary` (`src/core/ink-library.js`) is the "My ink sets"
+  `UserLibraryStore` (key `vectura.inkSets`), separate from any document.
+- Applying a set (`UI.InkSetPanel.applySet`) adds the pens the count needs and never recolors existing pens unless
+  `recolor: true`.
