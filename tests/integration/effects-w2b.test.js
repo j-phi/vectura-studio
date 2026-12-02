@@ -109,4 +109,21 @@ describe('Wave 2 effects B: Roughen, Line filter, Image overlay', () => {
     expect(pic.querySelector('[data-act="choose"]')).toBeTruthy();
     expect(pic.querySelector('[data-act="clear"]').disabled).toBe(true);
   });
+
+  test('Roughen shows the Size unit beside the slider label and follows the unit toggle', async () => {
+    const id = engine.addLayer('lissajous');
+    select(id);
+    cmds.run('add', { ownerIds: [id], type: 'roughen' });
+    const e = engine.getLayerById(id).effects.slice(-1)[0];
+    cmds.select(id, e.id);
+    app.ui.buildControls();
+    doc.getElementById('fx-tab-effects').click();
+    await wait();
+    const unit = () => doc.querySelector('#left-section-effects [data-fx-keys="size"] .fx-unit');
+    expect(unit()).toBeTruthy();
+    expect(unit().textContent).toBe('mm');
+    cmds.editParams(id, e.id, (p) => { p.sizeUnit = 'pct'; }, { preview: false });
+    await wait();
+    expect(unit().textContent).toBe('%');
+  });
 });

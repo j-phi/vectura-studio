@@ -1,7 +1,7 @@
 /*
  * Vectura Studio - Line filter effect (registers into Vectura.Effects).
  * Shows only part of the drawing: a window of the drawing order (start %, end %, and an offset that wraps
- * around so it can be scrubbed or animated), or one path in every Nth with a phase. Inside keeps the chosen
+ * around so it can be scrubbed or animated; a Start after the End wraps too), or one path in every Nth with a phase. Inside keeps the chosen
  * paths; Outside keeps all the others.
  *
  * "Drawing order" is the order the plot draws in: meta.lineSortOrder when every path carries it, otherwise the
@@ -44,9 +44,8 @@
     const offset = num(p.offset, 0);
     const pos = ((r + 0.5) / n) * 100;
     const shifted = (((pos - offset) % 100) + 100) % 100;
-    const lo = Math.min(start, end);
-    const hi = Math.max(start, end);
-    return shifted >= lo && shifted < hi;
+    // Start after End wraps around the end of the drawing order: Start 80, End 20 keeps the last fifth and the first.
+    return start <= end ? (shifted >= start && shifted < end) : (shifted >= start || shifted < end);
   };
 
   E.register('linefilter', {

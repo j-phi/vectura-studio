@@ -48,18 +48,27 @@
     builtinRaster = { width: n, height: n, data };
     return builtinRaster;
   };
+  // Decodes in flight, by id: every apply during a decode used to start another one. Entries leave on completion.
+  const pendingDecodes = new Set();
+  // The picture is referenced by `imageId`, like the noise-rack images: the raster lives in the shared store
+  // (NOISE_IMAGES, which the project file saves) or the runtime store, so the effect params stay small. Documents
+  // saved before that carry the picture as an `imageSrc` data URL instead; those still decode on demand.
   const resolveImage = (p) => {
     const IS = Vectura.ImageSource;
     if (!IS) return null;
     if (!p.imageSrc && !p.imageId) return builtinImage();
     const store = IS.store || {};
-    if (p.imageId && store[p.imageId]) return store[p.imageId];
+    const shared = Vectura.NOISE_IMAGES || {};
+    if (p.imageId && (store[p.imageId] || shared[p.imageId])) return store[p.imageId] || shared[p.imageId];
     if (p.imageSrc) {
       const id = IS.hashStr ? IS.hashStr(p.imageSrc) : '';
       if (id && store[id]) return store[id];
-      // Not decoded yet (a file just opened): start it, pass the art through, and redraw when it lands.
-      if (typeof IS.decode === 'function') {
+      // Not decoded yet (a file just opened): start it once, pass the art through, and redraw when it lands.
+      if (typeof IS.decode === 'function' && !pendingDecodes.has(id || p.imageSrc)) {
+        const key = id || p.imageSrc;
+        pendingDecodes.add(key);
         IS.decode(p.imageSrc, (done) => {
+          pendingDecodes.delete(key);
           if (!done) return;
           const app = Vectura.app || window.app;
           if (app && typeof app.regen === 'function') app.regen();
