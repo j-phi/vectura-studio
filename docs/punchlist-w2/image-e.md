@@ -2,7 +2,7 @@
 
 ## Built
 - Weave "Engraved Ribbon" and "Stepped Bars" styles (`weaveStyle` ribbon/block; default `wave` = classic, byte-identical). Lines widen in shadow and vanish in light via several parallel offset passes inside a tone-driven ribbon. Controls: Lines, Line Angle, Max Width, Width Law (gamma), Light Cutoff, Width Passes, Pen Gap, Posterize Levels, Cell Width (bars), Relief Source (tone / blurred mask / none), Relief, Mask Blur, Carrier Wave (amp, length, row shift), Second Pen Offset (second copy on the next pen). Point budget with a note naming Lines / Width Passes / Cell Width.
-- Dotscreen "Glyph Field" (`glyphMode` on halftone.js, default off): square, hex, golden-angle, concentric lattices; glyphs cross, plus, x, dash, ellipse, circle, pen tap; size / angle / aspect from tone, fixed, or Noise Rack channels 1-4; collinear overlapping arms merge into one woven line; tone bands (1-4) pick pens; drop-out via Light Cutoff (dotThreshold). Halftone and Weave layers now host a Noise Rack stack (last in the panel).
+- Dotscreen "Glyph Field" (`glyphMode` on halftone.js, default off): square, hex, golden-angle, concentric lattices; glyphs cross, plus, x, dash, ellipse, circle, pen tap; size / angle / aspect from tone, fixed, or Noise Rack channels 1-4; collinear overlapping arms merge into one woven line; tone bands (1-4) pick pens; drop-out via Light Cutoff (dotThreshold). Halftone hosts a Noise Rack stack (last in the panel; its starter row is on so Noise Channel 1 works). Weave does not read a Noise Rack.
 - Presets: weave-engraved-portrait, weave-block-bars, dotscreen-cross-lattice-moire.
 
 ## Files touched
@@ -23,7 +23,9 @@ Shared (small, additive, w2-image-e blocks): index.html (3 script tags), src/con
 - None.
 
 ## Known gaps
-- Ribbon strokes are dense polylines (about 0.3-2.4 mm steps), not fitted beziers; ellipse/circle glyphs are 12-40 point polygons.
+- Ribbon and ellipse/circle glyph strokes are dense samples; they are no longer flagged straight, so the layer's Curves toggle fits beziers, but with Curves off they draw as polylines.
+- Lattices over 600k nodes are spread to a wider node pitch (note names Dot Spacing) rather than truncated.
+- A Noise Channel Source whose rack row is off or missing still falls back to tone.
 - Glyph node order is top to bottom, so hitting Max Dots leaves the bottom empty (note names Max Dots).
 - Second-pen offset and tone bands only assign pens when the document has more than one pen.
 - Visual check used busy line-art/mosaic reference images, not a smooth-tone portrait; preset tuning on a real photograph is not verified.

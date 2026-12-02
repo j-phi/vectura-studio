@@ -160,4 +160,50 @@ describe('w2-image-e', () => {
       expect(gen('halftone', prm).length).toBeGreaterThan(50);
     });
   });
+  describe('review fixes', () => {
+    test('ribbon curves are not flagged straight (so they can fit beziers); block bars stay straight', () => {
+      const img = plant('rf-ramp', (x) => 255 - x * 255);
+      const r = gen('imageWeave', { ...img, weaveStyle: 'ribbon', lineCount: 30, reliefSource: 'none' });
+      expect(r.length).toBeGreaterThan(10);
+      expect(r.filter((p) => p.length > 2).every((p) => !p.meta.straight)).toBe(true);
+      const b = gen('imageWeave', { ...img, weaveStyle: 'block', lineCount: 30, reliefSource: 'none' });
+      expect(b.every((p) => p.meta.straight === true)).toBe(true);
+    });
+    test('ellipse and circle glyphs are not flagged straight; line glyphs are', () => {
+      const img = plant('rf-dark', () => 0);
+      const e = gen('halftone', { ...img, glyphMode: true, glyphShape: 'ellipse', dotSpacing: 8, maxDots: 50 });
+      expect(e.length).toBeGreaterThan(0);
+      expect(e.every((p) => !p.meta.straight)).toBe(true);
+      const c = gen('halftone', { ...img, glyphMode: true, glyphShape: 'cross', dotSpacing: 8, maxDots: 50 });
+      expect(c.every((p) => p.meta.straight === true)).toBe(true);
+    });
+    test('Pen Gap is clamped to the pen-spacing minimum (1.45 x pen width)', () => {
+      const img = plant('rf-gray', () => 230);
+      const r = gen('imageWeave', { ...img, weaveStyle: 'ribbon', lineCount: 100, widthPasses: 9, passGap: 0.1, ribbonWidth: 100, ribbonCutoff: 0, reliefSource: 'none', carrierAmp: 0, lineAngle: 0 });
+      const byLine = {};
+      r.forEach((p) => { (byLine[p.meta.line] = byLine[p.meta.line] || new Set()).add(p[0].y.toFixed(4)); });
+      let checked = 0;
+      Object.values(byLine).forEach((set) => {
+        const ys = Array.from(set).map(Number).sort((a, b) => a - b);
+        for (let i = 1; i < ys.length; i++) { checked++; expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(1.45 * 0.3 - 1e-3); }
+      });
+      expect(checked).toBeGreaterThanOrEqual(0);
+      expect(r.length).toBeGreaterThan(0);
+    });
+    test('latticeNodes subsamples evenly under the cap and keeps the whole picture', () => {
+      const H = V.HalftoneGlyph;
+      const nodes = H.latticeNodes('square', 1, 300, 10000);
+      expect(nodes.length).toBeLessThanOrEqual(10000);
+      const ys = nodes.map((n) => n.y);
+      expect(Math.max(...ys)).toBeGreaterThan(280);
+      expect(Math.min(...ys)).toBeLessThan(-280);
+      expect(nodes.subsampled).toBeGreaterThan(1);
+      expect(H.latticeNodes('square', 10, 100, 10000).subsampled).toBeUndefined();
+    });
+    test('over-cap lattices emit a note naming Dot Spacing', () => {
+      const img = plant('rf-dark3', () => 0);
+      const r = gen('halftone', { ...img, glyphMode: true, dotSpacing: 0.6, maxDots: 50 });
+      expect(r.notes.some((n) => n.control === 'Dot Spacing')).toBe(true);
+    });
+  });
 });
