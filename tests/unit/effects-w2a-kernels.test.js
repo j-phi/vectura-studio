@@ -45,13 +45,29 @@ describe('wave 2 effects-a kernels', () => {
       expect(total(res.paths)).toBeCloseTo(80, 6);
     });
 
-    test('voronoi cut pieces are nearest-site consistent at their midpoints, and reassemble to full length', () => {
+    test('voronoi cut pieces each lie in one cell (nearest site at the midpoint and quarter points) and reassemble to full length', () => {
       const model = CC.voronoiModel(box, 12, 3);
       const ident = () => ({ cx: 0, cy: 0, cos: 1, sin: 0, s: 1, dx: 0, dy: 0 });
       const src = [line(0, 10, 100, 90)];
       const res = CC.cut(src, model, ident, { minPieceMm: 0 });
       expect(res.paths.length).toBeGreaterThan(1);
       expect(total(res.paths)).toBeCloseTo(total(src), 5);
+      const at = (path, f) => {
+        const L = plen(path); let want = L * f;
+        for (let i = 1; i < path.length; i += 1) {
+          const seg = dist(path[i - 1], path[i]);
+          if (want <= seg) { const t = seg ? want / seg : 0; return { x: path[i - 1].x + (path[i].x - path[i - 1].x) * t, y: path[i - 1].y + (path[i].y - path[i - 1].y) * t }; }
+          want -= seg;
+        }
+        return path[path.length - 1];
+      };
+      const ids = res.paths.map((piece) => {
+        const mid = model.locate(at(piece, 0.5).x, at(piece, 0.5).y);
+        [0.25, 0.75].forEach((f) => { const q = at(piece, f); expect(model.locate(q.x, q.y)).toBe(mid); });
+        return mid;
+      });
+      // neighbouring pieces belong to different cells
+      for (let i = 1; i < ids.length; i += 1) expect(ids[i]).not.toBe(ids[i - 1]);
     });
 
     test('glass cut splits a line through the impact into rays and rings and keeps its length', () => {
@@ -196,6 +212,26 @@ describe('wave 2 effects-a kernels', () => {
       const bottom = pt('arc', 0, 0, 100, { hDistort: 100 });
       expect(Math.abs(top.x - 50)).toBeLessThan(50);
       expect(Math.abs(bottom.x - 50)).toBeGreaterThan(50);
+    });
+
+    test('stepHint follows the axis that bends: a wide, short box with Wave still gets fine vertical steps', () => {
+      // 200 x 10 mm art, Wave at Bend 100: a vertical line swings +-20 mm sideways over one 10 mm period
+      const art = [line(0, 0, 200, 0), line(0, 0, 0, 10), line(200, 10, 200, 0), line(0, 10, 200, 10)];
+      const eff = mk(E, 'warp', { style: 'wave', bend: 100, hDistort: 0, vDistort: 0 });
+      expect(E.get('warp').stepHint(eff.params, bboxCtx(art))).toBeLessThan(0.5);
+      // same for Bulge
+      expect(E.get('warp').stepHint({ ...eff.params, style: 'bulge' }, bboxCtx(art))).toBeLessThan(1);
+    });
+
+    test('art outside the box bends smoothly across the box edge (no kink where the clamp used to start)', () => {
+      const slope = (x0, x1) => (pt('arc', 100, x1, 0).y - pt('arc', 100, x0, 0).y) / (x1 - x0);
+      const inside = slope(98, 99.9);
+      const outside = slope(100.1, 102);
+      expect(Math.abs(inside)).toBeGreaterThan(1);
+      expect(Math.abs(outside - inside) / Math.abs(inside)).toBeLessThan(0.15);
+      // bounded far away (no runaway), and inside the box nothing changed
+      expect(Math.abs(pt('arc', 100, 5000, 0).y)).toBeLessThan(200);
+      expect(pt('arc', 100, 50, 0).y).toBeCloseTo(-50, 6);
     });
 
     test('stepHint asks the registry to split long segments finely enough for a smooth bend', () => {

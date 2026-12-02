@@ -21,7 +21,9 @@
   const L = CFG.labels || {};
 
   const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
-  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  // Position across the box, 0..1 inside. Outside it the value continues past the edge with the same slope but
+  // saturates (t/(1+|t|)), so art beyond the box bends smoothly instead of kinking where a hard clamp starts.
+  const soft01 = (v) => (v < 0 ? v / (1 - v) : v > 1 ? 1 + (v - 1) / v : v);
   const boxOf = (ctx) => {
     const b = (ctx && ctx.bbox) || {};
     const minX = num(b.minX, 0);
@@ -38,8 +40,8 @@
     const vd = num(p.vDistort) / 100;
     const u = (x - box.minX) / box.w;
     const v = (y - box.minY) / box.h;
-    const uc = clamp01(u);
-    const vc = clamp01(v);
+    const uc = soft01(u);
+    const vc = soft01(v);
     let dx = 0;
     let dy = 0;
     switch (p.style) {
@@ -79,18 +81,28 @@
     envelope: { strength: true, falloff: true, seed: false },
     pointwise: true,
     needsResample: true,
-    // A chord under a bend of amplitude A and wavenumber k sags A k^2 step^2 / 8: split before it shows.
+    // A chord under a bend of amplitude A and wavenumber k sags A k^2 step^2 / 8: split before it shows. Both axes
+    // bend: y moves along the width (arc, flag, wave, bulge) and x moves along the height (wave, bulge), so the step
+    // is the finer of the two, each from its own amplitude and wavenumber (a wide, short box still needs fine steps
+    // to follow a vertical line).
     stepHint: (p, ctx) => {
       const box = boxOf(ctx);
       const s = Math.abs(num(p.bend)) / 100;
       const dist = Math.max(Math.abs(num(p.hDistort)), Math.abs(num(p.vDistort))) / 100;
       if (s < 1e-6 && dist < 1e-6) return Infinity;
       const sag = ((CFG.adaptive || {}).twistSagMm || 0.05);
-      const k = ((p.style === 'arc' || p.style === 'bulge' ? 1 : 2) * Math.PI) / Math.max(1, box.w);
-      const amp = Math.max(s * box.h * 0.5, s * box.w * 0.25, 1e-6);
-      const bend = s > 1e-6 ? Math.sqrt((8 * sag) / (amp * k * k)) : Infinity;
-      // Perspective bends a straight diagonal only slightly: about 40 samples across the art is plenty.
-      return Math.min(bend, Math.max(box.w, box.h) / 40);
+      const turns = (p.style === 'wave' || p.style === 'flag') ? 2 : 1;
+      const style = p.style || 'arc';
+      const ampY = s * box.h * (style === 'bulge' ? 0.25 : 0.5); // y displacement, varies along x
+      const ampX = style === 'bulge' ? s * box.w * 0.25 : style === 'wave' ? s * box.w * 0.1 : 0; // x displacement, varies along y
+      const stepFor = (amp, len) => {
+        if (amp < 1e-9) return Infinity;
+        const k = (turns * Math.PI) / Math.max(1, len);
+        return Math.sqrt((8 * sag) / (amp * k * k));
+      };
+      const bend = Math.min(stepFor(ampY, box.w), stepFor(ampX, box.h));
+      // Perspective bends a straight diagonal only slightly: about 40 samples across the art's shorter side is plenty.
+      return Math.min(bend, Math.min(box.w, box.h) / 40);
     },
     apply(paths, p, ctx) {
       const box = boxOf(ctx);
