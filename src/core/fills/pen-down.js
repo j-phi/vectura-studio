@@ -45,9 +45,46 @@
         });
       }
     });
+    // ---- edge index: a uniform grid over the edge boxes (distance / crossing queries) plus per-row lists of the
+    // edges that span each row (even-odd ray test), so a query touches a few edges, not all of them. ----
+    let gx0 = Infinity; let gy0 = Infinity; let gx1 = -Infinity; let gy1 = -Infinity;
+    for (const e of edges) { gx0 = Math.min(gx0, e.minX); gy0 = Math.min(gy0, e.minY); gx1 = Math.max(gx1, e.maxX); gy1 = Math.max(gy1, e.maxY); }
+    const gDim = Math.max(1, Math.min(256, Math.ceil(Math.sqrt(edges.length) / 2)));
+    const gw = Math.max(1e-9, (gx1 - gx0) / gDim); const gh = Math.max(1e-9, (gy1 - gy0) / gDim);
+    const cellOf = (v, v0, size) => Math.max(0, Math.min(gDim - 1, Math.floor((v - v0) / size)));
+    const cells = new Array(gDim * gDim);
+    const rowsIdx = new Array(gDim);
+    edges.forEach((e, idx) => {
+      const c0 = cellOf(e.minX, gx0, gw); const c1 = cellOf(e.maxX, gx0, gw);
+      const r0 = cellOf(e.minY, gy0, gh); const r1 = cellOf(e.maxY, gy0, gh);
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) { const k = r * gDim + c; (cells[k] || (cells[k] = [])).push(idx); }
+        if (e.ay !== e.by) (rowsIdx[r] || (rowsIdx[r] = [])).push(idx);
+      }
+    });
+    const stamp = new Int32Array(edges.length); let stampId = 0;
+    let work = 0; // edge examinations so far (the join budget reads this)
+    const candidates = (minX, maxX, minY, maxY) => {
+      const out = [];
+      if (maxX < gx0 || minX > gx1 || maxY < gy0 || minY > gy1) return out;
+      stampId += 1;
+      const c0 = cellOf(minX, gx0, gw); const c1 = cellOf(maxX, gx0, gw);
+      const r0 = cellOf(minY, gy0, gh); const r1 = cellOf(maxY, gy0, gh);
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) {
+          const list = cells[r * gDim + c];
+          if (!list) continue;
+          for (let n = 0; n < list.length; n++) { const i = list[n]; if (stamp[i] !== stampId) { stamp[i] = stampId; out.push(i); } }
+        }
+      }
+      return out;
+    };
     const distToEdges = (x, y, limit) => {
       let best = Infinity;
-      for (const e of edges) {
+      const cand = candidates(x - limit, x + limit, y - limit, y + limit);
+      work += cand.length;
+      for (const idx of cand) {
+        const e = edges[idx];
         if (x < e.minX - limit || x > e.maxX + limit || y < e.minY - limit || y > e.maxY + limit) continue;
         const dx = e.bx - e.ax; const dy = e.by - e.ay;
         const l2 = dx * dx + dy * dy;
@@ -59,8 +96,13 @@
       return best;
     };
     const evenOdd = (x, y) => {
+      if (y < gy0 || y > gy1) return false;
+      const list = rowsIdx[cellOf(y, gy0, gh)];
+      if (!list) return false;
+      work += list.length;
       let inside = false;
-      for (const e of edges) {
+      for (let n = 0; n < list.length; n++) {
+        const e = edges[list[n]];
         if ((e.ay > y) !== (e.by > y)) {
           const xi = e.ax + ((y - e.ay) / (e.by - e.ay)) * (e.bx - e.ax);
           if (x < xi) inside = !inside;
@@ -75,7 +117,10 @@
       const minX = Math.min(a.x, b.x); const maxX = Math.max(a.x, b.x);
       const minY = Math.min(a.y, b.y); const maxY = Math.max(a.y, b.y);
       const rx = b.x - a.x; const ry = b.y - a.y;
-      for (const e of edges) {
+      const cand = candidates(minX - EPS, maxX + EPS, minY - EPS, maxY + EPS);
+      work += cand.length;
+      for (const idx of cand) {
+        const e = edges[idx];
         if (e.maxX < minX - EPS || e.minX > maxX + EPS || e.maxY < minY - EPS || e.minY > maxY + EPS) continue;
         const sx = e.bx - e.ax; const sy = e.by - e.ay;
         const den = rx * sy - ry * sx;
@@ -102,7 +147,7 @@
       for (const e of edges) { minX = Math.min(minX, e.minX); minY = Math.min(minY, e.minY); maxX = Math.max(maxX, e.maxX); maxY = Math.max(maxY, e.maxY); }
       return { minX, minY, maxX, maxY };
     };
-    return { containsOrOn, crossesBoundary, segmentInside, edgeCount: edges.length, bounds };
+    return { containsOrOn, crossesBoundary, segmentInside, edgeCount: edges.length, bounds, work: () => work };
   };
 
   // Semicircular fillet for a U-turn link a->b between antiparallel rows. Returns interior points or null.
@@ -148,7 +193,8 @@
     const spacing = Math.max(0.05, num(options.spacing, 1));
     const maxLink = Math.max(spacing, num(options.maxLinkMm, spacing * 3));
     const round = !!options.round;
-    const stats = { before: paths.length, after: 0, links: 0, linkMidpoints: [], rounded: 0 };
+    const maxWork = Math.max(1000, num(options.maxWork, 6000000));
+    const stats = { before: paths.length, after: 0, links: 0, linkMidpoints: [], rounded: 0, edgeChecks: 0, budgetHit: false };
     const out = [];
     out.stats = stats;
     if (!paths.length || !tester.edgeCount) {
@@ -208,6 +254,7 @@
       let chain = start.p.slice();
       let chainMeta = start.p.meta ? { ...start.p.meta } : null;
       for (;;) {
+        if (tester.work() > maxWork) { stats.budgetHit = true; break; }
         const e = chain[chain.length - 1];
         const cands = nearby(e.x, e.y);
         let took = false;
@@ -237,6 +284,7 @@
       out.push(chain);
     }
 
+    stats.edgeChecks = tester.work();
     if (options.outline) {
       (regions || []).forEach((poly) => {
         if (!Array.isArray(poly) || poly.length < 3) return;

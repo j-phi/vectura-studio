@@ -13,7 +13,7 @@
 (function registerFillsExt(root) {
   'use strict';
   const Vectura = (root.Vectura = root.Vectura || {});
-  const cfg = () => Vectura.FILLS_GUIDED_CONFIG || { PEN_DOWN_TYPES: ['hatch', 'guided'], DENSITY_SPACING_REF: 16, MAX_LINES: 6000, MAX_POINTS: 400000 };
+  const cfg = () => Vectura.FILLS_GUIDED_CONFIG || { PEN_DOWN_TYPES: ['hatch', 'guided'], DENSITY_SPACING_REF: 16, MAX_LINES: 6000, MAX_POINTS: 400000, PEN_DOWN_MAX_CHECKS: 6000000 };
 
   const notes = new Map();
   const NOTE_CAP = 200;
@@ -95,7 +95,11 @@
       maxLinkMm: spacing * 3 + num(fill.penDownInset, 0) * 2,
       round: on(fill.penDownRound),
       outline: on(fill.penDownOutline),
+      maxWork: cfg().PEN_DOWN_MAX_CHECKS,
     });
+    if (joined.stats && joined.stats.budgetHit) {
+      setNotes(fill.id, notesFor(fill.id).concat([{ control: 'Pen down', message: 'Pen down stopped joining rows early to keep the app responsive: the shape has too many edges for the number of rows. Lower Density, or simplify the shape, to join every row.' }]));
+    }
     return joined;
   };
 

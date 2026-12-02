@@ -326,3 +326,33 @@ describe('Pen-down link spacing (review fix)', () => {
     expect(opts.spacing).toBeCloseTo(16 / 5, 6);
   });
 });
+
+describe('Pen-down edge index and budget (review fix)', () => {
+  const PD = require('../../src/core/fills/pen-down.js');
+  const bigCircle = circle(0, 0, 200, 6000);
+  const chordRows = (n) => {
+    const rows = [];
+    for (let i = 1; i < n; i++) {
+      const y = -190 + (380 * i) / n;
+      const x = Math.sqrt(200 * 200 - y * y) - 1;
+      rows.push(i % 2 ? [{ x: -x, y }, { x, y }] : [{ x, y }, { x: -x, y }]);
+    }
+    return rows;
+  };
+
+  test('link tests touch a handful of edges, not every edge, per sample', () => {
+    const rows = chordRows(120);
+    const joined = PD.join(rows, [bigCircle], { spacing: 3.2 });
+    expect(joined.stats.links).toBeGreaterThan(100);
+    // unindexed: each link scans ~6000 edges several times over (> 2.5e6 for 120 links)
+    expect(joined.stats.edgeChecks).toBeLessThan(joined.stats.links * 1500);
+  });
+
+  test('a work budget stops linking early and reports it, leaving the rows as separate strokes', () => {
+    const rows = chordRows(120);
+    const joined = PD.join(rows, [bigCircle], { spacing: 3.2, maxWork: 1000 });
+    expect(joined.stats.budgetHit).toBe(true);
+    expect(joined.length).toBeGreaterThan(50);
+    expect(joined.reduce((n, p) => n + p.length, 0)).toBe(rows.reduce((n, p) => n + p.length, 0));
+  });
+});
