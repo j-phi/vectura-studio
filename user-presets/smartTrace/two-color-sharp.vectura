@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Two Color, Sharp",
+  "meta": { "presetId": "smarttrace-two-color-sharp", "group": "Logos", "system": "smartTrace", "savedAt": 0 },
+  "layers": [ { "type": "smartTrace", "params": { "mode": "shapes", "colors": 2, "dropBackground": true, "penPerColor": false, "speckle": 0.5, "cornerThreshold": 40, "traceSmoothing": 15 } } ]
+}

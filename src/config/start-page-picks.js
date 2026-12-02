@@ -87,6 +87,7 @@
     shapePack: 'Studies',
     imageWeave: 'Studies',
     imageTrace: 'Studies',
+    smartTrace: 'Studies', // w2-image-c
     rasterPlane: 'Studies',
     svgDistort: 'Studies',
     text: 'Studies',

@@ -34,6 +34,10 @@
       'Renders a picture as parallel lines that waver side to side, with darkness driving both the wave amplitude and frequency — shadows wobble tightly, highlights flatten. Lines can join into one continuous boustrophedon stroke. Engraved Ribbon and Stepped Bars styles draw each line as a ribbon of parallel pen passes that swells in shadow, vanishes in light and bows with the picture\'s relief.',
     imageTrace:
       'Traces a photo into pen strokes through the tone engine: pick hatch, cross-hatch, waves or contour (and any other registered style) from thumbnails of your own picture, stack up to three styles with tonal masks and their own pens, and keep every line at least 1.45 times the pen width apart. Shows the metres of ink the layer will use.',
+    /* w2-image-c */
+    smartTrace:
+      'Turns a bitmap (a logo or line drawing) into editable vectors. Shapes mode reduces the picture to a few colors and fits smooth bezier outlines to each one, with holes kept, so existing fills can fill them. Centre-line mode thins dark strokes to a single pen line.',
+    /* end w2-image-c */
     squiggleSpiral:
       'One continuous Archimedean spiral whose line carries a sine squiggle perpendicular to the path. Darker areas of a picture (or a radial ramp or noise field) make bigger squiggles.',
     waveInterference:

@@ -1702,6 +1702,32 @@
       { type: 'section', label: 'Styles' },
       { id: 'stack', label: 'Styles', type: 'imageTraceStack' },
     ],
+    /* w2-image-c */
+    smartTrace: [
+      { type: 'section', label: 'Source' },
+      { id: 'imageSrc', label: 'Picture', type: 'imageUpload' },
+      { type: 'section', label: 'Trace' },
+      {
+        id: 'mode',
+        label: 'Mode',
+        type: 'select',
+        options: [
+          { value: 'shapes', label: 'Shapes (filled outlines)' },
+          { value: 'centerline', label: 'Centre-line (strokes)' },
+        ],
+      },
+      { id: 'colors', label: 'Colors', type: 'range', min: 2, max: 16, step: 1, showIf: (p) => p.mode !== 'centerline' },
+      { id: 'dropBackground', label: 'Skip Background Color', type: 'checkbox', showIf: (p) => p.mode !== 'centerline' },
+      { id: 'penPerColor', label: 'One Pen Per Color', type: 'checkbox', showIf: (p) => p.mode !== 'centerline' },
+      { id: 'threshold', label: 'Threshold', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => p.mode === 'centerline' },
+      { id: 'invert', label: 'Invert', type: 'checkbox', showIf: (p) => p.mode === 'centerline' },
+      { type: 'section', label: 'Cleanup' },
+      { id: 'speckle', label: 'Speckle Filter', type: 'range', min: 0, max: 20, step: 0.1, displayUnit: 'mm²' },
+      { id: 'cornerThreshold', label: 'Corner Threshold', type: 'range', min: 5, max: 175, step: 1, displayUnit: '°', showIf: (p) => p.mode !== 'centerline' },
+      { id: 'traceSmoothing', label: 'Smoothing', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%' },
+      { id: 'pruneLength', label: 'Prune Length', type: 'range', min: 0, max: 30, step: 0.5, displayUnit: 'mm', showIf: (p) => p.mode === 'centerline' },
+    ],
+    /* end w2-image-c */
     squiggleSpiral: [
       { type: 'section', label: 'Spiral' },
       { id: 'spacing', label: 'Spacing', type: 'range', min: 0.8, max: 20, step: 0.1, displayUnit: 'mm', randomMin: 1.5, randomMax: 8 },
@@ -3096,6 +3122,7 @@
     'topoform', 'rasterPlane', 'text', 'halftone', 'imageWeave', 'imageTrace',
     'stitch', 'moire',
     'marbling', 'radialRays', /* w2-gen-c */
+    'smartTrace', /* w2-image-c */
     'squiggleSpiral', 'waveInterference',
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
   ];
