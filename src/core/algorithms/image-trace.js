@@ -47,9 +47,11 @@
     return CONFIG.masks[mode] || CONFIG.masks.all;
   };
 
+  // w2-image-b: params a style wants on a NEW entry (kept out of style.defaults so older saved layers behave as before).
+  const newEntryParams = (style) => ({ ...((Vectura.TONE_CONFIG && Vectura.TONE_CONFIG.newEntryParams && Vectura.TONE_CONFIG.newEntryParams[style]) || {}) });
   const newEntry = (style = 'hatch', extra = {}) => ({
     id: `s${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`,
-    style, visible: true, mask: 'all', maskLo: 0.3, maskHi: 1, penId: '', params: {}, ...extra,
+    style, visible: true, mask: 'all', maskLo: 0.3, maskHi: 1, penId: '', params: newEntryParams(style), ...extra,
   });
 
   const defaultStack = () => [{
@@ -263,6 +265,7 @@
     maskRange,
     normalizeStack,
     newEntry,
+    newEntryParams,
     defaultStack,
     clipPathToMask,
     generateEntry,
