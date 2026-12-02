@@ -25,6 +25,7 @@ Shared (small, additive, w2-effects-a blocks): index.html (script tags), src/con
 - No bespoke thumbnails in effect-thumb.js (generic live thumbnail only).
 - Warp guide is a faint warped outline of the layer box; no draggable handles on the box edges.
 - Shatter ring cracks are circular arcs and rays are straight; sources are cut exactly but a closed path split across cells yields separate open pieces.
+- Warp: the resample step comes from the finer of the horizontal and vertical bend (a wide, short box with Wave or Bulge splits at the registry's 0.25 mm floor); art outside the box continues the bend with the same slope and saturates (C1 at the edge), it is no longer clamped.
 - Cut notice map is module-level, not serialized.
 
 ## PRH ideas
