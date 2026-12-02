@@ -69,6 +69,7 @@
     text:         () => layerSvg(`<path d="M2.3 10 6 2l3.7 8" /><path d="M3.7 6.6h4.6"/>`),
     halftone:     () => layerSvg(`<circle cx="3.2" cy="3.4" r="1.7" fill="currentColor" stroke="none"/><circle cx="8.4" cy="3.6" r=".9" fill="currentColor" stroke="none"/><circle cx="3.5" cy="8.4" r="1" fill="currentColor" stroke="none"/><circle cx="8.4" cy="8.2" r="1.8" fill="currentColor" stroke="none"/>`),
     imageWeave:   () => layerSvg(`<path d="M1.4 3.3q2.3 1.8 4.6 0t4.6 0"/><path d="M1.4 6q2.3 1.8 4.6 0t4.6 0"/><path d="M1.4 8.7q2.3 1.8 4.6 0t4.6 0"/>`),
+    smartTrace:   () => layerSvg(`<path d="M1.6 9.4C1.6 4 4 2 6 2s4.4 2 4.4 7.4z"/><circle cx="6" cy="6.6" r="1.2"/>`)/* w2-image-c */,
     imageTrace:   () => layerSvg(`<path d="M1.6 2.6h8.8M1.6 5.2h8.8M1.6 7.8h8.8"/><path d="M2.2 10 5 1.8M5 10l2.8-8.2"/>`),
     squiggleSpiral: () => layerSvg(`<path d="M6 6.2q.5-.6 1 0t.2 1.2-1.3.9-1.8-.2-.8-1.9.9-1.9 2.2-.6 2.3.7.8 2.4"/>`),
     waveInterference: () => layerSvg(`<circle cx="4.2" cy="6" r="1.4"/><circle cx="4.2" cy="6" r="3.2"/><circle cx="7.8" cy="6" r="1.4"/><circle cx="7.8" cy="6" r="3.2"/>`),

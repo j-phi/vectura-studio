@@ -238,6 +238,13 @@
         "params": {}
       },
       {
+        "id": "smarttrace-default",
+        "name": "Default",
+        "preset_system": "smartTrace",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "spiral-default",
         "name": "Default",
         "preset_system": "spiral",
@@ -3772,6 +3779,49 @@
           "padding": 1,
           "attempts": 400,
           "segments": 24
+        }
+      },
+      {
+        "id": "smarttrace-line-drawing-centerline",
+        "name": "Line Drawing, Centre-line",
+        "preset_system": "smartTrace",
+        "group": "Line Art",
+        "params": {
+          "mode": "centerline",
+          "threshold": 50,
+          "speckle": 0.4,
+          "traceSmoothing": 50,
+          "pruneLength": 3
+        }
+      },
+      {
+        "id": "smarttrace-logo-4-color",
+        "name": "Logo, 4 Colors",
+        "preset_system": "smartTrace",
+        "group": "Logos",
+        "params": {
+          "mode": "shapes",
+          "colors": 4,
+          "dropBackground": true,
+          "penPerColor": true,
+          "speckle": 0.3,
+          "cornerThreshold": 55,
+          "traceSmoothing": 40
+        }
+      },
+      {
+        "id": "smarttrace-two-color-sharp",
+        "name": "Two Color, Sharp",
+        "preset_system": "smartTrace",
+        "group": "Logos",
+        "params": {
+          "mode": "shapes",
+          "colors": 2,
+          "dropBackground": true,
+          "penPerColor": false,
+          "speckle": 0.5,
+          "cornerThreshold": 40,
+          "traceSmoothing": 15
         }
       },
       {

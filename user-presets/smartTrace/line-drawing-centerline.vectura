@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Line Drawing, Centre-line",
+  "meta": { "presetId": "smarttrace-line-drawing-centerline", "group": "Line Art", "system": "smartTrace", "savedAt": 0 },
+  "layers": [ { "type": "smartTrace", "params": { "mode": "centerline", "threshold": 50, "speckle": 0.4, "traceSmoothing": 50, "pruneLength": 3 } } ]
+}
