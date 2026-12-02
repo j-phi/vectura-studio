@@ -591,6 +591,34 @@
     return mode;
   };
 
+  /* w2-fills: guided fill + pen-down record fields, driven by Vectura.FILLS_GUIDED_CONFIG.PARAMS */
+  const _guidedRecordFields = (fillParams) => {
+    const rows = Vectura.FILLS_GUIDED_CONFIG?.PARAMS || [];
+    const out = {};
+    rows.forEach(([recKey, paramKey, def]) => { out[recKey] = fillParams[paramKey] ?? def; });
+    return out;
+  };
+  // Resolve what a guided fill needs from the document: guide curves of the chosen layer and the host layer's
+  // painted density map. Explicit rec.guidePaths (tests, imports) win over a layer lookup.
+  const _resolveGuidedInputs = (rec, hostLayer) => {
+    const extra = {};
+    if (rec.fillType !== 'guided') return extra;
+    if (Array.isArray(rec.guidePaths) && rec.guidePaths.length) {
+      extra.guidePaths = rec.guidePaths;
+    } else if (rec.guideLayerId) {
+      const engine = Vectura.app?.engine || (typeof window !== 'undefined' ? window.app?.engine : null);
+      const gl = (engine?.layers || []).find((l) => l && l.id === rec.guideLayerId);
+      if (gl && !gl.isGroup && gl !== hostLayer) {
+        const src = Array.isArray(gl.paths) ? gl.paths : [];
+        extra.guidePaths = src.filter((p) => Array.isArray(p) && p.length >= 2).map((p) => p.map((q) => ({ x: q.x, y: q.y })));
+      }
+    }
+    const maps = hostLayer && Vectura.InfluenceMaps?.forGenerator?.(hostLayer);
+    if (maps && maps.density) extra.densityAt = (x, y) => maps.sampleDensity(x, y);
+    return extra;
+  };
+  /* end w2-fills */
+
   const buildFillRecord = (targetEntry, fillParams = {}) => ({
     id: newFillId(),
     fillType: _normalizeFillMode(fillParams.fillMode ?? fillParams.fillType ?? 'hatch', fillParams),
@@ -668,6 +696,9 @@
     removeSeams: fillParams.tileRemoveSeams ?? true,
     sensitivity: fillParams.fillSensitivity ?? 5,
     penId: fillParams.penId ?? null,
+    /* w2-fills */
+    ..._guidedRecordFields(fillParams),
+    /* end w2-fills */
     region: clonePolygon(targetEntry.polygon),
     innerRegion: targetEntry.innerPolygon ? clonePolygon(targetEntry.innerPolygon) : null,
     loopId: targetEntry.loopId,
@@ -763,8 +794,9 @@
   // overrides `regions` (computed from region + optional innerRegion XOR hole)
   // and `penWidth` (resolved from the rec's penId) after the spread so the
   // computed values always win even if a stale key ever lands on the record.
-  const buildFillArg = (rec) => ({
+  const buildFillArg = (rec, hostLayer = null) => ({
     ...rec,
+    ..._resolveGuidedInputs(rec, hostLayer),
     // When innerRegion is set (band/donut fill), include it in regions so
     // the generator's compositeContainsPoint XOR logic excludes the hole.
     regions: rec.innerRegion ? [rec.region, rec.innerRegion] : [rec.region],
@@ -780,7 +812,7 @@
       if (!rec || !rec.region || rec.fillType === 'none') continue;
       let paths;
       try {
-        paths = gen(buildFillArg(rec)) || [];
+        paths = gen(buildFillArg(rec, layer)) || [];
       } catch (err) {
         if (typeof console !== 'undefined') console.warn('[PaintBucketOps] fill generator failed', err);
         paths = [];
@@ -799,13 +831,13 @@
   // Generate baked paths for a single fill record (mirrors the per-record
   // loop body of generateGeometryForLayer, scoped to one record so expandFill
   // can split records into separate output layers).
-  const generatePathsForFillRecord = (rec) => {
+  const generatePathsForFillRecord = (rec, hostLayer = null) => {
     const gen = Vectura.AlgorithmRegistry?._generatePatternFillPaths;
     if (typeof gen !== 'function') return [];
     if (!rec || !rec.region || rec.fillType === 'none') return [];
     let paths;
     try {
-      paths = gen(buildFillArg(rec)) || [];
+      paths = gen(buildFillArg(rec, hostLayer)) || [];
     } catch (err) {
       if (typeof console !== 'undefined') console.warn('[PaintBucketOps] fill generator failed', err);
       paths = [];
@@ -859,7 +891,7 @@
     const records = layer.fills.slice();
     const fillChildren = [];
     records.forEach((rec, i) => {
-      const paths = generatePathsForFillRecord(rec);
+      const paths = generatePathsForFillRecord(rec, layer);
       if (!paths.length) return; // Skip records that produce no geometry.
       const child = new Layer(nextLayerId(engine), 'shape', `Fill ${i + 1} (${rec.fillType || 'hatch'})`);
       child.type = 'shape';

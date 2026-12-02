@@ -50,7 +50,10 @@
   // Default is `density: true` — only the six B-series fills below opt out.
   const FILL_CAPS = {
     none:        { angle: false, amplitude: false, dotSize: false, shift: false, density: false },
-    hatch:       { angle: true,  amplitude: false, dotSize: false, shift: true,  lineCount: true },
+    hatch:       { angle: true,  amplitude: false, dotSize: false, shift: true,  lineCount: true, /* w2-fills */ penDown: true, penDownRound: true, penDownOutline: true, penDownInset: true /* end w2-fills */ },
+    /* w2-fills */
+    guided:      { angle: true,  amplitude: false, dotSize: false, shift: false, guidedStyle: true, guideLayer: true, guideReach: true, guideStrength: true, guideTighten: true, guideWaviness: true, guideSeed: true, penDown: true, penDownRound: true, penDownOutline: true, penDownInset: true },
+    /* end w2-fills */
     vhatch:      { angle: true,  amplitude: false, dotSize: false, shift: true  },
     dhatch45:    { angle: true,  amplitude: false, dotSize: false, shift: true  },
     dhatch135:   { angle: true,  amplitude: false, dotSize: false, shift: true  },

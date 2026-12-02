@@ -4838,6 +4838,13 @@
     const prev = _compositeNonzero;
     _compositeNonzero = (fill && fill.windingRule === 'nonzero');
     try {
+      /* w2-fills */
+      const ext = window.Vectura.FillsExt;
+      if (ext && ext.handles(fill)) {
+        const viaExt = ext.run(fill, _runPatternFill, { getFillRegions, insetPolygon, polyArea });
+        if (viaExt) return viaExt;
+      }
+      /* end w2-fills */
       return _runPatternFill(fill);
     } finally {
       _compositeNonzero = prev;
