@@ -81,7 +81,7 @@
   ];
 
   const UI = Object.freeze({
-    BUTTON: 'Brand papers…',
+    BUTTON: 'Brands…',
     BUTTON_TITLE: 'Apply a named sheet (Bristol, Canson XL Marker, Strathmore, Arches, kraft, black…) and save it to My papers',
     TOAST_APPLIED: 'Applied {name} (saved in My papers)',
     TOAST_FAILED: 'Could not save {name} to My papers',
