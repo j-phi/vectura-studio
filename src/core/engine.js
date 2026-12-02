@@ -3259,9 +3259,69 @@
       // Group effects outside the mask boundary: they run on the masked result.
       if (layer.parentId) currentPaths = this._applyGroupEffectsForLeaf(layer, currentPaths, 'outside');
 
+      /* w2-lettering */
+      currentPaths = this._applySignatureKnockouts(layer, currentPaths);
+      /* end w2-lettering */
+
       layer.displayPaths = currentPaths;
       layer.displayStats = countPathPoints(currentPaths);
     }
+
+    /* w2-lettering */
+    // Signature knockout: a text layer in signature mode clears every OTHER layer's lines
+    // behind it. The cleared area is one padded box per text line (ink bounds + padding),
+    // cut with the shared mask clipper (Masking.applyMaskToPaths, keep-outside mode).
+    // Signature layers never knock each other out; a layer the boxes miss is untouched.
+    getSignatureKnockoutBoxes() {
+      const boxes = [];
+      this.layers.forEach((sig) => {
+        if (!sig || sig.isGroup || !sig.visible || sig.type !== 'text') return;
+        const sp = sig.params || {};
+        if (sp.signature !== true || sp.signatureKnockout === false) return;
+        const pad = Math.max(0, Number(sp.signaturePadding));
+        const padding = Number.isFinite(pad) ? pad : 2;
+        const ink = Array.isArray(sig.effectivePaths) && sig.effectivePaths.length ? sig.effectivePaths : sig.paths || [];
+        const lines = new Map();
+        ink.forEach((path) => {
+          if (!Array.isArray(path) || !path.length) return;
+          const li = path.meta && Number.isFinite(path.meta.lineIndex) ? path.meta.lineIndex : 0;
+          let b = lines.get(li);
+          if (!b) { b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }; lines.set(li, b); }
+          path.forEach((pt) => {
+            if (pt.x < b.x0) b.x0 = pt.x; if (pt.x > b.x1) b.x1 = pt.x;
+            if (pt.y < b.y0) b.y0 = pt.y; if (pt.y > b.y1) b.y1 = pt.y;
+          });
+        });
+        lines.forEach((b) => {
+          if (!Number.isFinite(b.x0)) return;
+          boxes.push({ sigId: sig.id, x0: b.x0 - padding, y0: b.y0 - padding, x1: b.x1 + padding, y1: b.y1 + padding });
+        });
+      });
+      return boxes;
+    }
+
+    _applySignatureKnockouts(layer, paths) {
+      if (!layer || (layer.type === 'text' && layer.params && layer.params.signature === true)) return paths;
+      const boxes = this.getSignatureKnockoutBoxes();
+      if (!boxes.length || !Array.isArray(paths) || !paths.length) return paths;
+      let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
+      paths.forEach((path) => {
+        if (!Array.isArray(path)) return;
+        if (path.meta && path.meta.kind === 'circle' && path.meta.r != null && path.length < 2) {
+          // unexpanded circle: bound by its centre +/- radius
+          const cx = path.meta.cx; const cy = path.meta.cy; const r = path.meta.r;
+          if ([cx, cy, r].every(Number.isFinite)) { x0 = Math.min(x0, cx - r); x1 = Math.max(x1, cx + r); y0 = Math.min(y0, cy - r); y1 = Math.max(y1, cy + r); return; }
+        }
+        path.forEach((pt) => { if (pt.x < x0) x0 = pt.x; if (pt.x > x1) x1 = pt.x; if (pt.y < y0) y0 = pt.y; if (pt.y > y1) y1 = pt.y; });
+      });
+      const hits = boxes.filter((b) => !(b.x1 < x0 || b.x0 > x1 || b.y1 < y0 || b.y0 > y1));
+      if (!hits.length) return paths;
+      const polys = hits.map((b) => [{ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }]);
+      const cut = applyMaskToPaths(paths, polys, { invert: false, useCurves: Boolean(layer.params && layer.params.curves) });
+      layer.displayMaskActive = true;
+      return cut;
+    }
+    /* end w2-lettering */
 
     // ── Layer Effects ──────────────────────────────────────────────────────
     // Layer effects run in the layer's LOCAL frame inside _generateImpl (after the
@@ -6301,6 +6361,12 @@
             return ao - bo;
           });
         }
+        /* w2-lettering */
+        // Signature ink (meta.plotLast) plots after the rest of its pen's lines (mirrors the export).
+        if (paths.some((p) => p && p.meta && p.meta.plotLast)) {
+          paths = paths.filter((p) => !(p && p.meta && p.meta.plotLast)).concat(paths.filter((p) => p && p.meta && p.meta.plotLast));
+        }
+        /* end w2-lettering */
         let draw = 0;
         let travel = 0;
         let shortSegments = 0;

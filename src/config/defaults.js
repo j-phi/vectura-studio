@@ -2071,6 +2071,24 @@
       italicAngle: 12.5,
       monospace: false,
       vAlign: 'auto',
+      /* w2-lettering */
+      // Source JSON of an imported single-stroke font (docs/stroke-font-json.md); null otherwise.
+      customFontData: null,
+      // Signature mode: pins the text to a corner / margin band of the sheet at its natural
+      // size, clears every other layer's lines behind it (padded box per text line) and
+      // plots it with its pen after that pen's other lines. signatureDate appends a date
+      // line (none | iso | long) from signatureDateValue (YYYY-MM-DD, set by the panel).
+      signature: false,
+      signatureCorner: 'br',
+      signatureZone: 'inside',
+      signatureInset: 6,
+      signatureKnockout: true,
+      signaturePadding: 2,
+      // Cap height (mm) the panel applies when Signature is switched on from a large size.
+      signatureFontSize: 8,
+      signatureDate: 'none',
+      signatureDateValue: '',
+      /* end w2-lettering */
       // Affine glyph scaling as a percentage of natural size (100 = unscaled).
       vScale: 100,
       hScale: 100,

@@ -11,6 +11,18 @@
   const Vectura = (window.Vectura = window.Vectura || {});
   window.Vectura.AlgorithmRegistry = window.Vectura.AlgorithmRegistry || {};
 
+  /* w2-lettering */
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // 'iso' -> 2026-12-02, 'long' -> Dec 2, 2026 (US order); anything else / bad value -> ''.
+  const signatureDateLine = (mode, value) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value == null ? '' : value));
+    if (!m || (mode !== 'iso' && mode !== 'long')) return '';
+    const mo = Number(m[2]); const d = Number(m[3]);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+    return mode === 'iso' ? `${m[1]}-${m[2]}-${m[3]}` : `${MONTHS[mo - 1]} ${d}, ${m[1]}`;
+  };
+  /* end w2-lettering */
+
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const finite = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
 
@@ -184,7 +196,15 @@
       if (!isArea && !raw.replace(/\n/g, '').trim()) return [];
       // allCaps uppercases the whole string before layout (independent of the
       // synthesized smallCaps option, which lowercases-as-small-uppercase).
-      const str = p.allCaps === true ? raw.toUpperCase() : raw;
+      let str = p.allCaps === true ? raw.toUpperCase() : raw;
+      /* w2-lettering */
+      // Signature mode: optional date line under the name (fixed value, so output is deterministic).
+      const isSignature = p.signature === true && !isArea;
+      if (isSignature) {
+        const dl = signatureDateLine(p.signatureDate, p.signatureDateValue);
+        if (dl) str = str.replace(/\n+$/, '') + '\n' + dl;
+      }
+      /* end w2-lettering */
 
       const size = clamp(finite(p.fontSize, 40), 1, 1000);
       const tracking = finite(p.tracking, 0);
@@ -275,6 +295,10 @@
           });
         }
       } else {
+        /* w2-lettering */
+        // A project saved with an imported JSON font carries its data on the layer.
+        if (p.customFontData && Vectura.StrokeFontJson) Vectura.StrokeFontJson.ensure(p.font, p.customFontData);
+        /* end w2-lettering */
         laid = Font.layout(str, {
           size, tracking: builtinTracking, lineHeight, align, font: p.font || 'sans',
           // Synthetic stroke styling (no-ops at their defaults): shear about the
@@ -300,6 +324,7 @@
       // stays top-left-anchored in the frame regardless of how much is typed — and
       // an empty box (no strokes) still has a well-defined placement.
       let blockW; let blockH; let blockCx; let blockCy;
+      let inkCx = 0; let inkCy = 0; // w2-lettering
       // 'left' | 'right' when the block is pinned to an alignment cell edge —
       // fit-to-frame mode maps that edge to the matching FRAME edge (below).
       let edgeAnchor = null;
@@ -322,6 +347,7 @@
         blockH = Math.max(1e-3, maxY - minY);
         blockCy = (minY + maxY) / 2;
         blockCx = (minX + maxX) / 2;
+        inkCx = blockCx; inkCy = blockCy; // w2-lettering: ink-box centre for signature placement
         // Point text anchors on its ALIGNMENT edge: left/
         // justify-left/justify-all (base align left) pin the block's LEFT edge
         // so the string grows rightward and never shoves earlier glyphs left;
@@ -393,7 +419,28 @@
       if (!isArea && p.fitToFrame !== false && edgeAnchor) {
         cx = (edgeAnchor === 'left' ? m : m + dW) + finite(p.offsetX, 0);
       }
-      const cy = m + dH / 2 + finite(p.offsetY, 0);
+      let cy = m + dH / 2 + finite(p.offsetY, 0);
+      /* w2-lettering */
+      // Signature: natural size, ink box pinned to a corner / the margin band of the sheet.
+      // Offsets still nudge the result.
+      if (isSignature) {
+        const sheetW = finite(bounds.width, m * 2 + dW); const sheetH = finite(bounds.height, m * 2 + dH);
+        const corner = /^(t|b)(l|c|r)$/.test(String(p.signatureCorner)) ? String(p.signatureCorner) : 'br';
+        const inset = Math.max(0, finite(p.signatureInset, 6));
+        const band = p.signatureZone === 'margin';
+        const hw = blockW / 2; const hh = blockH / 2;
+        scale = 1; blockCx = inkCx; blockCy = inkCy;
+        let tx; let ty;
+        if (corner[1] === 'l') tx = (band ? m : m + inset) + hw;
+        else if (corner[1] === 'r') tx = sheetW - (band ? m : m + inset) - hw;
+        else tx = sheetW / 2;
+        if (band) ty = corner[0] === 't' ? m / 2 : sheetH - m / 2;
+        else ty = corner[0] === 't' ? m + inset + hh : sheetH - m - inset - hh;
+        tx = clamp(tx, Math.min(hw, sheetW / 2), Math.max(sheetW - hw, sheetW / 2));
+        ty = clamp(ty, Math.min(hh, sheetH / 2), Math.max(sheetH - hh, sheetH / 2));
+        cx = tx + finite(p.offsetX, 0); cy = ty + finite(p.offsetY, 0);
+      }
+      /* end w2-lettering */
       const wobble = () => (rng && jitter > 0 ? (rng.nextFloat() - 0.5) * 2 * jitter : 0);
       const txPt = (pt) => ({ x: cx + (pt.x - blockCx) * scale, y: cy + (pt.y - blockCy) * scale });
 
@@ -1515,6 +1562,10 @@
       // (mirrors out.helpers / out.maskPolygons elsewhere). The plot-order resort
       // below builds a fresh array, so re-attach the sidecars to whatever returns.
       const attachGlyphs = (arr) => {
+        /* w2-lettering */
+        // Signature ink plots after the other lines of its pen (export / plot-time sort).
+        if (isSignature) arr.forEach((pt) => { if (Array.isArray(pt)) pt.meta = Object.assign({}, pt.meta || {}, { plotLast: true }); });
+        /* end w2-lettering */
         arr.glyphs = glyphs;
         if (textFrame) arr.textFrame = textFrame;
         arr.textOverset = textOverset;
