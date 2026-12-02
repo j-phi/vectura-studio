@@ -31,6 +31,7 @@
     backgroundCutoff: 0.08, // coverage below this is background (0 = keep everything)
     minIslandMm2: 6, // drop background-cut specks and loops smaller than this area
     maxLevels: 400,
+    maxWork: 20000000, // grid cells x contour levels the tracer may scan (~0.75 s); keeps a large picture from freezing the UI
     penWidthMm: 0.3,
     maxPoints: 1500000,
   };
@@ -49,7 +50,7 @@
       let g = Math.max(0.1, U.num(p.detailMm, DEFAULTS.detailMm));
       const maxCells = 300000;
       while ((Math.ceil(W / g) + 1) * (Math.ceil(H / g) + 1) > maxCells) g *= 1.25;
-      if (g > Math.max(0.1, U.num(p.detailMm, DEFAULTS.detailMm)) + 1e-9) U.addNote(paths, 'Detail', 'Topography grid coarsened to stay within budget: raise Detail (mm) or use a smaller picture area.');
+      if (g > Math.max(0.1, U.num(p.detailMm, DEFAULTS.detailMm)) + 1e-9) U.addNote(paths, 'Detail', 'Topography grid coarsened to stay within budget: raise Detail or use a smaller picture area.');
       const cols = Math.ceil(W / g) + 1; const rows = Math.ceil(H / g) + 1;
       const xs = new Float32Array(cols); const ys = new Float32Array(rows);
       for (let i = 0; i < cols; i++) xs[i] = Math.min(tone.x0 + W, tone.x0 + i * g);
@@ -72,11 +73,15 @@
       for (let n = 0; n < T.length; n++) if (Number.isFinite(T[n]) && T[n] > tMax) tMax = T[n];
 
       // Level count / budget: raise the step when there would be more levels than allowed.
-      const maxLevels = Math.max(2, Math.floor(U.num(p.maxLevels, DEFAULTS.maxLevels)));
+      const maxLevelsParam = Math.max(2, Math.floor(U.num(p.maxLevels, DEFAULTS.maxLevels)));
+      const maxByWork = Math.max(2, Math.floor(Math.max(1, U.num(p.maxWork, DEFAULTS.maxWork)) / (cols * rows)));
+      const maxLevels = Math.min(maxLevelsParam, maxByWork);
       let dt = spacing;
       if (tMax / dt > maxLevels) {
         dt = tMax / maxLevels;
-        U.addNote(paths, 'Spacing', `Topography level limit reached (${maxLevels} contours): raise Spacing to cover the whole picture evenly.`);
+        U.addNote(paths, 'Contour Spacing', maxByWork < maxLevelsParam
+          ? `Topography would take too long at this size: spacing was raised so it draws ${maxLevels} contours. Raise Contour Spacing or Detail, or use a smaller picture area.`
+          : `Topography level limit reached (${maxLevels} contours): raise Contour Spacing to cover the whole picture evenly.`);
       }
       const levels = [];
       for (let t = dt; t < tMax; t += dt) levels.push(t);
@@ -99,7 +104,7 @@
         maxPoints: Math.max(1000, Math.floor(U.num(p.maxPoints, DEFAULTS.maxPoints))), meta: { algorithm: 'tone-topography' },
       });
       for (const run of traced) paths.push(run);
-      if (traced.capped) U.addNote(paths, 'Spacing', 'Topography point budget reached: raise Spacing or Detail (mm).');
+      if (traced.capped) U.addNote(paths, 'Contour Spacing', 'Topography point budget reached: raise Contour Spacing or Detail.');
       return paths;
     },
   });
