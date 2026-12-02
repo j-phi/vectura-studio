@@ -76,6 +76,10 @@
     imageTrace:   () => layerSvg(`<path d="M1.6 2.6h8.8M1.6 5.2h8.8M1.6 7.8h8.8"/><path d="M2.2 10 5 1.8M5 10l2.8-8.2"/>`),
     squiggleSpiral: () => layerSvg(`<path d="M6 6.2q.5-.6 1 0t.2 1.2-1.3.9-1.8-.2-.8-1.9.9-1.9 2.2-.6 2.3.7.8 2.4"/>`),
     waveInterference: () => layerSvg(`<circle cx="4.2" cy="6" r="1.4"/><circle cx="4.2" cy="6" r="3.2"/><circle cx="7.8" cy="6" r="1.4"/><circle cx="7.8" cy="6" r="3.2"/>`),
+    /* w2-gen-b */
+    diffGrowth: () => layerSvg(`<path d="M6 2.2c2 0 3.4 1.2 3.2 2.6s-1.6 1-1.2 2.4 1 2-.8 2.6-2.2-.8-3.2-.2-2.6.6-3-1S3.6 8 2.8 6.6s.4-2.6 1.6-3S5 2.2 6 2.2z"/>`),
+    cellMosaic: () => layerSvg(`<path d="M2.5 3.2L6 2l3.5 1.4.6 3L8 9.8 4.4 10 2 7.2z M6 2L5.4 6.4 2 7.2 M5.4 6.4L8 9.8 M5.4 6.4l4.7.2"/>`),
+    /* end w2-gen-b */
     shape:        () => layerSvg(`<path d="M6 1.5L10 3.75L10 8.25L6 10.5L2 8.25L2 3.75Z"/>`),
     polygon:      () => layerSvg(`<path d="M6 1.5L10.3 4.6L8.6 9.6H3.4L1.7 4.6Z"/>`),
     pen:          () => layerSvg(`<path d="M8.5 1.5L11 4L5 10H1.5V6.5L7.5 1.5ZM8.5 1.5L11 4M2 9.5L3.5 8"/>`),

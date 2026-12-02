@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Pebble Field",
+  "meta": {
+    "presetId": "cellmosaic-pebble-field",
+    "group": "Mosaic",
+    "system": "cellMosaic",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "cellMosaic",
+      "params": {
+        "cells": 260,
+        "sizeField": "uniform",
+        "relax": 10,
+        "gap": 2,
+        "contours": 4,
+        "contourSpacing": 1.1,
+        "fillet": 6,
+        "seed": 9
+      }
+    }
+  ]
+}
