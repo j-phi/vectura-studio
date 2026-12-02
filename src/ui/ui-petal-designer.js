@@ -1003,6 +1003,14 @@
           submenuValue: 'delete',
           icon: I['pen-delete'](),
         },
+        /* w2-workflow */
+        'pen-freehand': {
+          label: 'Freehand (Smooth Draw)',
+          submenuKind: 'pen',
+          submenuValue: 'freehand',
+          icon: I['pen-freehand'](),
+        },
+        /* end w2-workflow */
         'pen-anchor': {
           label: 'Anchor Point Tool (Shift + C)',
           submenuKind: 'pen',
@@ -1136,7 +1144,7 @@
         { type: 'group', tool: 'shape', subtools: ['shape-rect', 'shape-oval', 'shape-line', 'shape-polygon'], submenuAttrs: 'data-menu="shape" aria-label="Shape subtools"' },
         'algo-draw',
         'hand',
-        { type: 'group', tool: 'pen', subtools: ['pen-draw', 'pen-add', 'pen-delete', 'pen-anchor'], submenuAttrs: 'data-menu="pen" aria-label="Pen subtools"' },
+        { type: 'group', tool: 'pen', subtools: ['pen-draw', 'pen-freehand', 'pen-add', 'pen-delete', 'pen-anchor'], submenuAttrs: 'data-menu="pen" aria-label="Pen subtools"' },
         { type: 'group', tool: 'fill', subtools: ['fill-erase', 'fill-pattern', 'fill-pattern-erase'], submenuAttrs: 'aria-label="Fill subtools"' },
         { divider: true },
         { type: 'group', tool: 'scissor', subtools: ['scissor-line', 'scissor-rect', 'scissor-circle'], submenuAttrs: 'aria-label="Scissor subtools"' },

@@ -1157,6 +1157,7 @@
   <script src="./src/config/hints.js?v=1.5.67" defer></script>
   <!-- w2-workflow -->
   <script src="./src/config/onboarding.js?v=1.5.67" defer></script>
+  <script src="./src/config/freehand.js?v=1.5.67" defer></script>
   <!-- end w2-workflow -->
   <script src="./src/config/patterns.js?v=1.5.67" defer></script>
   <script src="./src/config/noise-image-presets.js?v=1.5.67" defer></script>
@@ -1236,6 +1237,9 @@
        polyline / draw-time quadratic). Consumed by the renderer, the SVG exporter,
        the export preview, and the flatteners — must load before all of them. -->
   <script src="./src/core/path-draw.js?v=1.5.67" defer></script>
+  <!-- w2-workflow -->
+  <script src="./src/core/freehand-cleanup.js?v=1.5.67" defer></script>
+  <!-- end w2-workflow -->
   <script src="./src/core/path-boolean.js?v=1.5.67" defer></script>
   <!-- Tools Parity Phase 1 Lane C: path-edit ops (simplify/smooth/anchor/flip);
        consumes geometry-utils + path-boolean, before UI. -->
@@ -1473,6 +1477,7 @@
   <script src="./src/ui/shell/hint-bar.js?v=1.5.67" defer></script>
   <!-- w2-workflow -->
   <script src="./src/ui/shell/canvas-onboarding.js?v=1.5.67" defer></script>
+  <script src="./src/ui/shell/freehand-tool.js?v=1.5.67" defer></script>
   <!-- end w2-workflow -->
   <!-- Phase 2 (parity): Contextual Task Bar framework (Lane G) then
        its sub-modes (Lane H) — modes MUST load after the framework so it can

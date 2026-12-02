@@ -86,6 +86,9 @@
         label: 'Draw',
         tools: [
           { id: 'pen-draw', activate: { tool: 'pen', penMode: 'draw' } },
+          /* w2-workflow */
+          { id: 'pen-freehand', activate: { tool: 'pen', penMode: 'freehand' } },
+          /* end w2-workflow */
           { id: 'pen-add', activate: { tool: 'pen', penMode: 'add' } },
           { id: 'pen-delete', activate: { tool: 'pen', penMode: 'delete' } },
           { id: 'pen-anchor', activate: { tool: 'pen', penMode: 'anchor' } },

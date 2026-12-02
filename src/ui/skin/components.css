@@ -12179,7 +12179,7 @@ body.touch-ui .pen-pick-studio { min-height: var(--touch-target-min); }
 .pens-more-btn:focus-visible { outline: 1px solid var(--ui-accent); outline-offset: 1px; }
 /* "Lights off" chip, bottom centre of the canvas. */
 .lights-off-chip {
-  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 40;
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 40;
   display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 6px 14px; min-height: 32px;
   background: color-mix(in srgb, var(--ui-panel) 88%, transparent); color: var(--ui-text);
@@ -20779,4 +20779,12 @@ textarea.stp-in { height: auto; padding: 10px 12px; font-family: var(--font-mono
 .canvas-onboarding-action-desc { font-size: 11px; color: var(--ui-muted, #888); max-width: 150px; }
 .canvas-onboarding-pill { pointer-events: none; display: inline-flex; align-items: baseline; gap: 8px; max-width: min(92%, 640px); padding: 7px 16px; border-radius: 999px; background: var(--ui-panel, #252525); border: 1px solid var(--ui-border, #363636); color: var(--ui-text, #e0e0e0); font-family: var(--font-ui, system-ui, sans-serif); font-size: 13px; line-height: 1.4; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22); }
 .canvas-onboarding-pill-tool { color: var(--ui-accent, #6aa9ff); white-space: nowrap; }
+
+/* Freehand cleanup: live preview overlay + options strip (shown only in the Freehand pen mode). */
+.freehand-overlay { position: absolute; pointer-events: none; z-index: 5; }
+.freehand-options { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 14px; padding: 6px 14px; border-radius: 999px; background: var(--ui-panel, #252525); border: 1px solid var(--ui-border, #363636); color: var(--ui-text, #e0e0e0); font-family: var(--font-ui, system-ui, sans-serif); font-size: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22); }
+.freehand-options[hidden] { display: none; }
+.freehand-options-field { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; }
+.freehand-options-slider { width: 120px; accent-color: var(--ui-accent, #6aa9ff); }
+.freehand-options-value { min-width: 34px; text-align: right; color: var(--ui-muted, #888); font-variant-numeric: tabular-nums; }
 /* end w2-workflow */

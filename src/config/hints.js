@@ -59,6 +59,12 @@
       seg('Drag', 'to pull out curve handles'),
       seg('Double-tap', 'to finish the path'),
     ] },
+    /* w2-workflow */
+    'pen-freehand': { hint: [
+      seg('Drag', 'to draw a stroke; it is smoothed into curves'),
+      seg('Lift', 'near the start to close the shape'),
+    ] },
+    /* end w2-workflow */
     'pen-add': { hint: [seg('Tap', 'a path to add an anchor point')] },
     'pen-delete': { hint: [seg('Tap', 'an anchor point to delete it')] },
     'pen-anchor': { hint: [
@@ -146,6 +152,16 @@
           seg('Click', 'the first anchor to close the path'),
         ],
       },
+      /* w2-workflow */
+      'pen-freehand': {
+        name: 'Freehand',
+        hint: [
+          seg('Drag', 'to draw a stroke; it is smoothed into curves'),
+          seg('End', 'the stroke near its start to close the shape'),
+          seg('Adjust', 'Smoothing in the strip above the canvas'),
+        ],
+      },
+      /* end w2-workflow */
       'pen-add': {
         name: 'Add Anchor Point',
         hint: [
