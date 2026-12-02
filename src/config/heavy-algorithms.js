@@ -8,7 +8,7 @@
   'use strict';
   const Vectura = (root.Vectura = root.Vectura || {});
   Vectura.HEAVY_ALGORITHMS = Object.freeze([
-    'scene3d', 'hyphae', 'boids', 'rasterPlane', 'imageWeave', 'topoform', 'flowfield', 'shapePack',
+    'scene3d', 'hyphae', 'boids', 'rasterPlane', 'imageWeave', 'topoform', 'flowfield', 'shapePack', 'marbling',
   ]);
   if (typeof module !== 'undefined' && module.exports) module.exports = Vectura.HEAVY_ALGORITHMS;
 }(typeof window !== 'undefined' ? window : globalThis));
