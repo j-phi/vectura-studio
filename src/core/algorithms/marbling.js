@@ -105,7 +105,7 @@
   };
 
   // Warp a closed ring (open point list, implicit closing segment) through f and resample it.
-  const warpRing = (P, f, seg) => {
+  const warpRing = (P, f, seg, limit = Infinity) => {
     const n = P.length;
     const Q = P.map(f);
     const out = [];
@@ -115,7 +115,7 @@
         const dx = q1.x - q0.x;
         const dy = q1.y - q0.y;
         const len = Math.hypot(dx, dy);
-        if (depth >= 10) return;
+        if (depth >= 10 || out.length >= limit) return;
         const um = (u0 + u1) / 2;
         const qm = f(crPoint(P, i, um));
         const sag = len > 1e-12 ? Math.abs(dx * (qm.y - q0.y) - dy * (qm.x - q0.x)) / len : Math.hypot(qm.x - q0.x, qm.y - q0.y);
@@ -190,34 +190,70 @@
     for (let g = 0; g < upto; g++) {
       const op = normalizeGesture(list[g]);
       if (!op) continue;
-      if (op.type !== 'drop') {
-        const f = buildMap(op, cx, cy);
-        rings = rings.map((r) => ({ ...r, pts: thinRing(warpRing(r.pts, f, seg), seg) }));
-      } else {
-        const f = buildMap(op, cx, cy);
-        rings = rings.map((r) => ({ ...r, pts: thinRing(warpRing(r.pts, f, seg), seg) }));
+      const f = buildMap(op, cx, cy);
+      // Count points as they are produced so one gesture can never balloon far past the cap.
+      let acc = rings.reduce((s, r) => s + r.pts.length, 0);
+      rings = rings.map((r) => {
+        const others = acc - r.pts.length;
+        const warped = warpRing(r.pts, f, seg, Math.max(r.pts.length * 2, c.maxPoints - others));
+        const pts = thinRing(warped, seg);
+        acc += pts.length - r.pts.length;
+        return { ...r, pts };
+      });
+      if (op.type === 'drop') {
         rings.push(...dropRings(op, cx, cy, seg, dropIndex));
         dropIndex += 1;
       }
       let total = rings.reduce((s, r) => s + r.pts.length, 0);
       if (total > c.maxPoints) {
         const before = total;
-        while (total > c.maxPoints && seg < 40) {
+        let guard = 0;
+        while (total > c.maxPoints && seg < 40 && guard < 6) {
           seg *= 1.5;
+          guard += 1;
           rings = rings.map((r) => ({ ...r, pts: thinRing(r.pts, seg) }));
+          total = rings.reduce((s, r) => s + r.pts.length, 0);
+        }
+        if (total > c.maxPoints) {
+          // Hard cap: uniform resample of every ring, keeping at least three points each.
+          const ratio = c.maxPoints / total;
+          rings = rings.map((r) => {
+            const keep = Math.min(r.pts.length, Math.max(3, Math.floor(r.pts.length * ratio)));
+            if (keep >= r.pts.length) return r;
+            const pts = [];
+            for (let i = 0; i < keep; i++) pts.push(r.pts[Math.floor((i * r.pts.length) / keep)]);
+            return { ...r, pts };
+          });
           total = rings.reduce((s, r) => s + r.pts.length, 0);
         }
         notice = {
           control: 'segment',
-          message: `Marbling would hold ${before} points; resampled at ${seg.toFixed(1)} mm. Raise Resample Step or remove gestures.`,
+          message: `Marbling would hold ${before} points; capped to ${total} points (limit ${c.maxPoints}). Raise Resample Step or remove gestures.`,
         };
       }
     }
     return { rings, notice, segment: seg };
   };
 
+  // The panel hint asks for the notice on every render; cache the one generate computed (the
+  // document's real bounds), keyed on the params that shape it.
+  const noticeMemo = new Map();
+  const noticeKey = (p) => JSON.stringify([p.gestures, p.segment]);
+  const rememberNotice = (p, notice) => {
+    noticeMemo.set(noticeKey(p || {}), notice || null);
+    if (noticeMemo.size > 12) noticeMemo.delete(noticeMemo.keys().next().value);
+  };
+  const noticeFor = (p) => {
+    const key = noticeKey(p || {});
+    if (noticeMemo.has(key)) return noticeMemo.get(key);
+    const notice = replay(p || {}, {}).notice;
+    rememberNotice(p, notice);
+    return notice;
+  };
+
   const generate = (params = {}, rng, noise, bounds = {}) => {
     const { rings, notice } = replay(params, bounds);
+    rememberNotice(params, notice);
     const paths = rings
       .filter((r) => r.pts.length >= 3)
       .map((r) => {
@@ -250,7 +286,7 @@
   window.Vectura.MarblingMath = { replay, buildMap, normalizeGesture, ringArea, addGesture, undoLast, removeAt, moveGesture };
   window.Vectura.AlgorithmRegistry.marbling = {
     generate,
-    noticeForParams: (p) => replay(p || {}, {}).notice,
+    noticeForParams: noticeFor,
     formula: (p = {}) => `${(Array.isArray(p.gestures) ? p.gestures : []).length} gestures replayed in order on a tray of concentric ink rings.`,
   };
 })();

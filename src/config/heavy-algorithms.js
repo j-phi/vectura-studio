@@ -10,6 +10,8 @@
   Vectura.HEAVY_ALGORITHMS = Object.freeze([
     'scene3d', 'hyphae', 'boids', 'rasterPlane', 'imageWeave', 'topoform', 'flowfield', 'shapePack',
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
+    'marbling', /* w2-gen-c */
+    'scaleTess', /* w2-gen-d */
   ]);
   if (typeof module !== 'undefined' && module.exports) module.exports = Vectura.HEAVY_ALGORITHMS;
 }(typeof window !== 'undefined' ? window : globalThis));

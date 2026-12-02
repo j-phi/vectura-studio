@@ -26,7 +26,8 @@ Shared (small, additive, w2-gen-c blocks): index.html (script tags), src/config/
 - Marbling replay is O(gestures x points); at 60 gestures with fine resample it can take seconds (bounded by the point budget).
 - Field changes in the gesture list regenerate on every input event (no debounce beyond the app's PreviewScheduler).
 - Radial Rays per-ring overrides are expressed as progressions (step/growth/gap law), not an editable per-ring table.
-- The hint for Marbling budget uses default page bounds.
+- The Marbling budget hint reads the notice cached by the last generate (document bounds); before the first generate it falls back to default bounds. Marbling is in HEAVY_ALGORITHMS.
+- Past the point cap, rings are uniformly decimated (not re-smoothed), so an over-budget piece can look slightly faceted; the notice says to raise Resample Step.
 
 ## PRH ideas
 - Fuzz Marbling with 60 overlapping huge drops and tiny Resample Step; Radial Rays with archSweep 10 and 360 spokes, tilt 80, instanceScale -40.

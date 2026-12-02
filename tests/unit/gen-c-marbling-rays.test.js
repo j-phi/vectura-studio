@@ -93,6 +93,30 @@ describe('gen-c algorithms', () => {
       const notice = V.Algorithms.marbling.noticeForParams({ gestures: many, segment: 0.3 });
       expect(notice && notice.message).toMatch(/Resample Step/);
     });
+
+    test('a heavy comb after many drops stays under the point cap with a truthful notice', () => {
+      const cap = V.GEN_C_CONFIG.marbling.maxPoints;
+      const drops = Array.from({ length: 6 }, (_, i) => ({ type: 'drop', x: i * 8 - 20, y: i * 5 - 12, radius: 40, rings: 14 }));
+      const comb = { type: 'comb', x: 0, y: 0, angle: 90, alpha: 200, spacing: 2, tines: 24 };
+      const params = { gestures: [...drops, comb, { ...comb, angle: 0 }], segment: 0.3 };
+      const t0 = Date.now();
+      const out = V.MarblingMath.replay(params, BOUNDS);
+      const total = out.rings.reduce((s, r) => s + r.pts.length, 0);
+      expect(total).toBeLessThanOrEqual(cap);
+      expect(out.notice.message).toContain(String(total));
+      expect(Date.now() - t0).toBeLessThan(4000);
+    });
+
+    test('the panel notice is the one generate computed (document bounds), not a fresh replay', () => {
+      const many = Array.from({ length: 40 }, (_, i) => ({ type: 'drop', x: i, y: -i, radius: 100, rings: 14 }));
+      const params = { gestures: many, segment: 0.3 };
+      const paths = V.Algorithms.marbling.generate(params, new V.SeededRNG(1), new V.SimpleNoise(1), BOUNDS);
+      expect(V.Algorithms.marbling.noticeForParams(params)).toBe(paths.notice);
+    });
+
+    test('marbling is a heavy algorithm', () => {
+      expect(V.HEAVY_ALGORITHMS).toContain('marbling');
+    });
   });
 
   describe('radialRays', () => {
