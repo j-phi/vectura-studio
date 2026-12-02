@@ -65,8 +65,10 @@
     const Layer = Vectura.Layer;
     const engine = ui.app.engine;
     const { width, height } = engine.currentProfile;
-    const dx = extent && Number.isFinite(extent.minX) ? width / 2 - (extent.minX + extent.maxX) / 2 : 0;
-    const dy = extent && Number.isFinite(extent.minY) ? height / 2 - (extent.minY + extent.maxY) / 2 : 0;
+    const dx = opts.offset ? opts.offset.dx
+      : (extent && Number.isFinite(extent.minX) ? width / 2 - (extent.minX + extent.maxX) / 2 : 0);
+    const dy = opts.offset ? opts.offset.dy
+      : (extent && Number.isFinite(extent.minY) ? height / 2 - (extent.minY + extent.maxY) / 2 : 0);
     const created = [];
     groups.forEach((group) => {
       const id = Vectura.generateId();
@@ -86,6 +88,7 @@
       engine.generate(layer.id);
       created.push(layer);
     });
+    created.offset = { dx, dy };
     return created;
   };
 
@@ -147,7 +150,7 @@
     state.timer = G.setInterval(() => { if (install()) { G.clearInterval(state.timer); state.timer = 0; } }, 100);
   };
 
-  UI.PathFileImport = { isJsonFile, createLayersFromGroups, finishImport, importJsonText, importJsonFile, install, _state: state };
+  UI.PathFileImport = { isJsonFile, createLayersFromGroups, finishImport, importJsonText, importJsonFile, clonePathsKeepMeta, install, _state: state };
 
   if (G.document && typeof G.addEventListener === 'function') {
     if (G.document.readyState === 'complete') start();

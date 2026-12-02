@@ -117,7 +117,10 @@
 
   // ---- pointer handling (capture phase on the viewport so the renderer never sees these) ----
   const onDown = (e) => {
-    if (!isActive() || e.button > 0 || e.metaKey) return;
+    if (!isActive() || e.button > 0) return;
+    // Cmd/Ctrl+drag keeps the pen tool's select override, so it is left to the renderer.
+    const mods = renderer().getModifierState ? renderer().getModifierState(e) : {};
+    if (mods.meta) return;
     if (!e.target || e.target !== renderer().canvas) return;
     if (st.stroke) { // a second finger: abandon the stroke so pinch zoom stays possible
       cancel();

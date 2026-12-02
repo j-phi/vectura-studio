@@ -13,7 +13,7 @@
 
   Vectura.ONBOARDING = {
     // How often (ms) the overlay re-checks layer count, tool and Start Page / tour state.
-    pollMs: 250,
+    pollMs: 120,
     strings: {
       title: 'Start your drawing',
       subtitle: 'Pick a way to begin. You can change your mind at any time.',

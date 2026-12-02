@@ -10,6 +10,7 @@ const boot = async (page) => {
     window.app.ui.setActiveTool('pen');
     window.app.ui.setPenMode('freehand');
     window.Vectura.UI.FreehandTool.refresh();
+    window.Vectura.UI.CanvasOnboarding.refresh(); // the starting card must not sit under the pointer
   });
 };
 
