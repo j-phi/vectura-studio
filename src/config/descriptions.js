@@ -36,6 +36,10 @@
       'Traces a photo into pen strokes through the tone engine: pick hatch, cross-hatch, waves or contour (and any other registered style) from thumbnails of your own picture, stack up to three styles with tonal masks and their own pens, and keep every line at least 1.45 times the pen width apart. Shows the metres of ink the layer will use.',
     squiggleSpiral:
       'One continuous Archimedean spiral whose line carries a sine squiggle perpendicular to the path. Darker areas of a picture (or a radial ramp or noise field) make bigger squiggles.',
+    /* w2-gen-d */
+    scaleTess:
+      'Overlapping fish-scale (seigaiha) and wave-fan tiles: each cell is a stack of concentric arcs and hides the neighbor behind it. Hex Fan mode draws straight-thread fans on a hex lattice, cycling up to four pens. An erosion field drops tiles along a gradient.',
+    /* end w2-gen-d */
     waveInterference:
       'Circular wave sources are summed or multiplied into one field, and evenly spaced contour lines of that field are drawn as smooth interference rings. Each source has its own position, wavelength, phase and amplitude.',
     phylla:
