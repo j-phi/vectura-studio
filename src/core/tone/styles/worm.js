@@ -9,7 +9,7 @@
  * linked into short self-avoiding worm curves that run along a flow field (the iso-tone direction, falling back to
  * `angleDeg` on flat tone). `edgeFadeMm` > 0 fades dot density with the distance from the silhouette edge (the border of
  * the inked region): densest at the edge, 25% of that `edgeFadeMm` inside. `invert` flips the tone (dark paper).
- * Spacing is clamped to 2 x dot radius + 1.45 x pen width. Work is bounded by `maxDots` points: the spacing is enlarged
+ * Spacing is clamped to 2 x dot radius + 1.45 x pen width. Work is bounded by `maxDots` points (0 = auto: 700): the spacing is enlarged
  * to fit and the array gets `.capped`, `.message` and non-enumerable `.notes` naming Min Distance. Deterministic.
  */
 (function registerWormStyle(root) {
@@ -23,6 +23,7 @@
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const MIN_GAP_FACTOR = 1.45;
   const TAU = Math.PI * 2;
+  const AUTO_DOTS = 700; // default point budget
 
   const mulberry32 = (seed) => {
     let a = (seed >>> 0) || 1;
@@ -77,7 +78,7 @@
     dotSizeMm: 0.4,
     toneCutoff: 0.04,
     penWidthMm: 0.3,
-    maxDots: 20000, // work cap: points
+    maxDots: 0, // work cap: points; 0 = auto (AUTO_DOTS, about 200 ms; keeps an A4 page interactive)
   };
 
   const style = {
@@ -105,7 +106,8 @@
       const thr = clamp(num(p.threshold, DEFAULTS.threshold), cutoff + 0.02, 1);
       const sparse = Math.max(1, num(p.sparseFactor, DEFAULTS.sparseFactor));
       const wormLen = clamp(Math.floor(num(p.wormLength, DEFAULTS.wormLength)), 2, 40);
-      const maxDots = Math.max(10, Math.floor(num(p.maxDots, DEFAULTS.maxDots)));
+      const userMax = Math.floor(num(p.maxDots, DEFAULTS.maxDots));
+      const maxDots = userMax > 0 ? Math.max(10, userMax) : AUTO_DOTS;
       const invert = !!p.invert;
       const x0 = toneMap.x0; const y0 = toneMap.y0;
       const tv = (x, y) => { const t = toneMap.sample(x, y); return invert ? 1 - t : t; };
@@ -115,7 +117,7 @@
       let edgeMult = null;
       if (fadeMm > 0) {
         let dp = clamp(Math.max(0.5, toneMap.cellSizeMm || 0.5), 0.5, 2);
-        while ((Math.ceil(W / dp) + 1) * (Math.ceil(H / dp) + 1) > 300000) dp *= 1.25;
+        while ((Math.ceil(W / dp) + 1) * (Math.ceil(H / dp) + 1) > 40000) dp *= 1.15;
         const gc = Math.ceil(W / dp) + 1; const gr = Math.ceil(H / dp) + 1;
         const dist = new Float32Array(gc * gr); let anyEdge = false;
         for (let j = 0; j < gr; j++) for (let i = 0; i < gc; i++) {
@@ -147,6 +149,18 @@
       const lo = 1 / (sparse * sparse);
       let minDist = Math.max(num(p.minDistanceMm, DEFAULTS.minDistanceMm), 2 * dotR + gap);
       let res = null; let capped = false; let radiusAt = null;
+      // Estimate the point count on a coarse tone grid and widen Min Distance up front, so the first attempt
+      // fits the budget instead of burning time on attempts that overflow and are thrown away.
+      {
+        const gn = 48; let S = 0;
+        for (let j = 0; j < gn; j++) for (let i = 0; i < gn; i++) {
+          const t = tv(x0 + ((i + 0.5) / gn) * W, y0 + ((j + 0.5) / gn) * H);
+          if (t > cutoff) S += lo + (1 - lo) * clamp(t, 0, 1);
+        }
+        S *= (W * H) / (gn * gn);
+        const need = Math.sqrt((0.32 * S) / maxDots);
+        if (need > minDist * 1.02) { minDist = need; capped = true; }
+      }
       for (let attempt = 0; attempt < 5; attempt++) {
         const md = minDist;
         radiusAt = (x, y) => {
@@ -241,7 +255,7 @@
       out.stats.points = N; out.stats.minDistanceMm = minDist;
       if (capped) {
         out.capped = true;
-        out.message = `Worm Stipple raised Min Distance to ${minDist.toFixed(2)} mm to stay within ${maxDots} points. Increase Min Distance or raise Max Dots for denser work.`;
+        out.message = `Worm Stipple raised Min Distance to ${minDist.toFixed(2)} mm to stay within ${maxDots} points. Raise Max Dots (0 = auto) or shrink the picture for denser work.`;
         notes.push({ control: 'Min Distance', message: out.message });
       }
       return out;

@@ -43,8 +43,8 @@ describe('wander (darkness-consuming wandering pen)', () => {
 
   test('darker picture gets more pen length at the same ink amount', () => {
     const V = load();
-    const dark = len(run(V, 'wander', tone(V, uniform(0.2)), { inkAmount: 0.3 }));
-    const light = len(run(V, 'wander', tone(V, uniform(0.65)), { inkAmount: 0.3 }));
+    const dark = len(run(V, 'wander', tone(V, uniform(0.2)), { inkAmount: 0.3, maxPoints: 80000 }));
+    const light = len(run(V, 'wander', tone(V, uniform(0.65)), { inkAmount: 0.3, maxPoints: 80000 }));
     expect(light).toBeGreaterThan(10);
     expect(dark).toBeGreaterThan(light * 1.4);
   });
@@ -183,5 +183,43 @@ describe('worm (tone stipple and worm dither)', () => {
     expect(out.capped).toBe(true);
     expect(out.notes[0].control).toBe('Min Distance');
     expect(out.stats.points).toBeLessThanOrEqual(400);
+  });
+});
+
+describe('A4 defaults stay interactive (review fix)', () => {
+  const a4 = (V) => V.ToneMap.fromImageData(gradientImage(256, 360), { widthMm: 190, heightMm: 277, cellSizeMm: 0.5 });
+  test('wander: default work budget keeps an A4 gradient fast and names the control when hit', () => {
+    const V = load();
+    const t = a4(V);
+    const t0 = Date.now();
+    const out = V.ToneStyles.generate('wander', t, { penWidthMm: 0.3 }, new V.SeededRNG(3));
+    const ms = Date.now() - t0;
+    expect(out.stats.steps).toBeLessThanOrEqual(7000);
+    expect(ms).toBeLessThan(1500); // was ~3.9 s; typically ~250 ms
+    expect(out.capped).toBe(true);
+    expect(out.notes.some((n) => n.control === 'Ink Amount')).toBe(true);
+  });
+  test('worm: default point budget keeps an A4 gradient fast and names Min Distance', () => {
+    const V = load();
+    const t = a4(V);
+    const t0 = Date.now();
+    const out = V.ToneStyles.generate('worm', t, { penWidthMm: 0.3 }, new V.SeededRNG(3));
+    const ms = Date.now() - t0;
+    expect(out.stats.points).toBeLessThanOrEqual(800);
+    expect(ms).toBeLessThan(1500); // was ~3.4 s; typically ~200 ms
+    expect(out.capped).toBe(true);
+    expect(out.notes.some((n) => n.control === 'Min Distance')).toBe(true);
+    // spacing was widened up front, so the whole picture is still covered (not truncated)
+    const ys = out.flatMap((p) => Array.from(p).map((q) => q.y));
+    expect(Math.max(...ys)).toBeGreaterThan(250);
+  });
+  test('explicit Max Dots / Max Points still override the auto budget', () => {
+    const V = load();
+    const t = a4(V);
+    const big = V.ToneStyles.generate('worm', t, { penWidthMm: 0.3, maxDots: 3000 }, new V.SeededRNG(3));
+    expect(big.stats.points).toBeGreaterThan(800);
+    expect(big.stats.points).toBeLessThanOrEqual(3000);
+    const more = V.ToneStyles.generate('wander', t, { penWidthMm: 0.3, maxPoints: 12000 }, new V.SeededRNG(3));
+    expect(more.stats.steps).toBeGreaterThan(7000);
   });
 });

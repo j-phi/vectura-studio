@@ -36,6 +36,7 @@ Worm Stipple uses dots in light areas and short worms in dark areas; turn on Dar
 None.
 
 ## Known gaps
+- Interactive budgets: Wandering Pen defaults to 6500 pen steps and a 80k-cell working grid; Worm Stipple to 700 points with Min Distance widened up front (Max Dots, 0 = auto, raises it). An A4 gradient takes about 250 ms / 200 ms instead of 3.9 s / 3.4 s, at the cost of a sparser default look; Wandering Pen has no visible step control (Ink Amount is the named control). Not checked visually in the running app.
 - No worker path: Image Trace generates on the main thread in this app; the styles are DOM-free and bounded so they can move to one.
 - Maze can leave long rectangular spirals along the silhouette; no dead-end backtracking.
 - Letter Mosaic fonts offered in the panel are the StrokeFont style variants only.
