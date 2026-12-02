@@ -2672,6 +2672,26 @@
         target.appendChild(wrapper);
         return;
       }
+      /* w2-gen-c */
+      if (def.type === 'marblingGestures') {
+        const mount = window.Vectura.UI?.W2GenC?.mountMarblingGestures;
+        if (typeof mount === 'function') {
+          mount(target, layer, {
+            commit: () => {
+              this.storeLayerParams(layer);
+              this.app.regen();
+              this.buildControls();
+            },
+            pushHistory: () => { if (this.app.pushHistory) this.app.pushHistory(); },
+            live: () => {
+              this.storeLayerParams(layer);
+              this.app.regen();
+            },
+          });
+        }
+        return;
+      }
+      /* end w2-gen-c */
       if (def.type === 'patternDesignerInline') {
         const wrapper = document.createElement('div');
         wrapper.className = 'pattern-designer-inline-wrap mt-3';

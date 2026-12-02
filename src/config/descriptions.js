@@ -57,6 +57,12 @@
       'Imports an external SVG, converts filled shapes to plottable line fills (hatch, wavelines, contour, etc.), and applies Noise Rack point displacement.',
     stitch:
       'String art: pick two guide curves, place points along each, and draw straight threads from point i on one curve to point i x Step + Offset on the other. Repeat with rotation and skip threads for open weaves.',
+    /* w2-gen-c */
+    marbling:
+      'Ink drops as concentric rings, deformed by an editable list of gestures (drop, rake, comb, swirl) replayed in order. Drops push the ink outward without changing its area; undo removes the last gesture exactly.',
+    radialRays:
+      'Hairline spokes in staggered, dashed rings around a tiltable hole. Wavy rays can fan into an arch, the outer edge can be ragged by the Noise Rack, and several annuli can be stacked with offsets.',
+    /* end w2-gen-c */
     moire:
       'Two to four fields of parallel lines or concentric circles, each warped by a wave and the Noise Rack and offset by a phase, so they interfere. Each field gets its own pen.',
     spirograph:
