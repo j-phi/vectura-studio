@@ -73,7 +73,7 @@
       mirror: { label: 'Mirror' },
     },
     // Registration order (the order the kernel files load).
-    types: ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise', 'vortex', 'polarwrap', 'dashchop'],
+    types: ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise', 'vortex', 'polarwrap', 'dashchop', /* w2-effects-b */ 'roughen', 'linefilter', 'imageoverlay' /* end w2-effects-b */],
     defaults: {
       ripple: { amplitude: 1.1, wavelength: 9, phase: 0, direction: 'radial', limitExtremes: false },
       jitter: { amount: 0.6, limitExtremes: false },
@@ -85,10 +85,30 @@
       vortex: { strength: 120, radius: 60, falloff: 60, direction: 'cw', center: 'layer', cx: 0, cy: 0 },
       polarwrap: { innerRadius: 15, outerRadius: 60, startAngle: 0, sweep: 360, flip: false, center: 'layer', cx: 0, cy: 0 },
       dashchop: { minRun: 2, maxRun: 6, minGap: 1, maxGap: 3, fieldScale: 40, penScale: 80, bandAngle: 0 },
+      /* w2-effects-b */
+      roughen: { size: 1, sizeUnit: 'mm', detail: 1, mode: 'smooth' },
+      linefilter: { mode: 'window', start: 0, end: 100, offset: 0, every: 2, phase: 0, show: 'inside' },
+      imageoverlay: {
+        amplitude: 0.8, frequency: 0.8, invert: false, contrast: 0, fit: 'fit', shape: 'sine',
+        imageSrc: '', imageId: '', imageName: '', imageSourceKind: 'builtin',
+      },
+      /* end w2-effects-b */
     },
     // Dash chop budget: dashes are separate paths, so a dense layer with short runs multiplies the path count.
     // Past maxDashes the effect stops chopping, leaves the rest as it was and says which control to raise.
     dashChop: { maxDashes: 60000, minDashMm: 0.3 },
+    /* w2-effects-b */
+    // Roughen: noise feature size as a share of the point spacing (Smooth fits curves through the points, so it
+    // wants neighbors that move together; Corner wants them nearly independent), and the point budget.
+    roughen: { smoothZoomPerPoint: 0.25, cornerZoomPerPoint: 0.9, maxPointsTotal: 600000, minSpacingMm: 0.05 },
+    // Image overlay: a wiggle may not be tighter than this many pen widths per wavelength (half a wavelength
+    // is then 1.5 pens, the same gap the tone styles keep between parallel lines), samples per wavelength for
+    // the sine, the tone raster cell, the picture's long side kept in the effect, and the vertex budget.
+    imageOverlay: {
+      minWavelengthPenFactor: 3, samplesPerWavelength: 8, minSamplesPerWavelength: 5, cellMm: 0.5,
+      defaultPenWidthMm: 0.3, curveStepMm: 0.5, storedLongSide: 1024, maxPointsTotal: 800000,
+    },
+    /* end w2-effects-b */
     ranges: {
       ripple: {
         amplitude: { min: 0, max: 6, step: 0.1, unit: 'mm', scale: 'mm' },
@@ -127,6 +147,24 @@
         penScale: { min: 5, max: 400, step: 1, unit: 'mm', scale: 'mm' },
         bandAngle: { min: 0, max: 360, step: 1, unit: 'deg' },
       },
+      /* w2-effects-b */
+      roughen: {
+        size: { min: 0, max: 20, step: 0.1 },
+        detail: { min: 0.1, max: 5, step: 0.1, unit: 'per mm', scale: 'inv-mm' },
+      },
+      linefilter: {
+        start: { min: 0, max: 100, step: 1, unit: '%' },
+        end: { min: 0, max: 100, step: 1, unit: '%' },
+        offset: { min: 0, max: 100, step: 1, unit: '%' },
+        every: { min: 2, max: 50, step: 1 },
+        phase: { min: 0, max: 49, step: 1 },
+      },
+      imageoverlay: {
+        amplitude: { min: 0, max: 5, step: 0.05, unit: 'mm', scale: 'mm' },
+        frequency: { min: 0.1, max: 3, step: 0.05, unit: 'per mm', scale: 'inv-mm' },
+        contrast: { min: -100, max: 100, step: 1, unit: '%' },
+      },
+      /* end w2-effects-b */
     },
     // Presentation hints for the editors ("type.key" -> info trigger text).
     info: {
@@ -158,6 +196,24 @@
       'dashchop.fieldScale': 'Size of the noise cells that vary dash and gap lengths. Larger is smoother.',
       'dashchop.penScale': 'Size of the bands that hand dashes to different pens. Larger bands are broader.',
       'dashchop.bandAngle': 'Direction the pen bands run across the art.',
+      /* w2-effects-b */
+      'roughen.size': 'How far a point can stray from its line. In millimeters, or as a percent of the art’s longest side.',
+      'roughen.detail': 'Roughened points per millimeter. Higher is finer, busier roughness.',
+      'roughen.mode': 'Smooth fits curves through the roughened points. Corner joins them with straight, sharp edges.',
+      'linefilter.mode': 'Window shows a stretch of the drawing order. Every Nth shows one path in every N.',
+      'linefilter.start': 'Where the window opens, as a percent of the way through the drawing order.',
+      'linefilter.end': 'Where the window closes, as a percent of the way through the drawing order.',
+      'linefilter.offset': 'Slides the window along the order and wraps around the end. Move it to scrub through the drawing.',
+      'linefilter.every': 'Shows one path in every N.',
+      'linefilter.phase': 'Which path of each N the pattern starts on.',
+      'linefilter.show': 'Inside keeps the chosen paths. Outside keeps all the others.',
+      'imageoverlay.amplitude': 'How far the lines wiggle where the picture is at its strongest, in millimeters.',
+      'imageoverlay.frequency': 'Wiggles per millimeter along each line. Tighter than your pen can draw is capped, and a note says so.',
+      'imageoverlay.invert': 'Off wiggles the dark parts of the picture. On wiggles the light parts.',
+      'imageoverlay.contrast': 'Pushes the picture toward black and white so the wiggle switches on and off more sharply.',
+      'imageoverlay.fit': 'Fit shows the whole picture. Fill covers the art and crops the picture. Stretch squeezes it to the art’s shape.',
+      'imageoverlay.shape': 'Sine is a smooth wave. Zigzag is straight segments meeting at the peaks.',
+      /* end w2-effects-b */
     },
     labels: {
       ripple: 'Ripple',
@@ -170,6 +226,11 @@
       vortex: 'Vortex',
       polarwrap: 'Polar wrap',
       dashchop: 'Dash chop',
+      /* w2-effects-b */
+      roughen: 'Roughen',
+      linefilter: 'Line filter',
+      imageoverlay: 'Image overlay',
+      /* end w2-effects-b */
     },
   };
 

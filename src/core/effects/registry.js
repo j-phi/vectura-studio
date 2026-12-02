@@ -570,6 +570,7 @@
   const sigOf = (ctx) => JSON.stringify([
     ctx.anchor, ctx.bbox, ctx.R, ctx.pageAnchor, ctx.resampleMm, Boolean(ctx.preview), ctx.simplify || 0,
     ctx.docBounds && [ctx.docBounds.width, ctx.docBounds.height], Boolean(ctx.captureStages),
+    /* w2-effects-b */ (window.Vectura && window.Vectura.ASSET_EPOCH) || 0, ctx.docBounds && ctx.docBounds.penWidth, ctx.penWidthMm /* end w2-effects-b */
   ]);
   const countPts = (paths) => paths.reduce((n, p) => n + p.length, 0);
 

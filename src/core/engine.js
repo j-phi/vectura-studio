@@ -3375,6 +3375,13 @@
         preview: Boolean(fastPreview),
         simplify: p.simplify,
         cache: layer._fxCache || (layer._fxCache = {}),
+        /* w2-effects-b */
+        penWidthMm: (() => {
+          const pens = Array.isArray(SETTINGS.pens) ? SETTINGS.pens : [];
+          const pn = pens.find((x) => x && x.id === layer.penId) || pens[0];
+          return Number(pn && pn.width) > 0 ? Number(pn.width) : 0;
+        })(),
+        /* end w2-effects-b */
       };
       const listInput = this._drawnEffectInput(layer, rawPaths, { fitCurve, useCurves });
       // Time-sliced release (regenerateEffectsAsync): hand the stepwise generator to the scheduler instead of

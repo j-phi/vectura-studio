@@ -24,6 +24,11 @@
     vortex: 'Vortex',
     polarwrap: 'Polar wrap',
     dashchop: 'Dash chop',
+    /* w2-effects-b */
+    roughen: 'Roughen',
+    linefilter: 'Line filter',
+    imageoverlay: 'Image overlay',
+    /* end w2-effects-b */
   };
 
   // Menu item labels (effect-type items apply at once: no ellipsis).
@@ -37,6 +42,11 @@
     vortex: 'Vortex',
     polarwrap: 'Polar wrap',
     dashchop: 'Dash chop',
+    /* w2-effects-b */
+    roughen: 'Roughen',
+    linefilter: 'Line filter',
+    imageoverlay: 'Image overlay',
+    /* end w2-effects-b */
     'mirror:line': 'Line',
     'mirror:radial': 'Radial',
     'mirror:arc': 'Arc',
@@ -54,6 +64,11 @@
     vortex: 'Swirls art around a center',
     polarwrap: 'Bends art into a ring or fan',
     dashchop: 'Cuts lines into varied dashes and pens',
+    /* w2-effects-b */
+    roughen: 'Rough, hand-drawn edges from noise',
+    linefilter: 'Shows part of the drawing order',
+    imageoverlay: 'Lines wiggle to reveal a picture',
+    /* end w2-effects-b */
     'mirror:line': 'Reflect across a straight axis',
     'mirror:radial': 'N-fold kaleidoscope around a point',
     'mirror:arc': 'Reflect through a circular surface',
@@ -62,8 +77,8 @@
 
   // Add-effect menu content (Effect menu, Add effect submenu, footer fx menu).
   const categories = [
-    { id: 'distort', label: 'Distort', items: ['ripple', 'noise', 'jitter', 'twist', 'vortex', 'polarwrap'] },
-    { id: 'shape', label: 'Shape', items: ['taper', 'dashchop'] },
+    { id: 'distort', label: 'Distort', items: ['ripple', 'noise', 'jitter', 'twist', 'vortex', 'polarwrap', /* w2-effects-b */ 'roughen', 'imageoverlay' /* end w2-effects-b */] },
+    { id: 'shape', label: 'Shape', items: ['taper', 'dashchop', /* w2-effects-b */ 'linefilter' /* end w2-effects-b */] },
     { id: 'clip', label: 'Clip', items: ['clip'] },
     { id: 'mirror', label: 'Mirror', items: ['mirror:line', 'mirror:radial', 'mirror:arc', 'mirror:wallpaper'] },
   ];
