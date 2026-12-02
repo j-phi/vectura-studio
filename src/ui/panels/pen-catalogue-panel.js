@@ -1,5 +1,5 @@
 /**
- * Pen catalogue browser (Catalogue tab of the pen picker) — Vectura.UI.PenCataloguePanel.   (w2-ink-b)
+ * Pen catalogue browser (Catalog tab of the pen picker) — Vectura.UI.PenCataloguePanel.   (w2-ink-b)
  *
  *   mount(host, { app, onAdded }) -> { refresh }
  *
@@ -127,7 +127,7 @@
       const card = el(doc, 'div', 'pen-cat-card');
       card.dataset.familyId = fam.id;
       const sizes = C.sizesOf(fam);
-      const colours = C.coloursOf(fam);
+      let colours = C.coloursOf(fam);
       const pick = picks.get(fam.id) || { size: fam.defaultSize, colour: colours[0] && colours[0].name };
       picks.set(fam.id, pick);
 
@@ -135,7 +135,7 @@
       const dot = el(doc, 'span', 'pen-cat-dot');
       const title = el(doc, 'span', 'pen-cat-title', `${fam.brand} ${fam.family}`);
       head.append(dot, title);
-      if (fam.estimated) {
+      if (sizes.some((x) => x.estimated)) {
         const badge = el(doc, 'span', 'pen-cat-badge', L.ESTIMATED || 'estimated');
         badge.title = fam.source.note;
         head.appendChild(badge);
@@ -145,14 +145,20 @@
       const row = el(doc, 'div', 'pen-cat-row');
       const sizeSel = el(doc, 'select', 'pen-cat-size');
       sizeSel.setAttribute('aria-label', L.SIZE || 'Size');
-      sizes.forEach((s) => sizeSel.appendChild(option(doc, s.label, `${s.label} · ${s.nominalMm} mm`)));
+      sizes.forEach((s) => sizeSel.appendChild(option(doc, s.label, `${s.label} · ${s.displayMm} mm`)));
       sizeSel.value = pick.size && sizes.some((s) => s.label === pick.size) ? pick.size : sizes[0].label;
       pick.size = sizeSel.value;
       const colSel = el(doc, 'select', 'pen-cat-colour');
-      colSel.setAttribute('aria-label', L.COLOUR || 'Colour');
-      colours.forEach((c) => colSel.appendChild(option(doc, c.name, c.code ? `${c.name} (#${c.code})` : c.name)));
-      colSel.value = pick.colour && colours.some((c) => c.name === pick.colour) ? pick.colour : colours[0].name;
-      pick.colour = colSel.value;
+      colSel.setAttribute('aria-label', L.COLOR || 'Color');
+      // Colors are per size: not every size is stocked in every color.
+      const fillColors = () => {
+        colours = C.coloursOf(fam, sizeSel.value);
+        colSel.textContent = '';
+        colours.forEach((c) => colSel.appendChild(option(doc, c.name, c.code ? `${c.name} (#${c.code})` : c.name)));
+        colSel.value = pick.colour && colours.some((c) => c.name === pick.colour) ? pick.colour : colours[0].name;
+        pick.colour = colSel.value;
+      };
+      fillColors();
       row.append(sizeSel, colSel);
 
       const buttons = el(doc, 'div', 'pen-cat-actions');
@@ -173,7 +179,7 @@
         dot.style.background = c.hex;
         meta.textContent = `${c.name} · laid ${s.laidMm.toFixed(2)} mm${s.estimated ? ` (${L.ESTIMATED || 'estimated'})` : ''}`;
       };
-      sizeSel.addEventListener('change', sync);
+      sizeSel.addEventListener('change', () => { fillColors(); sync(); });
       colSel.addEventListener('change', sync);
       sync();
       addDocBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); addDoc(fam); });

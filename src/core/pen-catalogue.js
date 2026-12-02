@@ -27,6 +27,18 @@
   const familiesOf = (brand) => families().filter((f) => !brand || f.brand === brand);
   const modelOf = (family) => (family && own(models(), family.model) ? models()[family.model] : null);
 
+  const estimatedBelow = () => {
+    const v = cat().ESTIMATED_BELOW;
+    return Number.isFinite(v) ? v : 0.8;
+  };
+  // Estimated when flagged on the size or family, when the source note says
+  // so, or when the model's own confidence is below the catalogue threshold.
+  const isEstimated = (s, family, model) => {
+    if (s.estimated || family.estimated) return true;
+    if (model && Number.isFinite(model.confidence) && model.confidence < estimatedBelow()) return true;
+    return /\bestimated\b/i.test(`${(family.source && family.source.note) || ''}`);
+  };
+
   const sizesOf = (family) => {
     const model = modelOf(family);
     if (!family || !Array.isArray(family.sizes)) return [];
@@ -42,12 +54,17 @@
         // A size is estimated when flagged, when the family stands in for a
         // product with no model of its own, or when it carries its own widths
         // flagged as such. Model sizes inherit the model's confidence.
-        estimated: Boolean(s.estimated || family.estimated),
+        estimated: isEstimated(s, family, model),
+        // The width shown in pickers: the maker's documented value where the
+        // model keeps a different nominal (documentedMm), else the nominal.
+        displayMm: Number.isFinite(s.documentedMm) ? s.documentedMm : nominalMm,
       };
     });
   };
 
-  const coloursOf = (family) => {
+  // sizeLabel (optional): drop colours the maker does not stock in that size
+  // (colour.sizes) and hide codes outside family.codedSizes.
+  const coloursOf = (family, sizeLabel) => {
     const model = modelOf(family);
     const mc = (model && model.colours) || [];
     const byName = (name) => mc.find((c) => lc(c.name) === lc(name)) || null;
@@ -62,10 +79,14 @@
     });
     if (!family) return [];
     if (!family.colours || !family.colours.length) return mc.map((c) => asColour(c));
-    return family.colours.map((c) => {
-      const base = byName(c.name) || { name: c.name };
-      return asColour({ ...base, name: c.name }, c);
-    });
+    const hasSize = sizeLabel !== undefined && sizeLabel !== null;
+    const codeOk = !hasSize || !Array.isArray(family.codedSizes) || family.codedSizes.includes(sizeLabel);
+    return family.colours
+      .filter((c) => !hasSize || !Array.isArray(c.sizes) || c.sizes.includes(sizeLabel))
+      .map((c) => {
+        const base = byName(c.name) || { name: c.name };
+        return asColour({ ...base, name: c.name }, codeOk ? c : { ...c, code: null });
+      });
   };
 
   const bandOf = (id) => (cat().WIDTH_BANDS || []).find((b) => b.id === id) || null;
@@ -113,7 +134,7 @@
     if (!model) return null;
     const sizes = sizesOf(f);
     const size = sizes.find((s) => s.label === sizeLabel) || sizes.find((s) => s.label === f.defaultSize) || sizes[0];
-    const colours = coloursOf(f);
+    const colours = coloursOf(f, size && size.label);
     const colour = colours.find((c) => lc(c.name) === lc(colourName)) || colours[0];
     if (!size || !colour) return null;
     const penName = `${f.brand} ${f.family} ${size.label} ${colour.name}`;

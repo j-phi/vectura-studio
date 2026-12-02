@@ -31,7 +31,7 @@
     P({
       id: 'strathmore-bristol-smooth', brand: 'Strathmore', name: 'Bristol Smooth (300/400 series)', base: 'bristol-smooth',
       color: '#fbfbf7', texture: 0.25, bleed: 0.3, estimated: true,
-      source: src('Plate-finish bristol board, the standard for fineliner and technical pens. Colour and bleed are the stock Bristol smooth values, not measured per series.'),
+      source: src('Plate-finish bristol board, the standard for fineliner and technical pens. Color and bleed are the stock Bristol smooth values, not measured per series.'),
     }),
     P({
       id: 'strathmore-400-drawing', brand: 'Strathmore', name: '400 Series Drawing (medium surface)', base: 'bristol-vellum',
@@ -51,12 +51,12 @@
     P({
       id: 'arches-hot-press', brand: 'Arches', name: 'Hot Press watercolor', base: 'hot-press',
       color: '#f6f1e3', texture: 0.4, bleed: 0.45, estimated: true,
-      source: src('Natural-white cotton hot press. Colour is estimated; the surface is the built-in hot-press paper.'),
+      source: src('Natural-white cotton hot press. Color is estimated; the surface is the built-in hot-press paper.'),
     }),
     P({
       id: 'arches-cold-press', brand: 'Arches', name: 'Cold Press watercolor', base: 'cold-press',
       color: '#f5efe0', texture: 0.5, bleed: 0.55, estimated: true,
-      source: src('Natural-white cotton cold press. Colour is estimated; the surface is the built-in cold-press paper.'),
+      source: src('Natural-white cotton cold press. Color is estimated; the surface is the built-in cold-press paper.'),
     }),
     P({
       id: 'bienfang-graphics-360', brand: 'Bienfang', name: 'Graphics 360 (translucent marker)', base: 'tracing',
