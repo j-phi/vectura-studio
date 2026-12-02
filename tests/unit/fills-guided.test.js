@@ -239,6 +239,33 @@ describe('Guided fill spacing grid (review fix)', () => {
   });
 });
 
+describe('Guided fill guide search cost (review fix)', () => {
+  const GF = require('../../src/core/fills/guided-fill.js');
+  const bigRect = rect(0, 0, 400, 400);
+  // 200 dense horizontal guide lines: every lookup block holds tens of thousands of samples without a bound
+  const denseGuides = Array.from({ length: 200 }, (_, i) => [{ x: 0, y: i * 2 }, { x: 400, y: i * 2 }]);
+
+  test('a long dense guide layer at Reach 200 stays fast', () => {
+    const t0 = Date.now();
+    const out = GF.generate([bigRect], { spacingMm: 4, angleDeg: 0, guides: denseGuides, guideReachMm: 200, guideStrength: 1, maxLines: 400 });
+    const ms = Date.now() - t0;
+    expect(out.length).toBeGreaterThan(5);
+    expect(ms).toBeLessThan(1000); // ~2600 ms before the fix, ~170 ms after
+  });
+
+  test('guide geometry far outside the shape is ignored and a repeated build is identical', () => {
+    const far = [[{ x: 5000, y: 0 }, { x: 5000, y: 400 }]];
+    const poly = rect(0, 0, 100, 100);
+    const plain = GF.generate([poly], { spacingMm: 3, angleDeg: 10 });
+    const withFar = GF.generate([poly], { spacingMm: 3, angleDeg: 10, guides: far, guideReachMm: 30 });
+    expect(JSON.stringify(withFar)).toBe(JSON.stringify(plain));
+    const near = [[{ x: 10, y: 0 }, { x: 10, y: 100 }]];
+    const a = GF.generate([poly], { spacingMm: 3, angleDeg: 10, guides: near, guideReachMm: 30 });
+    const b = GF.generate([poly], { spacingMm: 3, angleDeg: 10, guides: near, guideReachMm: 30 });
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+});
+
 describe('Pen-down single surviving region (review fix)', () => {
   let runtime; let gen;
   beforeAll(async () => {

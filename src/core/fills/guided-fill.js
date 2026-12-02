@@ -32,6 +32,8 @@
   const STYLES = ['engraving', 'crosshatch', 'woodgrain'];
   const STOP_FACTOR = 0.62; // a line stops when closer than this x local spacing to another line
   const SEED_FACTOR = 0.98; // seeds sit at about this x local spacing from their parent line
+  const GUIDE_CELL_CAP = 64; // max guide samples kept per lookup cell
+  const fieldCache = { key: null, fa: null, fb: null }; // one-entry cache of the direction field raster
   const DEFAULTS = {
     spacingMm: 2,
     angleDeg: 45,
@@ -146,15 +148,22 @@
     const area = insideCells * mc * mc;
 
     // ---- guide samples (nearest-tangent lookup) ----
+    // Only guide geometry that can influence the shape matters: segments are culled to the region box grown by
+    // the reach, and each lookup cell keeps at most GUIDE_CELL_CAP samples, so a lookup costs at most
+    // 25 x GUIDE_CELL_CAP checks however dense or long the guide layer is.
     const guideLines = (Array.isArray(o.guides) ? o.guides : []).filter((g) => Array.isArray(g) && g.length >= 2);
-    const gpts = [];
+    const bx0 = minX - reach; const bx1 = maxX + reach; const by0 = minY - reach; const by1 = maxY + reach;
+    const segNear = (a, b) => !(Math.max(a.x, b.x) < bx0 || Math.min(a.x, b.x) > bx1 || Math.max(a.y, b.y) < by0 || Math.min(a.y, b.y) > by1);
+    let gpts = [];
+    let guideSig = 'none';
     if (guideLines.length && gStrength > 0) {
       let totalLen = 0;
-      guideLines.forEach((g) => { for (let i = 1; i < g.length; i++) totalLen += Math.hypot(g[i].x - g[i - 1].x, g[i].y - g[i - 1].y); });
+      guideLines.forEach((g) => { for (let i = 1; i < g.length; i++) if (segNear(g[i - 1], g[i])) totalLen += Math.hypot(g[i].x - g[i - 1].x, g[i].y - g[i - 1].y); });
       const gStep = Math.max(0.2, Math.min(baseSp * 0.5, reach / 6), totalLen / 40000);
       guideLines.forEach((g) => {
         for (let i = 1; i < g.length; i++) {
           const a = g[i - 1]; const b = g[i];
+          if (!segNear(a, b)) continue;
           const len = Math.hypot(b.x - a.x, b.y - a.y);
           if (len < 1e-9) continue;
           const tx = (b.x - a.x) / len; const ty = (b.y - a.y) / len;
@@ -162,13 +171,27 @@
           for (let s = 0; s <= n; s++) gpts.push([a.x + (b.x - a.x) * (s / n), a.y + (b.y - a.y) * (s / n), tx, ty]);
         }
       });
+      let h = 2166136261;
+      for (let i = 0; i < gpts.length; i++) {
+        h = Math.imul(h ^ Math.round(gpts[i][0] * 100), 16777619);
+        h = Math.imul(h ^ Math.round(gpts[i][1] * 100), 16777619);
+      }
+      guideSig = `${gpts.length}:${h >>> 0}`;
     }
     const gCell = Math.max(0.5, reach / 2);
+    const gKey = (cx, cy) => cx * 1048576 + cy;
     const gGrid = new Map();
     gpts.forEach((p, idx) => {
-      const k = `${Math.floor(p[0] / gCell)}:${Math.floor(p[1] / gCell)}`;
+      const k = gKey(Math.floor(p[0] / gCell), Math.floor(p[1] / gCell));
       const arr = gGrid.get(k);
       if (arr) arr.push(idx); else gGrid.set(k, [idx]);
+    });
+    gGrid.forEach((arr, k) => {
+      if (arr.length <= GUIDE_CELL_CAP) return;
+      const stride = arr.length / GUIDE_CELL_CAP;
+      const kept = [];
+      for (let i = 0; i < GUIDE_CELL_CAP; i++) kept.push(arr[Math.floor(i * stride)]);
+      gGrid.set(k, kept);
     });
     const nearestGuide = (x, y) => {
       if (!gpts.length) return null;
@@ -176,7 +199,7 @@
       let best = null; let bd = reach * reach;
       for (let dx = -2; dx <= 2; dx++) {
         for (let dy = -2; dy <= 2; dy++) {
-          const arr = gGrid.get(`${cx + dx}:${cy + dy}`);
+          const arr = gGrid.get(gKey(cx + dx, cy + dy));
           if (!arr) continue;
           for (let n = 0; n < arr.length; n++) {
             const p = gpts[arr[n]];
@@ -191,7 +214,6 @@
     // ---- direction field raster (doubled-angle vectors) ----
     const fcell = Math.max(baseSp * 0.5, Math.sqrt((W * H) / 90000), 0.25);
     const fCols = Math.ceil(W / fcell) + 2; const fRows = Math.ceil(H / fcell) + 2;
-    const fa = new Float32Array(fCols * fRows); const fb = new Float32Array(fCols * fRows);
     const grainLen = Math.max(baseSp * 14, 25); const grainWid = Math.max(baseSp * 5, 9);
     const cb = Math.cos(baseAng); const sb = Math.sin(baseAng);
     const woodAngle = (x, y) => {
@@ -202,21 +224,31 @@
       const u = x * cb + y * sb; const v = -x * sb + y * cb;
       return 1 + waviness * 0.8 * (valueNoise(u / (grainLen * 1.7) + 31.5, v / (grainWid * 0.6) + 7.1, seed + 11) - 0.5);
     };
-    for (let j = 0; j < fRows; j++) {
-      for (let i = 0; i < fCols; i++) {
-        const x = minX + (i - 1) * fcell; const y = minY + (j - 1) * fcell;
-        let theta = baseAng + (style === 'woodgrain' ? woodAngle(x, y) : 0);
-        let va = Math.cos(2 * theta); let vb = Math.sin(2 * theta);
-        const g = nearestGuide(x, y);
-        if (g) {
-          const t = clamp(1 - g.d / reach, 0, 1);
-          const w = gStrength * t * t * (3 - 2 * t);
-          const ga = (g.tx * g.tx - g.ty * g.ty); const gb = 2 * g.tx * g.ty; // cos/sin of doubled tangent angle
-          va = va * (1 - w) + ga * w; vb = vb * (1 - w) + gb * w;
-          if (Math.hypot(va, vb) < 1e-3) { va = ga; vb = gb; }
+    // The raster depends only on the box, angle, style, grain, guides and reach, so a rebuild that changes
+    // none of those (a pen or padding tweak, another host edit) reuses it.
+    const fieldKey = [minX, minY, fcell, fCols, fRows, baseAng, style, waviness, seed, baseSp, reach, gStrength, guideSig].join('|');
+    let fa; let fb;
+    if (fieldCache.key === fieldKey) {
+      fa = fieldCache.fa; fb = fieldCache.fb;
+    } else {
+      fa = new Float32Array(fCols * fRows); fb = new Float32Array(fCols * fRows);
+      for (let j = 0; j < fRows; j++) {
+        for (let i = 0; i < fCols; i++) {
+          const x = minX + (i - 1) * fcell; const y = minY + (j - 1) * fcell;
+          let theta = baseAng + (style === 'woodgrain' ? woodAngle(x, y) : 0);
+          let va = Math.cos(2 * theta); let vb = Math.sin(2 * theta);
+          const g = nearestGuide(x, y);
+          if (g) {
+            const t = clamp(1 - g.d / reach, 0, 1);
+            const w = gStrength * t * t * (3 - 2 * t);
+            const ga = (g.tx * g.tx - g.ty * g.ty); const gb = 2 * g.tx * g.ty; // cos/sin of doubled tangent angle
+            va = va * (1 - w) + ga * w; vb = vb * (1 - w) + gb * w;
+            if (Math.hypot(va, vb) < 1e-3) { va = ga; vb = gb; }
+          }
+          fa[j * fCols + i] = va; fb[j * fCols + i] = vb;
         }
-        fa[j * fCols + i] = va; fb[j * fCols + i] = vb;
       }
+      fieldCache.key = fieldKey; fieldCache.fa = fa; fieldCache.fb = fb;
     }
     const dirAt = (x, y, flip) => {
       const gx = clamp((x - minX) / fcell + 1, 0, fCols - 1.001); const gy = clamp((y - minY) / fcell + 1, 0, fRows - 1.001);
