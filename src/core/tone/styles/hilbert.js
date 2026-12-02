@@ -49,7 +49,7 @@
       let capped = false;
       // the finest depth can hold at most (W*H)/leaf^2 leaves; shrink dMax until that fits the cap
       while (dMax > 1 && (W * H) / (S0 / 2 ** dMax) ** 2 > maxPoints) { dMax -= 1; capped = true; }
-      if (capped) U.addNote(paths, 'Min Cell', 'Hilbert point cap reached: raise Min Cell to keep the full picture.');
+      if (capped) U.addNote(paths, 'Finest Cell', 'Hilbert point cap reached: raise Finest Cell to keep the full picture.');
       const maxCell = Math.max(num(p.maxCellMm, 10), minLeaf);
       const dMin = clamp(Math.ceil(Math.log2(S0 / maxCell)), 0, dMax);
       const contrast = clamp(num(p.contrast, 1), 0.2, 4);

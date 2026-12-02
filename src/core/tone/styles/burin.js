@@ -38,18 +38,18 @@
       const half = Math.hypot(tone.widthMm, tone.heightMm) / 2;
       if ((2 * half) / pitch > maxLines) {
         pitch = (2 * half) / maxLines;
-        U.addNote(paths, 'Spacing', 'Burin line cap reached: raise Spacing to keep the full picture.');
+        U.addNote(paths, 'Line Spacing', 'Burin line cap reached: raise Line Spacing to keep the full picture.');
       }
       const slack = Math.max(0, pitch - S * minGap);
       const amp = (slack / 2) * clamp(num(p.relief, 0.8), 0, 1);
-      if (num(p.relief, 0.8) > 0 && slack < 0.1) U.addNote(paths, 'Spacing', 'Burin lines cannot bend at this Spacing: raise Spacing or lower Strands.');
+      if (num(p.relief, 0.8) > 0 && slack < 0.1) U.addNote(paths, 'Line Spacing', 'Burin lines cannot bend at this Line Spacing: raise Line Spacing or lower Strands (Swell).');
       const swellStart = clamp(num(p.swellStart, 0.12), 0.01, 0.9);
       const maxSamples = Math.max(1000, Math.floor(num(p.maxSamples, (c.hatch && c.hatch.maxSamples) || 2000000)));
       let step = Math.max(0.1, num(p.stepMm, 0.4));
       const estSamples = ((2 * half) / pitch) * ((2 * half) / step);
       if (estSamples > maxSamples) {
         step = (((2 * half) / pitch) * (2 * half)) / maxSamples;
-        U.addNote(paths, 'Spacing', 'Burin sampling budget reached: raise Spacing.');
+        U.addNote(paths, 'Line Spacing', 'Burin sampling budget reached: raise Line Spacing.');
       }
       const th = (num(p.angleDeg, 20) * Math.PI) / 180;
       const dx = Math.cos(th); const dy = Math.sin(th); const nx = -dy; const ny = dx;

@@ -180,7 +180,7 @@
       const worst = (W / cell) * (H / cell) * (1 + passes);
       if (worst > maxPoints * 2.2) {
         cell *= Math.sqrt(worst / (maxPoints * 2.2));
-        U.addNote(paths, 'Spacing', 'Continuous Line point cap reached: raise Spacing to keep the full picture.');
+        U.addNote(paths, 'Point Spacing', 'Continuous Line point cap reached: raise Point Spacing to keep the full picture.');
       }
       const rand = makeRand(rng, p);
       const pts = [];
@@ -204,8 +204,12 @@
         }
       }
       if (pts.length > maxPoints) {
-        pts.length = maxPoints;
-        U.addNote(paths, 'Max Points', 'Continuous Line point cap reached: raise Spacing or Max Points.');
+        // keep an even sample (not the first rows) so the whole picture stays covered
+        const n = pts.length;
+        const kept = new Array(maxPoints);
+        for (let i = 0; i < maxPoints; i++) kept[i] = pts[Math.floor((i * n) / maxPoints)];
+        pts.length = 0; for (const q of kept) pts.push(q);
+        U.addNote(paths, 'Point Spacing', 'Continuous Line point cap reached: raise Point Spacing to keep every point.');
       }
       if (pts.length < 2) return paths;
       const bucket = cell * 2;
@@ -213,7 +217,7 @@
       const effort = clamp(num(p.optimizeEffort, 60), 0, 100);
       const budget = Math.floor(effort * effort * 40 * (1 + pts.length / 200));
       const opt = twoOpt(pts, order, bucket, R, budget, now() + WALL_CLOCK_MS);
-      if (opt.units === Infinity) U.addNote(paths, 'Optimize Effort', 'Continuous Line stopped improving early to keep the app responsive: lower Optimize Effort or raise Spacing.');
+      if (opt.units === Infinity) U.addNote(paths, 'Tour Effort (2-opt)', 'Continuous Line stopped improving early to keep the app responsive: lower Tour Effort (2-opt) or raise Point Spacing.');
       let line = order.map((i) => ({ x: pts[i].x, y: pts[i].y }));
       // gesture looseness: relax each point toward the midpoint of its neighbours (a few passes)
       const relax = Math.round(loose * 6);
