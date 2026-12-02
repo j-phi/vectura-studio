@@ -87,9 +87,16 @@
           }
           return (fl + ramp) * step;
         };
+        // Raw simplex samples for dropout/jitter go through the shared Noise Rack evaluator (Arch-7),
+        // via a unit layer (zoom 1, freq 1, no rotation or shift) that returns the plain field value.
+        const UNIT_SIMPLEX = { enabled: true, type: 'simplex', zoom: 1, freq: 1, angle: 0, shiftX: 0, shiftY: 0, octaves: 1 };
+        const unitRack = noise && typeof noise.noise2D === 'function'
+          ? window.Vectura.NoiseRack.createEvaluator({ noise, seed: p.seed ?? 0 })
+          : null;
+        const unitNoise = (x, y) => unitRack.sampleScalar(x, y, UNIT_SIMPLEX, { worldX: x, worldY: y });
         const lineJitter = (i, space) => {
-          if (!(jitterAmt > 0) || !noise || typeof noise.noise2D !== 'function') return 0;
-          return noise.noise2D(i * 13.37 + 0.5, 91.3) * jitterAmt * space * 0.5;
+          if (!(jitterAmt > 0) || !unitRack) return 0;
+          return unitNoise(i * 13.37 + 0.5, 91.3) * jitterAmt * space * 0.5;
         };
         const gradientFor = (tRow, j) => {
           if (dropoutDirection === 'up') return 1 - tRow;
@@ -99,12 +106,12 @@
         };
         // Splits a row into dashes where noise drops cells; the drop odds rise along the gradient.
         const fragmentRow = (path, rowIndex, tRow) => {
-          if (!(dropoutRamp > 0) || !noise || typeof noise.noise2D !== 'function') return [path];
+          if (!(dropoutRamp > 0) || !unitRack) return [path];
           const out = [];
           let run = [];
           for (let j = 0; j < path.length; j++) {
             const cell = Math.floor((j * xStep) / dropoutDash);
-            const u = (noise.noise2D(cell * 3.17 + 0.25, rowIndex * 17.71 + 5.5) + 1) / 2;
+            const u = (unitNoise(cell * 3.17 + 0.25, rowIndex * 17.71 + 5.5) + 1) / 2;
             const keep = u >= dropoutRamp * gradientFor(tRow, j);
             if (keep) run.push(path[j]);
             else {
