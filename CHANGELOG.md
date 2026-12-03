@@ -56,7 +56,7 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 - **Scene 3D.** The shared hatch ignores faces shadowed by another object, and class edges are fixed.
 - **Heat map.** It counts passes, not drying time or the laid pen width.
 - **Deferred (low priority).** Seed sweeps and contact sheets, soft cloth drape, spin art, sketch and paint, 3D-printer pen-holder export, paint supply simulation and AR preview.
-- Lane notes: `docs/punchlist-w4/`. Hardening ideas: PRH-183 to PRH-194.
+- Lane notes: `docs/punchlist-w4/`. Hardening ideas: PRH-183 to PRH-193.
 
 ### Feature punchlist wave 3 (v1.5.76)
 
