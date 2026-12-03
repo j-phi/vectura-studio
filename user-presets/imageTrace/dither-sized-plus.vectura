@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Dither Sized Plus",
+  "meta": { "presetId": "imagetrace-dither-sized-plus", "group": "Halftone", "system": "imageTrace", "savedAt": 0 },
+  "layers": [ { "type": "imageTrace", "params": { "contrast": 10, "blurMm": 0.8, "stack": [ { "id": "s1", "style": "dithermarks", "visible": true, "mask": "all", "maskLo": 0.3, "maskHi": 1, "penId": "", "params": { "mode": "sized", "mark": "plus", "cellMm": 3.2, "markMm": 2.6, "minMarkMm": 0.6 } } ], "curves": false } } ]
+}
