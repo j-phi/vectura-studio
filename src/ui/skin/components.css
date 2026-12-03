@@ -20989,3 +20989,9 @@ body.presentation-playing #main-canvas, body.presentation-playing #left-pane, bo
 .dvo-main.is-split > .dvo-col { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 6px; }
 @media (max-width: 860px) { .dvo-main.is-split { flex-wrap: wrap; overflow: auto; } .dvo-main.is-split > .dvo-col { flex: 1 1 100%; overflow: visible; } }
 /* end w2-output */
+
+/* === w3-scene3d start === */
+.s3w3 { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.s3w3-head { font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 6px; }
+.s3w3-head:first-child { margin-top: 0; }
+/* === w3-scene3d end === */
