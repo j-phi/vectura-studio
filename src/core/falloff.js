@@ -131,6 +131,35 @@
     return f.invert ? invertWeight(w, amount) : w;
   };
 
+  // Rotation (degrees, clockwise on screen). Rotatable: every mode but radial, which is a circle about the
+  // anchor (rotation-invariant). Frame modes (edges, vertical, band) work in a frame rotated about the bbox
+  // centre; its axis-aligned box is the bbox's projection, so the ramp still spans the whole box at any
+  // angle. Noise rotates its domain about the bbox centre. Rotation 0 (or absent) takes the old code path.
+  const ROTATABLE = ['edges', 'vertical', 'band', 'noise'];
+  const isRotatable = (mode) => ROTATABLE.includes(mode);
+  const rotationOf = (f) => {
+    const r = f && isRotatable(f.mode) ? Number(f.rotation) : 0;
+    return Number.isFinite(r) && r % 360 !== 0 ? r : 0;
+  };
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  // The bbox's size in the rotated frame, and the point's frame-space position (pivot = bbox centre).
+  const rotatedFrame = (bbox, deg) => {
+    const a = toRad(deg);
+    const co = Math.cos(a);
+    const si = Math.sin(a);
+    const cx = bbox.minX + bbox.w / 2;
+    const cy = bbox.minY + bbox.h / 2;
+    const w = Math.abs(bbox.w * co) + Math.abs(bbox.h * si);
+    const h = Math.abs(bbox.w * si) + Math.abs(bbox.h * co);
+    return { cx, cy, co, si, w, h, minX: cx - w / 2, minY: cy - h / 2 };
+  };
+  // inverse rotation of pt about the frame centre (world -> frame)
+  const toFrame = (fr, pt) => {
+    const dx = pt.x - fr.cx;
+    const dy = pt.y - fr.cy;
+    return { x: fr.cx + dx * fr.co + dy * fr.si, y: fr.cy - dx * fr.si + dy * fr.co };
+  };
+
   const create = (mode, overrides = {}) => {
     const m = MODES.includes(mode) ? mode : 'edges';
     const o = overrides || {};
@@ -152,6 +181,7 @@
       f.scale = Number.isFinite(o.scale) ? Math.max(0.0001, o.scale) : 0.02;
       f.seed = Number.isFinite(o.seed) ? Math.floor(o.seed) : 0;
     }
+    if (isRotatable(m) && Number.isFinite(o.rotation) && o.rotation % 360 !== 0) f.rotation = o.rotation;
     if (o.id != null) f.id = o.id;
     return f;
   };
@@ -173,23 +203,40 @@
   const weight = (f, pt, ctx) => {
     if (!f || f.enabled === false) return 1;
     const c = resolveCtx(ctx);
+    const rot = rotationOf(f);
     switch (f.mode) {
       case 'edges':
-        return edgeWeight((pt.x - c.bbox.minX) / Math.max(1e-6, c.bbox.w), optsOf(f));
-      case 'vertical':
-        return verticalWeight((pt.y - c.bbox.minY) / Math.max(1e-6, c.bbox.h), optsOf(f));
+      case 'vertical': {
+        if (rot) {
+          const fr = rotatedFrame(c.bbox, rot);
+          const q = toFrame(fr, pt);
+          return f.mode === 'edges'
+            ? edgeWeight((q.x - fr.minX) / Math.max(1e-6, fr.w), optsOf(f))
+            : verticalWeight((q.y - fr.minY) / Math.max(1e-6, fr.h), optsOf(f));
+        }
+        return f.mode === 'edges'
+          ? edgeWeight((pt.x - c.bbox.minX) / Math.max(1e-6, c.bbox.w), optsOf(f))
+          : verticalWeight((pt.y - c.bbox.minY) / Math.max(1e-6, c.bbox.h), optsOf(f));
+      }
       case 'radial': {
         const r = Math.hypot(pt.x - c.anchor.x, pt.y - c.anchor.y) / c.R;
         return radialWeight(r, { ...optsOf(f), from: f.from / 100, to: f.to / 100 });
       }
       case 'band': {
+        let q = pt;
+        let bb = c.bbox;
+        if (rot) {
+          const fr = rotatedFrame(c.bbox, rot);
+          q = toFrame(fr, pt);
+          bb = { minX: fr.minX, minY: fr.minY, w: fr.w, h: fr.h };
+        }
         const t = f.axis === 'y'
-          ? (pt.y - c.bbox.minY) / Math.max(1e-6, c.bbox.h)
-          : (pt.x - c.bbox.minX) / Math.max(1e-6, c.bbox.w);
+          ? (q.y - bb.minY) / Math.max(1e-6, bb.h)
+          : (q.x - bb.minX) / Math.max(1e-6, bb.w);
         return bandWeight(t, optsOf(f));
       }
       case 'noise':
-        return noiseWeight(pt, f, c);
+        return noiseWeight(rot ? toFrame(rotatedFrame(c.bbox, rot), pt) : pt, f, c);
       default:
         return 1;
     }
@@ -271,6 +318,11 @@
     radialWeight,
     bandWeight,
     noiseWeight,
+    ROTATABLE,
+    isRotatable,
+    rotationOf,
+    rotatedFrame,
+    toFrame,
     fromWavetableParams,
     toWavetableParams,
   });

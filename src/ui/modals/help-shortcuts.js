@@ -527,7 +527,8 @@
         Mirror are mirrored and effects below it may not be.</p>
         <p>Each card has an <strong>eye</strong> to compare with and without it, a <strong>lock</strong>, a menu, and its own
         controls. Ripple, Noise displace, Jitter, Twist and Taper also have <strong>Strength</strong> and a <strong>Falloff</strong>
-        (Edges, Vertical, Radial, Band or Noise) that you can shape with handles on the canvas. The effect on a
+        (Edges, Vertical, Radial, Band or Noise) that you can shape with handles on the canvas. Every Falloff except Radial
+        has a <strong>Rotation</strong> dial, and a rotate handle on the canvas (Shift snaps 15 degrees). The effect on a
         <strong>group</strong> applies to everything inside it. Effects are saved with the file, stay when you switch
         algorithm or apply a preset, and export to SVG.</p>
         <p>The Layers panel shows an <strong>fx</strong> badge and an Effects row for any layer with effects.

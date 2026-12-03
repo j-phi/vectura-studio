@@ -14,7 +14,8 @@
  *
  * lockedMode pins every card to one mode (no mode switcher; "+ Add" creates that mode). removable shows
  * the trash button even on a single, non-multi card (wavetable: removing it is "None"). allowInvert:false
- * hides Invert for hosts whose saved shape has no such key.
+ * hides Invert for hosts whose saved shape has no such key. allowRotation:false hides the Rotation dial (the
+ * wavetable legacy keys have no rotation, and its axis loop does not read one).
  *
  * Legacy-key adapter (layer-effects 4C): UI.FalloffBlock.legacy maps a wavetable-style param bag onto
  * ONE locked-mode falloff and back, so a host keeps its saved keys (edgeFade*, verticalFade*) unchanged:
@@ -54,6 +55,12 @@
   const AXES = [{ value: 'x', label: 'Left to right' }, { value: 'y', label: 'Top to bottom' }];
   // Noise scale is stored as a per-mm frequency (0.02); the slider shows it x 1000.
   const NOISE_SCALE_UI = 1000;
+  // Rotation (degrees, clockwise) applies to every mode but radial (a circle about the anchor); the
+  // control is the Mirror panel's angle control (UI.DialSlider), so it looks and snaps the same.
+  const rotatableMode = (mode) => {
+    const core = Vectura.Falloff;
+    return core && typeof core.isRotatable === 'function' ? core.isRotatable(mode) : ['edges', 'vertical', 'band', 'noise'].includes(mode);
+  };
   const DEFAULT_MODES = ['edges', 'vertical', 'radial', 'band', 'noise'];
 
   let seq = 0;
@@ -97,8 +104,11 @@
     const noiseCtl = f.mode === 'noise'
       ? P.pairHtml({ left: { param: 'scale', label: 'Scale', min: 1, max: 200, step: 1 }, right: { param: 'seed', label: 'Seed', min: 0, max: 9999, step: 1 } })
       : '';
+    const rotation = (o.allowRotation !== false && rotatableMode(f.mode) && UI.DialSlider)
+      ? `<div class="vx-fo-rotation">${UI.DialSlider.html({ param: 'rotation', label: 'Rotation', value: Number(f.rotation) || 0, min: 0, max: 360, step: 1, fmt: 'deg' })}</div>`
+      : '';
     const invert = o.allowInvert === false ? '' : `<div class="vx-fo-invert fx-switch-row"><span class="fx-switch-lbl">Invert</span><span class="vx-fo-invert-host" data-fo-invert-host></span></div>`;
-    return `<div class="vx-fo-card" data-fo-id="${esc(f.id)}"><div class="vx-fo-head">${modeSeg}${o.multi || o.removable || index > 0 ? remove : ''}</div>${sides}${range}${noiseCtl}${amount}${feather}${invert}</div>`;
+    return `<div class="vx-fo-card" data-fo-id="${esc(f.id)}"><div class="vx-fo-head">${modeSeg}${o.multi || o.removable || index > 0 ? remove : ''}</div>${sides}${rotation}${range}${noiseCtl}${amount}${feather}${invert}</div>`;
   }
 
   // Threshold and Feather shape how an Amount fades; at Amount 0 the falloff does nothing, so the
@@ -124,6 +134,7 @@
       lockedMode: opts.lockedMode || null,
       removable: opts.removable === true,
       allowInvert: opts.allowInvert !== false,
+      allowRotation: opts.allowRotation !== false,
       addLabel: opts.addLabel || 'Add falloff',
     };
     let list = clone(Array.isArray(opts.falloffs) ? opts.falloffs : []);
@@ -153,11 +164,17 @@
             if (p === 'scale') return Math.round((f.scale != null ? f.scale : 0.02) * NOISE_SCALE_UI);
             return f[p] != null ? f[p] : (p === 'to' ? 100 : 0);
           },
-          defaults: (p) => ({ amount: 100, threshold: f.mode === 'noise' ? 50 : 0, feather: 0, from: 0, to: 100, scale: 20, seed: 0 }[p]),
-          onChange: (p, v) => { f[p] = p === 'scale' ? Math.max(0.0001, v / NOISE_SCALE_UI) : v; if (p === 'amount') syncInert(card, f); emit(false); },
+          defaults: (p) => ({ amount: 100, threshold: f.mode === 'noise' ? 50 : 0, feather: 0, from: 0, to: 100, scale: 20, seed: 0, rotation: 0 }[p]),
+          onChange: (p, v) => {
+            f[p] = p === 'scale' ? Math.max(0.0001, v / NOISE_SCALE_UI) : v;
+            if (p === 'amount') syncInert(card, f);
+            if (p === 'rotation' && UI.DialSlider) UI.DialSlider.sync(card, 'rotation', v);
+            emit(false);
+          },
           onCommit: () => emit(true),
         });
         syncInert(card, f);
+        if (UI.DialSlider && card.querySelector('.mp-dial')) UI.DialSlider.bind(card, { defaultFor: () => 0 });
         UI.PictureToggle.bind(card, (param, value) => { f[param] = value; emit(true); render(); });
         card.querySelectorAll('[data-fo-mode]').forEach((b) => b.addEventListener('click', () => {
           const mode = b.dataset.foMode;
@@ -166,6 +183,7 @@
           // Amount, feather and invert carry across modes; a noise threshold is its own thing (a carried 0 would switch it off).
           Object.assign(fresh, { id: f.id, amount: f.amount, feather: f.feather, invert: f.invert });
           if (mode !== 'noise' && f.mode !== 'noise') fresh.threshold = f.threshold;
+          if (rotatableMode(mode) && Number(f.rotation)) fresh.rotation = f.rotation;
           list[list.indexOf(f)] = fresh;
           emit(true);
           render();
@@ -202,6 +220,7 @@
           Object.keys(inst).forEach((p) => {
             const v = p === 'scale' ? Math.round((f.scale != null ? f.scale : 0.02) * NOISE_SCALE_UI) : (f[p] != null ? f[p] : (p === 'to' ? 100 : 0));
             if (inst[p].setValue) inst[p].setValue(v, { silent: true });
+            if (p === 'rotation' && UI.DialSlider) UI.DialSlider.sync(host.querySelector(`.vx-fo-card[data-fo-id="${f.id}"]`) || host, 'rotation', v);
           });
           if (cardSwitches[f.id]) cardSwitches[f.id].setChecked(!!f.invert, { silent: true });
           syncInert(host.querySelector(`.vx-fo-card[data-fo-id="${f.id}"]`), list[i]);
@@ -238,7 +257,7 @@
       const emit = (list, commit) => { if (opts.onWrite) opts.onWrite(legacy.write(kind, list, opts.getParams && opts.getParams()), { commit }); };
       return mount(host, {
         falloffs: legacy.read(kind, opts.getParams ? opts.getParams() : {}),
-        lockedMode: kind, multi: false, removable: true, allowInvert: false,
+        lockedMode: kind, multi: false, removable: true, allowInvert: false, allowRotation: false,
         addLabel: opts.addLabel || (kind === 'edges' ? 'Add edge falloff' : 'Add vertical falloff'),
         onChange: (list) => emit(list, false),
         onCommit: (list) => emit(list, true),
