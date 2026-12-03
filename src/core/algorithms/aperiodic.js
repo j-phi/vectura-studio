@@ -426,11 +426,19 @@
     const tiling = TILINGS.includes(p.tiling) ? p.tiling : 'penroseP3';
     const gens = Math.round(clamp(num(p.generations, 6), 1, 9));
     const rot = num(p.rotation, 0) * DEG;
-    const drawOutline = p.drawOutline !== false;
+    const wantOutline = p.drawOutline !== false;
     const drawArcs = p.drawArcs === true;
     const drawInset = p.drawInset === true;
+    // All three layers off would plot nothing: fall back to the outline and say which box to tick.
+    const drawOutline = wantOutline || (!drawArcs && !drawInset);
     const insetFrac = clamp(num(p.insetAmount, 30), 5, 70) / 100;
     const notices = [];
+    if (!wantOutline && !drawArcs && !drawInset) {
+      notices.push({
+        control: 'drawOutline',
+        message: 'Outline, Connected Arc Tracks and Inset are all off, so the outline is drawn. Tick one of them to choose what to plot.',
+      });
+    }
 
     let edge = clamp(num(p.tileScale, 14), 2, 120);
     const want = estimateTiles({ tiling, tileScale: edge }, W, H);

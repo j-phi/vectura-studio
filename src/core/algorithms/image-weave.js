@@ -32,7 +32,8 @@
       /* w2-image-e */
       // Engraved-ribbon / stepped-block engine (new params default to the classic wobble).
       if ((p.weaveStyle === 'ribbon' || p.weaveStyle === 'block') && Vectura.ImageWeaveRibbon) {
-        return Vectura.ImageWeaveRibbon.generate(p, { luma, rectW, rectH, cx, cy, penWidth: bounds.penWidth });
+        const lumaRaw = IS.resolveLuma({ ...p, brightness: 0, contrast: 0, gamma: 1, blackPoint: 0, whitePoint: 100 });
+        return Vectura.ImageWeaveRibbon.generate(p, { luma, lumaRaw, rectW, rectH, cx, cy, penWidth: bounds.penWidth });
       }
       /* end w2-image-e */
       const lineCount = clamp(Math.round(finite(p.lineCount, 160)), 10, 1000);

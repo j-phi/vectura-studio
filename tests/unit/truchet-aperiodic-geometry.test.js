@@ -249,5 +249,11 @@ describe('truchet + aperiodic algorithms', () => {
       expect(short.notice.control).toBe('generations');
       expect(short.notice.message).toMatch(/Generations/);
     });
+
+    test('with Outline, Arcs and Inset all off the outline is drawn and drawOutline is named', () => {
+      const paths = gen('aperiodic', { drawOutline: false, drawArcs: false, drawInset: false });
+      expect(paths.length).toBeGreaterThan(0);
+      expect(paths.notice.control).toBe('drawOutline');
+    });
   });
 });

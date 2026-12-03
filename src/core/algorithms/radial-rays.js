@@ -18,6 +18,9 @@
   const TAU = Math.PI * 2;
   // Path budget over every ray of every ring and instance (dashes included).
   const MAX_PATHS = 24000;
+  // Point budget over every sample of every wavy ray. ~4.5 ms CPU per 1000 points on the CI box, so this
+  // keeps the worst Randomize under the 3 s regenerate budget (24000 paths x 96 samples took 8 s).
+  const MAX_POINTS = 360000;
   const num = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -40,6 +43,33 @@
     const dashes = Math.round(clamp(num(p.dashCount, 1), 1, 8));
     const instances = Math.round(clamp(num(p.instances, 1), 1, 8));
     return spokes * dashes * instances;
+  };
+
+  // Samples one ray of nominal length `len` is cut into (mirrors the sampler in generate).
+  const raySamples = (p, len) => {
+    if (!(num(p.waveAmp, 0) > 0)) return 1;
+    const dashes = Math.round(clamp(num(p.dashCount, 1), 1, 8));
+    const dashGap = clamp(num(p.dashGap, 0), 0, 90) / 100;
+    const cell = 1 / dashes;
+    const span = cell - dashGap * cell;
+    if (span < 1e-4) return 0;
+    const cycles = clamp(num(p.waveCycles, 2), 0.25, 12);
+    const per = clamp(Math.max(Math.ceil((len * span) / 0.8), Math.ceil(cycles * span * 24)), 6, 96) + 1;
+    return per * dashes;
+  };
+
+  // Points one parameter set would draw before budget thinning (nominal ray lengths, noise ignored).
+  const estimatePoints = (p = {}) => {
+    const rings = Math.round(clamp(num(p.ringCount, 6), 1, 24));
+    const rayLength = clamp(num(p.rayLength, 9), 0.5, 120);
+    const growth = num(p.lengthGrowth, 0) / 100;
+    let points = 0;
+    for (let k = 0; k < rings; k++) points += ringSpokes(p, k) * raySamples(p, rayLength * Math.pow(1 + growth, k));
+    const halo = Math.round(clamp(num(p.haloRings, 0), 0, 8));
+    const lastN = ringSpokes(p, rings - 1);
+    const haloRays = Math.round((lastN * clamp(num(p.haloDensity, 100), 20, 400)) / 100);
+    points += halo * haloRays * raySamples(p, clamp(num(p.haloLength, 14), 1, 120));
+    return points * Math.round(clamp(num(p.instances, 1), 1, 8));
   };
 
   const generate = (params = {}, rng, noise, bounds = {}) => {
@@ -79,11 +109,12 @@
     let notice = null;
     const want = estimatePaths(p);
     let stride = 1;
-    if (want > MAX_PATHS) {
-      stride = Math.ceil(want / MAX_PATHS);
+    const wantPoints = estimatePoints(p);
+    if (want > MAX_PATHS || wantPoints > MAX_POINTS) {
+      stride = Math.ceil(Math.max(want / MAX_PATHS, wantPoints / MAX_POINTS));
       notice = {
         control: 'spokeCount',
-        message: `Radial Rays would draw ${want} rays; showing about ${Math.round(want / stride)}. Lower Spokes, Rings, Dashes or Instances.`,
+        message: `Radial Rays would draw ${want} rays (${wantPoints} points); showing about ${Math.round(want / stride)}. Lower Spokes, Rings, Dashes or Instances, or set Wave Amplitude to 0.`,
       };
     }
 
@@ -199,7 +230,7 @@
     return paths;
   };
 
-  window.Vectura.RadialRaysMath = { estimatePaths, MAX_PATHS };
+  window.Vectura.RadialRaysMath = { estimatePaths, estimatePoints, MAX_PATHS, MAX_POINTS };
   window.Vectura.AlgorithmRegistry.radialRays = {
     generate,
     formula: (p = {}) => `${Math.round(clamp(num(p.ringCount, 6), 1, 24))} staggered rings of ${Math.round(num(p.spokeCount, 72))} hairline spokes around a hole.`,

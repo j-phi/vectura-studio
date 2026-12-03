@@ -206,4 +206,23 @@ describe('w2-image-e', () => {
       expect(r.notes.some((n) => n.control === 'Dot Spacing')).toBe(true);
     });
   });
+
+  describe('randomize repairs', () => {
+    test('even Width Passes on a narrow ribbon still plots a centre line and names Width Passes', () => {
+      const r = gen('imageWeave', { weaveStyle: 'block', lineCount: 320, ribbonWidth: 90, widthPasses: 4, passGap: 1.75, ribbonCutoff: 6 });
+      expect(r.length).toBeGreaterThan(0);
+      expect(r.notes.some((n) => n.control === 'Width Passes')).toBe(true);
+    });
+    test('levels that whiten the picture fall back to the untouched picture and name Brightness', () => {
+      const r = gen('imageWeave', { weaveStyle: 'ribbon', brightness: 27, contrast: -6, blackPoint: 25, whitePoint: 32 });
+      expect(r.length).toBeGreaterThan(0);
+      expect(r.notes.some((n) => n.control === 'Brightness')).toBe(true);
+    });
+    test('Merge Dots over the overlap work budget keeps raw dots and names Merge Dots', () => {
+      const r = gen('halftone', { smartEdges: true, dotShape: 'gear', dotTeeth: 25, dotSpacing: 4.4, maxDotSize: 11.7, minDotSize: 6.7, dotAspect: 2.8 });
+      expect(r.length).toBeGreaterThan(0);
+      expect(r.every((p) => p.meta && p.meta.closed)).toBe(true);
+      expect(r.notes.some((n) => n.control === 'Merge Dots')).toBe(true);
+    });
+  });
 });

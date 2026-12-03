@@ -168,9 +168,16 @@
   // holes) comes back as its own closed pen path. Returns null when clipping is
   // unavailable so the caller can fall back to raw dots.
   const MERGE_CAP = 5000; // bound the union cost; above this, keep raw dots
-  const mergeDots = (loops) => {
+  // Union cost grows with vertices x how many neighbours each dot overlaps (about 3 ms CPU per 1000 units on CI;
+  // 1259 gear dots of 25 teeth at 3x overlap took 9.6 s). Past the budget the raw dots are kept and a note
+  // names Merge Dots, the same fallback as MERGE_CAP.
+  const MERGE_WORK_BUDGET = 500000;
+  const mergeDots = (loops, overlap = 1) => {
     const pc = window.polygonClipping || (window.Vectura.FillBoolean && null);
     if (!pc || !pc.union || loops.length < 2 || loops.length > MERGE_CAP) return null;
+    let vertices = 0;
+    for (let i = 0; i < loops.length; i++) vertices += loops[i].length;
+    if (vertices * Math.max(1, overlap) > MERGE_WORK_BUDGET) return { skipped: true, work: Math.round(vertices * Math.max(1, overlap)) };
     const polys = loops.map((loop) => [loop.map((pt) => [pt.x, pt.y])]);
     let result;
     try {
@@ -348,8 +355,16 @@
       // Smart Edges merges overlapping dot outlines into single traced loops; any
       // interior fill lines ride along unchanged.
       if (p.smartEdges) {
-        const merged = mergeDots(paths);
-        if (merged) return fills.length ? merged.concat(fills) : merged;
+        // Neighbours each dot overlaps: (widest dot / spacing)^2, with the shape's loop reach and the aspect stretch.
+        const reach = { polygon: polyCircum(count), star: 1.4, gear: 1.18, flower: 1.25, cross: 1.25, heart: 1.15 }[shape] || 1;
+        const widest = maxD * reach * Math.max(sx, sy);
+        const merged = mergeDots(paths, (widest / spacing) ** 2);
+        if (merged && merged.skipped) {
+          Object.defineProperty(paths, 'notes', {
+            value: [{ control: 'Merge Dots', message: 'Merging these dots would take too long (about ' + merged.work + ' units of overlap work), so the raw dots are drawn. Turn off Merge Dots, raise Dot Spacing or lower Max Dot Size to merge them.' }],
+            enumerable: false, configurable: true,
+          });
+        } else if (merged) return fills.length ? merged.concat(fills) : merged;
       }
       return fills.length ? paths.concat(fills) : paths;
     },

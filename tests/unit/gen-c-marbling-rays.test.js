@@ -165,5 +165,14 @@ describe('gen-c algorithms', () => {
       expect(paths.length).toBeLessThanOrEqual(V.RadialRaysMath.MAX_PATHS * 1.2);
       expect(paths.notice.message).toMatch(/Lower Spokes/);
     });
+
+    test('wavy rays are held to the point budget and still name Spokes', () => {
+      const heavy = { ringCount: 18, spokeCount: 247, spokeStep: 3, dashCount: 2, waveAmp: 34, haloRings: 1, instances: 7, noises: [] };
+      const paths = gen('radialRays', heavy);
+      const points = paths.reduce((n, p) => n + p.length, 0);
+      expect(V.RadialRaysMath.estimatePoints({ ...V.ALGO_DEFAULTS.radialRays, ...heavy })).toBeGreaterThan(V.RadialRaysMath.MAX_POINTS);
+      expect(points).toBeLessThanOrEqual(V.RadialRaysMath.MAX_POINTS * 1.3);
+      expect(paths.notice.control).toBe('spokeCount');
+    });
   });
 });

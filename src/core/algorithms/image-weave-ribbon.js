@@ -75,8 +75,11 @@
     return pens.filter((pen) => pen && pen.id);
   };
 
-  const generate = (p, ctx) => {
-    const { luma, rectW, rectH, cx, cy } = ctx;
+  // `opts.luma` swaps the tone sampler and `opts.keepCenter` guarantees one pen line wherever there is ink
+  // (an even Width Passes count with a ribbon narrower than half the Pen Gap would otherwise draw nothing).
+  const build = (p, ctx, opts = {}) => {
+    const { rectW, rectH, cx, cy } = ctx;
+    const luma = opts.luma || ctx.luma;
     const block = p.weaveStyle === 'block';
     const lines = clamp(Math.round(num(p.lineCount, 160)), 10, 1000);
     const angle = (num(p.lineAngle, 0) * Math.PI) / 180;
@@ -167,9 +170,11 @@
           if (relief) disp += (relief(u, v) - 0.5) * 2 * reliefAmount;
           if (carrierAmp > 0) disp += Math.sin((sm.a / carrierLen) * Math.PI * 2 + r * carrierShift) * carrierAmp;
           const s = Math.max(passGap, passes > 1 ? (2 * Math.max(hw, 0)) / (passes - 1) : 0);
+          const rescue = opts.keepCenter && hw >= 0 && !centered.some((j) => Math.abs(j * s) <= hw + 1e-9);
+          const rescueIdx = Math.floor(passes / 2);
           centered.forEach((j, idx) => {
-            const off = j * s;
-            if (hw < 0 || Math.abs(off) > hw + 1e-9) { flush(idx); return; }
+            const off = rescue && idx === rescueIdx ? 0 : j * s;
+            if (hw < 0 || (rescue ? idx !== rescueIdx : Math.abs(off) > hw + 1e-9)) { flush(idx); return; }
             const bb = b + disp + off + copyShift;
             const push = (a) => runs[idx].push({ x: cx + a * cos - bb * sin, y: cy + a * sin + bb * cos });
             if (block) { push(sm.s); push(sm.e); } else push(sm.a);
@@ -188,6 +193,29 @@
       }
     }
     Object.defineProperty(paths, 'notes', { value: notes, enumerable: false, configurable: true });
+    return paths;
+  };
+
+  const generate = (p, ctx) => {
+    const paths = build(p, ctx);
+    if (paths.length) return paths;
+    // Nothing came out. Retry with the cheapest repairs, in order, and name the slider to move.
+    const repairs = [
+      { opts: { keepCenter: true }, note: { control: 'Width Passes', message: 'The ribbons were too narrow for an even Width Passes count to draw any line, so one centre line is kept. Raise Max Width or set Width Passes to an odd number.' } },
+    ];
+    if (ctx.lumaRaw) {
+      repairs.push({
+        opts: { keepCenter: true, luma: ctx.lumaRaw },
+        note: { control: 'Brightness', message: 'Brightness, Contrast and the black and white points left the picture entirely white, so the untouched picture is woven. Lower Brightness or raise White Point to adjust it.' },
+      });
+    }
+    for (const repair of repairs) {
+      const out = build(p, ctx, repair.opts);
+      if (out.length) {
+        out.notes.push(repair.note);
+        return out;
+      }
+    }
     return paths;
   };
 
