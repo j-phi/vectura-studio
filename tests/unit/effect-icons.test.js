@@ -33,6 +33,11 @@ describe('effect type icons (picker drawings)', () => {
     ['warp', 'lens', 'roughen', 'imageoverlay', 'shatter', 'split', 'linefilter'].forEach((t) => expect(types).toContain(t));
   });
 
+  test('the registry has the wave 3 types loaded, so their drawings are checked', () => {
+    const types = win.Vectura.Effects.types();
+    ['linestyle', 'ribbon', 'followpath', 'duplicator'].forEach((t) => expect(types).toContain(t));
+  });
+
   test('every registered effect type resolves to a dedicated drawing, not the empty fallback', () => {
     const missing = ids().filter((id) => !/^<svg[^>]*viewBox="0 0 64 40"/.test(draw(id) || ''));
     expect(missing).toEqual([]);

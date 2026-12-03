@@ -390,6 +390,57 @@
         + `<path d="M5 20H59" stroke-dasharray="1.6 2" stroke-width="1" opacity=".3"/>` + out);
     },
     /* end w3-effect-icons */
+    /* w3-effect-icons: wave 3 types (effects-a: linestyle, ribbon; effects-b: followpath, duplicator) */
+    // Line style stack: one plain line (faint) and the same line in four stacked styles (squiggle, sawtooth, slashes, loops).
+    linestyle: () => {
+      const range = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
+      const squig = P(range(96, (t) => { const x = 8 + 48 * t; return [x, 13 + 2.2 * Math.sin(x * 0.9)]; }));
+      const saw = []; for (let x = 8; x <= 56; x += 6) { saw.push([x, 23]); saw.push([x + 6, 18.5]); saw.push([x + 6, 23]); }
+      const slashes = range(11, (t) => 8 + 48 * t).map((x) => `M${f(x - 1.6)} 30.5L${f(x + 1.6)} 25.5`).join('');
+      const loops = P(range(160, (t) => { const a = t * Math.PI * 2 * 5; return [8 + 48 * t + 2.6 * Math.cos(a + Math.PI), 34.5 - 2.6 * Math.sin(a)]; }));
+      return S(faint('M8 5H56') + bold(squig) + bold(P(saw.filter((p) => p[0] <= 56))) + bold(slashes) + `<path d="${loops}" opacity=".85"/>`);
+    },
+    // Taper and ribbon: a centreline (faint) grown into a pointed ribbon, filled with parallel offset passes.
+    ribbon: () => {
+      const range = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
+      const c = (t) => [8 + 48 * t, 20 + 8 * Math.sin(t * Math.PI * 1.6 - 0.6)];
+      const side = (k) => range(64, (t) => {
+        const [x, y] = c(t);
+        const [x2, y2] = c(Math.min(1, t + 0.01)); const [x1, y1] = c(Math.max(0, t - 0.01));
+        const dx = x2 - x1; const dy = y2 - y1; const L = Math.hypot(dx, dy) || 1;
+        const w = 6.5 * Math.sin(Math.PI * t) * k;
+        return [x - (dy / L) * w, y + (dx / L) * w];
+      });
+      return S(faint(P(range(64, c))) + bold(`${P([...side(1), ...side(-1).reverse()])}Z`)
+        + `<path d="${P(side(0.5))}" opacity=".55" stroke-width="1.1"/><path d="${P(side(-0.5))}" opacity=".55" stroke-width="1.1"/>`);
+    },
+    // Follow path: one small motif repeated along a dashed guide curve, each turned to the curve.
+    followpath: () => {
+      const range = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
+      const g = (t) => [6 + 52 * t, 30 - 18 * Math.sin(t * Math.PI) + 4 * Math.sin(t * Math.PI * 3)];
+      let motifs = '';
+      for (let i = 0; i < 6; i += 1) {
+        const t = 0.08 + (i / 5) * 0.84;
+        const [x, y] = g(t); const [xa, ya] = g(t + 0.01); const [xb, yb] = g(t - 0.01);
+        const a = Math.atan2(ya - yb, xa - xb);
+        const pt = (u, v) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)];
+        motifs += bold(P([pt(-2.6, 3.2), pt(2.6, 0), pt(-2.6, -3.2)]));
+      }
+      return S(`<path d="${P(range(64, g))}" stroke-dasharray="2.4 2.2" stroke-width="1.1" opacity=".8"/>` + motifs);
+    },
+    // Duplicator: one shape, then copies that step right, turn and shrink, fading as they go.
+    duplicator: () => {
+      let out = '';
+      for (let i = 0; i < 5; i += 1) {
+        const cx = 12 + i * 10; const cy = 22 - i * 1.6; const s = 7.5 * (1 - i * 0.12); const a = (i * 14 * Math.PI) / 180;
+        const pt = (u, v) => [cx + u * s * Math.cos(a) - v * s * Math.sin(a), cy + u * s * Math.sin(a) + v * s * Math.cos(a)];
+        const d = `${P([pt(-1, -1), pt(1, -1), pt(1, 1), pt(-1, 1)])}Z`;
+        out += i === 0 ? bold(d) : `<path d="${d}" opacity="${f(1 - i * 0.16)}"/>`;
+      }
+      return S(out);
+    },
+    /* end w3-effect-icons */
+    /* end w3-effect-icons wave 3 */
   };
 
   function sample(type, subtype) {
