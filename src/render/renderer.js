@@ -11445,6 +11445,9 @@
         /* w2-fills */
         ...((window.Vectura?.FILLS_GUIDED_CONFIG?.PARAMS || []).map(([recKey, paramKey]) => [recKey, paramKey])),
         /* end w2-fills */
+        /* w3-fills-b */
+        ...((window.Vectura?.FILLS_B_CONFIG?.PARAMS || []).map(([recKey, paramKey]) => [recKey, paramKey])),
+        /* end w3-fills-b */
       ];
       let changed = false;
       const surviving = [];

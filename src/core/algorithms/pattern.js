@@ -4855,6 +4855,13 @@
         return w3a.run(fill, generatePatternFillPaths, { getFillRegions, insetPolygon, polyArea, clipPolylineToComposite });
       }
       /* end w3-fills-a */
+      /* w3-fills-b: tone from fill colour + Flow lines / Triangles / Honeycomb / Dashes / Layered flow hatch */
+      const fb = window.Vectura.FillsB;
+      if (fb && fb.handles(fill)) {
+        const viaFb = fb.run(fill, generatePatternFillPaths, { getFillRegions, insetPolygon, polyArea });
+        if (viaFb) return viaFb;
+      }
+      /* end w3-fills-b */
       /* w2-fills */
       const ext = window.Vectura.FillsExt;
       if (ext && ext.handles(fill)) {
