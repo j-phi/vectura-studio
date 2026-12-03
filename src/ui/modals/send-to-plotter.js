@@ -184,6 +184,51 @@
     return PJ().toGcode(job, profile, opts);
   };
   /* end w3-output-b */
+  /* w4-output-a: resumable plots, plot log */
+  const RES = () => Vectura.PlotResume;
+  let plotLogStore = null;
+  const getPlotLog = () => {
+    if (plotLogStore) return plotLogStore;
+    try { plotLogStore = Vectura.PlotLog && G.localStorage ? Vectura.PlotLog.createLog(G.localStorage) : null; } catch (e) { plotLogStore = null; }
+    return plotLogStore;
+  };
+  const resumeCfg = () => Vectura.PLOT_RESUME || { backupMm: 5, backupMaxMm: 100 };
+  // A resumed run plots a trimmed copy of the job. `base` keeps the whole job and where the copy begins.
+  const runBase = (run) => (run && run.base) || { job: run && run.job, pathOffset: 0, alongOffset: 0 };
+  const absPoint = (base, rp) => ({
+    pathIndex: base.pathOffset + ((rp && rp.pathIndex) || 0),
+    alongMm: (rp && rp.pathIndex ? 0 : base.alongOffset) + ((rp && rp.alongMm) || 0),
+  });
+  const recordPlot = (r) => {
+    const run = session.run;
+    const log = getPlotLog();
+    if (!log || !run || run.kind !== 'plot' || run.logged || !r || !r.fromJob || !RES()) return;
+    run.logged = true;
+    try {
+      const base = runBase(run);
+      const lengths = RES().pathLengths(base.job);
+      const total = lengths.length;
+      let pathIndex; let along = 0; let drawn;
+      if (!r.aborted) {
+        pathIndex = Math.max(0, total - 1);
+        drawn = RES().pathLengths(run.job).reduce((a, b) => a + b, 0);
+      } else {
+        const rp = r.resumePoint || session.alarm && session.alarm.resumePoint || { pathIndex: 0, alongMm: 0 };
+        const abs = absPoint(base, rp);
+        pathIndex = abs.pathIndex; along = abs.alongMm;
+        drawn = lengths.slice(0, pathIndex).reduce((a, b) => a + b, 0) + along;
+      }
+      const why = r.reason || r.status || '';
+      const outcome = !r.aborted ? 'complete' : (why === 'estop' ? 'estop' : (why === 'error' ? 'error' : (why === 'alarm' || (session.alarm && !r.reason) ? 'alarm' : 'stopped')));
+      const e = log.add({
+        name: run.docName || 'Untitled', outcome, pathIndex, pathCount: total, alongMm: along,
+        elapsedS: (isNum(r.elapsedMs) ? r.elapsedMs : Date.now() - run.startedAt) / 1000, drawMm: drawn,
+        profile: (session.controller && session.controller.profile && session.controller.profile.name) || '',
+      }, run.snapshot);
+      if (run.resumedAt) log.setNote(e.id, `Resumed at ${run.resumedAt}.`);
+    } catch (err) { /* the log must never break a plot */ }
+  };
+  /* end w4-output-a */
   const getSettingsRoot = () => (DEPS && DEPS.SETTINGS) || Vectura.SETTINGS || {};
 
   // ---------------------------------------------------------------------------
@@ -462,6 +507,7 @@
       r = Object.assign({}, r, { fromJob: !!session.jobSeen });
       session.jobSeen = false;
       session.lastResult = r;
+      recordPlot(r); // w4-output-a
       if (!r.aborted) {
         const total = (session.progress && session.progress.pathCount) || (r.pathCount || 0);
         session.progress = Object.assign({}, session.progress, { percent: 100, pathIndex: Math.max(0, total - 1), pathCount: total });
@@ -2503,11 +2549,12 @@
       };
       this.auxBtns = {
         frame: btn('Frame', () => this.runFrame(), '', { id: 'stp-frame', title: 'Trace the plot outline with the pen up' }),
+        dry: btn('Dry run', () => this.runFrame(true), '', { id: 'stp-dry-run', title: 'Trace the plot outline with the pen up, then go home' }), // w4-output-a
         scale: btn('Scale check', () => this.runScaleCheck(), '', { id: 'stp-scale-check', title: `Draw a ${fmtLen(100)} square with a cross, to measure with a ruler` }),
       };
       const tools = adv('tests', 'Tests & checks',
-        h('div', { class: 'stp-btnrow' }, this.auxBtns.frame, this.auxBtns.scale),
-        h('p', { class: 'stp-hint', text: `Frame moves the pen up around the outline of your plot. Scale check draws a ${fmtLen(100)} square and a cross.` }),
+        h('div', { class: 'stp-btnrow' }, this.auxBtns.frame, this.auxBtns.dry, this.auxBtns.scale),
+        h('p', { class: 'stp-hint', text: `Frame moves the pen up around the outline of your plot. Dry run does the same, then goes home. Scale check draws a ${fmtLen(100)} square and a cross.` }),
         h('p', { class: 'stp-sub-lbl', text: 'Test swatches (speed × pen-down height)' }),
         h('div', { class: 'stp-fields' },
           inp('rows', 'Speeds (mm/min, rows)'), inp('cols', 'Pen-down heights (mm, columns)'), field('Pattern', pattern),
@@ -2551,6 +2598,7 @@
           if (reason) b.title = reason; else if (b.dataset.defTitle) b.title = b.dataset.defTitle; else b.removeAttribute('title');
         };
         setBtn(this.auxBtns.frame, why || (!(this.s.job && this.s.job.bbox) ? 'There is no plot to frame.' : (!this.jobReady() ? 'Preparing the plot…' : '')));
+        setBtn(this.auxBtns.dry, why || (!(this.s.job && this.s.job.bbox) ? 'There is no plot to trace.' : (!this.jobReady() ? 'Preparing the plot…' : ''))); // w4-output-a
         setBtn(this.auxBtns.scale, why);
         setBtn(this.swatchBtns.plot, why);
       }
@@ -2609,6 +2657,7 @@
 
       if (state === 'penChange' && session.penChange) el.appendChild(this.penChangeCard(c));
       if (!active && state !== 'stopping') this.appendEndCards(el, c, state, sim);
+      this.appendPlotLog(el); // w4-output-a
     },
 
     guard(fn) {
@@ -2686,23 +2735,101 @@
       }
       const rp = (res && res.resumePoint) || (alarm && alarm.resumePoint) || (c && c.getResumePoint && c.getResumePoint());
       if (rp && c && c._lastJob) {
-        const total = rp.pathCount || (session.progress && session.progress.pathCount) || 0;
+        /* w4-output-a: say where the plot stopped (path, mm along) and back up a set distance on resume */
+        const base = runBase(session.run);
+        const R = base.job && RES();
+        const abs = R ? absPoint(base, rp) : { pathIndex: rp.pathIndex || 0, alongMm: 0 };
+        const total = (R && base.job ? R.pathLengths(base.job).length : 0) || rp.pathCount || (session.progress && session.progress.pathCount) || 0;
+        if (R) box.appendChild(h('p', { class: 'stp-resume-at', id: 'stp-resume-at', text: `Stopped at ${R.describe(abs, total)}.` }));
         const input = h('input', { type: 'number', class: 'stp-in stp-resume-input', id: 'stp-resume-path', min: 1, max: Math.max(1, total), step: 1, 'aria-label': 'Resume from path number' });
-        input.value = String((rp.pathIndex || 0) + 1);
+        input.value = String(abs.pathIndex + 1);
+        const rc = resumeCfg();
+        const back = h('input', { type: 'number', class: 'stp-in stp-resume-input', id: 'stp-resume-backup', min: 0, max: rc.backupMaxMm, step: 0.5, 'aria-label': 'Back up distance in millimeters' });
+        back.value = String(rc.backupMm);
         const can = state === 'idle' && (c.originSet || sim || session.useMachineZero);
-        box.appendChild(h('div', { class: 'stp-fields' }, field(`Resume from path (1–${total})`, input)));
+        box.appendChild(h('div', { class: 'stp-fields' }, field(`Resume from path (1–${total})`, input), field('Back up (mm)', back, 'The pen restarts this far before the stop point, so no gap is left.')));
         box.appendChild(h('div', { class: 'stp-btnrow' },
-          btn(`Resume from path ${(rp.pathIndex || 0) + 1}`, () => {
-            const n = Math.round(clampNum(parseFloat(input.value), 1, Math.max(1, total), (rp.pathIndex || 0) + 1));
+          btn(`Resume from path ${abs.pathIndex + 1}`, () => {
+            const n = Math.round(clampNum(parseFloat(input.value), 1, Math.max(1, total), abs.pathIndex + 1));
+            const bk = clampNum(parseFloat(back.value), 0, rc.backupMaxMm, rc.backupMm);
             this.s.plotMsg = null;
-            if (session.run) session.run.startedAt = Date.now();
-            this.guard(() => c.resumeFrom(n - 1));
+            this.resumePlot(c, rp, n - 1, bk);
           }, 'is-primary', { id: 'stp-resume-btn', disabled: !can }),
           btn('Start over', () => { session.lastResult = null; session.alarm = null; this.startPlot(); }, '', { id: 'stp-start-over', disabled: !!this.startBlockers().length })));
         if (!can) box.appendChild(h('p', { class: 'stp-hint', text: state === 'alarm' ? 'Unlock the plotter on the Machine tab, check the pen is clear of the paper, then resume.' : 'Set the origin again on the Machine tab to resume.' }));
+        /* end w4-output-a */
       }
       el.appendChild(box);
     },
+
+    /* w4-output-a */
+    // Continue a stopped plot from path `chosen` (0-based, whole plot). On the stop path itself the pen restarts
+    // `backupMm` before the stop point; on any other path it restarts at the start of that path.
+    resumePlot(c, rp, chosen, backupMm) {
+      const run = session.run;
+      const R = RES();
+      if (!run || !R || !runBase(run).job) { this.guard(() => c.resumeFrom(chosen)); return null; }
+      try {
+        const base = runBase(run);
+        const abs = absPoint(base, rp);
+        const same = chosen === abs.pathIndex;
+        const plan = R.planResume(base.job, same ? abs : { pathIndex: chosen, alongMm: 0 }, same ? backupMm : 0);
+        const sliced = R.sliceJob(base.job, plan);
+        const gcode = toProgram(sliced, this.profile(), { airPlot: this.settings().airPlot });
+        this._resumeCarry = {
+          base: { job: base.job, pathOffset: plan.pathIndex, alongOffset: plan.alongMm },
+          snapshot: run.snapshot, docName: run.docName, resumedAt: R.describe(plan, plan.pathCount),
+        };
+        return this.runGcode(run.kind, sliced, gcode, { penChange: run.runOpts && run.runOpts.penChange });
+      } catch (err) { this._resumeCarry = null; this.s.plotMsg = err.message; this.renderPlot(); return null; }
+    },
+
+    appendPlotLog(el) {
+      const log = getPlotLog();
+      if (!log) return;
+      const items = log.list();
+      const det = h('details', { class: 'stp-log', id: 'stp-plot-log' }, h('summary', { text: `Plot log (${items.length})` }));
+      det.open = !!this.s.logOpen;
+      det.addEventListener('toggle', () => { this.s.logOpen = det.open; });
+      if (!items.length) det.appendChild(h('p', { class: 'stp-hint', text: 'Each plot you start is recorded here, with how it ended. The last 200 are kept in this browser.' }));
+      const busy = isActiveJob();
+      const list = h('ul', { class: 'stp-log-list' });
+      items.forEach((e) => {
+        const when = (() => { try { return new Date(e.savedAt).toLocaleString(); } catch (x) { return e.savedAt; } })();
+        const where = e.outcome === 'complete' || e.outcome === 'dry-run' ? `all ${pluralize(e.pathCount, 'path')}` : (RES() ? RES().describe({ pathIndex: e.pathIndex, alongMm: e.alongMm }, e.pathCount) : '');
+        const note = h('input', { type: 'text', class: 'stp-in stp-log-note', maxlength: resumeCfg().noteMax || 500, placeholder: 'Add a note', 'aria-label': `Note for ${e.name}, ${when}` });
+        note.value = e.note || '';
+        note.addEventListener('change', () => log.setNote(e.id, note.value));
+        const open = btn('Open', () => this.openLogged(e), '', { class: 'stp-btn stp-log-open', disabled: busy || !e.hasSnapshot, title: !e.hasSnapshot ? (e.snapshotNote || 'No project was kept.') : (busy ? 'Not while a plot is running.' : 'Open the artwork as it was plotted') });
+        open.className = 'stp-btn stp-log-open';
+        list.appendChild(h('li', { class: 'stp-log-item', dataset: { logId: e.id } },
+          h('div', { class: 'stp-log-head' }, h('strong', { text: e.name }), h('span', { class: `stp-log-badge is-${e.outcome}`, text: e.outcome }), h('span', { class: 'stp-hint', text: when })),
+          h('div', { class: 'stp-hint', text: `${where} · ${fmtTime(e.elapsedS)} · ${fmtDist(e.drawMm)} drawn${e.profile ? ' · ' + e.profile : ''}` }),
+          h('div', { class: 'stp-log-row' }, note, open,
+            btn('Delete', () => { log.remove(e.id); this.renderPlot(); }, 'is-link', { class: 'stp-btn is-link' }))));
+      });
+      det.appendChild(list);
+      if (items.length) det.appendChild(btn('Clear log', () => { log.clear(); this.renderPlot(); }, 'is-link', { id: 'stp-log-clear' }));
+      el.appendChild(det);
+    },
+
+    async openLogged(entry) {
+      const log = getPlotLog();
+      const raw = log && log.snapshot(entry.id);
+      if (!raw) { this.s.plotMsg = entry.snapshotNote || 'No project was kept for this plot.'; this.renderPlot(); return; }
+      let parsed = null;
+      try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+      const ui = this.ui;
+      if (!parsed || !ui || typeof ui.loadVecturaPayload !== 'function') { this.s.plotMsg = 'This log entry could not be opened.'; this.renderPlot(); return; }
+      const app = ui.app;
+      if (app && typeof app.confirmDiscardChanges === 'function'
+        && !(await app.confirmDiscardChanges({ title: 'Open the plot as plotted?', message: 'The current canvas has changes that are not saved to a file. Opening replaces it, and that cannot be undone.', confirmLabel: 'Open' }))) return;
+      if (ui.loadVecturaPayload(parsed, { name: entry.name, quiet: false })) {
+        this.s.plotMsg = null;
+        this.scheduleRecompute();
+      } else { this.s.plotMsg = 'This log entry could not be opened.'; this.renderPlot(); }
+    },
+    /* end w4-output-a */
 
     // ---- running jobs ----
     startPlot() {
@@ -2740,6 +2867,16 @@
         useMachineZero: !c.originSet && (sim || session.useMachineZero),
       }, extra || {});
       session.run = { kind, job, gcode, startedAt: Date.now(), runOpts };
+      /* w4-output-a: keep the project as plotted for the plot log; a resumed run carries the first one */
+      {
+        const carry = this._resumeCarry; this._resumeCarry = null;
+        if (carry) Object.assign(session.run, carry);
+        else if (kind === 'plot') {
+          try { session.run.snapshot = JSON.stringify(this.ui.buildVecturaPayload()); } catch (e) { session.run.snapshot = ''; }
+          try { session.run.docName = String((this.ui.app && this.ui.app.documentName) || 'Untitled').replace(/\.vectura$/i, ''); } catch (e) { session.run.docName = 'Untitled'; }
+        }
+      }
+      /* end w4-output-a */
       session.progress = { percent: 0, pathIndex: 0, pathCount: (gcode.pathStartIndices || []).length, penOrdinal: 0 };
       session.lastResult = null;
       session.alarm = null;
@@ -2773,7 +2910,7 @@
       return { originOffset: originOffsetOf(c), firmware: c ? c.fw : null };
     },
 
-    runFrame() {
+    runFrame(dry) {
       const blocked = this.auxBlocker();
       if (blocked) { this.s.plotMsg = blocked; this.renderPlot(); return null; }
       const c = liveController();
@@ -2782,11 +2919,11 @@
       if (!this.jobReady()) { this.s.plotMsg = 'The plot is still being prepared. Try again in a moment.'; this.renderPlot(); return null; }
       const profile = this.profile();
       try {
-        const frame = PJ().frameJob(job0.bbox, profile, this.auxProfileArgs());
+        const frame = PJ().frameJob(job0.bbox, profile, Object.assign(this.auxProfileArgs(), dry ? { returnToOrigin: true } : {})); // w4-output-a: dry run goes home
         if (!frame.bounds.ok) throw new Error(this.overflowMessage(frame.bounds));
         const gcode = toProgram(frame, profile, {});
         this.s.plotMsg = null;
-        return this.runGcode('frame', frame, gcode);
+        return this.runGcode(dry ? 'dry-run' : 'frame', frame, gcode);
       } catch (err) { this.s.plotMsg = err.message; this.renderPlot(); return null; }
     },
 
