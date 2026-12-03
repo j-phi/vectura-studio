@@ -187,6 +187,11 @@
                 <span>Delete</span>
                 <span class="top-menu-shortcut" data-shortcut-mac="Delete" data-shortcut-win="Delete"></span>
               </button>
+              <!-- w3-workflow -->
+              <button id="btn-stroke-select" class="top-menu-item" type="button" role="menuitem">
+                <span>Select Strokes</span>
+              </button>
+              <!-- end w3-workflow -->
               <button id="btn-menu-cut" class="top-menu-item" type="button" hidden role="menuitem">
                 <span>Cut</span>
                 <span class="top-menu-shortcut" data-shortcut-mac="Cmd+X" data-shortcut-win="Ctrl+X"></span>
@@ -1193,6 +1198,9 @@
   <!-- w2-workflow -->
   <script src="./src/config/onboarding.js?v=1.5.69" defer></script>
   <script src="./src/config/freehand.js?v=1.5.69" defer></script>
+  <!-- w3-workflow -->
+  <script src="./src/config/stroke-select.js?v=1.5.69" defer></script>
+  <!-- end w3-workflow -->
   <script src="./src/config/parametric-shapes.js?v=1.5.69" defer></script>
   <script src="./src/config/json-path-import.js?v=1.5.69" defer></script>
   <script src="./src/config/file-link.js?v=1.5.69" defer></script>
@@ -1283,6 +1291,9 @@
   <script src="./src/core/path-draw.js?v=1.5.69" defer></script>
   <!-- w2-workflow -->
   <script src="./src/core/freehand-cleanup.js?v=1.5.69" defer></script>
+  <!-- w3-workflow -->
+  <script src="./src/core/stroke-select.js?v=1.5.69" defer></script>
+  <!-- end w3-workflow -->
   <script src="./src/core/json-path-import.js?v=1.5.69" defer></script>
   <script src="./src/core/file-link.js?v=1.5.69" defer></script>
   <!-- end w2-workflow -->
@@ -1606,6 +1617,9 @@
   <script src="./src/ui/shell/path-file-import.js?v=1.5.69" defer></script>
   <script src="./src/ui/shell/file-link.js?v=1.5.69" defer></script>
   <!-- end w2-workflow -->
+  <!-- w3-workflow -->
+  <script src="./src/ui/shell/stroke-select.js?v=1.5.69" defer></script>
+  <!-- end w3-workflow -->
   <!-- Phase 2 (parity): Contextual Task Bar framework (Lane G) then
        its sub-modes (Lane H) — modes MUST load after the framework so it can
        feature-detect ContextBar. -->
