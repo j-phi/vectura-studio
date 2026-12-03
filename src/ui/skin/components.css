@@ -20989,3 +20989,10 @@ body.presentation-playing #main-canvas, body.presentation-playing #left-pane, bo
 .dvo-main.is-split > .dvo-col { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 6px; }
 @media (max-width: 860px) { .dvo-main.is-split { flex-wrap: wrap; overflow: auto; } .dvo-main.is-split > .dvo-col { flex: 1 1 100%; overflow: visible; } }
 /* end w2-output */
+
+/* w3-lettering: broad-nib section of the Text panel */
+.vtp-nib-specimen { margin-top: 8px; color: var(--text-primary, currentColor); }
+.vtp-nib-svg { display: block; width: 100%; height: auto; }
+.vtp-nib-warn { margin-top: 6px; font-size: 11px; line-height: 1.4; color: var(--text-secondary, #a1a1aa); }
+.vtp-nib-warn.vtp-nib-warn-hot { color: var(--warning, #f59e0b); }
+/* end w3-lettering */

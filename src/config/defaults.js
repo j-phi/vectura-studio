@@ -2112,6 +2112,17 @@
       signatureDate: 'none',
       signatureDateValue: '',
       /* end w2-lettering */
+      /* w3-lettering */
+      // Broad-nib (parallel pen) mode: strokes plot as centrelines; the canvas previews each
+      // one as a flat nib of nibWidth mm held at nibAngle degrees (counter-clockwise from
+      // horizontal) draws it. nibSizeFollow sets the cap height to nibCapNibs nib widths.
+      broadNib: false,
+      nibWidth: 2,
+      nibAngle: 40,
+      nibPreview: true,
+      nibSizeFollow: false,
+      nibCapNibs: 7,
+      /* end w3-lettering */
       // Affine glyph scaling as a percentage of natural size (100 = unscaled).
       vScale: 100,
       hScale: 100,
