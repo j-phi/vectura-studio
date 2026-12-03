@@ -1,0 +1,39 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Two-Ink Dot Screen",
+  "meta": {
+    "presetId": "imagetrace-two-ink-dot-screen",
+    "group": "Halftone",
+    "system": "imageTrace",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "imageTrace",
+      "params": {
+        "contrast": 20,
+        "blurMm": 0.8,
+        "stack": [
+          {
+            "id": "s1",
+            "style": "halftone",
+            "visible": true,
+            "mask": "all",
+            "maskLo": 0.3,
+            "maskHi": 1,
+            "penId": "",
+            "params": {
+              "family": "dots",
+              "inks": 2,
+              "spacingMm": 4,
+              "imageMix": 0.6,
+              "ink2PenSlot": 2
+            }
+          }
+        ],
+        "curves": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Halftone Dot Gradient",
+  "meta": {
+    "presetId": "imagetrace-halftone-dot-gradient",
+    "group": "Halftone",
+    "system": "imageTrace",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "imageTrace",
+      "params": {
+        "contrast": 20,
+        "blurMm": 0.8,
+        "stack": [
+          {
+            "id": "s1",
+            "style": "halftone",
+            "visible": true,
+            "mask": "all",
+            "maskLo": 0.3,
+            "maskHi": 1,
+            "penId": "",
+            "params": {
+              "family": "dots",
+              "shape": "linear",
+              "spacingMm": 3.2,
+              "screenAngleDeg": 45
+            }
+          }
+        ],
+        "curves": true
+      }
+    }
+  ]
+}

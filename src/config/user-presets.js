@@ -1305,6 +1305,117 @@
         }
       },
       {
+        "id": "imagetrace-halftone-dot-gradient",
+        "name": "Halftone Dot Gradient",
+        "preset_system": "imageTrace",
+        "group": "Halftone",
+        "params": {
+          "contrast": 20,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "halftone",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "family": "dots",
+                "shape": "linear",
+                "spacingMm": 3.2,
+                "screenAngleDeg": 45
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
+        "id": "imagetrace-halftone-radial-lines",
+        "name": "Halftone Radial Lines",
+        "preset_system": "imageTrace",
+        "group": "Halftone",
+        "params": {
+          "contrast": 20,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "halftone",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "family": "lines",
+                "shape": "radial",
+                "spacingMm": 3.5,
+                "screenAngleDeg": 0
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
+        "id": "imagetrace-mesh-with-loops",
+        "name": "Mesh With Loops",
+        "preset_system": "imageTrace",
+        "group": "Networks",
+        "params": {
+          "contrast": 20,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "network",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "mode": "delaunay",
+                "spacingMm": 3.2,
+                "loops": true,
+                "loopMm": 0.7
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
+        "id": "imagetrace-spanning-twigs",
+        "name": "Spanning Twigs",
+        "preset_system": "imageTrace",
+        "group": "Networks",
+        "params": {
+          "contrast": 20,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "network",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "mode": "mst",
+                "spacingMm": 2.4,
+                "linkFactor": 1.6
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
         "id": "imagetrace-tick-hatch-commas",
         "name": "Tick Hatch Commas",
         "preset_system": "imageTrace",
@@ -1378,6 +1489,61 @@
             }
           ],
           "curves": false
+        }
+      },
+      {
+        "id": "imagetrace-two-ink-dot-screen",
+        "name": "Two-Ink Dot Screen",
+        "preset_system": "imageTrace",
+        "group": "Halftone",
+        "params": {
+          "contrast": 20,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "halftone",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "family": "dots",
+                "inks": 2,
+                "spacingMm": 4,
+                "imageMix": 0.6,
+                "ink2PenSlot": 2
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
+        "id": "imagetrace-voronoi-cells",
+        "name": "Voronoi Cells",
+        "preset_system": "imageTrace",
+        "group": "Networks",
+        "params": {
+          "contrast": 20,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "network",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "mode": "voronoi",
+                "spacingMm": 2.2
+              }
+            }
+          ],
+          "curves": true
         }
       },
       {
