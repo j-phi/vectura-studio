@@ -151,4 +151,25 @@ describe('expandLayer on a 3D Scene tree child is faithful to the composed scene
     expect(layer.isGroup).toBe(true);
     expect(layer.type).toBe('group');
   });
+
+  test('expand runs the all-layer display pass once, not once per child (no O(N^2) expand)', () => {
+    // Each generate() ends in computeAllDisplayGeometry() over every layer. Generating N children that
+    // way made expand quadratic: a default 1143-path flowfield took ~40 s, and over 180 s on a hosted
+    // coverage shard. Children are generated with skipDisplay and the pass runs once at the end.
+    const engine = new V.VectorEngine();
+    engine.layers = [];
+    const id = engine.addLayer('rings');
+    const layer = engine.getLayerById(id);
+    engine.generate(id);
+    expect(layer.paths.length).toBeGreaterThan(5);
+
+    const orig = engine.computeAllDisplayGeometry.bind(engine);
+    let passes = 0;
+    engine.computeAllDisplayGeometry = (...args) => { passes += 1; return orig(...args); };
+    const children = expand(engine, layer, { returnChildren: true, suppressRender: true });
+    expect(children.length).toBeGreaterThan(5);
+    expect(passes).toBe(1);
+    // The single final pass still leaves every child with display geometry.
+    expect(children.every((c) => Array.isArray(c.displayPaths) && c.displayPaths.length > 0)).toBe(true);
+  });
 });
