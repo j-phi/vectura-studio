@@ -573,7 +573,7 @@
           const sel = document.createElement('select');
           sel.className = 'hg-preset-group-select';
           sel.setAttribute('aria-label', `Group for "${label}"`);
-          sel.title = 'Move to group';
+          sel.title = `Move to group (now: ${curGroup})`;
           const groups = allGroups();
           if (!groups.includes(curGroup)) groups.push(curGroup);
           groups.forEach((g) => {
