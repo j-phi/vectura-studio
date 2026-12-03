@@ -3443,6 +3443,9 @@
           return Number(pn && pn.width) > 0 ? Number(pn.width) : 0;
         })(),
         /* end w2-effects-b */
+        /* w3-effects-b */
+        ...this._followPathContext(layer, p, origin),
+        /* end w3-effects-b */
       };
       const listInput = this._drawnEffectInput(layer, rawPaths, { fitCurve, useCurves });
       // Time-sliced release (regenerateEffectsAsync): hand the stepwise generator to the scheduler instead of
@@ -3455,6 +3458,65 @@
       layer._fxStages = result.stages;
       return result.paths;
     }
+
+    /* w3-effects-b */
+    // Context for Follow path and Duplicator: the layer's pen, and (when a Follow path effect uses another layer as
+    // its guide) that layer's drawn paths in THIS layer's local space plus a short signature of them for the cache.
+    _followPathContext(layer, p, origin) {
+      const extra = { penId: layer.penId };
+      const list = Array.isArray(layer.effects) ? layer.effects : [];
+      const ids = [];
+      list.forEach((e) => {
+        if (e && e.type === 'followpath' && e.enabled !== false && e.params && e.params.guide === 'layer' && e.params.guideLayerId && !ids.includes(e.params.guideLayerId)) ids.push(e.params.guideLayerId);
+      });
+      if (!ids.length) return extra;
+      const toLocal = fxInverseTransform(p, origin);
+      const GU = window.Vectura?.GeometryUtils;
+      const memo = new Map();
+      const get = (id) => {
+        if (id === layer.id) return [];
+        if (memo.has(id)) return memo.get(id);
+        const src = this.layers.find((l) => l.id === id);
+        const paths = src && !src.isGroup ? (src.paths || []) : [];
+        const out = [];
+        paths.forEach((path) => {
+          if (!Array.isArray(path) || path.length < 2) return;
+          const flat = GU && GU.flattenSmoothedPath ? GU.flattenSmoothedPath(path) : path;
+          out.push(flat.map((pt) => toLocal(pt)));
+        });
+        memo.set(id, out);
+        return out;
+      };
+      const sigOf = (paths) => {
+        let h = 2166136261 >>> 0;
+        let n = 0;
+        paths.forEach((path) => { n += path.length; });
+        const stride = Math.max(1, Math.floor(n / 2000));
+        let i = 0;
+        paths.forEach((path) => path.forEach((pt) => {
+          if (i % stride === 0) {
+            h ^= Math.round(pt.x * 100); h = Math.imul(h, 16777619);
+            h ^= Math.round(pt.y * 100); h = Math.imul(h, 16777619);
+          }
+          i += 1;
+        }));
+        return `${n}:${(h >>> 0).toString(36)}`;
+      };
+      extra.guideLayerPaths = get;
+      extra.guideSig = ids.map((id) => `${id}=${sigOf(get(id))}`).join('|');
+      return extra;
+    }
+
+    // Layers whose Follow path effect follows `layerId` regenerate after it does (one level, no loops).
+    _regenFollowers(layerId, options) {
+      if (this._w3bBusy || !layerId) return;
+      const followers = this.layers.filter((l) => l && !l.isGroup && l.id !== layerId && Array.isArray(l.effects)
+        && l.effects.some((e) => e && e.type === 'followpath' && e.enabled !== false && e.params && e.params.guide === 'layer' && e.params.guideLayerId === layerId));
+      if (!followers.length) return;
+      this._w3bBusy = true;
+      try { followers.forEach((l) => this._generateImpl(l.id, options)); } finally { this._w3bBusy = false; }
+    }
+    /* end w3-effects-b */
 
     // Run the generator for one leaf's effect list (without touching the layer's geometry) so the
     // scheduler can step it. Returns null when the layer has nothing to run.
@@ -5363,7 +5425,11 @@
       if (this._fxJob) this.flushPendingEffects(); // a queued full pass finishes before anything else generates
       const prevHold = this._holdBakesActive;
       this._holdBakesActive = !!(options && options.holdBakes === true && !isPreviewRequest(options));
-      try { return this._generateImpl(layerId, options); } finally { this._holdBakesActive = prevHold; }
+      try {
+        const res = this._generateImpl(layerId, options);
+        /* w3-effects-b */ this._regenFollowers(layerId, options); /* end w3-effects-b */
+        return res;
+      } finally { this._holdBakesActive = prevHold; }
     }
 
     _generateImpl(layerId, options = {}) {
