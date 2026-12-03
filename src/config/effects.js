@@ -73,7 +73,7 @@
       mirror: { label: 'Mirror' },
     },
     // Registration order (the order the kernel files load).
-    types: ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise', 'vortex', 'polarwrap', 'dashchop', /* w2-effects-a */ 'shatter', 'split', 'warp', 'lens' /* end w2-effects-a */, /* w2-effects-b */ 'roughen', 'linefilter', 'imageoverlay' /* end w2-effects-b */],
+    types: ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise', 'vortex', 'polarwrap', 'dashchop', /* w2-effects-a */ 'shatter', 'split', 'warp', 'lens' /* end w2-effects-a */, /* w2-effects-b */ 'roughen', 'linefilter', 'imageoverlay' /* end w2-effects-b */, /* w3-effects-a */ 'linestyle', 'ribbon' /* end w3-effects-a */],
     defaults: {
       ripple: { amplitude: 1.1, wavelength: 9, phase: 0, direction: 'radial', limitExtremes: false },
       jitter: { amount: 0.6, limitExtremes: false },
@@ -99,7 +99,16 @@
         imageSrc: '', imageId: '', imageThumb: '', imageName: '', imageSourceKind: 'builtin',
       },
       /* end w2-effects-b */
+      /* w3-effects-a */
+      linestyle: { style: 'squiggle', amplitude: 1.5, period: 8, slant: 60, dash: 6, gap: 3, fade: 10, copies: 2, distance: 2, side: 'both', keep: true },
+      ribbon: { profile: 'pointed', width: 4, reverse: false, c1: 10, c2: 70, c3: 100, c4: 60, c5: 5, fill: 'lines', passes: 5, spacing: 1, outline: true },
+      /* end w3-effects-a */
     },
+    /* w3-effects-a */
+    // Line style and Ribbon budgets: total output points per effect run.
+    lineStyle: { maxPoints: 600000 },
+    ribbon: { maxPoints: 600000 },
+    /* end w3-effects-a */
     /* w2-effects-a */
     // Shatter and Split cut every path at cell boundaries. Past maxPieces the effect stops cutting, leaves the
     // remaining paths whole and says which control to lower. Pieces shorter than minPieceMm are dropped.
@@ -190,6 +199,24 @@
         cy: { min: -300, max: 300, step: 0.5, unit: 'mm', scale: 'mm' },
       },
       /* end w2-effects-a */
+      /* w3-effects-a */
+      linestyle: {
+        amplitude: { min: 0.1, max: 12, step: 0.1, unit: 'mm', scale: 'mm' },
+        period: { min: 0.5, max: 60, step: 0.5, unit: 'mm', scale: 'mm' },
+        slant: { min: 10, max: 170, step: 1, unit: 'deg' },
+        dash: { min: 0.5, max: 60, step: 0.5, unit: 'mm', scale: 'mm' },
+        gap: { min: 0.3, max: 60, step: 0.1, unit: 'mm', scale: 'mm' },
+        fade: { min: 0, max: 100, step: 1, unit: '%' },
+        copies: { min: 1, max: 12, step: 1, unit: null },
+        distance: { min: 0.2, max: 30, step: 0.1, unit: 'mm', scale: 'mm' },
+      },
+      ribbon: {
+        width: { min: 0.5, max: 40, step: 0.5, unit: 'mm', scale: 'mm' },
+        stop: { min: 0, max: 100, step: 1, unit: '%' },
+        passes: { min: 2, max: 40, step: 1, unit: null },
+        spacing: { min: 0.3, max: 20, step: 0.1, unit: 'mm', scale: 'mm' },
+      },
+      /* end w3-effects-a */
       /* w2-effects-b */
       roughen: {
         size: { min: 0, max: 20, step: 0.1 },
@@ -284,6 +311,26 @@
       'imageoverlay.fit': 'Fit shows the whole picture. Fill covers the art and crops the picture. Stretch squeezes it to the art’s shape.',
       'imageoverlay.shape': 'Sine is a smooth wave. Zigzag is straight segments meeting at the peaks.',
       /* end w2-effects-b */
+      /* w3-effects-a */
+      'linestyle.style': 'Replaces each line with a squiggle, sawtooth, loop, slashes, fading dashes, parallel copies, or a rough hand-drawn edge.',
+      'linestyle.amplitude': 'How far the wave, loop or slash reaches from the line, in millimeters.',
+      'linestyle.period': 'Length of one wave, loop or slash step. Each line fits a whole number of them.',
+      'linestyle.slant': 'Angle of each slash against the line. 90 degrees crosses it square.',
+      'linestyle.dash': 'Length of the longest dash, in the middle of the line.',
+      'linestyle.gap': 'Space between dashes.',
+      'linestyle.fade': 'How long the dashes at the two ends are, as a percent of the middle dash. 0 fades them out.',
+      'linestyle.copies': 'How many parallel copies to draw on each side.',
+      'linestyle.distance': 'Space between the line and its first copy, and between copies.',
+      'linestyle.side': 'Draw copies on both sides of the line or on one.',
+      'linestyle.keep': 'Keep the original line along with the copies.',
+      'ribbon.profile': 'Shape of the width along the line: pointed at both ends, brush (thin start, long taper), swollen, or your own.',
+      'ribbon.width': 'Widest point of the ribbon, in millimeters.',
+      'ribbon.reverse': 'Run the profile from the other end of the line.',
+      'ribbon.fill': 'A pen has one width, so the ribbon is drawn as an outline, parallel lines, a zigzag, or cross hatching.',
+      'ribbon.passes': 'Parallel lines across the ribbon. They bunch up where it narrows.',
+      'ribbon.spacing': 'Distance along the line between zigzag turns or hatch strokes.',
+      'ribbon.outline': 'Also draw the two edges of the ribbon.',
+      /* end w3-effects-a */
     },
     labels: {
       ripple: 'Ripple',
@@ -307,6 +354,10 @@
       linefilter: 'Line filter',
       imageoverlay: 'Image overlay',
       /* end w2-effects-b */
+      /* w3-effects-a */
+      linestyle: 'Line style',
+      ribbon: 'Ribbon',
+      /* end w3-effects-a */
     },
   };
 
