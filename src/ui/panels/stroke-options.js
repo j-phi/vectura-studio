@@ -412,6 +412,57 @@
       return section;
     };
 
+    /* w3-ink-a: opacity along each stroke (Off / Linear / Middle peak / Wave) */
+    const buildOpacityProfile = () => {
+      const SO = Vectura.StrokeOpacity;
+      const OC = Vectura.STROKE_OPACITY;
+      if (!SO || !OC) return null;
+      const T = OC.TEXT;
+      const section = el('div', { class: 'stroke-row stroke-row-opacity', 'data-stroke-section': 'opacity', title: T.TITLE });
+      section.appendChild(el('span', { class: 'stroke-row-label', text: T.SECTION }));
+      const kindSel = el('select', { class: 'stroke-select', 'data-stroke-opacity-kind': '', 'aria-label': T.SECTION });
+      OC.KINDS.forEach((k) => kindSel.appendChild(el('option', { value: k, text: T.KIND_LABEL[k] || k })));
+      const num = (attr, label, min, max, step) => {
+        const input = el('input', { type: 'number', class: 'stroke-field', [attr]: '', min, max, step, 'aria-label': label, title: label });
+        return input;
+      };
+      const low = num('data-stroke-opacity-low', T.LOW, 0, 1, 0.05);
+      const high = num('data-stroke-opacity-high', T.HIGH, 0, 1, 0.05);
+      const cycles = num('data-stroke-opacity-cycles', T.CYCLES, OC.LIMITS.cycles[0], OC.LIMITS.cycles[1], 1);
+      const revBox = el('input', { type: 'checkbox', 'data-stroke-opacity-reverse': '', 'aria-label': T.REVERSE });
+      const rev = el('label', { class: 'stroke-opacity-reverse' }, [revBox, el('span', { text: T.REVERSE })]);
+      section.append(kindSel, low, high, cycles, rev);
+      const commit = () => {
+        const raw = {
+          kind: kindSel.value,
+          low: low.value === '' ? undefined : Number(low.value),
+          high: high.value === '' ? undefined : Number(high.value),
+          cycles: cycles.value === '' ? undefined : Number(cycles.value),
+          reverse: revBox.checked,
+        };
+        writeAll((layer) => {
+          const prev = layer.opacityProfile || {};
+          layer.opacityProfile = SO.normalize({ ...OC.DEFAULTS, ...prev, ...raw, kind: raw.kind });
+        });
+        refresh();
+      };
+      [kindSel, low, high, cycles, revBox].forEach((n) => n.addEventListener('change', commit));
+      refreshFns.push(() => {
+        const layer = primary();
+        const p = SO.normalize(layer && layer.opacityProfile);
+        kindSel.value = p ? p.kind : 'off';
+        const d = { ...OC.DEFAULTS, ...(p || {}) };
+        low.value = d.low; high.value = d.high; cycles.value = d.cycles; revBox.checked = Boolean(d.reverse);
+        const on = Boolean(p);
+        [low, high].forEach((n) => { n.disabled = !on; });
+        cycles.disabled = !on || p.kind !== 'wave';
+        revBox.disabled = !on || p.kind === 'middle';
+        section.classList.toggle('is-disabled', !on);
+      });
+      return section;
+    };
+    /* end w3-ink-a */
+
     // Assemble in strict top-to-bottom order.
     host.appendChild(buildWeight());
     host.appendChild(buildToggleGroup({
@@ -437,6 +488,8 @@
     const strokeFillSection = buildStrokeFill();
     if (strokeFillSection) host.appendChild(strokeFillSection);
     host.appendChild(buildDash());
+    const opacitySection = buildOpacityProfile(); // w3-ink-a
+    if (opacitySection) host.appendChild(opacitySection);
 
     refresh();
     return {

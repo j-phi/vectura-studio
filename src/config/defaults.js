@@ -1695,6 +1695,7 @@
       blurMm: 0,
       invert: false,
       autoInvert: false,
+      coverageComp: false, // w3-ink-a: pen-coverage compensation (spacing follows the pen's real laid width)
       stack: [
         { id: 's1', style: 'hatch', visible: true, mask: 'all', maskLo: 0.3, maskHi: 1, penId: '', params: {} },
       ],

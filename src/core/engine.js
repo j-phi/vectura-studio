@@ -2365,6 +2365,7 @@
           miterLimit: layer.miterLimit,
           dash: layer.dash ? JSON.parse(JSON.stringify(layer.dash)) : null,
           strokeAlign: layer.strokeAlign,
+          opacityProfile: layer.opacityProfile ? JSON.parse(JSON.stringify(layer.opacityProfile)) : null, // w3-ink-a
           divisions: layer.divisions ? JSON.parse(JSON.stringify(layer.divisions)) : null,
           visible: layer.visible,
           origin: layer.origin
@@ -2471,6 +2472,7 @@
           ? sanitizeDashBag(data.dash)
           : (layer.dash || { enabled: false, pattern: [] });
         layer.strokeAlign = sanitizeStrokeAlign(data.strokeAlign, layer.strokeAlign);
+        layer.opacityProfile = window.Vectura?.StrokeOpacity ? window.Vectura.StrokeOpacity.normalize(data.opacityProfile) : (data.opacityProfile || null); // w3-ink-a
         // Stroke division (P0-B) — backward-compatible: legacy payloads
         // without the field keep the constructor defaults; ensureLayerDivisions
         // back-fills and sanitizes either way.
@@ -2901,6 +2903,7 @@
       layer.miterLimit = source.miterLimit;
       layer.dash = source.dash ? JSON.parse(JSON.stringify(source.dash)) : { enabled: false, pattern: [] };
       layer.strokeAlign = source.strokeAlign;
+      layer.opacityProfile = source.opacityProfile ? JSON.parse(JSON.stringify(source.opacityProfile)) : null; // w3-ink-a
       layer.divisions = source.divisions ? JSON.parse(JSON.stringify(source.divisions)) : layer.divisions;
       layer.visible = source.visible;
       layer.paths = clonePaths(source.paths);

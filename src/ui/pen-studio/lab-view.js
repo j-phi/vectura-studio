@@ -91,6 +91,10 @@
     const bSaveNew = mkBtn('is-save-new'); const bSave = mkBtn('is-primary is-save');
     // The note / unsaved indicator lives in the studio header (studio.js); this bar has none.
     actions.append(bDiscard, bReset, bExport, bSaveNew, bSave);
+    /* w3-ink-a: printable tone-strip test + coverage tuning (compensation lives in Vectura.PenCoverage) */
+    const bTone = mkBtn('is-tone-strip'); const bTune = mkBtn('is-tune-coverage');
+    actions.prepend(bTone, bTune);
+    /* end w3-ink-a */
 
     body.append(sizesWrap, papersWrap, strips, matrix, slidersWrap, actions);
     host.appendChild(root);
@@ -158,6 +162,36 @@
       if (!D) return;
       ctx.set({ editing: null, overlay: { kind: 'saveNew' } });
     });
+    /* w3-ink-a */
+    const PCT = () => Vectura.PEN_COVERAGE_TEXT || {};
+    // The document pen for the studio pen under test: an existing match, else a new document pen (like "Add to document").
+    const docPenFor = () => {
+      const app = ctx.app; const V = Vectura;
+      const pens = (V.SETTINGS && V.SETTINGS.pens) || [];
+      const rec = D.docPen;
+      const same = pens.find((p) => p && p.model === rec.model && p.size === rec.size && p.color === rec.color && (p.model || p.width === rec.width));
+      if (same) return same;
+      const PL = V.PenLibrary;
+      const file = PL && PL.toFilePen ? PL.toFilePen(rec) : null;
+      if (!file || !Array.isArray(pens)) return null;
+      if (app && app.pushHistory) app.pushHistory();
+      const added = Object.assign({ id: PL.newPenId(new Set(pens.map((p) => p && p.id))) }, file, { themeManaged: false });
+      pens.push(added);
+      if (app && app.ui && app.ui.renderPens) app.ui.renderPens();
+      return added;
+    };
+    bTone.addEventListener('click', () => {
+      if (!D || !Vectura.PenCoverage) return;
+      const pen = docPenFor();
+      if (!pen) { ctx.set({ note: { text: PCT().NO_PEN || '', tone: 'warn' } }); return; }
+      const res = Vectura.PenCoverage.addToneStripLayer(ctx.app, pen, D.paperType);
+      ctx.set({ note: res.ok ? { text: PCT().ADDED || '', tone: 'ok' } : { text: PCT().NO_PEN || '', tone: 'warn' } });
+    });
+    bTune.addEventListener('click', () => {
+      if (!D) return;
+      ctx.set({ editing: null, overlay: { kind: 'coverage' } });
+    });
+    /* end w3-ink-a */
     btnOne.addEventListener('click', () => ctx.set({ view: 'one' }));
     btnAll.addEventListener('click', () => ctx.set({ view: 'all' }));
 
@@ -389,6 +423,11 @@
       setText(bExport, T('EXPORT')); setText(bSaveNew, T('SAVE_NEW'));
       setText(bSave, T('SAVE'));
       bSaveNew.title = T('SAVE_NEW_TITLE');
+      /* w3-ink-a */
+      setText(bTone, PCT().BUTTON || ''); bTone.title = PCT().BUTTON_TITLE || '';
+      setText(bTune, PCT().TUNE || ''); bTune.title = PCT().TUNE_TITLE || '';
+      bTone.hidden = bTune.hidden = !Vectura.PenCoverage;
+      /* end w3-ink-a */
       bSave.disabled = !dirty; bDiscard.disabled = !dirty;
       bSave.classList.toggle('is-clean', !dirty);
 

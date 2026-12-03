@@ -1782,6 +1782,7 @@
       { id: 'blurMm', label: 'Blur', type: 'range', min: 0, max: 6, step: 0.1, displayUnit: 'mm' },
       { id: 'invert', label: 'Invert', type: 'checkbox' },
       { id: 'autoInvert', label: 'Auto-Invert On Dark Paper', type: 'checkbox' },
+      { id: 'coverageComp', label: 'Compensate Pen Coverage', type: 'checkbox' }, // w3-ink-a
       { type: 'section', label: 'Styles' },
       { id: 'stack', label: 'Styles', type: 'imageTraceStack' },
     ],
