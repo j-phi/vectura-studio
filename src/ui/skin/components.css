@@ -21040,3 +21040,9 @@ body.stroke-select-active #main-canvas { cursor: crosshair; }
 .ppr-layers { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow-y: auto; }
 .ppr-layers .dvo-field.is-bool { justify-content: space-between; }
 /* end w3-output-a */
+/* w3-lettering: broad-nib section of the Text panel */
+.vtp-nib-specimen { margin-top: 8px; color: var(--text-primary, currentColor); }
+.vtp-nib-svg { display: block; width: 100%; height: auto; }
+.vtp-nib-warn { margin-top: 6px; font-size: 11px; line-height: 1.4; color: var(--text-secondary, #a1a1aa); }
+.vtp-nib-warn.vtp-nib-warn-hot { color: var(--warning, #f59e0b); }
+/* end w3-lettering */

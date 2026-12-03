@@ -6626,6 +6626,7 @@
       // selection handles, so it tracks pan/zoom and the layer transform for free
       // (its segment is derived from world-space layer.glyphs). The selection
       // highlight draws first so the caret rides above it.
+      this.drawNibPreviews(); // w3-lettering
       this.drawTextFrame();
       this.drawTextModeWidget();
       this.drawAreaCreatePreview();
@@ -6868,6 +6869,39 @@
       const sc = this.worldToScreen(info.point.x, info.point.y);
       return Math.hypot(sx - sc.x, sy - sc.y) <= 10 ? info.layer : null;
     }
+
+    /* w3-lettering */
+    // Swept-nib preview: a broad-nib text layer draws each stroke as a flat nib lays it down
+    // (wide across the nib edge, hairline along it). Preview only; export stays centreline.
+    drawNibPreviews() {
+      const NIB = window.Vectura && window.Vectura.TextNib;
+      if (!NIB || !this.engine || !Array.isArray(this.engine.layers)) return;
+      for (const layer of this.engine.layers) {
+        if (!layer || layer.visible === false || layer.type !== 'text') continue;
+        const cfg = NIB.read(layer.params);
+        if (!cfg.on || !cfg.preview) continue;
+        const paths = (this.engine.getRenderablePaths && this.engine.getRenderablePaths(layer, { useOptimized: false })) || layer.paths || [];
+        if (!paths.length) continue;
+        const temp = this.tempTransform && this.selectedLayerIds && this.selectedLayerIds.has(layer.id) ? this.tempTransform : null;
+        const GU = window.Vectura.GeometryUtils;
+        const pen = SETTINGS.pens?.find((candidate) => candidate.id === layer.penId) || null;
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.fillStyle = pen?.color || layer.color;
+        ctx.strokeStyle = pen?.color || layer.color;
+        ctx.lineJoin = 'round';
+        const all = [];
+        paths.forEach((path) => {
+          if (!Array.isArray(path) || !path.length) return;
+          let flat = GU && GU.flattenSmoothedPath ? GU.flattenSmoothedPath(path, 0.1) : path;
+          if (temp) flat = this.transformPath(flat, temp);
+          NIB.sweepPolygons(flat, cfg.width, cfg.angle).forEach((poly) => all.push(poly));
+        });
+        NIB.drawPolygons(ctx, all, 0.12);
+        ctx.restore();
+      }
+    }
+    /* end w3-lettering */
 
     drawTextFrame() {
       const layer = this._areaFrameLayer();
