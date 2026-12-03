@@ -161,6 +161,46 @@
     },
   });
   /* end w2-image-d */
+  /* w3-image-c */
+  Object.assign(META, {
+    tonetile: {
+      tileMode: { label: 'Tile Shape', type: 'select', options: [['stones', 'Stones'], ['triangles', 'Triangles'], ['rects', 'Recursive rectangles'], ['regions', 'Tone regions'], ['quadtree', 'Quadtree outline only']] },
+      tileMm: { label: 'Tile Size', min: 3, max: 40, step: 0.5, unit: ' mm', headline: true },
+      minTileMm: { label: 'Smallest Tile', min: 1, max: 20, step: 0.5, unit: ' mm' },
+      varLimit: { label: 'Split When Tone Varies', min: 0.02, max: 0.5, step: 0.01 },
+      jitter: { label: 'Irregularity', min: 0, max: 1, step: 0.01 },
+      spacingMm: { label: 'Darkest Line Gap', min: 0.2, max: 6, step: 0.05, unit: ' mm' },
+      maxSpacingMm: { label: 'Lightest Line Gap', min: 0.5, max: 12, step: 0.1, unit: ' mm' },
+      lightCut: { label: 'Blank Below Tone', min: 0, max: 0.8, step: 0.01 },
+      angleDeg: { label: 'Angle', min: 0, max: 180, step: 1, unit: '°' },
+      angleMode: { label: 'Angles', type: 'select', options: [['varied', 'Varied per tile'], ['fixed', 'Same in every tile']] },
+      crossAbove: { label: 'Cross-hatch Above Tone', min: 0.3, max: 1, step: 0.01 },
+      outlines: { label: 'Tile Outlines', type: 'checkbox' },
+    },
+    contourportrait: {
+      spacingMm: { label: 'Offset Spacing', min: 0.4, max: 10, step: 0.05, unit: ' mm', headline: true },
+      bgCutoff: { label: 'Background Cutoff', min: 0, max: 0.9, step: 0.01 },
+      breakTone: { label: 'Lines Break Above Tone', min: 0.1, max: 1, step: 0.01 },
+      detailMm: { label: 'Detail', min: 0.2, max: 3, step: 0.05, unit: ' mm' },
+      smoothMm: { label: 'Smoothing', min: 0, max: 8, step: 0.1, unit: ' mm' },
+      minIslandMm2: { label: 'Smallest Island', min: 0, max: 200, step: 1, unit: ' mm²' },
+      edgeIsBoundary: { label: 'Picture Edge Is An Outline', type: 'checkbox' },
+      maxLevels: { label: 'Max Offset Lines', min: 10, max: 1000, step: 10 },
+    },
+    tickhatch: {
+      rowMm: { label: 'Row Spacing', min: 0.4, max: 8, step: 0.05, unit: ' mm', headline: true },
+      tickGapMm: { label: 'Tick Gap', min: 0.4, max: 10, step: 0.05, unit: ' mm' },
+      minLenMm: { label: 'Shortest Tick', min: 0.3, max: 10, step: 0.1, unit: ' mm' },
+      maxLenMm: { label: 'Longest Tick', min: 0.5, max: 20, step: 0.1, unit: ' mm' },
+      curl: { label: 'Comma Curl', min: 0, max: 2, step: 0.05 },
+      rowAngleDeg: { label: 'Row Angle', min: 0, max: 180, step: 1, unit: '°' },
+      baseAngleDeg: { label: 'Tick Angle (flat areas)', min: 0, max: 180, step: 1, unit: '°' },
+      follow: { label: 'Follow Folds', min: 0, max: 1, step: 0.01 },
+      slopeSmoothMm: { label: 'Slope Smoothing', min: 0.5, max: 12, step: 0.1, unit: ' mm' },
+      lightCut: { label: 'Blank Below Tone', min: 0, max: 0.8, step: 0.01 },
+    },
+  });
+  /* end w3-image-c */
   const HIDDEN = new Set(['stepMm', 'penWidthMm', 'maxLines', 'maxSamples', 'maxPoints', 'toneCutoff', 'maxPaths', 'maxCells']);
 
   const prettify = (key) => {

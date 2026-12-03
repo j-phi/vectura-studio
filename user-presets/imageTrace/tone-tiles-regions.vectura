@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Tone Tiles Regions",
+  "meta": { "presetId": "imagetrace-tone-tiles-regions", "group": "Mixed", "system": "imageTrace", "savedAt": 0 },
+  "layers": [ { "type": "imageTrace", "params": { "contrast": 10, "blurMm": 0.8, "stack": [ { "id": "s1", "style": "tonetile", "visible": true, "mask": "all", "maskLo": 0.3, "maskHi": 1, "penId": "", "params": { "tileMode": "regions", "tileMm": 12, "minTileMm": 3 } } ], "curves": false } } ]
+}
