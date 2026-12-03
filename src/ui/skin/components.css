@@ -21054,3 +21054,16 @@ body.stroke-select-active #main-canvas { cursor: crosshair; }
 .pen-studio-coverage-patches { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
 .pen-studio-coverage-readout { margin: 6px 0 0; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
 /* end w3-ink-a */
+/* w3-ink-b */
+/* Gradient paper block of the Paper panel (src/ui/panels/paper-gradient-panel.js). */
+.paper-gradient { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; min-width: 0; }
+.paper-gradient-modes { display: flex; gap: 4px; flex-wrap: wrap; }
+.paper-gradient-modes .paper-action-btn.is-active, .paper-gradient .paper-action-btn.is-active { background: var(--accent, #3b82f6); color: var(--accent-contrast, #fff); }
+.paper-gradient-preset { min-width: 0; flex: 1 1 auto; }
+.paper-gradient-stops { display: flex; flex-direction: column; gap: 4px; }
+.paper-gradient-stop { display: flex; align-items: center; gap: 8px; }
+.paper-gradient-stop input[type="color"] { width: 32px; height: 22px; padding: 0; border: 1px solid var(--border, #444); background: none; }
+.paper-gradient-stop-pos { flex: 1 1 auto; font-size: 11px; opacity: 0.75; }
+.paper-gradient-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.paper-gradient-note { margin: 0; }
+/* end w3-ink-b */

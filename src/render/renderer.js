@@ -6632,6 +6632,7 @@
       this.drawAreaCreatePreview();
       this.drawTextSelection();
       this.drawTextCaret();
+      /* w3-ink-b */ window.Vectura.PaperGradientEditor?.draw(this, this.ctx); /* end w3-ink-b */
       this.ctx.restore();
       if (!showOptimizedOverlay || this.exportModalOpen) this.updateOptimizationOverlayLegend(false);
       this._spinMaintain();
@@ -10038,6 +10039,7 @@
       ctx.shadowBlur = 20;
       ctx.fillRect(0, 0, prof.width, prof.height);
       ctx.shadowBlur = 0;
+      /* w3-ink-b */ window.Vectura.PaperGradientEditor?.paintSheet(ctx, window.Vectura.Paper?.effective(), prof.width, prof.height); /* end w3-ink-b */
       this.drawPaperTexture(ctx, prof);
     }
 

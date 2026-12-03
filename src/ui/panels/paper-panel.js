@@ -1014,6 +1014,9 @@
     /* w2-ink-b */
     if (UI.PaperCatalogue && typeof UI.PaperCatalogue.install === 'function') UI.PaperCatalogue.install(body, app);
     /* end w2-ink-b */
+    /* w3-ink-b */
+    if (UI.PaperGradientPanel && typeof UI.PaperGradientPanel.install === 'function') UI.PaperGradientPanel.install(body, app);
+    /* end w3-ink-b */
     refreshPaperUI.call(this);
   }
 
