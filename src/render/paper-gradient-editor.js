@@ -148,7 +148,7 @@
   };
 
   // ---- editor state + drawing ---------------------------------------------
-  const state = { editing: false, app: null, drag: null, canvas: null, listeners: null };
+  const state = { editing: false, app: null, drag: null, canvas: null, listeners: null, unbindHold: null };
   const isEditing = () => state.editing;
 
   const sheetOf = (renderer) => {
@@ -293,7 +293,35 @@
     d.started = true;
     renderer.draw();
   };
+  // pointerup and pointercancel both end the drag: a cancelled touch (palm, OS gesture) must not leave a drag
+  // armed that the next pointermove would continue.
   const onUp = () => { state.drag = null; };
+
+  // Touch / pen: a long press on a stop removes it (the double-click path is mouse-only). The stop under the
+  // finger resolves the hold; any drag the press started cancels it.
+  const stopAt = (e) => {
+    const renderer = state.app && state.app.renderer;
+    const sheet = sheetOf(renderer);
+    const paper = currentPaper();
+    if (!renderer || !sheet || !paper || !paper.gradient) return null;
+    const world = worldOf(renderer, e);
+    const found = hit(handles(paper.gradient, sheet.w, sheet.h), world.x, world.y, tolMm(renderer));
+    return found && found.kind === 'stop' ? found : null;
+  };
+  const holdResolve = (el, e) => {
+    const found = stopAt(e);
+    return found ? { key: `paper-stop:${found.index}`, anchorEl: el, popRing: true } : null;
+  };
+  const holdShouldYield = () => Boolean(state.drag && state.drag.started);
+  const onHold = ({ key }) => {
+    state.drag = null;
+    const renderer = state.app && state.app.renderer;
+    const paper = currentPaper();
+    const index = Number(String(key).split(':')[1]);
+    if (!renderer || !paper || !paper.gradient || !Number.isFinite(index)) return;
+    const next = removeStop(paper.gradient, index);
+    if (next) { write(next, { history: true }); renderer.draw(); }
+  };
 
   const setEditing = (app, on) => {
     state.app = app || state.app;
@@ -301,20 +329,32 @@
     const next = Boolean(on) && Boolean(canvas);
     if (next === state.editing) return state.editing;
     if (state.listeners && state.canvas) {
+      if (typeof state.unbindHold === 'function') state.unbindHold();
+      state.unbindHold = null;
       state.canvas.removeEventListener('pointerdown', onDown, true);
       state.canvas.removeEventListener('dblclick', onDbl, true);
       G.removeEventListener('pointermove', onMove);
       G.removeEventListener('pointerup', onUp);
+      G.removeEventListener('pointercancel', onUp);
       state.listeners = null;
     }
     state.editing = next;
     state.drag = null;
     if (next) {
       state.canvas = canvas;
+      // The hold binds first (capture): onDown stops immediate propagation on a handle, which would hide the press from it.
+      const TH = Vectura.UI && Vectura.UI.TouchHold;
+      if (TH && typeof TH.bind === 'function') {
+        state.unbindHold = TH.bind(canvas, {
+          selector: 'canvas', capture: true, pointerTypes: ['touch', 'pen'],
+          resolve: holdResolve, shouldYield: holdShouldYield, onFire: onHold,
+        });
+      }
       canvas.addEventListener('pointerdown', onDown, true);
       canvas.addEventListener('dblclick', onDbl, true);
       G.addEventListener('pointermove', onMove);
       G.addEventListener('pointerup', onUp);
+      G.addEventListener('pointercancel', onUp);
       state.listeners = true;
     }
     if (state.app && state.app.renderer && typeof state.app.renderer.draw === 'function') state.app.renderer.draw();
@@ -327,6 +367,6 @@
     addStopAt, removeStop, moveStop, setStopColor, reverse, fromPreset, withKind,
     write,
     // test hooks: drive the pointer path without a real PointerEvent
-    _onDown: onDown, _onMove: onMove, _onUp: onUp, _onDbl: onDbl,
+    _onDown: onDown, _onMove: onMove, _onUp: onUp, _onDbl: onDbl, _holdResolve: holdResolve, _onHold: onHold,
   };
 })();

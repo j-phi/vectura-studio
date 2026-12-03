@@ -196,7 +196,7 @@
     if (st.drag) return; // second finger: leave it to pinch zoom
     e.stopImmediatePropagation();
     e.preventDefault();
-    st.drag = { id: e.pointerId, start: eventWorld(e), sx: e.clientX, sy: e.clientY, additive: Boolean(e.shiftKey || mods.multiSelect), rect: null };
+    st.drag = { id: e.pointerId, start: eventWorld(e), sx: e.clientX, sy: e.clientY, additive: Boolean(mods.rawShift || mods.multiSelect), rect: null };
     try { r.canvas.setPointerCapture(e.pointerId); } catch (_) { /* noop */ }
   };
 

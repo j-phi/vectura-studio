@@ -4551,7 +4551,15 @@
 .pb-variant-text {
   font-size: 9px;
   text-transform: uppercase;
+  /* Fill types without an icon show their name. A long name ("Octagram spiral") wraps inside the cell instead of
+     spilling over its neighbours (it took taps from the cell beside it: TUX-041 B4 fill-controls). */
+  max-width: 100%;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
+.pb-variant-btn:has(> .pb-variant-text) { overflow: hidden; }
 
 .paint-bucket-row {
   display: grid;
@@ -20225,6 +20233,12 @@ body:not(.touch-ui) .lvl-grp-hdr.scene-grp .lvl-grp-acts :is(.lvl-ib, .lvl-ab) {
 }
 #right-tab-panel-pens:has(#auto-colorization-section:not(.collapsed)) #pens-section-body { flex: 0 0 auto; overflow: visible; }
 #right-tab-panel-pens:has(#auto-colorization-section:not(.collapsed)) #pen-list { flex: 0 0 auto; max-height: 240px; }
+/* Coarse pointers: the pen list is overflow:visible there (the touch block stacks the Pens tab at natural height and
+   scrolls the tab panel, with no nested scroller). A 240px cap would let the pen cards spill over the Auto-Colorization
+   section and steal its taps (TUX-041 B4 pens-rich), so the list keeps its natural height. */
+@media (pointer: coarse) {
+  #right-tab-panel-pens:has(#auto-colorization-section:not(.collapsed)) #pen-list { max-height: none; }
+}
 
 
 /* ==== Send to Plotter (shell) ====
@@ -21084,3 +21098,13 @@ body.stroke-select-active #main-canvas { cursor: crosshair; }
 .s3w3-head { font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 6px; }
 .s3w3-head:first-child { margin-top: 0; }
 /* === w3-scene3d end === */
+
+/* === w3-touchfix start === */
+/* Marbling gesture list (src/ui/panels/w2-gen-c-panels.js): the desktop sizes it used to set inline; on touch every control is a
+ * finger (44 px), so the gesture rows, numbers and actions pass TUX-041 B4. */
+.w2gc-btn { min-width: 28px; min-height: 28px; }
+.w2gc-num { min-height: 28px; }
+:is(.w2gc-type, .w2gc-action) { min-height: 30px; }
+body.touch-ui :is(.w2gc-btn, .w2gc-num, .w2gc-type, .w2gc-action) { min-height: var(--touch-target-min); box-sizing: border-box; }
+body.touch-ui .w2gc-btn { min-width: var(--touch-target-min); }
+/* === w3-touchfix end === */
