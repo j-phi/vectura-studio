@@ -45,7 +45,9 @@ const NO_UI_APPLY_PATH = new Set(['text', 'scene3d']);
 //   sceneLight3d / sceneGround3d: a light or a ground plane is not ink; it only
 //               changes how a scene's objects render.
 //   booleanGroup3d: a fresh boolean group has no operand objects yet.
-const EMPTY_BY_DESIGN = new Set(['svgDistort', 'sceneLight3d', 'sceneGround3d', 'booleanGroup3d']);
+//   codeSketch: sketches run only in a Web Worker (never on the page), and jsdom has none, so the layer
+//               is empty here by design; the Worker path is tested in tests/integration/code-sketch-layer.test.js. // w3-gen-c
+const EMPTY_BY_DESIGN = new Set(['svgDistort', 'sceneLight3d', 'sceneGround3d', 'booleanGroup3d', 'codeSketch']);
 
 // Known defects this canary found. Each entry inverts ONE assertion for ONE
 // preset: the test asserts the defect is still there, so a fix fails the test

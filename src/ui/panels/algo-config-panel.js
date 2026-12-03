@@ -2692,6 +2692,19 @@
         return;
       }
       /* end w2-gen-c */
+      /* w3-gen-c */
+      if (def.type === 'codeSketch') {
+        const mount = window.Vectura.UI?.W3GenC?.mountCodeSketch;
+        if (typeof mount === 'function') {
+          mount(target, layer, {
+            edit: () => { if (this.app.pushHistory) this.app.pushHistory(); },
+            live: () => { this.storeLayerParams(layer); this.app.regen(); },
+            rebuild: () => { this.storeLayerParams(layer); this.app.regen(); this.buildControls(); },
+          });
+        }
+        return;
+      }
+      /* end w3-gen-c */
       if (def.type === 'patternDesignerInline') {
         const wrapper = document.createElement('div');
         wrapper.className = 'pattern-designer-inline-wrap mt-3';

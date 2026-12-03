@@ -2667,6 +2667,23 @@
     { type: 'noiseList' },
   ];
 
+  /* w3-gen-c */
+  CONTROL_DEFS.codeSketch = [
+    { type: 'section', label: 'Sketch' },
+    { type: 'codeSketch' },
+    { type: 'section', label: 'Limits' },
+    {
+      type: 'sectionHint',
+      showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.codeSketch?.noticeForParams?.(p)),
+      text: (p) => window.Vectura?.AlgorithmRegistry?.codeSketch?.noticeForParams?.(p)?.message || '',
+    },
+    { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+    { id: 'timeoutMs', label: 'Time Limit', type: 'range', min: 200, max: 30000, step: 100, displayUnit: 'ms' },
+    { id: 'maxPaths', label: 'Path Cap', type: 'range', min: 10, max: 50000, step: 10 },
+    { id: 'maxPointsK', label: 'Point Cap', type: 'range', min: 5, max: 1000, step: 5, displayUnit: 'k' },
+  ];
+  /* end w3-gen-c */
+
   /* w2-gen-c */
   CONTROL_DEFS.marbling = [
     { type: 'section', label: 'Gestures' },
@@ -3389,6 +3406,7 @@
     'topoform', 'rasterPlane', 'text', 'halftone', 'imageWeave', 'imageTrace',
     'stitch', 'moire',
     'marbling', 'radialRays', /* w2-gen-c */
+    'codeSketch', /* w3-gen-c */
     'smartTrace', /* w2-image-c */
     'squiggleSpiral', 'waveInterference', 'scaleTess', /* w2-gen-d */
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */

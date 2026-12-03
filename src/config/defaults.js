@@ -1822,6 +1822,23 @@
       curves: true,
     },
     /* end w2-gen-b */
+    /* w3-gen-c */
+    codeSketch: {
+      label: 'Code',
+      is3d: false,
+      preset: 'codesketch-default',
+      // Keep in step with CODE_SKETCH_CONFIG.defaultSource (tests/unit/code-sketch-core.test.js checks it).
+      source: "// Turtle spiral. The turtle starts in the middle, heading up.\nconst turns = param('turns', 60, { min: 8, max: 200, step: 1, label: 'Turns' });\nconst angle = param('angle', 91, { min: 60, max: 150, step: 0.1, label: 'Turn Angle' });\nconst grow = param('grow', 0.9, { min: 0.1, max: 3, step: 0.05, label: 'Growth' });\n\nfor (let i = 1; i <= turns; i++) {\n  forward(i * grow);\n  right(angle);\n}\n",
+      sketchParams: {},
+      timeoutMs: 3000,
+      maxPaths: 5000,
+      maxPointsK: 200,
+      seed: 1,
+      smoothing: 0,
+      simplify: 0,
+      curves: false,
+    },
+    /* end w3-gen-c */
     /* w2-image-c */
     smartTrace: {
       label: 'Smart Trace',

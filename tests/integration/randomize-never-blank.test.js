@@ -29,7 +29,8 @@ const DEPENDS_ON = {
   pattern: { blank: 'jsdom-only: no getTotalLength, checked in a real browser' },
 };
 
-const NON_RANDOMIZABLE = new Set(['expanded', 'text', 'group', 'shape', 'object3d', 'scene3d', 'sceneGround3d']);
+// codeSketch (w3-gen-c): user code, empty without a Web Worker; Randomize only reshuffles the seed.
+const NON_RANDOMIZABLE = new Set(['expanded', 'text', 'group', 'shape', 'object3d', 'scene3d', 'sceneGround3d', 'codeSketch']);
 
 const mulberry32 = (seed) => {
   let a = seed >>> 0;
