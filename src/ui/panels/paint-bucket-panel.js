@@ -83,6 +83,9 @@
     /* w2-fills */
     ...Object.fromEntries((Vectura.FILLS_GUIDED_CONFIG?.PARAMS || []).map(([, paramKey, def]) => [paramKey, def])),
     /* end w2-fills */
+    /* w3-fills-b */
+    ...Object.fromEntries((Vectura.FILLS_B_CONFIG?.PARAMS || []).map(([, paramKey, def]) => [paramKey, def])),
+    /* end w3-fills-b */
   };
 
   function persistAndRedraw(state) {
@@ -286,6 +289,9 @@
       /* w2-fills */
       ...Object.fromEntries((Vectura.FILLS_GUIDED_CONFIG?.PARAMS || []).map(([recKey, paramKey]) => [paramKey, rec[recKey]])),
       /* end w2-fills */
+      /* w3-fills-b */
+      ...Object.fromEntries((Vectura.FILLS_B_CONFIG?.PARAMS || []).map(([recKey, paramKey]) => [paramKey, rec[recKey]])),
+      /* end w3-fills-b */
     };
   }
 

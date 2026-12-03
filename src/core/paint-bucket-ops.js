@@ -619,6 +619,15 @@
   };
   /* end w2-fills */
 
+  /* w3-fills-b: tone-from-colour + new fill types, driven by Vectura.FILLS_B_CONFIG.PARAMS */
+  const _fillsBRecordFields = (fillParams) => {
+    const rows = Vectura.FILLS_B_CONFIG?.PARAMS || [];
+    const out = {};
+    rows.forEach(([recKey, paramKey, def]) => { out[recKey] = fillParams[paramKey] ?? def; });
+    return out;
+  };
+  /* end w3-fills-b */
+
   const buildFillRecord = (targetEntry, fillParams = {}) => ({
     id: newFillId(),
     fillType: _normalizeFillMode(fillParams.fillMode ?? fillParams.fillType ?? 'hatch', fillParams),
@@ -699,6 +708,9 @@
     /* w2-fills */
     ..._guidedRecordFields(fillParams),
     /* end w2-fills */
+    /* w3-fills-b */
+    ..._fillsBRecordFields(fillParams),
+    /* end w3-fills-b */
     region: clonePolygon(targetEntry.polygon),
     innerRegion: targetEntry.innerPolygon ? clonePolygon(targetEntry.innerPolygon) : null,
     loopId: targetEntry.loopId,
@@ -916,7 +928,7 @@
           source: 'paintfill-baked',
           paintBucketFillId: rec.id,
         };
-        if (child.penId) next.meta.penId = child.penId;
+        if (child.penId && !(p.meta && p.meta.penId)) next.meta.penId = child.penId; // w3-fills-b: keep a per-path pen
         return next;
       });
       child.paths = tagged;

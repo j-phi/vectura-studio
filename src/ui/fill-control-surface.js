@@ -56,10 +56,13 @@
     return opts;
   };
   /* end w2-fills */
+  /* w3-fills-b: new fill types appended to the bucket variant list (labels live in src/config/fills-b.js) */
+  const fillsBTypeOptions = () => Vectura.FILLS_B_CONFIG?.TYPE_OPTIONS || [];
+  /* end w3-fills-b */
 
   // Distance-bearing params persisted in mm; converted to/from doc units at
   // display time. (Kept in sync with paint-bucket-panel's DISTANCE_PARAMS.)
-  const DISTANCE_PARAMS = new Set(['fillDotLength', 'fillPadding', 'fillShiftX', 'fillShiftY', 'fillContourCenterPadding', /* w2-fills */ 'fillGuideReach', 'fillPenDownInset' /* end w2-fills */]);
+  const DISTANCE_PARAMS = new Set(['fillDotLength', 'fillPadding', 'fillShiftX', 'fillShiftY', 'fillContourCenterPadding', /* w2-fills */ 'fillGuideReach', 'fillPenDownInset' /* end w2-fills */, /* w3-fills-b */ 'fillDashLength', 'fillDashGap', 'fillLineFlowScale' /* end w3-fills-b */]);
 
   // ── section registry ────────────────────────────────────────────────────
   // Additive extension point: future hosts (e.g. a 3D scene panel) register
@@ -164,6 +167,23 @@
     { id: 'fillPenDownOutline',          label: 'Outline',           type: 'select', optionsFn: () => Vectura.FILLS_GUIDED_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'penDownOutline' },
     { id: 'fillPenDownInset',            label: 'Inset',             type: 'range',  min: 0,    max: 10,  step: 0.1,  distance: true, capKey: 'penDownInset' },
     /* end w2-fills */
+    /* w3-fills-b: tone from fill colour, dashes, triangles, flow lines, layered flow hatch (bucket only) */
+    { id: 'fillToneFromColor',           label: 'Tone from fill colour', type: 'select', optionsFn: () => Vectura.FILLS_B_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'toneFill', bucketOnly: true },
+    { id: 'fillToneGrey',                label: 'Shape grey (0 = black)', type: 'range', min: 0, max: 1, step: 0.01, capKey: 'toneFill', bucketOnly: true },
+    { id: 'fillDashLength',              label: 'Dash length',       type: 'range',  min: 0.2,  max: 20,  step: 0.1,  distance: true, capKey: 'dashLength', bucketOnly: true },
+    { id: 'fillDashGap',                 label: 'Dash gap',          type: 'range',  min: 0,    max: 20,  step: 0.1,  distance: true, capKey: 'dashGap', bucketOnly: true },
+    { id: 'fillDashStagger',             label: 'Dash stagger',      type: 'range',  min: 0,    max: 1,   step: 0.01, capKey: 'dashStagger', bucketOnly: true },
+    { id: 'fillTriInset',                label: 'Triangle gap',      type: 'range',  min: 0,    max: 0.9, step: 0.01, capKey: 'triInset', bucketOnly: true },
+    { id: 'fillLineFlowScale',           label: 'Flow scale',        type: 'range',  min: 5,    max: 200, step: 1,    distance: true, capKey: 'lineFlow', bucketOnly: true },
+    { id: 'fillLineFlowSwing',           label: 'Flow swing',        type: 'range',  min: 0,    max: 180, step: 1,    capKey: 'lineFlow', bucketOnly: true },
+    { id: 'fillLineFlowSeed',            label: 'Flow seed',         type: 'range',  min: 0,    max: 999, step: 1,    capKey: 'lineFlow', bucketOnly: true },
+    { id: 'fillFlowLayerCount',          label: 'Layers',            type: 'range',  min: 1,    max: 4,   step: 1,    capKey: 'flowLayers', bucketOnly: true },
+    ...[1, 2, 3, 4].flatMap((k) => ([
+      { id: `fillFlowLayer${k}Thr`,      label: `Layer ${k} tone threshold`,  type: 'range', min: 0,    max: 0.99, step: 0.01, capKey: `flowLayer${k}`, bucketOnly: true },
+      { id: `fillFlowLayer${k}Angle`,    label: `Layer ${k} angle offset`,    type: 'range', min: -90,  max: 90,   step: 1,    capKey: `flowLayer${k}`, bucketOnly: true },
+      { id: `fillFlowLayer${k}Pen`,      label: `Layer ${k} pen (0 = same)`,  type: 'range', min: 0,    max: 8,    step: 1,    capKey: `flowLayer${k}`, bucketOnly: true },
+    ])),
+    /* end w3-fills-b */
   ];
 
   // ── doc-unit helpers ────────────────────────────────────────────────────
@@ -271,7 +291,7 @@
       controlsEl,
       params,
       typeKey = 'fillMode',
-      fillTypeOptions = (opts.typeKey || 'fillMode') === 'fillMode' ? FILL_TYPE_OPTIONS.concat([GUIDED_OPTION]) : FILL_TYPE_OPTIONS,
+      fillTypeOptions = (opts.typeKey || 'fillMode') === 'fillMode' ? FILL_TYPE_OPTIONS.concat([GUIDED_OPTION], /* w3-fills-b */ fillsBTypeOptions() /* end w3-fills-b */) : FILL_TYPE_OPTIONS,
       exclude = [],
       idPrefix = 'pb',
       icons = (Vectura.Icons && Vectura.Icons.paintBucket) || {},
@@ -349,6 +369,7 @@
       const html = VARIANT_CONTROLS
         .filter((ctrl) => {
           if (excludeSet.has(ctrl.id)) return false;
+          if (ctrl.bucketOnly && typeKey !== 'fillMode') return false; // w3-fills-b
           if (ctrl.showAlways) return true;
           return ctrl.capKey && caps[ctrl.capKey];
         })

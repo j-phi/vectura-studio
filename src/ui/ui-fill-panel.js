@@ -86,6 +86,20 @@
     snake:       { angle: true,  amplitude: true,  dotSize: false, shift: true  },
     sinusoidal:  { angle: true,  amplitude: true,  dotSize: false, shift: true  },
   };
+  /* w3-fills-b: new bucket fill types, plus the tone switch on every spacing-driven type (table in src/config/fills-b.js) */
+  Object.assign(FILL_CAPS, {
+    flowlines:  { angle: true, amplitude: false, dotSize: false, shift: false, lineFlow: true },
+    triangles:  { angle: true, amplitude: false, dotSize: false, shift: false, triInset: true },
+    honeycomb:  { angle: true, amplitude: false, dotSize: false, shift: false },
+    dashes:     { angle: true, amplitude: false, dotSize: false, shift: false, dashLength: true, dashGap: true, dashStagger: true },
+    flowlayers: { angle: true, amplitude: false, dotSize: false, shift: false, lineFlow: true, flowLayers: true, flowLayer1: true, flowLayer2: true, flowLayer3: true, flowLayer4: true },
+  });
+  ((typeof window !== 'undefined' && window.Vectura && window.Vectura.FILLS_B_CONFIG && window.Vectura.FILLS_B_CONFIG.TONE_TYPES) || [
+    'hatch', 'vhatch', 'dhatch45', 'dhatch135', 'crosshatch', 'xcrosshatch', 'wave', 'wavelines', 'zigzag',
+    'dots', 'stipple', 'radial', 'spiral', 'meander', 'triaxial', 'polygonal', 'scribble', 'voronoi',
+    'flowlines', 'triangles', 'honeycomb', 'dashes', 'flowlayers',
+  ]).forEach((t) => { if (FILL_CAPS[t]) FILL_CAPS[t].toneFill = true; });
+  /* end w3-fills-b */
 
   /**
    * Returns an array of CONTROL_DEF objects for the fill panel.
