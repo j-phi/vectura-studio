@@ -21172,3 +21172,11 @@ body.touch-ui :is(.ink-speed-input, .ink-speed-all, .ink-speed-reset) { min-heig
 .als-root .als-preview { width: 100%; max-width: 280px; height: auto; background: #fff; border: 1px solid var(--ui-border); border-radius: var(--radius-sm); }
 .als-root .als-preview svg { display: block; width: 100%; height: auto; }
 /* === w4-output-b end === */
+/* w4-effects */
+.fx-editor .fx-sculpt-bar { display: flex; flex-direction: column; gap: 6px; }
+.fx-editor .fx-sculpt-bar button { font: inherit; font-size: 11px; padding: 5px 8px; border: 1px solid var(--vx-line, rgba(128,128,128,.4)); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.fx-editor .fx-sculpt-bar button:disabled { opacity: .45; cursor: default; }
+.fx-editor .fx-sculpt-bar .fx-sculpt-mode.is-on { background: rgba(120,120,255,.22); border-color: rgba(120,120,255,.9); }
+.fx-editor .fx-sculpt-row { display: flex; gap: 6px; }
+.fx-editor .fx-sculpt-row button { flex: 1; }
+/* end w4-effects */
