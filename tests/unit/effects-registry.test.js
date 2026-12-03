@@ -34,7 +34,7 @@ describe('Effects registry', () => {
       expect(E.get(t)).toBeTruthy();
       expect(typeof E.get(t).apply).toBe('function');
     });
-    expect(E.types()).toHaveLength(21); // w3-effects-a: +linestyle, ribbon; w3-effects-b: +followpath, duplicator
+    expect(E.types()).toHaveLength(23); // w3-effects-a: +linestyle, ribbon; w3-effects-b: +followpath, duplicator; w4-effects: +kaleidoscope, sculpt
     expect(E.get('nope')).toBeNull();
   });
 

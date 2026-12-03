@@ -21108,3 +21108,12 @@ body.stroke-select-active #main-canvas { cursor: crosshair; }
 body.touch-ui :is(.w2gc-btn, .w2gc-num, .w2gc-type, .w2gc-action) { min-height: var(--touch-target-min); box-sizing: border-box; }
 body.touch-ui .w2gc-btn { min-width: var(--touch-target-min); }
 /* === w3-touchfix end === */
+
+/* w4-effects */
+.fx-editor .fx-sculpt-bar { display: flex; flex-direction: column; gap: 6px; }
+.fx-editor .fx-sculpt-bar button { font: inherit; font-size: 11px; padding: 5px 8px; border: 1px solid var(--vx-line, rgba(128,128,128,.4)); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.fx-editor .fx-sculpt-bar button:disabled { opacity: .45; cursor: default; }
+.fx-editor .fx-sculpt-bar .fx-sculpt-mode.is-on { background: rgba(120,120,255,.22); border-color: rgba(120,120,255,.9); }
+.fx-editor .fx-sculpt-row { display: flex; gap: 6px; }
+.fx-editor .fx-sculpt-row button { flex: 1; }
+/* end w4-effects */
