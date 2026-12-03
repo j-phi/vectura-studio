@@ -8,11 +8,6 @@
   "attractor": {
    "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
   },
-  "curveShape": {
-   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
-   "range:Simplify#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
-   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
-  },
   "diffGrowth": {
    "range:Boundary Size#0": "saturated: the node budget stops growth before the boundary is reached",
    "range:Max Nodes#0": "saturated: Growth Iterations ends growth before the node cap at the default",

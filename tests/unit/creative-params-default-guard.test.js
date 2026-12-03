@@ -19,7 +19,7 @@ const UPDATE = process.env.CREATIVE_GUARD_UPDATE === '1';
 const FIXED_SEED = 4242;
 
 const TYPES = [
-  'aperiodic', 'curveShape', 'truchet', 'cellMosaic', 'conformal', 'diffGrowth', 'isoVoxel', 'lsystem',
+  'aperiodic', 'truchet', 'cellMosaic', 'conformal', 'diffGrowth', 'isoVoxel', 'lsystem',
   'marbling', 'moire', 'noiseTorus', 'radialRays', 'reactionDiffusion', 'scaleTess', 'squiggleSpiral',
   'stitch', 'waveInterference',
 ];

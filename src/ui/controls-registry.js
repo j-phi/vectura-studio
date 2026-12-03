@@ -2925,29 +2925,6 @@
     { id: 'repeatRotation', label: 'Repeat Rotation', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.repeats || 1) > 1, livePreview: true },
   ];
 
-  /* w2-workflow */
-  CONTROL_DEFS.curveShape = [
-    { type: 'section', label: 'Shape' },
-    {
-      id: 'kind',
-      label: 'Shape',
-      type: 'select',
-      options: [
-        { value: 'star', label: 'Star' },
-        { value: 'heart', label: 'Heart' },
-        { value: 'rose', label: 'Rose' },
-      ],
-    },
-    { id: 'points', label: 'Points', type: 'range', min: 3, max: 24, step: 1, showIf: (p) => p.kind === 'star', livePreview: true },
-    { id: 'innerRatio', label: 'Inner Radius', type: 'range', min: 0.05, max: 0.98, step: 0.01, showIf: (p) => p.kind === 'star', livePreview: true },
-    { id: 'heartWidth', label: 'Width', type: 'range', min: 40, max: 160, step: 1, displayUnit: '%', showIf: (p) => p.kind === 'heart', livePreview: true },
-    { id: 'petals', label: 'Petals', type: 'range', min: 1, max: 12, step: 1, showIf: (p) => p.kind === 'rose', livePreview: true },
-    { id: 'petalDenominator', label: 'Petal Denominator', type: 'range', min: 1, max: 8, step: 1, showIf: (p) => p.kind === 'rose', livePreview: true },
-    { id: 'size', label: 'Size', type: 'range', min: 10, max: 150, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'shapeRotation', label: 'Rotation', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', livePreview: true },
-  ];
-  /* end w2-workflow */
-
   CONTROL_DEFS.moire = [
     { type: 'section', label: 'Fields' },
     { id: 'fieldCount', label: 'Fields', type: 'range', min: 2, max: 4, step: 1, livePreview: true },
@@ -3912,57 +3889,6 @@
   ], { after: 'splitChance' });
   /* end w4-creative:truchet */
 
-  // ---- curveShape ----
-  /* w4-creative:curveShape */
-  {
-    // New kinds join the existing Shape select; Points also sets polygon sides and gear teeth.
-    const csDefs = CONTROL_DEFS.curveShape || [];
-    const kindDef = csDefs.find((d) => d && d.id === 'kind');
-    if (kindDef && Array.isArray(kindDef.options)) {
-      kindDef.options.push(
-        { value: 'polygon', label: 'Polygon' },
-        { value: 'superformula', label: 'Superformula' },
-        { value: 'gear', label: 'Gear' },
-      );
-    }
-    const pointsDef = csDefs.find((d) => d && d.id === 'points');
-    if (pointsDef) pointsDef.showIf = (p) => !p.kind || p.kind === 'star' || p.kind === 'polygon' || p.kind === 'gear';
-  }
-  const csStraightKind = (p) => !p.kind || p.kind === 'star' || p.kind === 'polygon' || p.kind === 'gear';
-  addCreativeControls('curveShape', [
-    { id: 'sfM', label: 'Symmetry (m)', type: 'range', min: 0, max: 32, step: 1, showIf: (p) => p.kind === 'superformula', livePreview: true },
-    { id: 'sfN1', label: 'Pinch (n1)', type: 'range', min: 0.1, max: 20, step: 0.1, showIf: (p) => p.kind === 'superformula', livePreview: true },
-    { id: 'sfN2', label: 'Lobe A (n2)', type: 'range', min: 0.1, max: 20, step: 0.1, showIf: (p) => p.kind === 'superformula', livePreview: true },
-    { id: 'sfN3', label: 'Lobe B (n3)', type: 'range', min: 0.1, max: 20, step: 0.1, showIf: (p) => p.kind === 'superformula', livePreview: true },
-    { id: 'toothDepth', label: 'Tooth Depth', type: 'range', min: 0.02, max: 0.9, step: 0.01, showIf: (p) => p.kind === 'gear', livePreview: true },
-    { id: 'cornerRound', label: 'Corner Roundness', type: 'range', min: 0, max: 1, step: 0.01, showIf: csStraightKind, livePreview: true },
-  ], { after: 'petalDenominator' });
-  addCreativeControls('curveShape', [
-    { id: 'aspect', label: 'Aspect', type: 'range', min: 10, max: 400, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'skew', label: 'Skew', type: 'angle', min: -75, max: 75, step: 1, displayUnit: '°', livePreview: true },
-    { type: 'section', label: 'Outline' },
-    { id: 'rippleAmp', label: 'Ripple', type: 'range', min: 0, max: 60, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'rippleFreq', label: 'Ripple Frequency', type: 'range', min: 1, max: 96, step: 1, showIf: (p) => (p.rippleAmp || 0) > 0, livePreview: true },
-    { id: 'wobble', label: 'Wobble', type: 'range', min: 0, max: 60, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'wobbleScale', label: 'Wobble Detail', type: 'range', min: 1, max: 24, step: 1, showIf: (p) => (p.wobble || 0) > 0, livePreview: true },
-    { type: 'section', label: 'Echo' },
-    { id: 'echoCount', label: 'Echoes', type: 'range', min: 1, max: 40, step: 1, livePreview: true },
-    { id: 'echoEndSize', label: 'Last Echo Size', type: 'range', min: 0, max: 300, step: 1, displayUnit: '%', showIf: (p) => (p.echoCount || 1) > 1, livePreview: true },
-    { id: 'echoTwist', label: 'Twist per Echo', type: 'angle', min: -45, max: 45, step: 0.5, displayUnit: '°', showIf: (p) => (p.echoCount || 1) > 1, livePreview: true },
-    { id: 'echoDriftX', label: 'Drift X', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', showIf: (p) => (p.echoCount || 1) > 1, livePreview: true },
-    { id: 'echoDriftY', label: 'Drift Y', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', showIf: (p) => (p.echoCount || 1) > 1, livePreview: true },
-    { id: 'echoMorph', label: 'Morph', type: 'range', min: -100, max: 100, step: 1, displayUnit: '%', showIf: (p) => (p.echoCount || 1) > 1, livePreview: true },
-    { id: 'spiralPath', label: 'One Spiral Line', type: 'checkbox', showIf: (p) => (p.echoCount || 1) > 1 },
-    { type: 'section', label: 'Ring Array' },
-    { id: 'ringCount', label: 'Ring Copies', type: 'range', min: 1, max: 24, step: 1, livePreview: true },
-    { id: 'ringRadius', label: 'Ring Radius', type: 'range', min: 0, max: 400, step: 1, displayUnit: '%', showIf: (p) => (p.ringCount || 1) > 1, livePreview: true },
-    { id: 'ringOrient', label: 'Face Outward', type: 'checkbox', showIf: (p) => (p.ringCount || 1) > 1 },
-    { type: 'section', label: 'Variation' },
-    { id: 'copyJitter', label: 'Copy Jitter', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'variationSeed', label: 'Variation Seed', type: 'range', min: 1, max: 999, step: 1, showIf: (p) => (p.wobble || 0) > 0 || (p.copyJitter || 0) > 0, livePreview: true },
-  ], { after: 'shapeRotation' });
-  /* end w4-creative:curveShape */
-
   // ---- stitch ----
   /* w4-creative:stitch */
   addCreativeControls('stitch', [
@@ -4414,7 +4340,6 @@
     /* w3-gen-b */ 'lsystem', /* end w3-gen-b */
     /* w2-gen-a */ 'truchet', 'aperiodic', /* end w2-gen-a */
     /* w3-gen-a */ 'reactionDiffusion', 'noiseTorus', /* end w3-gen-a */
-    'curveShape', /* w2-workflow */
     'isoVoxel', /* w3-gen-d */
   ];
   const presetOptionsFor = (system) => {

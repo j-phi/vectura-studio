@@ -80,7 +80,7 @@ Try the sample files in [`examples/`](examples/) (`.vectura` documents) via **Fi
 | **3D** | Spiralizer, Polyhedron, Topoform (including `.stl` import), Raster-Plane, Noise Torus, 3D Scene Studio |
 | **Code** | Code layer (p5-style and turtle sketches in a sandboxed worker, with sliders from `param()`) |
 
-**Deeper controls (wave 4).** 17 generators gained 155 creative controls and 39 presets: Aperiodic Tiles, Curve Shape, Truchet Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants & L-Systems, Reaction Diffusion, Moire Curtain, Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Noise Torus, Scale Tessellation and Squiggle Spiral. New controls default to the old look.
+**Deeper controls (wave 4).** 16 generators gained creative controls and presets: Aperiodic Tiles, Truchet Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants & L-Systems, Reaction Diffusion, Moire Curtain, Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Noise Torus, Scale Tessellation and Squiggle Spiral. New controls default to the old look. The Curve Shape generator was removed; old files open without its layers.
 
 On top of the generators:
 

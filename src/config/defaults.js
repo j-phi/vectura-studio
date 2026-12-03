@@ -433,6 +433,12 @@
       },
     },
   };
+  // Generators that were removed from the app: layer type -> the name users knew it by.
+  // An old document that still holds one of these layers opens without it, and the
+  // file loader names the skipped layers in a warning.
+  window.Vectura.REMOVED_LAYER_TYPES = {
+    curveShape: 'Curve Shape',
+  };
   window.Vectura.ALGO_DEFAULTS = {
     wavetable: {
       preset: 'wavetable-rolling-hills',
@@ -1196,23 +1202,6 @@
       curves: true,
     },
     /* end w2-gen-c */
-    /* w2-workflow */
-    curveShape: {
-      label: 'Curve Shape',
-      preset: 'curveshape-default',
-      kind: 'star',
-      size: 70,
-      shapeRotation: 0,
-      points: 5,
-      innerRatio: 0.4,
-      heartWidth: 100,
-      petals: 5,
-      petalDenominator: 1,
-      smoothing: 0,
-      simplify: 0,
-      curves: true,
-    },
-    /* end w2-workflow */
     moire: {
       label: 'Moire Curtain',
       preset: 'moire-default',
@@ -3862,17 +3851,6 @@
     /* w4-creative:truchet */
     addCreative('truchet', { arcStyle: 'arc', clipShape: 'page', clipSize: 90, tileDrop: 0, trackDrop: 0, minTrackLength: 0 });
     /* end w4-creative:truchet */
-
-    // ---- curveShape ----
-    /* w4-creative:curveShape */
-    addCreative('curveShape', {
-      sfM: 6, sfN1: 1, sfN2: 7, sfN3: 8, toothDepth: 0.2, cornerRound: 0,
-      echoCount: 1, echoEndSize: 10, echoTwist: 0, echoDriftX: 0, echoDriftY: 0, echoMorph: 0, spiralPath: false,
-      ringCount: 1, ringRadius: 100, ringOrient: true,
-      rippleAmp: 0, rippleFreq: 12, wobble: 0, wobbleScale: 4, variationSeed: 1, copyJitter: 0,
-      aspect: 100, skew: 0,
-    });
-    /* end w4-creative:curveShape */
 
     // ---- stitch ----
     /* w4-creative:stitch */
