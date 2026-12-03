@@ -17,7 +17,7 @@
   const Vectura = G.Vectura = G.Vectura || {};
 
   const cfg = () => Vectura.PAPER_GRADIENTS || { LIMITS: { minStops: 2, maxStops: 6, coordMin: -0.5, coordMax: 1.5, minSpan: 0.02 }, PRESETS: [], UI: {} };
-  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const clone = (o) => Vectura.Utils.clone(o); // canonical deep clone (Redundancy-1)
   const norm = (g) => (Vectura.Paper && Vectura.Paper.normalizeGradient ? Vectura.Paper.normalizeGradient(g) : g);
 
   // ---- paint ---------------------------------------------------------------

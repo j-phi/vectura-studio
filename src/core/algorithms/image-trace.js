@@ -319,8 +319,8 @@
             const pensList = docPens;
             const wantId = ink && ink.pen ? ink.pen.id : entry.penId;
             const pen = pensList.find((pn) => pn && pn.id === wantId) || pensList[0] || { width: penWidthMm };
-            const paperType = Vectura.Paper && Vectura.Paper.effective ? (Vectura.Paper.effective() || {}).type : none;
-            const eff = Vectura.PenCoverage.effectiveWidth(pen, paperType || none);
+            const paperType = Vectura.Paper && Vectura.Paper.effective ? (Vectura.Paper.effective() || {}).type : 'none';
+            const eff = Vectura.PenCoverage.effectiveWidth(pen, paperType || 'none');
             compCtx = { effMm: eff.effMm * (penWidthMm / Math.max(0.01, Number(pen.width) || penWidthMm)) };
             info.coverageEffMm = compCtx.effMm;
           }

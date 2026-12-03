@@ -262,14 +262,11 @@
     if (!paint(out, E.width, E.height)) { toast('Mockup export unavailable', 'danger'); return false; }
     const blob = await new Promise((res) => { try { out.toBlob((b) => res(b), 'image/png'); } catch (_) { res(null); } });
     if (!blob) { setStatus('Could not make the PNG. Try a smaller drawing or another browser.'); return false; }
-    const a = G.document.createElement('a');
-    a.href = G.URL.createObjectURL(blob);
-    a.download = `vectura-mockup-${opts.scene}.png`;
-    G.document.body.appendChild(a);
-    a.click();
-    a.remove();
-    G.setTimeout(() => G.URL.revokeObjectURL(a.href), 4000);
-    setStatus(`Saved ${a.download}`);
+    // TUX-054: one download helper (delayed revoke, iOS share sheet).
+    const filename = `vectura-mockup-${opts.scene}.png`;
+    const result = await Vectura.Download.saveBlob(blob, filename);
+    if (result === 'cancelled') return false;
+    setStatus(`Saved ${filename}`);
     return true;
   }
 
