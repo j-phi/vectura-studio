@@ -172,9 +172,9 @@
     { id: 'fillFadeStart',               label: 'Fade start',        type: 'range',  min: 0,    max: 100, step: 1,    unit: '%', showAlways: true, bucketOnly: true, visibleFn: (g) => g('fillFadeOn') === 'on' },
     { id: 'fillFadeEnd',                 label: 'Fade end',          type: 'range',  min: 0,    max: 100, step: 1,    unit: '%', showAlways: true, bucketOnly: true, visibleFn: (g) => g('fillFadeOn') === 'on' },
     { id: 'fillFadeBias',                label: 'Fade bias',         type: 'range',  min: -1,   max: 1,   step: 0.05, showAlways: true, bucketOnly: true, visibleFn: (g) => g('fillFadeOn') === 'on' },
-    { id: 'fillSameCentre',              label: 'Same centre for all shapes', type: 'select', optionsFn: () => Vectura.FILLS_W3A_CONFIG?.ON_OFF_OPTIONS || [], showAlways: true, bucketOnly: true, visibleFn: (g) => !!Vectura.FillsW3A && Vectura.FillsW3A.usesCenter({ fillType: g('fillMode'), sameCentre: 'on' }) },
+    { id: 'fillSameCentre',              label: 'Same center for all shapes', type: 'select', optionsFn: () => Vectura.FILLS_W3A_CONFIG?.ON_OFF_OPTIONS || [], showAlways: true, bucketOnly: true, visibleFn: (g) => !!Vectura.FillsW3A && Vectura.FillsW3A.usesCenter({ fillType: g('fillMode'), sameCentre: 'on' }) },
     { id: 'fillShapeSeed',               label: 'Seed',              type: 'range',  min: 0,    max: 999, step: 1,    capKey: 'shapeSeed' },
-    { id: 'fillStippleBias',             label: 'Centre bias',       type: 'range',  min: 0,    max: 1,   step: 0.01, capKey: 'stippleBias' },
+    { id: 'fillStippleBias',             label: 'Center bias',       type: 'range',  min: 0,    max: 1,   step: 0.01, capKey: 'stippleBias' },
     { id: 'fillStarPoints',              label: 'Star points',       type: 'range',  min: 5,    max: 24,  step: 1,    capKey: 'starPoints' },
     { id: 'fillStarStep',                label: 'Star step',         type: 'range',  min: 2,    max: 11,  step: 1,    capKey: 'starStep' },
     { id: 'fillStarTwist',               label: 'Twist',             type: 'range',  min: -20,  max: 20,  step: 0.5,  capKey: 'starTwist' },
@@ -184,7 +184,7 @@
     { id: 'fillWaveCross',               label: 'Let lines cross',   type: 'select', optionsFn: () => Vectura.FILLS_W3A_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'waveCross' },
     /* end w3-fills-a */
     /* w3-fills-b: tone from fill colour, dashes, triangles, flow lines, layered flow hatch (bucket only) */
-    { id: 'fillToneFromColor',           label: 'Tone from fill colour', type: 'select', optionsFn: () => Vectura.FILLS_B_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'toneFill', bucketOnly: true },
+    { id: 'fillToneFromColor',           label: 'Tone from fill color', type: 'select', optionsFn: () => Vectura.FILLS_B_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'toneFill', bucketOnly: true },
     { id: 'fillToneGrey',                label: 'Shape grey (0 = black)', type: 'range', min: 0, max: 1, step: 0.01, capKey: 'toneFill', bucketOnly: true },
     { id: 'fillDashLength',              label: 'Dash length',       type: 'range',  min: 0.2,  max: 20,  step: 0.1,  distance: true, capKey: 'dashLength', bucketOnly: true },
     { id: 'fillDashGap',                 label: 'Dash gap',          type: 'range',  min: 0,    max: 20,  step: 0.1,  distance: true, capKey: 'dashGap', bucketOnly: true },

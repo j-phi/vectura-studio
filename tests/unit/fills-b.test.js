@@ -50,7 +50,7 @@ describe('w3-fills-b', () => {
       'circ-flowfield': '884fd852e201:62', 'circ-contour': '1800bcbcbd1e:4', 'circ-guided': 'dcfe184c751f:15', 'circ-crosshatch': '354e9f243028:30',
       'circ-spiral': '04f243087516:1',
     };
-    test.each(Object.keys(BASE))('%s output is byte-identical with Tone from fill colour off', (name) => {
+    test.each(Object.keys(BASE))('%s output is byte-identical with Tone from fill color off', (name) => {
       const [shape, mode] = name.split('-');
       const poly = shape === 'rect' ? R : C;
       const p = gen(make(shape === 'rect' ? poly : poly, mode));

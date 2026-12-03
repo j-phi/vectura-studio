@@ -302,7 +302,7 @@ describe('FillsW3A through the fill record', () => {
     b.forEach((p) => p.forEach((q) => expect(insideOrOn(poly, q.x, q.y)).toBe(true)));
   });
 
-  test('Same centre for all shapes: hatch rows of different shapes sit on one grid through the shared centre', () => {
+  test('Same center for all shapes: hatch rows of different shapes sit on one grid through the shared center', () => {
     const spacing = 16 / 4;
     const rowsOf = (paths) => Array.from(new Set(paths.map((p) => Math.round(p[0].y * 1000) / 1000)));
     const shared = { fillSameCentre: 'on', fillCenterX: 13.7, fillCenterY: 9.1 };

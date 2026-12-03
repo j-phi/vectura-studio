@@ -592,7 +592,7 @@
       const f = toneFactor(greyOf(fill));
       if (f === null) {
         const empty = [];
-        addNote(empty, 'Shape grey', 'This shape is very light, so Tone from fill colour leaves it empty. Lower Shape grey to draw lines.');
+        addNote(empty, 'Shape grey', 'This shape is very light, so Tone from fill color leaves it empty. Lower Shape grey to draw lines.');
         publishNotes(fill, empty);
         return empty;
       }
@@ -609,7 +609,7 @@
       const f = toneFactor(greyOf(fill));
       if (f === null) {
         out = [];
-        addNote(out, 'Shape grey', 'This shape is very light, so Tone from fill colour leaves it empty. Lower Shape grey to draw lines.');
+        addNote(out, 'Shape grey', 'This shape is very light, so Tone from fill color leaves it empty. Lower Shape grey to draw lines.');
         publishNotes(fill, out);
         return out;
       }
