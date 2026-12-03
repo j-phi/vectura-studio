@@ -1551,6 +1551,11 @@
       this.bindPlotPrepButton();
     }
     /* end w3-output-a */
+    /* w4-output-b */
+    if (typeof this.bindAlignmentSheetButton === 'function') {
+      this.bindAlignmentSheetButton();
+    }
+    /* end w4-output-b */
     if (typeof this.bindFileIoListeners === 'function') {
       this.bindFileIoListeners();
     }
@@ -2122,6 +2127,12 @@
     window.Vectura.UI.Modals.PlotPrep.installOn(UI.prototype);
   }
   /* end w3-output-a */
+
+  /* w4-output-b */
+  if (window.Vectura?.UI?.Modals?.AlignmentSheet?.installOn) {
+    window.Vectura.UI.Modals.AlignmentSheet.installOn(UI.prototype);
+  }
+  /* end w4-output-b */
 
   // (Vectura aliased above)
   // Preserve namespace members other modules attach to window.Vectura.UI BEFORE

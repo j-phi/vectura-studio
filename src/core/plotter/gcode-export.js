@@ -26,6 +26,7 @@
   const MACH = () => dep('../../config/output-machines.js', 'OUTPUT_MACHINES');
   const AX = () => dep('./axidraw-export.js', 'AxiDrawExport');
   const PS = () => dep('./plot-safety.js', 'PlotSafety');
+  const PSP = () => dep('./pen-speed.js', 'PenSpeed'); // w4-output-b
   const profileList = () => {
     const p = dep('../../config/plotters.js', 'PLOTTER_PROFILES');
     const list = isNode && p ? p.PLOTTER_PROFILES : p; // in Node the module object is returned
@@ -213,7 +214,7 @@
       pens: sections.map((s) => ({
         penId: s.id, pen: { id: s.id, name: s.name, color: s.color },
         settings: {
-          drawFeed: o.drawFeed, travelFeed: o.travelFeed, zFeed: mech && pen.zFeed > 0 ? pen.zFeed : 5000,
+          drawFeed: s.drawFeed !== undefined ? s.drawFeed : o.drawFeed, travelFeed: s.travelFeed !== undefined ? s.travelFeed : o.travelFeed, zFeed: mech && pen.zFeed > 0 ? pen.zFeed : 5000,
           down: mech ? Math.abs(pen.down - pen.up) : 1, up: 0, downDelay: pen.downDelay || 0, upDelay: pen.upDelay || 0,
         },
         paths: s.paths,
@@ -288,6 +289,15 @@
       if (o.crop && W > 0 && H > 0) polys = op.clipToRect(polys, { x: 0, y: 0, w: W, h: H });
       let paths = optimizeSection(polys, o).map((p) => p.map(xf));
       const out = { id: `${s.penId}`, index: idx + 1, penId: s.penId, name: (s.pen && s.pen.name) || s.penId, color: (s.pen && s.pen.color) || '#000000', layers: s.layers, paths };
+      /* w4-output-b: this pen's own speeds (share of the machine cap); absent keys keep the global feeds */
+      const psp = PSP();
+      if (psp && s.pen && psp.hasCustom(s.pen)) {
+        const maxFeed = (o.limits && o.limits.maxFeedXY) || Math.max(o.drawFeed, o.travelFeed);
+        const ov = psp.overrides(s.pen, maxFeed);
+        if (ov.drawFeed !== undefined) out.drawFeed = ov.drawFeed;
+        if (ov.travelFeed !== undefined) out.travelFeed = ov.travelFeed;
+      }
+      /* end w4-output-b */
       return out;
     }).filter((s) => s.paths.length);
     if (o.closedStart || o.bridgeGap > 0) {
@@ -375,7 +385,8 @@
       else sTpl(pen.downTemplate || 'M3 S{s}', pen.down).forEach(add);
       dwell(pen.downDelay);
     };
-    const travelTo = (pt) => add(withF(['G1', W('X', pt.x), W('Y', pt.y)], o.travelFeed));
+    let curTravel = o.travelFeed; let curDraw = o.drawFeed; // w4-output-b: the current pen's feeds
+    const travelTo = (pt) => add(withF(['G1', W('X', pt.x), W('Y', pt.y)], curTravel));
 
     penUp();
     sections.forEach((s, si) => {
@@ -383,6 +394,7 @@
         if (o.penChangePosition === 'origin') travelTo({ x: 0, y: 0 });
         add(`${o.pause} ; Change to pen ${s.index}: ${s.name}`);
       }
+      curTravel = s.travelFeed !== undefined ? s.travelFeed : o.travelFeed; curDraw = s.drawFeed !== undefined ? s.drawFeed : o.drawFeed; // w4-output-b
       add(`; --- Pen ${s.index}: ${s.name} (${s.color}) | ${s.paths.length} paths ---`);
       s.paths.forEach((p, pi) => {
         if (s.waits && s.waits[pi] > 0) { add(`; Drying wait before path ${pi + 1}`); dwell(s.waits[pi]); } // w3-output-a
@@ -392,16 +404,17 @@
           let cur = p[0];
           fitArcs(p, o.arcTolerance).forEach((seg) => {
             if (seg.t === 'A') {
-              add(withF([seg.cw ? 'G2' : 'G3', W('X', seg.to.x), W('Y', seg.to.y), W('I', seg.cx - cur.x), W('J', seg.cy - cur.y)], o.drawFeed));
-            } else add(withF(['G1', W('X', seg.to.x), W('Y', seg.to.y)], o.drawFeed));
+              add(withF([seg.cw ? 'G2' : 'G3', W('X', seg.to.x), W('Y', seg.to.y), W('I', seg.cx - cur.x), W('J', seg.cy - cur.y)], curDraw));
+            } else add(withF(['G1', W('X', seg.to.x), W('Y', seg.to.y)], curDraw));
             cur = seg.to;
           });
         } else {
-          for (let i = 1; i < p.length; i++) add(withF(['G1', W('X', p[i].x), W('Y', p[i].y)], o.drawFeed));
+          for (let i = 1; i < p.length; i++) add(withF(['G1', W('X', p[i].x), W('Y', p[i].y)], curDraw));
         }
         penUp();
       });
     });
+    curTravel = o.travelFeed; // w4-output-b: return home at the global travel feed, as the estimate does
     if (o.returnToOrigin !== false && sections.length) travelTo({ x: 0, y: 0 });
     return lines.join('\n') + '\n';
   };
