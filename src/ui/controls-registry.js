@@ -3720,6 +3720,89 @@
     }
     return acc;
   }, []);
+  /* w4-creative: creative-depth controls. addCreativeControls(type, defs, { after: '<control id>' })
+     inserts after that control (or before the trailing noiseList / at the end when no anchor). */
+  // eslint-disable-next-line no-unused-vars
+  const addCreativeControls = (type, defs, opts = {}) => {
+    const list = CONTROL_DEFS[type];
+    if (!Array.isArray(list) || !Array.isArray(defs) || !defs.length) return;
+    let at = opts.after ? list.findIndex((d) => d && d.id === opts.after) + 1 : 0;
+    if (at <= 0) {
+      const noise = list.findIndex((d) => d && d.type === 'noiseList');
+      at = noise >= 0 ? noise : list.length;
+    }
+    list.splice(at, 0, ...defs);
+  };
+
+  // ---- aperiodic ----
+  /* w4-creative:aperiodic */
+  /* end w4-creative:aperiodic */
+
+  // ---- truchet ----
+  /* w4-creative:truchet */
+  /* end w4-creative:truchet */
+
+  // ---- curveShape ----
+  /* w4-creative:curveShape */
+  /* end w4-creative:curveShape */
+
+  // ---- stitch ----
+  /* w4-creative:stitch */
+  /* end w4-creative:stitch */
+
+  // ---- cellMosaic ----
+  /* w4-creative:cellMosaic */
+  /* end w4-creative:cellMosaic */
+
+  // ---- diffGrowth ----
+  /* w4-creative:diffGrowth */
+  /* end w4-creative:diffGrowth */
+
+  // ---- lsystem ----
+  /* w4-creative:lsystem */
+  /* end w4-creative:lsystem */
+
+  // ---- reactionDiffusion ----
+  /* w4-creative:reactionDiffusion */
+  /* end w4-creative:reactionDiffusion */
+
+  // ---- moire ----
+  /* w4-creative:moire */
+  /* end w4-creative:moire */
+
+  // ---- waveInterference ----
+  /* w4-creative:waveInterference */
+  /* end w4-creative:waveInterference */
+
+  // ---- radialRays ----
+  /* w4-creative:radialRays */
+  /* end w4-creative:radialRays */
+
+  // ---- marbling ----
+  /* w4-creative:marbling */
+  /* end w4-creative:marbling */
+
+  // ---- conformal ----
+  /* w4-creative:conformal */
+  /* end w4-creative:conformal */
+
+  // ---- isoVoxel ----
+  /* w4-creative:isoVoxel */
+  /* end w4-creative:isoVoxel */
+
+  // ---- noiseTorus ----
+  /* w4-creative:noiseTorus */
+  /* end w4-creative:noiseTorus */
+
+  // ---- scaleTess ----
+  /* w4-creative:scaleTess */
+  /* end w4-creative:scaleTess */
+
+  // ---- squiggleSpiral ----
+  /* w4-creative:squiggleSpiral */
+  /* end w4-creative:squiggleSpiral */
+  /* end w4-creative */
+
 
   // ── Universal preset control ──────────────────────────────────────────────
   // Every remaining algorithm gets a "Presets" section + preset selector at the

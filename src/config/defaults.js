@@ -3822,4 +3822,82 @@
       colors: null,
     },
   ];
+
+  /* w4-creative: creative-depth params. Each type's new keys default to the generator's previous
+     behaviour, so existing Defaults and presets draw exactly as before (tests/unit/creative-params-default-guard.test.js).
+     One region per type; add keys with addCreative('<type>', { ... }). */
+  {
+    const CREATIVE_TARGET = window.Vectura.ALGO_DEFAULTS || {};
+    // eslint-disable-next-line no-unused-vars
+    const addCreative = (type, extra) => { if (CREATIVE_TARGET[type]) Object.assign(CREATIVE_TARGET[type], extra); };
+
+    // ---- aperiodic ----
+    /* w4-creative:aperiodic */
+    /* end w4-creative:aperiodic */
+
+    // ---- truchet ----
+    /* w4-creative:truchet */
+    /* end w4-creative:truchet */
+
+    // ---- curveShape ----
+    /* w4-creative:curveShape */
+    /* end w4-creative:curveShape */
+
+    // ---- stitch ----
+    /* w4-creative:stitch */
+    /* end w4-creative:stitch */
+
+    // ---- cellMosaic ----
+    /* w4-creative:cellMosaic */
+    /* end w4-creative:cellMosaic */
+
+    // ---- diffGrowth ----
+    /* w4-creative:diffGrowth */
+    /* end w4-creative:diffGrowth */
+
+    // ---- lsystem ----
+    /* w4-creative:lsystem */
+    /* end w4-creative:lsystem */
+
+    // ---- reactionDiffusion ----
+    /* w4-creative:reactionDiffusion */
+    /* end w4-creative:reactionDiffusion */
+
+    // ---- moire ----
+    /* w4-creative:moire */
+    /* end w4-creative:moire */
+
+    // ---- waveInterference ----
+    /* w4-creative:waveInterference */
+    /* end w4-creative:waveInterference */
+
+    // ---- radialRays ----
+    /* w4-creative:radialRays */
+    /* end w4-creative:radialRays */
+
+    // ---- marbling ----
+    /* w4-creative:marbling */
+    /* end w4-creative:marbling */
+
+    // ---- conformal ----
+    /* w4-creative:conformal */
+    /* end w4-creative:conformal */
+
+    // ---- isoVoxel ----
+    /* w4-creative:isoVoxel */
+    /* end w4-creative:isoVoxel */
+
+    // ---- noiseTorus ----
+    /* w4-creative:noiseTorus */
+    /* end w4-creative:noiseTorus */
+
+    // ---- scaleTess ----
+    /* w4-creative:scaleTess */
+    /* end w4-creative:scaleTess */
+
+    // ---- squiggleSpiral ----
+    /* w4-creative:squiggleSpiral */
+    /* end w4-creative:squiggleSpiral */
+  }
+  /* end w4-creative */
 })();
