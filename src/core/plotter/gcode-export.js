@@ -217,6 +217,7 @@
           down: mech ? Math.abs(pen.down - pen.up) : 1, up: 0, downDelay: pen.downDelay || 0, upDelay: pen.upDelay || 0,
         },
         paths: s.paths,
+        ...(s.waits ? { waitBefore: s.waits } : null), // w3-output-a
       })),
     };
   };
@@ -300,12 +301,33 @@
         if (s.paths.length) pen = s.paths[s.paths.length - 1][s.paths[s.paths.length - 1].length - 1];
       });
     }
+    /* w3-output-a: drying-aware scheduling, off unless dryingOn */
+    let drying = null;
+    if (o.dryingOn === true) {
+      const DS = dep('./drying-schedule.js', 'DryingSchedule');
+      if (model && (model.typeId === 'axidraw' || model.typeId === 'nextdraw')) {
+        warnings.push('Drying waits are not written to AxiDraw or NextDraw files, so drying scheduling was skipped. Use a G-code machine, or add pauses in the vendor software.');
+      } else if (DS) {
+        const dr = DS.resolve({ maxWet: o.dryingMaxWet, drySeconds: o.dryingSeconds, cellMm: o.dryingCellMm, drawFeed: o.drawFeed, travelFeed: o.travelFeed });
+        drying = { totalWait: 0, reordered: 0, peakBefore: 0, peakAfter: 0, maxWet: dr.maxWet, drySeconds: dr.drySeconds, cellMm: dr.cellMm };
+        sections.forEach((s) => {
+          const r = DS.apply(s.paths, dr);
+          if (r.error) { warnings.push(r.error); return; }
+          s.paths = r.paths; s.waits = {};
+          r.waits.forEach((w, k) => { if (w > 0) s.waits[k] = w; });
+          drying.totalWait += r.totalWait; drying.reordered += r.reordered;
+          drying.peakBefore = Math.max(drying.peakBefore, r.peakBefore); drying.peakAfter = Math.max(drying.peakAfter, r.peakAfter);
+        });
+      }
+    }
+    /* end w3-output-a */
     const stats = estimateFor(sections, o, model);
+    if (drying) stats.waitSeconds = drying.totalWait; // w3-output-a
     const bbox = bboxOf(sections);
     const checks = MC() ? MC().check(model, o, { bbox, page: doc, edgeMargin: o.limits && o.limits.edgeMargin }) : [];
     if (!sections.length) warnings.push('There is nothing to export: no paths are left after cropping.');
     const inks = sections.map((s) => ({ index: s.index, name: s.name, color: s.color, layers: s.layers || [], paths: s.paths.length, drawLength: s.paths.reduce((n, p) => n + op.pathLength(p), 0) }));
-    return { options: o, model, sections, inks, stats, before, bbox, checks, warnings, errors, docSize: doc, name: input.name || 'vectura' };
+    return { options: o, model, sections, inks, stats, before, bbox, checks, warnings, errors, docSize: doc, name: input.name || 'vectura', drying };
   };
 
   // ---- G-code text ------------------------------------------------------------------------------------------------
@@ -331,6 +353,7 @@
     add(`; Units: ${o.units} | Origin: ${o.origin}${o.origin === 'top-left' ? ' (Y increases down the page)' : ' (Y increases up the page)'} | Page: ${fmt(prep.docSize.width, 2)} x ${fmt(prep.docSize.height, 2)} mm`);
     add(`; Paths: ${o.pathMode}${o.pathMode === 'exact' ? '' : ` (simplify ${o.simplify} mm)`} | Order: ${o.ordering} | Arcs: ${arcsOn ? `on (tolerance ${o.arcTolerance} mm)` : 'off'} | Crop to page: ${o.crop ? 'yes' : 'no'}`);
     if (o.bridgeGap > 0) add(`; Pen-down bridging: gaps up to ${o.bridgeGap} mm`);
+    if (prep.drying) add(`; Drying schedule: at most ${prep.drying.maxWet} wet strokes per ${prep.drying.cellMm} mm cell, ${prep.drying.drySeconds} s to dry, ${Math.round(prep.drying.totalWait)} s of waits`); // w3-output-a
     add(`; Pens: ${sections.length} | Paths: ${stats.pathCount} | Estimated time: ${E && E.formatDuration ? E.formatDuration(stats.seconds) : Math.round(stats.seconds) + ' s'}`);
     if (sections.length > 1 && x.pause !== false) add(`; Pen changes pause with ${o.pause}`);
     add(inch ? 'G20' : 'G21');
@@ -361,7 +384,8 @@
         add(`${o.pause} ; Change to pen ${s.index}: ${s.name}`);
       }
       add(`; --- Pen ${s.index}: ${s.name} (${s.color}) | ${s.paths.length} paths ---`);
-      s.paths.forEach((p) => {
+      s.paths.forEach((p, pi) => {
+        if (s.waits && s.waits[pi] > 0) { add(`; Drying wait before path ${pi + 1}`); dwell(s.waits[pi]); } // w3-output-a
         travelTo(p[0]);
         penDown();
         if (arcsOn) {

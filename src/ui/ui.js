@@ -1546,6 +1546,11 @@
       this.bindDeviceOutputButton();
     }
     /* end w2-output */
+    /* w3-output-a */
+    if (typeof this.bindPlotPrepButton === 'function') {
+      this.bindPlotPrepButton();
+    }
+    /* end w3-output-a */
     if (typeof this.bindFileIoListeners === 'function') {
       this.bindFileIoListeners();
     }
@@ -2111,6 +2116,12 @@
     window.Vectura.UI.Modals.DeviceOutput.installOn(UI.prototype);
   }
   /* end w2-output */
+
+  /* w3-output-a */
+  if (window.Vectura?.UI?.Modals?.PlotPrep?.installOn) {
+    window.Vectura.UI.Modals.PlotPrep.installOn(UI.prototype);
+  }
+  /* end w3-output-a */
 
   // (Vectura aliased above)
   // Preserve namespace members other modules attach to window.Vectura.UI BEFORE

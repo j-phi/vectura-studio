@@ -263,6 +263,10 @@
     out.airPlot = r.airPlot === true;
     out.registrationMark = r.registrationMark === true;
     out.showTravel = r.showTravel !== false;
+    /* w3-output-a: drying-aware scheduling */
+    const dr = r.drying && typeof r.drying === 'object' ? r.drying : {};
+    out.drying = { enabled: dr.enabled === true, maxWet: Math.round(clampNum(dr.maxWet, 1, 20, 3)), drySeconds: clampNum(dr.drySeconds, 0, 600, 20), cellMm: clampNum(dr.cellMm, 1, 100, 8) };
+    /* end w3-output-a */
     out.profileOverrides = {};
     const sw = r.swatch && typeof r.swatch === 'object' ? r.swatch : {};
     const list = (v, fb) => (typeof v === 'string' && /^[0-9eE.,\s+-]{1,60}$/.test(v) ? v : fb);
@@ -2239,7 +2243,15 @@
         row('Registration mark', ctlSwitch(s.registrationMark, (v) => this.saveSettings({ registrationMark: v }), 'Registration mark'), `A ${fmtLen(10)} cross at the top-left, drawn by every pen, to check color alignment.`));
       const betweenPens = field('Between pens', ctlSeg([{ value: 'pause', label: 'Pause for pen change' }, { value: 'continue', label: 'Keep going' }], s.penChange, (v) => this.saveSettings({ penChange: v }), 'Pen change behavior'));
 
-      left.append(place, section('Pens', this.penBox, betweenPens), speedAdv, optimize, regmark, section('Estimate', this.statsEl));
+      /* w3-output-a */
+      const dry = s.drying || {};
+      const drying = adv('drying', 'Drying schedule',
+        row('Wait for ink to dry', ctlSwitch(dry.enabled, (v) => this.saveSettings({ drying: { enabled: v } }), 'Drying schedule'), 'Reorders strokes and adds waits so no area holds too many wet strokes.'),
+        field('Wet strokes allowed per cell', ctlNum(dry.maxWet, { ariaLabel: 'Wet strokes allowed per cell', min: 1, max: 20, step: 1, fallback: 3 }, (v) => this.saveSettings({ drying: { maxWet: v } }))),
+        field('Seconds for a stroke to dry', ctlNum(dry.drySeconds, { ariaLabel: 'Seconds for a stroke to dry', min: 0, max: 600, step: 1, fallback: 20 }, (v) => this.saveSettings({ drying: { drySeconds: v } }))),
+        field('Cell size (mm)', ctlNum(dry.cellMm, { ariaLabel: 'Drying cell size', min: 1, max: 100, step: 1, fallback: 8 }, (v) => this.saveSettings({ drying: { cellMm: v } }))));
+      /* end w3-output-a */
+      left.append(place, section('Pens', this.penBox, betweenPens), speedAdv, optimize, regmark, drying, section('Estimate', this.statsEl));
 
       // preview column
       this.setupPreview = new Preview(this);
@@ -2430,6 +2442,14 @@
       add('Estimated time', fmtEst(est ? est.seconds : st.estSeconds), 'stp-stat-time');
       el.appendChild(dl);
       if (est && est.excludedNote) el.appendChild(h('p', { class: 'stp-hint', id: 'stp-stat-excluded', text: `Includes acceleration, corner slow-downs and pen up/down. ${est.excludedNote}` }));
+      /* w3-output-a */
+      if (job.drying && job.drying.enabled) {
+        const d = job.drying;
+        el.appendChild(h('p', { class: 'stp-hint', id: 'stp-stat-drying', text: d.totalWait > 0
+          ? `Drying: ${fmtEst(d.totalWait)} of waits added and ${d.reordered} strokes moved. Busiest area went from ${d.peakBefore} to ${d.peakAfter} wet strokes. The time above includes the waits.`
+          : `Drying: no waits needed (busiest area holds ${d.peakAfter} wet strokes).` }));
+      }
+      /* end w3-output-a */
       if (jobHasPaths(job)) el.appendChild(btn('Simulate plot', () => this.openSim(), '', { id: 'stp-sim-open', title: 'Watch the planned route play over the paper. Nothing is sent to the plotter.' }));
       (job.warnings || []).forEach((w) => el.appendChild(h('p', { class: 'stp-hint', text: String(w) })));
       if (job.bounds && !job.bounds.ok) {
