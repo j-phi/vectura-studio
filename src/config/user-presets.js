@@ -1526,6 +1526,91 @@
         }
       },
       {
+        "id": "imagetrace-reaction-aligned-ridges",
+        "name": "Reaction Aligned Ridges",
+        "preset_system": "imageTrace",
+        "group": "Reaction",
+        "params": {
+          "contrast": 15,
+          "blurMm": 0.6,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "rdtexture",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "pattern": "ridges",
+                "scaleMm": 9,
+                "iterations": 2500,
+                "ridgeAngleDeg": 35,
+                "gain": 0.4
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
+        "id": "imagetrace-reaction-coral-photo",
+        "name": "Reaction Coral Photo",
+        "preset_system": "imageTrace",
+        "group": "Reaction",
+        "params": {
+          "contrast": 15,
+          "blurMm": 0.6,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "rdtexture",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "pattern": "coral",
+                "scaleMm": 9.5,
+                "iterations": 2200,
+                "gain": 0.35
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
+        "id": "imagetrace-reaction-maze-portrait",
+        "name": "Reaction Maze Portrait",
+        "preset_system": "imageTrace",
+        "group": "Reaction",
+        "params": {
+          "contrast": 15,
+          "blurMm": 0.6,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "rdtexture",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "pattern": "maze",
+                "scaleMm": 9,
+                "iterations": 2500,
+                "gain": 0.4
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
         "id": "imagetrace-spanning-twigs",
         "name": "Spanning Twigs",
         "preset_system": "imageTrace",
@@ -1753,6 +1838,36 @@
         }
       },
       {
+        "id": "imageweave-spiral-loops",
+        "name": "Spiral Loops",
+        "preset_system": "imageWeave",
+        "group": "Shapes",
+        "params": {
+          "weaveLayout": "spiral",
+          "waveShape": "loops",
+          "lineCount": 70,
+          "amplitude": 1.1,
+          "frequency": 3200,
+          "detail": 70,
+          "continuity": "none",
+          "contrast": 6
+        }
+      },
+      {
+        "id": "imageweave-square-wave-rows",
+        "name": "Square Wave Rows",
+        "preset_system": "imageWeave",
+        "group": "Shapes",
+        "params": {
+          "waveShape": "square",
+          "lineCount": 110,
+          "amplitude": 1.3,
+          "frequency": 1800,
+          "detail": 80,
+          "continuity": "single"
+        }
+      },
+      {
         "id": "imageweave-tight-weave",
         "name": "Tight Weave",
         "preset_system": "imageWeave",
@@ -1770,6 +1885,21 @@
           "blackPoint": 0,
           "whitePoint": 100,
           "invert": false
+        }
+      },
+      {
+        "id": "imageweave-triangle-cross-weave",
+        "name": "Triangle Cross Weave",
+        "preset_system": "imageWeave",
+        "group": "Shapes",
+        "params": {
+          "waveShape": "triangle",
+          "crossSet": true,
+          "lineCount": 90,
+          "amplitude": 1.8,
+          "frequency": 2400,
+          "detail": 70,
+          "continuity": "none"
         }
       },
       {

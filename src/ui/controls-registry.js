@@ -1718,6 +1718,36 @@
       },
       /* end w2-image-e */
       { id: 'lineCount', label: 'Lines', type: 'range', min: 10, max: 600, step: 1 },
+      /* w4-image-b */
+      {
+        id: 'weaveLayout',
+        label: 'Layout',
+        type: 'select',
+        options: [{ value: 'rows', label: 'Rows' }, { value: 'spiral', label: 'Spiral' }],
+        showIf: (p) => !p.weaveStyle || p.weaveStyle === 'wave',
+      },
+      { id: 'spiralCenterX', label: 'Spiral Centre X', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (!p.weaveStyle || p.weaveStyle === 'wave') && p.weaveLayout === 'spiral' },
+      { id: 'spiralCenterY', label: 'Spiral Centre Y', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (!p.weaveStyle || p.weaveStyle === 'wave') && p.weaveLayout === 'spiral' },
+      {
+        id: 'waveShape',
+        label: 'Wave Shape',
+        type: 'select',
+        options: [
+          { value: 'sine', label: 'Sine' },
+          { value: 'triangle', label: 'Triangle' },
+          { value: 'sawtooth', label: 'Sawtooth' },
+          { value: 'square', label: 'Square' },
+          { value: 'loops', label: 'Small Loops' },
+        ],
+        showIf: (p) => !p.weaveStyle || p.weaveStyle === 'wave',
+      },
+      { id: 'crossSet', label: 'Second Perpendicular Set', type: 'checkbox', showIf: (p) => (!p.weaveStyle || p.weaveStyle === 'wave') && p.weaveLayout !== 'spiral' },
+      {
+        type: 'sectionHint',
+        showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.imageWeave?.noticeForParams?.(p)),
+        text: (p) => window.Vectura?.AlgorithmRegistry?.imageWeave?.noticeForParams?.(p)?.message || '',
+      },
+      /* end w4-image-b */
       { id: 'lineAngle', label: 'Line Angle', type: 'angle', min: -90, max: 90, step: 1, displayUnit: '°' },
       { id: 'amplitude', label: 'Amplitude', type: 'range', min: 0, max: 12, step: 0.1, displayUnit: 'mm', showIf: (p) => !p.weaveStyle || p.weaveStyle === 'wave' },
       { id: 'frequency', label: 'Frequency', type: 'range', min: 50, max: 10000, step: 50, showIf: (p) => !p.weaveStyle || p.weaveStyle === 'wave' },
