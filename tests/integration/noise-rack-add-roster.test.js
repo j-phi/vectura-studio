@@ -42,6 +42,8 @@ describe('Noise rack — Add noise works on every algorithm with a noise stack',
     const id = app.engine.addLayer(type);
     app.engine.activeLayerId = id;
     if (app.renderer.setSelection) app.renderer.setSelection([id], id);
+    // Gated types (src/config/noise-relevance.js) show the rack only where noise applies: switch it on first.
+    Object.assign(app.engine.getActiveLayer().params, window.Vectura.NoiseRelevance.activateParams(type));
     app.ui.renderLayers();
     app.ui.buildControls();
     return app.engine.getActiveLayer();

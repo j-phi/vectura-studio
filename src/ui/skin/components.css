@@ -21220,3 +21220,10 @@ body.touch-ui :is(.ink-speed-input, .ink-speed-all, .ink-speed-reset) { min-heig
 .stp-log-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
 .stp-log-row .stp-log-note { flex: 1 1 auto; min-width: 0; }
 /* end w4-output-a */
+
+/* Noise relevance gate: locked note shown in place of a Noise Rack the current settings ignore. */
+.control-section-hint.noise-locked-note {
+  border: 1px dashed var(--ui-border, rgba(150, 160, 175, 0.35));
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+}
