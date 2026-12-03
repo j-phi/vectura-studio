@@ -17,8 +17,8 @@
   const num = (v, fb) => (isNum(v) ? v : fb);
   const nonNeg = (v, fb) => (isNum(v) && v >= 0 ? v : fb);
 
-  const KIND = { DRAW: 0, TRAVEL: 1, PEN_DOWN: 2, PEN_UP: 3, DIP: 4 };
-  const KIND_NAMES = ['draw', 'travel', 'pen-down', 'pen-up', 'dip'];
+  const KIND = { DRAW: 0, TRAVEL: 1, PEN_DOWN: 2, PEN_UP: 3, DIP: 4, WAIT: 5 /* w3-output-a: drying wait */ };
+  const KIND_NAMES = ['draw', 'travel', 'pen-down', 'pen-up', 'dip', 'wait'];
 
   const DEFAULT_ACCEL = 2000; // mm/s^2, the UUNATEK factory (Standard) mode
   const DEFAULT_JUNCTION_DEVIATION = 0.01; // mm, the GRBL default ($11)
@@ -120,7 +120,7 @@
     const pens = [];
     let T = 0; let pos = { x: 0, y: 0 };
     let drawLength = 0; let travelLength = 0; let penLifts = 0;
-    let drawSeconds = 0; let travelSeconds = 0; let penSeconds = 0;
+    let drawSeconds = 0; let travelSeconds = 0; let penSeconds = 0; let waitSeconds = 0; /* w3-output-a */
     const fallbackTravel = num(prof.motion && prof.motion.travelFeed, 6000);
 
     const push = (kind, dur, penIdx, pathIdx, p0, p1, v0, vp, v1) => {
@@ -153,6 +153,7 @@
       const downT = zMove + nonNeg(s.downDelay, 0);
       const upT = zMove + nonNeg(s.upDelay, 0);
       const reloadSet = new Set(pen.reloadBefore || []);
+      const waitMap = pen.waitBefore || null; // w3-output-a: { pathIndex: seconds } drying waits
       const penInfo = { index: penIdx, id: pen.pen && pen.pen.id, name: (pen.pen && pen.pen.name) || `Pen ${penIdx + 1}`, color: (pen.pen && pen.pen.color) || '#000000', t0: T, t1: T };
       pens.push(penInfo);
       (pen.paths || []).forEach((path, pathIdx) => {
@@ -164,6 +165,10 @@
           if (total > 0) push(KIND.DIP, total, penIdx, pathIdx, pos, pos, 0, 0, 0);
           penSeconds += total; penLifts += pen.reload.dips;
         }
+        /* w3-output-a */
+        const waitSec = waitMap ? nonNeg(waitMap[pathIdx], 0) : 0;
+        if (waitSec > 0) { push(KIND.WAIT, waitSec, penIdx, pathIdx, pos, pos, 0, 0, 0); waitSeconds += waitSec; }
+        /* end w3-output-a */
         const tTravel0 = T; const segT0 = cols.t0.length;
         travelTo(path[0], tf, penIdx, pathIdx);
         hold(KIND.PEN_DOWN, downT, penIdx, pathIdx);
@@ -196,7 +201,7 @@
 
     return {
       totalSeconds: T,
-      drawSeconds, travelSeconds, penSeconds,
+      drawSeconds, travelSeconds, penSeconds, waitSeconds,
       drawLength, travelLength, penLifts,
       pathCount: paths.length,
       motion,
@@ -215,6 +220,7 @@
       drawSeconds: tl.drawSeconds,
       travelSeconds: tl.travelSeconds,
       penSeconds: tl.penSeconds,
+      waitSeconds: tl.waitSeconds, // w3-output-a
       drawLength: tl.drawLength,
       travelLength: tl.travelLength,
       penLifts: tl.penLifts,

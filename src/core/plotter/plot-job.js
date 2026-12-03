@@ -25,6 +25,14 @@
     }
     return (typeof window !== 'undefined' && window.Vectura && window.Vectura.PLOTTER_DEFAULTS) || null;
   };
+  /* w3-output-a */
+  const dryingModule = () => {
+    if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {
+      try { return require('./drying-schedule.js'); } catch (e) { return null; }
+    }
+    return (typeof window !== 'undefined' && window.Vectura && window.Vectura.DryingSchedule) || null;
+  };
+  /* end w3-output-a */
   const safety = () => {
     const s = loadSafety();
     if (!s) throw new Error('PlotJob requires PlotSafety (src/core/plotter/plot-safety.js).');
@@ -442,6 +450,7 @@
       const reloadSet = new Set(pen.reloadBefore || []);
       (pen.paths || []).forEach((path, i) => {
         if (!path || path.length < 2) return;
+        if (pen.waitBefore && nonNeg(pen.waitBefore[i], 0) > 0) zSec += pen.waitBefore[i]; // w3-output-a
         if (pen.reload && reloadSet.has(i)) {
           travelTo(pen.reload.position, tf);
           const dz = (Math.abs(num(pen.reload.dipDepth, 0) - num(s.up, 0)) / zf) * 60 * 2 + nonNeg(s.downDelay, 0) + nonNeg(s.upDelay, 0) + nonNeg(pen.reload.dwell, 0);
@@ -592,6 +601,12 @@
       markBox = jobBBox(staged.map((s) => ({ paths: s.paths })));
     }
 
+    /* w3-output-a */
+    const dryCfg = settings.drying && typeof settings.drying === 'object' ? settings.drying : null;
+    const dryOn = !!(dryCfg && dryCfg.enabled === true);
+    const dryTotals = { totalWait: 0, reordered: 0, peakBefore: 0, peakAfter: 0 };
+    let dryingWarned = false;
+    /* end w3-output-a */
     const pens = staged.map((s) => {
       let paths = s.paths;
       if (markBox) paths = registrationPaths(markBox, regSize).concat(paths);
@@ -602,7 +617,26 @@
         paths = sp.paths;
         reloadBefore = sp.reloadBefore;
       }
-      return {
+      /* w3-output-a: drying-aware scheduling (off unless settings.drying.enabled) */
+      let waitBefore = null;
+      if (dryOn) {
+        const DS = dryingModule();
+        if (DS) {
+          const r = DS.apply(paths, Object.assign({}, dryCfg, { drawFeed: resolved.settings.drawFeed, travelFeed: resolved.settings.travelFeed }));
+          if (r.error) { if (!dryingWarned) { warnings.push(r.error); dryingWarned = true; } }
+          else {
+            const oldReload = reloadBefore.map((i) => paths[i]);
+            paths = r.paths;
+            reloadBefore = oldReload.map((p) => paths.indexOf(p)).filter((i) => i >= 0);
+            waitBefore = {};
+            r.waits.forEach((w, k) => { if (w > 0) waitBefore[k] = w; });
+            dryTotals.totalWait += r.totalWait; dryTotals.reordered += r.reordered;
+            dryTotals.peakBefore = Math.max(dryTotals.peakBefore, r.peakBefore); dryTotals.peakAfter = Math.max(dryTotals.peakAfter, r.peakAfter);
+          }
+        }
+      }
+      /* end w3-output-a */
+      return Object.assign({
         penId: s.g.penId,
         pen: s.g.pen || { id: s.g.penId },
         settings: resolved.settings,
@@ -610,7 +644,7 @@
         reload: resolved.reload,
         reloadBefore,
         paths,
-      };
+      }, waitBefore ? { waitBefore } : null);
     });
 
     const job = finishJob(pens, {
@@ -623,6 +657,7 @@
       placement: { mode: place.mode, scale: place.scale, rotate: place.rotate, offsetX: place.offset.x, offsetY: place.offset.y },
       warnings,
     });
+    if (dryOn) job.drying = Object.assign({ enabled: true }, dryTotals); // w3-output-a
     if (settings.airPlot) return airPlot(job);
     return job;
   }
@@ -737,6 +772,9 @@
             penUp(s);
           }
         }
+        /* w3-output-a: drying wait, pen is up here */
+        if (pen.waitBefore && nonNeg(pen.waitBefore[idx], 0) > 0) { if (startLine < 0) startLine = lines.length; dwell(pen.waitBefore[idx]); }
+        /* end w3-output-a */
         const t = travel(path[0], s);
         if (startLine < 0) startLine = t;
         pathStartIndices.push(startLine);

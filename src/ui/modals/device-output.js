@@ -55,6 +55,12 @@
     ['files', 'Files', 'select', [['single', 'One file with pauses'], ['per-pen', 'One file per ink']]],
     ['bridgeGap', 'Bridge pen-down gaps up to (mm, 0 = off)', 'num', { step: 0.1, min: 0, max: 5 }],
     ['closedStart', 'Start closed shapes at the nearest point', 'bool'],
+    /* w3-output-a */
+    ['dryingOn', 'Drying: reorder strokes and wait so no area stays too wet', 'bool'],
+    ['dryingMaxWet', 'Drying: wet strokes allowed per cell', 'num', { step: 1, min: 1, max: 20 }],
+    ['dryingSeconds', 'Drying: seconds for a stroke to dry', 'num', { step: 1, min: 0, max: 600 }],
+    ['dryingCellMm', 'Drying: cell size (mm)', 'num', { step: 1, min: 1, max: 100 }],
+    /* end w3-output-a */
   ];
   const ADV_AXI = [
     ['ordering', 'Path order', 'select', [['nearest', 'Nearest path first'], ['document', 'Document order']]],
@@ -272,6 +278,10 @@
     advField([key, label, kind, extra, opts]) {
       const m = this.model(); const pen = (m && m.pen) || {};
       let val = this.settings[key];
+      if (val === undefined && /^drying/.test(key)) { // w3-output-a
+        const dd = (Vectura.PLOT_PREP && Vectura.PLOT_PREP.DRYING_DEFAULTS) || {};
+        val = { dryingOn: false, dryingMaxWet: dd.maxWet, dryingSeconds: dd.drySeconds, dryingCellMm: dd.cellMm }[key];
+      }
       if (extra && extra.pen) { val = this.penShown(key); label = `${label} (${this.penUnitLabel()})`; }
       const id = `dvo-f-${key}`;
       let input;
@@ -335,6 +345,14 @@
         this.fact('Pen travel', fmtLen(s.travelLength)),
         this.fact('Pen lifts', String(s.penLifts)),
       ]));
+      /* w3-output-a */
+      if (r.drying) {
+        host.appendChild(h('p', { class: 'dvo-msg', id: 'dvo-drying', text: r.drying.totalWait > 0
+          ? `Drying: ${Math.round(r.drying.totalWait)} s of waits added and ${r.drying.reordered} strokes moved. Busiest area went from ${r.drying.peakBefore} to ${r.drying.peakAfter} wet strokes (cap ${r.drying.maxWet}). The time above includes the waits.`
+          : `Drying: no waits needed. The busiest area holds ${r.drying.peakAfter} wet strokes (cap ${r.drying.maxWet}).` }));
+      }
+      (r.warnings || []).filter((w) => /^Drying/.test(w)).forEach((w) => host.appendChild(h('p', { class: 'dvo-msg is-error', text: w })));
+      /* end w3-output-a */
       if (r.arcsSkipped) host.appendChild(h('p', { class: 'dvo-msg', id: 'dvo-arcs-note', text: `This drawing has a lot of points, so the preview skips arc fitting (G2/G3) to stay responsive. The exported file still uses arcs. Turn "Use arcs" off, or lower Resolution on the biggest layers, to make the preview match.` }));
       const checks = (r.checks || []).filter((c) => c.level !== 'ok');
       const list = h('ul', { class: 'dvo-checks', id: 'dvo-checks' });
