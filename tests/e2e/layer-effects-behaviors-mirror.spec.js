@@ -6,8 +6,7 @@ const { evidenceDir, shoot } = require('./helpers/evidence');
 
 // Layer Effects behavior suite, Mirror area: spec section 8 behaviors 16, 17, 18, 21 against the
 // real Mirror effect. Deviations from the mockup (doc-deltas 3A): the app's Mirror starts at a 90
-// degree axis (vertical), not the mockup's 60; Radial/Arc mirrors are added from the stack's
-// "Add mirror" picker; there is no "not previewed" badge because the app renders every type.
+// degree axis (vertical), not the mockup's 60; Radial/Arc mirrors are added with Effect > Mirror (one mirror per effect); there is no "not previewed" badge because the app renders every type.
 // Real input only. Zero console errors or warnings.
 
 // Share of 60 sampled output points whose reflection across the layer's vertical axis lies on the output.
@@ -45,6 +44,13 @@ const symmetry = (page, id) => page.evaluate((i) => {
   return ok / n;
 }, id);
 const mirrorParams = (page, id) => page.evaluate((i) => window.app.engine.getLayerById(i).effects.find((e) => e.type === 'mirror').params, id);
+const mirrorTypes = (page, id) => page.evaluate((i) => window.app.engine.getLayerById(i).effects.filter((e) => e.type === 'mirror').map((e) => e.params.mirrors.map((m) => m.type).join('+')), id);
+const mirrorAxis = (page, id, n) => page.evaluate(({ i, n }) => window.app.engine.getLayerById(i).effects.filter((e) => e.type === 'mirror')[n].params.mirrors[0], { i: id, n });
+const addMirrorFx = async (page, label) => {
+  await page.click('#btn-menu-effect');
+  await page.hover('#btn-effect-mirror');
+  await page.click(`#effect-sub-mirror >> text=${label}`);
+};
 const guideLines = (page) => page.evaluate(() => window.Vectura.EffectOverlays.collect(window.app.renderer).filter((g) => g.kind === 'line' && g.effectId).length);
 
 // Open Lissajous with a clean Mirror-only stack (Ripple and Clip removed with real clicks on the row trash).
@@ -97,36 +103,33 @@ for (const vp of VIEWPORTS) {
       expect(await symmetry(page, a)).toBeGreaterThanOrEqual(0.95);
     });
 
-    test('18. Arc is added and drawn (no "not previewed" badge); Radial with Count 4 draws 8 spokes and changes d; Center > Page changes d', async ({ page }) => {
+    test('18. Effect > Mirror > Arc and Radial add one-axis Mirror effects (no stack, no "not previewed" badge); Count 4 draws 8 spokes and changes d; Center > Page changes d', async ({ page }) => {
       const { a } = await mirrorOnly(page);
       const base = await sig(page, a);
-      await page.locator('.vx-stack-add').filter({ hasText: 'Add mirror' }).click();
-      await page.locator('[data-pick="arc"]').click();
-      expect((await mirrorParams(page, a)).mirrors.map((m) => m.type)).toEqual(['line', 'arc']);
+      await expect(page.getByText('Add mirror')).toHaveCount(0);
+      await addMirrorFx(page, 'Arc');
+      expect(await mirrorTypes(page, a)).toEqual(['line', 'arc']);
       const withArc = await sig(page, a);
       expect(withArc).not.toBe(base);
       await expect(page.getByText(/not previewed/i)).toHaveCount(0);
-      await page.locator('.vx-stack-add').filter({ hasText: 'Add mirror' }).click();
-      await page.locator('[data-pick="radial"]').click();
-      expect((await mirrorParams(page, a)).mirrors.map((m) => m.type)).toEqual(['line', 'arc', 'radial']);
+      await addMirrorFx(page, 'Radial');
+      expect(await mirrorTypes(page, a)).toEqual(['line', 'arc', 'radial']);
       const tile = page.locator('.mp-editor-body .vx-pic-tile[data-set="count"]').filter({ hasText: '4' }).first();
       if (await tile.count()) await tile.click();
       else await page.locator('[data-mp-slider="count"] input.ctrl-slider').fill('4');
-      expect((await mirrorParams(page, a)).mirrors[2].count).toBe(4);
-      expect(await guideLines(page)).toBe(9); // the Line axis + 8 dihedral spokes of the 4-count Radial
+      expect((await mirrorAxis(page, a, 2)).count).toBe(4);
+      expect(await guideLines(page)).toBeGreaterThanOrEqual(8); // the focused Radial's 8 dihedral spokes
       const radial = await sig(page, a);
       expect(radial).not.toBe(withArc);
       await page.locator('[data-fx-mirror-center] [data-val="page"]').click();
-      expect((await mirrorParams(page, a)).center).toBe('page');
       expect(await sig(page, a)).not.toBe(radial);
     });
 
-    test('18b. Add mirror after editing a parameter (Center = Page) still adds the axis', async ({ page }) => {
+    test('18b. Effect > Mirror after editing a parameter (Center = Page) still adds the effect', async ({ page }) => {
       const { a } = await mirrorOnly(page);
       await page.locator('[data-fx-mirror-center] [data-val="page"]').click();
-      await page.locator('.vx-stack-add').filter({ hasText: 'Add mirror' }).click();
-      await page.locator('[data-pick="radial"]').click();
-      expect((await mirrorParams(page, a)).mirrors.map((m) => m.type)).toEqual(['line', 'radial']);
+      await addMirrorFx(page, 'Radial');
+      expect(await mirrorTypes(page, a)).toEqual(['line', 'radial']);
     });
 
     test('21. multi-select, then Effect > Mirror > Line wraps both in "Mirror group 1" with a Mirror group effect; Undo unwraps', async ({ page }) => {

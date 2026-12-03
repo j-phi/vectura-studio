@@ -43,37 +43,54 @@ describe('Mirror effect (3A)', () => {
   };
   const effect = (ownerId, effectId) => engine.getLayerById(ownerId).effects.find((e) => e.id === effectId);
 
-  test('the Mirror editor mounts the real Mirror panel and edits effect.params.mirrors', () => {
+  test('the Mirror editor mounts the real Mirror panel for ONE mirror: no stack header, no Add mirror', () => {
     const fid = addMirror(a);
     const { host } = mount(a, fid);
     expect(host.querySelector('[data-testid="mirror-panel"]')).toBeTruthy();
-    expect(host.querySelector('#mirror-stack')).toBeTruthy();
-    expect(host.querySelectorAll('.mp-row').length).toBe(1);
+    expect(host.querySelector('#mirror-stack')).toBeNull();
+    expect(host.querySelector('.vx-stack-add')).toBeNull();
+    expect(host.querySelectorAll('.mp-row').length).toBe(0);
+    expect(host.textContent).not.toMatch(/Add mirror/i);
+    expect(host.textContent).not.toMatch(/Mirror stack/i);
     expect(host.textContent).toMatch(/Editing mirror/i);
     expect(host.textContent).toMatch(/Change type/);
-    // Add mirror -> picker -> Radial adds a second axis to the EFFECT params.
-    const hist = app.history.length;
-    host.querySelector('.vx-stack-add').click();
-    host.querySelector('[data-pick="radial"]').click();
-    expect(effect(a, fid).params.mirrors.map((m) => m.type)).toEqual(['line', 'radial']);
-    expect(app.history.length).toBe(hist + 1);
-    expect(host.querySelectorAll('.mp-row').length).toBe(2);
-    // Change type on the selected axis keeps the stack size.
+    // Change type keeps exactly one axis.
     host.querySelector('.fx-mirror-panel [data-act="change-type"]').click();
     host.querySelector('[data-pick="arc"]').click();
-    expect(effect(a, fid).params.mirrors.map((m) => m.type)).toEqual(['line', 'arc']);
+    expect(effect(a, fid).params.mirrors.map((m) => m.type)).toEqual(['arc']);
   });
 
-  test('stack actions (toggle, lock, delete, reorder) go through the command layer with undo', () => {
+  test('a file with a 3-axis Mirror effect loads as 3 one-axis effect rows, each editor has no stack', () => {
+    const fid = addMirror(a);
+    const M = window.Vectura.Modifiers;
+    const layer = engine.getLayerById(a);
+    layer.effects.find((e) => e.id === fid).params.mirrors = [
+      M.createMirrorLine(0, { angle: 90 }), M.createRadialMirror(1, { count: 4 }), M.createMirrorLine(2, { angle: 0 }),
+    ];
+    const state = JSON.parse(JSON.stringify(engine.exportState()));
+    engine.importState(state);
+    const loaded = engine.getLayerById(a).effects.filter((e) => e.type === 'mirror');
+    expect(loaded.map((e) => e.params.mirrors.map((m) => m.type))).toEqual([['line'], ['radial'], ['line']]);
+    expect(new Set(loaded.map((e) => e.id)).size).toBe(3);
+    loaded.forEach((e) => {
+      const { host } = mount(a, e.id);
+      expect(host.querySelector('.vx-stack-add')).toBeNull();
+      expect(host.querySelector('#mirror-stack')).toBeNull();
+      expect(host.textContent).not.toMatch(/Add mirror/i);
+    });
+  });
+
+  test('axis edits go through the command layer with undo (one axis per effect)', () => {
     const fid = addMirror(a);
     const mirrors = () => effect(a, fid).params.mirrors;
     const { host } = mount(a, fid);
     const histBefore = app.history.length;
-    host.querySelector('.mp-row [data-act="toggle"]').click();
-    expect(mirrors()[0].enabled).toBe(false);
+    host.querySelector('.fx-mirror-panel [data-act="change-type"]').click();
+    host.querySelector('[data-pick="radial"]').click();
+    expect(mirrors().map((m) => m.type)).toEqual(['radial']);
     expect(app.history.length).toBe(histBefore + 1);
     app.undo();
-    expect(mirrors()[0].enabled).not.toBe(false);
+    expect(mirrors().map((m) => m.type)).toEqual(['line']);
   });
 
   test('a slider drag is one undo step and edits the axis angle', () => {

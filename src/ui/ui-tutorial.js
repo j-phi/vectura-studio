@@ -672,7 +672,7 @@
           avoid: ['#top-menubar .top-menu-panel.open', '#top-menubar .top-menu-subpanel:not([hidden])', '.menu-dropdown'],
           body: 'Select a layer, open <b>Effect ▸ Mirror ▸ Line</b> in the menu bar, and the layer is reflected across an axis. ' +
             'You can also <b>right-click the layer</b> and choose <b>Add effect</b>, then <b>Line</b> under Mirror. ' +
-            'On a group it mirrors everything inside. With several layers selected, Mirror wraps them in a new group so they share one axis.',
+            'On a group it mirrors everything inside. With several layers selected, Mirror wraps them in a new group so they share one axis. Each Mirror effect holds one mirror. Choose Effect ▸ Mirror again to add another.',
           hideNext: true,
           completion: When.mirrorEffectExists(),
         },

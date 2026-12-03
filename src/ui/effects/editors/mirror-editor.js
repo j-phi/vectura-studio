@@ -2,10 +2,11 @@
  * Vectura Studio - Mirror effect editor (layer-effects 3A, spec 3.4, 10.1, 11).
  *
  * Registers the editor of the "mirror" effect with UI.EffectEditors. It mounts the REAL Mirror
- * panel (src/ui/panels/mirror-panel.js, effect mode): the axis stack (thumbnails, eye, lock, trash,
- * Add mirror, drag reorder), "Editing mirror" with Change type for Line / Radial / Arc /
- * Wallpaper, every per-type control, the info triggers and the Cmd+Left/Right wallpaper cycle.
- * The panel edits effect.params.mirrors in place; every edit goes through
+ * panel (src/ui/panels/mirror-panel.js, effect mode) for ONE mirror: "Editing mirror" with Change type
+ * for Line / Radial / Arc / Wallpaper, every per-type control, the info triggers and the Cmd+Left/Right
+ * wallpaper cycle. There is no axis stack and no Add mirror: each Mirror effect holds exactly one
+ * mirror (Effects.splitMirrorEffects normalizes older files), and Effect > Mirror adds another effect.
+ * The panel edits effect.params.mirrors[0] in place; every edit goes through
  * ui.effects.editParams (one undo entry per command or gesture, preview then full regeneration).
  *
  * Added here: the Center control (Layer | Page, or Group | Page on a group) and the order caption

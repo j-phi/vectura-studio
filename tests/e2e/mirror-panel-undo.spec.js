@@ -1,8 +1,8 @@
 const { test, expect } = require('@playwright/test');
 
 // Layer Effects W3 review fixes (real input): every Mirror panel edit is one undo step, touch taps open the
-// Effect submenus, the stack row follows canvas handle drags, the migration toast uses the canvas-bottom host,
-// legacy Mirror containers disable "Add group effect", and the axis rows keep always-visible actions.
+// Effect submenus, the angle control follows canvas handle drags, the migration toast uses the canvas-bottom host,
+// legacy Mirror containers disable "Add group effect", and the Mirror effect editor has no axis stack.
 
 const boot = async (page) => {
   await page.goto('/');
@@ -50,7 +50,7 @@ test.describe('Mirror panel undo', () => {
     expect(await state(page, id), `${name} redo`).toBe(after);
   };
 
-  test('change type, toggles, slider drag, add and delete axis, eye, lock, center', async ({ page }) => {
+  test('change type, slider drag, center', async ({ page }) => {
     await gesture(page, 'change type', async () => {
       await page.locator('.mp-root [data-act="change-type"]').first().click();
       await page.locator('.mp-root [data-pick="radial"]').first().click();
@@ -60,14 +60,7 @@ test.describe('Mirror panel undo', () => {
       await page.mouse.move(s.x + 10, s.y + s.height / 2); await page.mouse.down();
       await page.mouse.move(s.x + s.width * 0.8, s.y + s.height / 2, { steps: 10 }); await page.mouse.up();
     });
-    await gesture(page, 'add axis', async () => {
-      await page.locator('.mp-root .vx-stack-add').first().click();
-      await page.locator('.mp-root [data-pick="line"]').first().click();
-    });
-    await gesture(page, 'axis eye', async () => { await page.locator('.mp-root .mp-row [data-act="toggle"]').first().click(); });
-    await gesture(page, 'axis lock', async () => { await page.locator('.mp-root .mp-row [data-act="lock"]').first().click(); });
     await gesture(page, 'center page', async () => { await page.locator('[data-fx-mirror-center] [data-val="page"]').click(); });
-    await gesture(page, 'delete axis', async () => { await page.locator('.mp-root .mp-row [data-act="delete"]').nth(1).click(); });
   });
 
   test('wallpaper cycling with the keyboard is one undo step', async ({ page }) => {
@@ -77,23 +70,18 @@ test.describe('Mirror panel undo', () => {
     await gesture(page, 'cycle', async () => { await page.locator('#left-section-effects').click({ position: { x: 4, y: 4 } }); await page.keyboard.press('Control+ArrowRight'); });
   });
 
-  test('axis rows show eye, lock and trash without hover, like base', async ({ page }) => {
-    await page.mouse.move(5, 5);
-    const row = page.locator('.mp-root .mp-row').first();
-    for (const a of ['toggle', 'lock', 'delete']) {
-      const btn = row.locator(`[data-act="${a}"]`);
-      expect(await btn.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
-      expect(await btn.evaluate((el) => getComputedStyle(el).position)).toBe('static');
-    }
-    expect(await row.evaluate((el) => el.classList.contains('mp-selected'))).toBe(true);
+  test('a Mirror effect has no axis stack and no Add mirror (one mirror per effect)', async ({ page }) => {
+    await expect(page.locator('.mp-root .mp-row')).toHaveCount(0);
+    await expect(page.locator('.mp-root .vx-stack-add')).toHaveCount(0);
+    await expect(page.locator('.mp-root #mirror-stack')).toHaveCount(0);
+    await expect(page.getByText('Add mirror')).toHaveCount(0);
+    await expect(page.locator('.mp-root [data-act="change-type"]').first()).toBeVisible();
   });
 
-  test('stack row summary follows a canvas handle drag', async ({ page }) => {
-    const before = await page.locator('.mp-root .mp-row-summary').first().textContent();
+  test('the angle control follows a canvas handle drag', async ({ page }) => {
     const eff = await page.evaluate((i) => window.app.engine.getLayerById(i).effects.find((e) => e.type === 'mirror').id, id);
     await page.evaluate(({ i, e }) => window.app.ui.effects.editParams(i, e, (p) => { p.mirrors[0].angle = 33; return undefined; }), { i: id, e: eff });
-    await expect(page.locator('.mp-root .mp-row-summary').first()).toContainText('33');
-    expect(before).not.toContain('33°');
+    await expect(page.locator('.mp-root [data-mp-slider="angle"] input').first()).toHaveValue('33');
   });
 });
 

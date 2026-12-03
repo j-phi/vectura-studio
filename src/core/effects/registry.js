@@ -142,7 +142,40 @@
     if (isObj(src.params) && Array.isArray(src.params.noises)) out.params.noises = src.params.noises;
     return out;
   };
-  const normalizeList = (list) => (Array.isArray(list) ? list.map(normalize).filter(Boolean) : []);
+  // A Mirror effect holds exactly one mirror. Split one that carries several axes into consecutive
+  // one-axis Mirror effects, in axis order (the kernels run as a reduce over the axes, so the geometry
+  // is the same). The first piece keeps the effect's id; the others get fresh ids. Effect-level fields
+  // are copied. Effect disabled OR axis disabled gives a disabled piece; effect locked OR axis locked
+  // gives a locked one. Empty or single-axis effects come back as they are, so this is idempotent.
+  const splitMirrorEffect = (effect) => {
+    const axes = effect && effect.type === 'mirror' && isObj(effect.params) && Array.isArray(effect.params.mirrors)
+      ? effect.params.mirrors : null;
+    if (!axes || axes.length <= 1) return [effect];
+    return axes.map((axis, i) => {
+      const piece = deepClone(effect);
+      const a = deepClone(axis);
+      if (i > 0) {
+        piece.id = newId('fx');
+        if (piece.envelope && Array.isArray(piece.envelope.falloffs)) {
+          piece.envelope.falloffs.forEach((f) => { if (f) f.id = newId('fo'); });
+        }
+      }
+      piece.enabled = effect.enabled !== false && a.enabled !== false;
+      piece.locked = Boolean(effect.locked) || Boolean(a.locked);
+      a.enabled = true;
+      a.locked = false;
+      piece.params.mirrors = [a];
+      return piece;
+    });
+  };
+  const splitMirrorEffects = (list) => {
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    list.forEach((e) => splitMirrorEffect(e).forEach((x) => out.push(x)));
+    return out;
+  };
+
+  const normalizeList = (list) => (Array.isArray(list) ? splitMirrorEffects(list.map(normalize).filter(Boolean)) : []);
 
   const clone = (effects, { newIds = true } = {}) =>
     (Array.isArray(effects) ? effects : []).map((e) => {
@@ -801,7 +834,7 @@
   const applyList = (paths, effects, ctx = {}) => drain(applyListGen(paths, effects, ctx));
 
   Vectura.Effects = Object.assign(Vectura.Effects || {}, {
-    register, get, types, newId, create, normalize, normalizeList, clone, isDefault, summary,
+    register, get, types, newId, create, normalize, normalizeList, splitMirrorEffect, splitMirrorEffects, clone, isDefault, summary,
     scaleEffect, applyList, applyListGen, flattenPaths, resamplePaths, simplifyPaths, anchorPaths, markCorners, adaptiveStep, fmt, paramsKey,
   });
 })();

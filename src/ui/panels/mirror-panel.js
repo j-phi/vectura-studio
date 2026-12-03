@@ -1163,6 +1163,7 @@
       selectedId = mirrors[mirrors.length - 1].id;
     }
     let pickerState = pState.pickerState || 'closed'; // 'closed' | 'new' | 'replace'
+    if (opts && pickerState === 'new') pickerState = 'closed'; // effect mode has no "new" picker
 
     const root = document.createElement('div');
     root.className = 'mp-root vx-root';
@@ -1680,7 +1681,9 @@
     function renderAll() {
       setTypeColor();
       root.innerHTML = '';
-      root.appendChild(renderStack());
+      // A Mirror effect holds exactly one mirror: effect mode (opts) has no axis stack and no
+      // "Add mirror". More mirrors come from Add effect > Mirror. Legacy containers keep the stack.
+      if (!opts) root.appendChild(renderStack());
       root.appendChild(renderEditor());
       applyPendingSnap();
     }
