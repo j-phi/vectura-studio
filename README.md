@@ -28,7 +28,7 @@ Vectura Studio is a full vector-art studio for people who draw with machines. Pi
 
 - **40+ generators.** Flowfields, boids, strange attractors, harmonographs, topographic contours, phyllotaxis, terrain, 3D meshes and more. Every result is seeded, so it is repeatable.
 - **Made for the pen, not the screen.** Output is real vector paths in millimeters, grouped by pen, with overlap removal and line sort to cut plot time.
-- **Non-destructive layers and effects.** Ripple, Noise displace, Twist, Line style, Ribbon, Follow path, Duplicator, Mirror and more stack on any layer or group, with full undo.
+- **Non-destructive layers and effects.** Ripple, Noise displace, Twist, Line style, Ribbon, Follow path, Duplicator, Kaleidoscope, Sculpt, Mirror and more stack on any layer or group, with full undo.
 - **Noise Rack.** One shared stack of 32 noise types with blend modes drives most algorithms, so one skill carries across the whole library.
 - **See the plot before you plot.** Preview 11 papers and 15 real pen models, with ink bleed, blobs and skips. The exported SVG stays clean.
 - **Send to Plotter.** Stream the drawing over Web Serial from Chrome or Edge. The first supported machine is the UUNATEK 3.0, and a built-in Simulator needs no hardware.
@@ -76,19 +76,21 @@ Try the sample files in [`examples/`](examples/) (`.vectura` documents) via **Fi
 | **Curves and waves** | Lissajous, Harmonograph, Pendula, Spirograph, Spiral, Wavetable, Conformal Grid |
 | **Rings, contours and landscapes** | Rings, Topo, Terrain, Horizon, Grid, Radial Rays |
 | **Shapes and patterns** | Petalis, Shape Pack, Pattern, Truchet Tiles, Aperiodic Tiles, Cellular Mosaic, Scale Tessellation, Isometric Voxel Field |
-| **Image and type** | Image Trace, Smart Trace, Dotscreen, Weave, Text (monoline, Google Fonts and JSON stroke fonts), SVG Distort |
+| **Image and type** | Image Trace (painted regions, paper-aware tone, Reaction texture, Depth Contours, Dither Marks, Flow direction fields, Superformula Marks), Smart Trace, Dotscreen, Weave (wave shapes, spiral), Text (monoline, Google Fonts, JSON stroke fonts, nib-sized blackletter), SVG Distort |
 | **3D** | Spiralizer, Polyhedron, Topoform (including `.stl` import), Raster-Plane, Noise Torus, 3D Scene Studio |
 | **Code** | Code layer (p5-style and turtle sketches in a sandboxed worker, with sliders from `param()`) |
+
+**Deeper controls (wave 4).** 17 generators gained 155 creative controls and 39 presets: Aperiodic Tiles, Curve Shape, Truchet Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants & L-Systems, Reaction Diffusion, Moire Curtain, Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Noise Torus, Scale Tessellation and Squiggle Spiral. New controls default to the old look.
 
 On top of the generators:
 
 - **Layers, groups and masks** with undo for every structural edit, plus a Morph modifier that blends shapes into graduated in-between rings.
 - **A familiar editor:** selection, direct selection, pen, shape, text, fill and scissor tools, pathfinder, align and distribute, and a contextual task bar.
 - **Plotter-aware export:** SVG in millimeters grouped by pen, hidden-geometry trimming, path optimization, multi-layer line sort, a plot-time estimate, and an animated "draw-on" SVG for sharing.
-- **Layer effects and fills:** Line style, Ribbon, Follow path, Duplicator, Shatter, Split, Warp, Lens and more, plus Guided fill, Fade, tone from fill colour, layered flow hatch and eight 2D fill styles.
+- **Layer effects and fills:** Kaleidoscope (welded seams), Sculpt brushes, Line style, Ribbon, Follow path, Duplicator, Shatter, Split, Warp, Lens and more, plus Guided fill, Fade, tone from fill colour, layered flow hatch and eight 2D fill styles.
 - **Ink and paper:** ink sets, a catalog of real pens and brand papers, gradient paper, and pen-coverage compensation from a printable tone strip.
-- **Output:** Device Output for G-code, HP-GL, AxiDraw and NextDraw files with safety checks, drying-aware scheduling, Plot Preparation, and experimental EBB (AxiDraw) streaming.
-- **Drawing and presentation:** Freehand pen mode, stroke selection, broad-nib lettering, JSON path import, linked files, Snapshot Sequences, Mockup Studio and Scene 3D multiview sheets.
+- **Output:** Device Output for G-code, HP-GL, AxiDraw and NextDraw files with safety checks, drying-aware scheduling, Plot Preparation, per-pen plot speed, an alignment test sheet, an ink build-up heat map, and experimental EBB (AxiDraw) streaming. Plots resume from the stop point with a back-up distance, and a Plot log keeps the last 200.
+- **Drawing and presentation:** Freehand pen mode, stroke selection, broad-nib lettering, JSON path import, linked files, Snapshot Sequences, Mockup Studio, a Gallery of editable copies, a searchable Generator Field Guide, and Scene 3D multiview sheets and shared hatch.
 - **Touch layout** for iPad and iPhone (real-device verification is still pending).
 
 The complete feature list lives in [docs/features.md](docs/features.md), and a walkthrough is in [docs/usage.md](docs/usage.md).
