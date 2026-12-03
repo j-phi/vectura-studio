@@ -1698,6 +1698,11 @@
       stack: [
         { id: 's1', style: 'hatch', visible: true, mask: 'all', maskLo: 0.3, maskHi: 1, penId: '', params: {} },
       ],
+      /* w3-image-a */
+      inkSeparation: 'off',
+      registrationMarks: false,
+      residualStack: false,
+      /* end w3-image-a */
       smoothing: 0,
       simplify: 0,
       curves: true,
