@@ -77,6 +77,7 @@ const SCENE3D_FILES = Object.freeze([
   'src/core/scene3d/passes.js',
   'src/core/scene3d/sheet.js', // w3-scene3d
   'src/core/scene3d/reading-map.js', // w3-scene3d
+  'src/core/scene3d/shared-hatch.js', // w4-scene3d
   'src/core/algorithms/index.js',
   'src/core/layer.js',
   'src/core/engine.js',
