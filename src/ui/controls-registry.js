@@ -2572,6 +2572,80 @@
   ];
   /* end w2-gen-d */
 
+  /* w3-gen-d */
+  const ISO_PENS = [{ value: 1, label: 'Pen 1' }, { value: 2, label: 'Pen 2' }, { value: 3, label: 'Pen 3' }, { value: 4, label: 'Pen 4' }];
+  const ISO_FILLS = [{ value: 0, label: 'Outline Only' }, { value: 1, label: 'Light (every 3rd line)' }, { value: 2, label: 'Medium (every 2nd line)' }, { value: 3, label: 'Full' }];
+  CONTROL_DEFS.isoVoxel = [
+    { type: 'section', label: 'Blocks' },
+    {
+      id: 'mode',
+      label: 'Occupancy Rule',
+      type: 'select',
+      options: [
+        { value: 'noise', label: 'Noise Heightfield' },
+        { value: 'radial', label: 'Radial Tower' },
+        { value: 'nested', label: 'Nested Rooms' },
+      ],
+    },
+    { id: 'gridSize', label: 'Grid Size', type: 'range', min: 4, max: 28, step: 1, randomMin: 8, randomMax: 18, livePreview: true },
+    { id: 'maxHeight', label: 'Max Height', type: 'range', min: 1, max: 24, step: 1, randomMin: 4, randomMax: 12, livePreview: true },
+    {
+      type: 'sectionHint',
+      showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.isoVoxel?.noticeForParams?.(p)),
+      text: (p) => window.Vectura?.AlgorithmRegistry?.isoVoxel?.noticeForParams?.(p)?.message || '',
+    },
+    { id: 'fill', label: 'Fill', type: 'range', min: 0.05, max: 1, step: 0.01, randomMin: 0.35, randomMax: 0.8, showIf: (p) => p.mode === 'noise', livePreview: true },
+    { id: 'radialFalloff', label: 'Tower Falloff', type: 'range', min: 0.2, max: 4, step: 0.05, showIf: (p) => p.mode === 'radial', livePreview: true },
+    { id: 'radialNoise', label: 'Tower Noise', type: 'range', min: 0, max: 1, step: 0.05, showIf: (p) => p.mode === 'radial', livePreview: true },
+    { id: 'ringWidth', label: 'Wall Thickness', type: 'range', min: 1, max: 6, step: 1, showIf: (p) => p.mode === 'nested', livePreview: true },
+    { id: 'ringGap', label: 'Gap between Rooms', type: 'range', min: 0, max: 6, step: 1, showIf: (p) => p.mode === 'nested', livePreview: true },
+    { id: 'ringDrop', label: 'Height Drop per Room', type: 'range', min: -4, max: 6, step: 1, showIf: (p) => p.mode === 'nested', livePreview: true },
+    { id: 'doorway', label: 'Doorways', type: 'checkbox', showIf: (p) => p.mode === 'nested' },
+    { id: 'doorWidth', label: 'Doorway Width', type: 'range', min: 1, max: 5, step: 1, showIf: (p) => p.mode === 'nested' && p.doorway !== false, livePreview: true },
+    { type: 'section', label: 'Erosion and Bands' },
+    { id: 'erosion', label: 'Erosion Holes', type: 'range', min: 0, max: 0.9, step: 0.01, randomMin: 0, randomMax: 0.5, livePreview: true },
+    { id: 'erosionNoise', label: 'Erosion Noise Mix', type: 'range', min: 0, max: 1, step: 0.05, showIf: (p) => (p.erosion || 0) > 0, livePreview: true },
+    { id: 'bandHeight', label: 'Band Height', type: 'range', min: 1, max: 12, step: 1, showIf: (p) => (p.bandShift || 0) !== 0, livePreview: true },
+    { id: 'bandShift', label: 'Band Shift', type: 'range', min: -4, max: 4, step: 1, livePreview: true },
+    { type: 'section', label: 'View' },
+    { id: 'sizePct', label: 'Size', type: 'range', min: 10, max: 200, step: 1, displayUnit: '%', livePreview: true },
+    { id: 'offsetX', label: 'Offset X', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
+    { id: 'offsetY', label: 'Offset Y', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
+    { type: 'section', label: 'Hatching' },
+    {
+      id: 'hatchMode',
+      label: 'Hatch Mode',
+      type: 'select',
+      options: [
+        { value: 'perFace', label: 'Per Face (own angle and pen)' },
+        { value: 'shared', label: 'Shared Screen Hatch' },
+      ],
+    },
+    { id: 'hatchSpacing', label: 'Hatch Spacing', type: 'range', min: 0.3, max: 8, step: 0.1, displayUnit: 'mm', randomMin: 0.8, randomMax: 2.5, livePreview: true },
+    { id: 'sharedAngle', label: 'Shared Hatch Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode === 'shared', livePreview: true },
+    { id: 'topAngle', label: 'Top Face Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
+    { id: 'leftAngle', label: 'Left Face Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
+    { id: 'rightAngle', label: 'Right Face Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
+    { id: 'topFill', label: 'Top Face Tone', type: 'select', options: ISO_FILLS },
+    { id: 'leftFill', label: 'Left Face Tone', type: 'select', options: ISO_FILLS },
+    { id: 'rightFill', label: 'Right Face Tone', type: 'select', options: ISO_FILLS },
+    { id: 'shadeFaces', label: 'Full Tone for Faces in Shadow', type: 'checkbox' },
+    { id: 'outline', label: 'Draw Edges', type: 'checkbox' },
+    { type: 'section', label: 'Pens' },
+    { id: 'topPen', label: 'Top Face Pen', type: 'select', options: ISO_PENS },
+    { id: 'leftPen', label: 'Left Face Pen', type: 'select', options: ISO_PENS },
+    { id: 'rightPen', label: 'Right Face Pen', type: 'select', options: ISO_PENS },
+    { id: 'shadowPen', label: 'Shadow Pen', type: 'select', options: ISO_PENS, showIf: (p) => p.castShadow !== false },
+    { id: 'outlinePen', label: 'Edge Pen', type: 'select', options: ISO_PENS, showIf: (p) => p.outline !== false },
+    { type: 'section', label: 'Light and Shadow' },
+    { id: 'castShadow', label: 'Cast Shadow on Ground', type: 'checkbox' },
+    { id: 'lightAzimuth', label: 'Light Direction', type: 'range', min: 0, max: 360, step: 5, displayUnit: '\u00b0', livePreview: true },
+    { id: 'lightElevation', label: 'Light Height', type: 'range', min: 8, max: 80, step: 1, displayUnit: '\u00b0', livePreview: true },
+    { id: 'shadowAngle', label: 'Shadow Hatch Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.castShadow !== false && p.hatchMode !== 'shared', livePreview: true },
+    { type: 'noiseList' },
+  ];
+  /* end w3-gen-d */
+
   CONTROL_DEFS.stitch = [
     { type: 'section', label: 'Guide Curves' },
     {
@@ -3394,6 +3468,7 @@
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
     /* w2-gen-a */ 'truchet', 'aperiodic', /* end w2-gen-a */
     'curveShape', /* w2-workflow */
+    'isoVoxel', /* w3-gen-d */
   ];
   const presetOptionsFor = (system) => {
     const lib = (window.Vectura && window.Vectura.PresetLibraries

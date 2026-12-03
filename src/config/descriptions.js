@@ -44,6 +44,10 @@
     scaleTess:
       'Overlapping fish-scale (seigaiha) and wave-fan tiles: each cell is a stack of concentric arcs and hides the neighbor behind it. Hex Fan mode draws straight-thread fans on a hex lattice, cycling up to four pens. An erosion field drops tiles along a gradient.',
     /* end w2-gen-d */
+    /* w3-gen-d */
+    isoVoxel:
+      'An isometric field of blocks from noise, a radial tower or nested rooms, with erosion holes and band shift. Hidden faces are cut by painter order. Each face class gets its own pen and hatch angle, or one shared screen hatch, plus a long cast shadow on the ground.',
+    /* end w3-gen-d */
     waveInterference:
       'Circular wave sources are summed or multiplied into one field, and evenly spaced contour lines of that field are drawn as smooth interference rings. Each source has its own position, wavelength, phase and amplitude.',
     /* w2-gen-b */
