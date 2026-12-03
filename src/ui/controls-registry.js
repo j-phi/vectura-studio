@@ -2028,6 +2028,91 @@
       { type: 'noiseList', source: 'flowfield' },
     ],
     /* end w2-gen-b */
+    /* w3-gen-a */
+    reactionDiffusion: [
+      { type: 'section', label: 'Pattern' },
+      {
+        id: 'pattern', label: 'Pattern', type: 'select',
+        options: [
+          { value: 'coral', label: 'Coral' },
+          { value: 'maze', label: 'Maze' },
+          { value: 'spots', label: 'Spots' },
+          { value: 'cells', label: 'Dividing Cells' },
+          { value: 'custom', label: 'Custom (Feed / Kill)' },
+        ],
+      },
+      { id: 'feed', label: 'Feed', type: 'range', min: 0.01, max: 0.1, step: 0.0005, showIf: (p) => p.pattern === 'custom' },
+      { id: 'kill', label: 'Kill', type: 'range', min: 0.04, max: 0.075, step: 0.0005, showIf: (p) => p.pattern === 'custom' },
+      { type: 'section', label: 'Growth' },
+      { id: 'iterations', label: 'Iterations', type: 'range', min: 0, max: 12000, step: 50, randomMin: 800, randomMax: 5000 },
+      { id: 'resolution', label: 'Resolution', type: 'range', min: 30, max: 300, step: 5, randomMin: 100, randomMax: 220 },
+      {
+        type: 'sectionHint',
+        showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.reactionDiffusion?.noticeForParams?.(p)),
+        text: (p) => window.Vectura?.AlgorithmRegistry?.reactionDiffusion?.noticeForParams?.(p)?.message || '',
+      },
+      { id: 'level', label: 'Contour Level', type: 'range', min: 0.05, max: 0.6, step: 0.01, randomMin: 0.12, randomMax: 0.3 },
+      { type: 'section', label: 'Container' },
+      {
+        id: 'container', label: 'Container', type: 'select',
+        options: [
+          { value: 'circle', label: 'Circle' },
+          { value: 'rectangle', label: 'Rectangle' },
+          { value: 'margin', label: 'Page Margin' },
+        ],
+      },
+      { id: 'containerSize', label: 'Container Size', type: 'range', min: 20, max: 100, step: 1, displayUnit: '%', showIf: (p) => p.container !== 'margin' },
+      { type: 'section', label: 'Seeds' },
+      {
+        id: 'seedMode', label: 'Seeds', type: 'select',
+        options: [
+          { value: 'center', label: 'Center' },
+          { value: 'ring', label: 'Ring' },
+          { value: 'scatter', label: 'Scatter' },
+        ],
+      },
+      { id: 'seedCount', label: 'Seed Count', type: 'range', min: 1, max: 60, step: 1, randomMin: 3, randomMax: 20, showIf: (p) => p.seedMode !== 'center' },
+      { id: 'seedSize', label: 'Seed Size', type: 'range', min: 1, max: 20, step: 0.5, randomMin: 2, randomMax: 6 },
+      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+    ],
+    noiseTorus: [
+      { type: 'section', label: 'Shape' },
+      { id: 'majorRadius', label: 'Major Radius', type: 'range', min: 5, max: 200, step: 1, displayUnit: 'mm', randomMin: 40, randomMax: 70 },
+      { id: 'minorRadius', label: 'Minor Radius', type: 'range', min: 2, max: 150, step: 1, displayUnit: 'mm', randomMin: 10, randomMax: 35 },
+      { id: 'size', label: 'Fit to Page', type: 'range', min: 20, max: 100, step: 1, displayUnit: '%' },
+      { type: 'section', label: 'Rings' },
+      {
+        id: 'ringDirection', label: 'Ring Direction', type: 'select',
+        options: [
+          { value: 'tube', label: 'Tube Rings (cross-sections)' },
+          { value: 'parallel', label: 'Parallel Rings (around)' },
+        ],
+      },
+      { id: 'ringCount', label: 'Ring Count', type: 'range', min: 3, max: 400, step: 1, randomMin: 30, randomMax: 120 },
+      { id: 'ringSamples', label: 'Samples Per Ring', type: 'range', min: 24, max: 480, step: 4 },
+      {
+        type: 'sectionHint',
+        showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.noiseTorus?.noticeForParams?.(p)),
+        text: (p) => window.Vectura?.AlgorithmRegistry?.noiseTorus?.noticeForParams?.(p)?.message || '',
+      },
+      { type: 'section', label: 'Rotation' },
+      { id: 'rotX', label: 'Tilt (X)', type: 'range', min: -180, max: 180, step: 1, displayUnit: 'deg', randomMin: 20, randomMax: 80 },
+      { id: 'rotY', label: 'Turn (Y)', type: 'range', min: -180, max: 180, step: 1, displayUnit: 'deg' },
+      { id: 'rotZ', label: 'Roll (Z)', type: 'range', min: -180, max: 180, step: 1, displayUnit: 'deg' },
+      {
+        id: 'hiddenBack', label: 'Hidden Back', type: 'select',
+        options: [
+          { value: 'remove', label: 'Remove' },
+          { value: 'show', label: 'Show' },
+        ],
+      },
+      { type: 'section', label: 'Noise' },
+      { id: 'noiseAmount', label: 'Noise Amount', type: 'range', min: 0, max: 1.5, step: 0.01, randomMin: 0.1, randomMax: 0.8 },
+      { id: 'noiseScale', label: 'Default Noise Scale', type: 'range', min: 0.005, max: 0.5, step: 0.005, showIf: (p) => !(p.noises || []).some((n) => n.enabled !== false) },
+      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+      { type: 'noiseList', source: 'flowfield' },
+    ],
+    /* end w3-gen-a */
     text: [
       { id: 'text', label: 'Text', type: 'textarea', rows: 2, placeholder: 'Type your text…' },
       {
@@ -3393,6 +3478,7 @@
     'squiggleSpiral', 'waveInterference', 'scaleTess', /* w2-gen-d */
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
     /* w2-gen-a */ 'truchet', 'aperiodic', /* end w2-gen-a */
+    /* w3-gen-a */ 'reactionDiffusion', 'noiseTorus', /* end w3-gen-a */
     'curveShape', /* w2-workflow */
   ];
   const presetOptionsFor = (system) => {

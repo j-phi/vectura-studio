@@ -128,6 +128,13 @@
         "params": {}
       },
       {
+        "id": "noisetorus-default",
+        "name": "Default",
+        "preset_system": "noiseTorus",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "object3d-default",
         "name": "Default",
         "preset_system": "object3d",
@@ -243,6 +250,13 @@
           "rotate": -130.8,
           "tilt": 23.2
         }
+      },
+      {
+        "id": "reactiondiffusion-default",
+        "name": "Default",
+        "preset_system": "reactionDiffusion",
+        "group": "Classic",
+        "params": {}
       },
       {
         "id": "rings-default",
@@ -1695,6 +1709,54 @@
           "warpAmp": 4,
           "warpFreq": 4,
           "phaseStep": 60
+        }
+      },
+      {
+        "id": "noisetorus-ghost-ring",
+        "name": "Ghost Ring",
+        "preset_system": "noiseTorus",
+        "group": "Studies",
+        "params": {
+          "hiddenBack": "show",
+          "ringCount": 60,
+          "minorRadius": 16,
+          "majorRadius": 62,
+          "noiseAmount": 0.6,
+          "noiseScale": 0.05,
+          "rotX": 75,
+          "rotY": 15,
+          "seed": 9
+        }
+      },
+      {
+        "id": "noisetorus-lumpy-donut",
+        "name": "Lumpy Donut",
+        "preset_system": "noiseTorus",
+        "group": "Studies",
+        "params": {
+          "ringCount": 80,
+          "noiseAmount": 0.45,
+          "noiseScale": 0.035,
+          "rotX": 58,
+          "rotZ": 25,
+          "seed": 3
+        }
+      },
+      {
+        "id": "noisetorus-parallel-bagel",
+        "name": "Parallel Bagel",
+        "preset_system": "noiseTorus",
+        "group": "Studies",
+        "params": {
+          "ringDirection": "parallel",
+          "ringCount": 40,
+          "ringSamples": 220,
+          "noiseAmount": 0.2,
+          "noiseScale": 0.03,
+          "rotX": 70,
+          "rotZ": 0,
+          "minorRadius": 28,
+          "seed": 5
         }
       },
       {
@@ -3257,6 +3319,69 @@
           "smoothing": 0,
           "simplify": 0,
           "curves": false
+        }
+      },
+      {
+        "id": "reactiondiffusion-cell-division",
+        "name": "Cell Division",
+        "preset_system": "reactionDiffusion",
+        "group": "Organic",
+        "params": {
+          "pattern": "cells",
+          "container": "circle",
+          "containerSize": 85,
+          "seedMode": "center",
+          "iterations": 2200,
+          "resolution": 100,
+          "level": 0.2
+        }
+      },
+      {
+        "id": "reactiondiffusion-coral-disc",
+        "name": "Coral Disc",
+        "preset_system": "reactionDiffusion",
+        "group": "Organic",
+        "params": {
+          "pattern": "coral",
+          "container": "circle",
+          "containerSize": 92,
+          "seedMode": "ring",
+          "seedCount": 7,
+          "iterations": 3000,
+          "resolution": 120,
+          "seed": 2
+        }
+      },
+      {
+        "id": "reactiondiffusion-maze-garden",
+        "name": "Maze Garden",
+        "preset_system": "reactionDiffusion",
+        "group": "Organic",
+        "params": {
+          "pattern": "maze",
+          "container": "rectangle",
+          "containerSize": 90,
+          "seedMode": "scatter",
+          "seedCount": 14,
+          "iterations": 3500,
+          "resolution": 100,
+          "seed": 4
+        }
+      },
+      {
+        "id": "reactiondiffusion-spot-scatter",
+        "name": "Spot Scatter",
+        "preset_system": "reactionDiffusion",
+        "group": "Organic",
+        "params": {
+          "pattern": "spots",
+          "container": "margin",
+          "seedMode": "scatter",
+          "seedCount": 30,
+          "seedSize": 2.5,
+          "iterations": 2500,
+          "resolution": 90,
+          "seed": 7
         }
       },
       {

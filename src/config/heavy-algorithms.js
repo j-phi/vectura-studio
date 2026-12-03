@@ -12,6 +12,7 @@
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
     'marbling', /* w2-gen-c */
     'scaleTess', /* w2-gen-d */
+    /* w3-gen-a */ 'reactionDiffusion', 'noiseTorus', /* end w3-gen-a */
   ]);
   if (typeof module !== 'undefined' && module.exports) module.exports = Vectura.HEAVY_ALGORITHMS;
 }(typeof window !== 'undefined' ? window : globalThis));

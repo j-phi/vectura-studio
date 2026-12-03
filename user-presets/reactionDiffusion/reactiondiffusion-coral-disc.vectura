@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Coral Disc",
+  "meta": {
+    "presetId": "reactiondiffusion-coral-disc",
+    "group": "Organic",
+    "system": "reactionDiffusion",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "reactionDiffusion",
+      "params": {
+        "pattern": "coral",
+        "container": "circle",
+        "containerSize": 92,
+        "seedMode": "ring",
+        "seedCount": 7,
+        "iterations": 3000,
+        "resolution": 120,
+        "seed": 2
+      }
+    }
+  ]
+}

@@ -87,6 +87,10 @@
     diffGrowth: () => layerSvg(`<path d="M6 2.2c2 0 3.4 1.2 3.2 2.6s-1.6 1-1.2 2.4 1 2-.8 2.6-2.2-.8-3.2-.2-2.6.6-3-1S3.6 8 2.8 6.6s.4-2.6 1.6-3S5 2.2 6 2.2z"/>`),
     cellMosaic: () => layerSvg(`<path d="M2.5 3.2L6 2l3.5 1.4.6 3L8 9.8 4.4 10 2 7.2z M6 2L5.4 6.4 2 7.2 M5.4 6.4L8 9.8 M5.4 6.4l4.7.2"/>`),
     /* end w2-gen-b */
+    /* w3-gen-a */
+    reactionDiffusion: () => layerSvg(`<path d="M2 4.5c1-1.8 2.6-1.8 3.4-.4s2 1 2.6-.6 2-1 2.4.4M2 7.4c1.2-1.6 2.4-1.4 3.2 0s2.2.8 3-.6 1.4-.6 1.8 0M3 9.6c1.4-.8 2.6-.4 3.6.4"/>`),
+    noiseTorus: () => layerSvg(`<ellipse cx="6" cy="6" rx="4.6" ry="2.6"/><ellipse cx="6" cy="6" rx="1.8" ry="1"/><path d="M1.4 6c.4 2.4 2.4 3.4 4.6 3.4s4.2-1 4.6-3.4"/>`),
+    /* end w3-gen-a */
     shape:        () => layerSvg(`<path d="M6 1.5L10 3.75L10 8.25L6 10.5L2 8.25L2 3.75Z"/>`),
     polygon:      () => layerSvg(`<path d="M6 1.5L10.3 4.6L8.6 9.6H3.4L1.7 4.6Z"/>`),
     pen:          () => layerSvg(`<path d="M8.5 1.5L11 4L5 10H1.5V6.5L7.5 1.5ZM8.5 1.5L11 4M2 9.5L3.5 8"/>`),
