@@ -174,6 +174,16 @@
 
   const PS = () => Vectura.PlotSafety;
   const PJ = () => Vectura.PlotJob;
+  /* w3-output-b: one place that turns a job into the machine program for the profile's driver.
+     A GRBL profile (every profile that existed before wave 3) takes the unchanged PlotJob.toGcode path. */
+  const toProgram = (job, profile, opts) => {
+    if (profile && profile.driver === 'ebb') {
+      if (!Vectura.EbbProtocol) throw new Error('The EBB module did not load.');
+      return Vectura.EbbProtocol.toEbb(job, profile, opts);
+    }
+    return PJ().toGcode(job, profile, opts);
+  };
+  /* end w3-output-b */
   const getSettingsRoot = () => (DEPS && DEPS.SETTINGS) || Vectura.SETTINGS || {};
 
   // ---------------------------------------------------------------------------
@@ -474,7 +484,8 @@
     if (liveController()) throw new Error('Already connected. Disconnect first.');
     let transport;
     if (kind === 'sim') {
-      transport = new T.SimulatorTransport(Object.assign({ profile, speed: session.simSpeed }, simOptionsOverride()));
+      const Sim = profile.driver === 'ebb' && T.EbbSimulatorTransport ? T.EbbSimulatorTransport : T.SimulatorTransport; // w3-output-b
+      transport = new Sim(Object.assign({ profile, speed: session.simSpeed }, simOptionsOverride()));
     } else {
       transport = new T.WebSerialTransport({ profile });
       if (o.port) transport.usePort(o.port);
@@ -1840,19 +1851,21 @@
       const profiles = Store.allProfiles();
       const cur = this.profile();
       const kindOf = (p) => (p.user ? 'custom' : (p.tested ? 'tested' : 'untested'));
-      const kindText = (k) => (k === 'tested' ? 'Tested' : k === 'custom' ? 'Custom' : 'Untested profile');
+      const kindText = (k, p) => (k === 'tested' ? 'Tested' : k === 'custom' ? 'Custom' : (p && p.driver === 'ebb' ? 'Untested on hardware' : 'Untested profile')); // w3-output-b: p added
       const sizeText = (p) => `${fmtSize(p.workArea.width, p.workArea.height)} \u00b7 ${p.pen.mechanism === 'z' ? 'Z-axis pen' : p.pen.mechanism === 'servo' ? 'Servo pen' : 'Custom pen'}`;
       const curKind = kindOf(cur);
       const selRow = h('div', { class: 'stp-selrow', id: 'stp-selected-profile', style: `--stp-card-color:${CARD_COLORS[curKind]}` },
         h('span', { class: 'stp-selrow-icon' }, bedIcon(cur)),
         h('span', { class: 'stp-selrow-name', text: cur.name }),
         h('span', { class: 'stp-hint stp-selrow-size', text: sizeText(cur), title: sizeText(cur) }),
-        h('span', { class: `stp-badge is-${curKind}`, text: kindText(curKind) }),
+        h('span', { class: `stp-badge is-${curKind}`, text: kindText(curKind, cur) }),
         h('span', { class: 'stp-spacer' }),
         h('span', { class: 'stp-selrow-actions' },
         cur.specs ? btn('\u24d8 Specs', () => this.openSpecs(cur, 'row'), '', { id: 'stp-specs-btn', title: `Manufacturer specifications for ${cur.name}`, 'aria-label': `Specifications for ${cur.name}`, dataset: { specsFor: cur.id } }) : null,
         btn(this.s.profilePicker ? 'Done' : 'Change', () => { this.s.profilePicker = !this.s.profilePicker; this.renderConnect(); }, '', { id: 'stp-change-profile', disabled: !!c, title: c ? 'Disconnect to change the plotter profile' : null, 'aria-expanded': String(!!this.s.profilePicker) })));
       const profSec = section('Plotter', selRow);
+      // w3-output-b: the EBB driver has only run against a simulator
+      if (cur.driver === 'ebb') profSec.appendChild(h('p', { class: 'stp-hint', id: 'stp-ebb-untested', text: 'Untested on hardware: this EBB (AxiDraw) driver was written from the public command documentation and has only run against a simulated plotter. Try it first with the pen removed and the carriage at the start corner.' }));
       if (this.s.profilePicker && !c) {
         const cards = h('div', { class: 'stp-cards', role: 'radiogroup', 'aria-label': 'Plotter profile' });
         profiles.forEach((p) => {
@@ -1866,7 +1879,7 @@
           h('span', { class: 'stp-card-preview' }, bedIcon(p)),
           h('span', { class: 'stp-card-name' }, h('i', { class: 'stp-card-dot' }), p.name),
           h('span', { class: 'stp-card-tag', text: sizeText(p) }),
-          h('span', { class: `stp-badge is-${kind}`, text: kindText(kind) }),
+          h('span', { class: `stp-badge is-${kind}`, text: kindText(kind, p) }),
           h('span', { class: 'stp-current-marker', text: 'SELECTED' }));
           cards.appendChild(h('div', { class: 'stp-cardwrap' }, cardBtn,
             p.specs ? btn('\u24d8', () => this.openSpecs(p, 'card'), 'stp-card-specs', { title: `Manufacturer specifications for ${p.name}`, 'aria-label': `Specifications for ${p.name}`, dataset: { specsFor: p.id } }) : null));
@@ -2691,7 +2704,7 @@
         job = this.s.job;
         if (!job.bounds.ok) throw new Error(this.overflowMessage(job.bounds));
         if (!job.pens.length) throw new Error('There is nothing to plot.');
-        gcode = PJ().toGcode(job, profile, { airPlot: settings.airPlot });
+        gcode = toProgram(job, profile, { airPlot: settings.airPlot });
       } catch (err) { this.s.plotMsg = err.message; this.renderPlot(); return null; }
       if (this.s.altJob) this.s.altJob = null;
       return this.runGcode('plot', job, gcode, { penChange: settings.penChange });
@@ -2751,7 +2764,7 @@
       try {
         const frame = PJ().frameJob(job0.bbox, profile, this.auxProfileArgs());
         if (!frame.bounds.ok) throw new Error(this.overflowMessage(frame.bounds));
-        const gcode = PJ().toGcode(frame, profile, {});
+        const gcode = toProgram(frame, profile, {});
         this.s.plotMsg = null;
         return this.runGcode('frame', frame, gcode);
       } catch (err) { this.s.plotMsg = err.message; this.renderPlot(); return null; }
@@ -2767,7 +2780,7 @@
       try {
         const job = PJ().scaleCheckJob(profile, Object.assign({ offsetX: sw.offsetX, offsetY: sw.offsetY }, this.auxProfileArgs()));
         if (!job.bounds.ok) throw new Error(this.overflowMessage(job.bounds));
-        const gcode = PJ().toGcode(job, profile, { airPlot: this.settings().airPlot });
+        const gcode = toProgram(job, profile, { airPlot: this.settings().airPlot });
         this.s.plotMsg = null;
         return this.runGcode('scale', job, gcode);
       } catch (err) { this.s.plotMsg = err.message; this.renderPlot(); return null; }
@@ -2799,7 +2812,7 @@
         const { profile, job } = this.buildSwatch();
         if (!job.bounds.ok) throw new Error(this.overflowMessage(job.bounds));
         this.s.altJob = { kind: 'swatch', label: 'test swatches', job };
-        const gcode = PJ().toGcode(job, profile, { airPlot: this.settings().airPlot });
+        const gcode = toProgram(job, profile, { airPlot: this.settings().airPlot });
         this.s.plotMsg = null;
         this.runGcode('swatch', job, gcode);
       } catch (err) { this.s.plotMsg = err.message; this.renderPlot(); }

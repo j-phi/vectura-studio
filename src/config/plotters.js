@@ -163,6 +163,27 @@
     specs: uunatekSpecs(UUNATEK_PHYSICAL[size]),
   });
 
+  /* w3-output-b */
+  // EBB (EiBotBoard) plotters: AxiDraw and compatible. UNTESTED ON HARDWARE (simulated transport only).
+  // The `ebb` block holds the board's own units: steps per mm, SC servo positions (83.3 ns units), pen move delays.
+  const ebbProfile = (id, name, width, height) => merge(BASE_PROFILE, {
+    id,
+    name,
+    vendor: 'EBB',
+    driver: 'ebb',
+    tested: false,
+    serial: { baudRate: 9600, lineEnding: '\r', rxBuffer: 64, filters: [{ usbVendorId: 0x04d8 }] },
+    workArea: { width, height },
+    pen: { mechanism: 'servo', servoUp: 'SP,1', servoDown: 'SP,0', downDelay: 0.25, upDelay: 0.25 },
+    motion: { drawFeed: 3000, travelFeed: 9000, jogFeed: 3000 },
+    // Conservative cap (the board allows about 18750 mm/min on one axis); a placeholder, not a vendor number.
+    limits: { maxFeedXY: 12000, maxJogFeed: 6000, edgeMargin: 2 },
+    gcode: { preamble: [], postamble: [] },
+    capabilities: { homing: false, resetsOnOpen: false },
+    ebb: { stepsPerMm: 80, maxStepRate: 25000, penUpPos: 18000, penDownPos: 14500, penUpMs: 250, penDownMs: 250, fifoDepth: 3 },
+  });
+  /* end w3-output-b */
+
   const PLOTTER_PROFILES = deepFreeze([
     uunatek('a3', 420, 297, true),
     uunatek('a2', 594, 420, false),
@@ -176,6 +197,11 @@
       workArea: { width: 300, height: 200 },
       pen: { mechanism: 'servo', servoUp: 'M5', servoDown: 'M3 S1000' },
     }),
+    /* w3-output-b */
+    ebbProfile('ebb-generic', 'Generic EBB (EiBotBoard)', 300, 218),
+    ebbProfile('axidraw-v3', 'AxiDraw V3 / SE/A4 (EBB)', 300, 218),
+    ebbProfile('axidraw-a3', 'AxiDraw V3/A3 / SE/A3 (EBB)', 430, 297),
+    /* end w3-output-b */
   ]);
 
   // Pen-type starting points (community-derived; always editable). drawFeed mm/min, downDelay seconds.

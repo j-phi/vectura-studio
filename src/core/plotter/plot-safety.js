@@ -246,7 +246,7 @@
   };
 
   // ---- Profile validation / normalization ----
-  const KNOWN_DRIVERS = ['grbl'];
+  const KNOWN_DRIVERS = ['grbl', 'ebb']; // w3-output-b: 'ebb' added
   const KNOWN_MECHANISMS = ['z', 'servo', 'custom'];
 
   const validateProfile = (p) => {
@@ -279,7 +279,12 @@
         if (pen[k] < pen.zMin || pen[k] > pen.zMax) errors.push('pen.' + k + ' must be within zMin..zMax.');
       });
     }
-    if (pen.mechanism === 'servo' || pen.mechanism === 'custom') {
+    if (p.driver === 'ebb') { // w3-output-b: EBB pen lift is SP/SC, not a G-code template; check its own numbers instead
+      const eb = p.ebb || {};
+      [['stepsPerMm', 1, 400], ['maxStepRate', 100, 25000], ['penUpPos', 1, 65535], ['penDownPos', 1, 65535], ['penUpMs', 0, 65535], ['penDownMs', 0, 65535]].forEach(([k, lo, hi]) => {
+        if (eb[k] !== undefined && (!isNum(eb[k]) || eb[k] < lo || eb[k] > hi)) errors.push('ebb.' + k + ' must be a number from ' + lo + ' to ' + hi + '.');
+      });
+    } else if (pen.mechanism === 'servo' || pen.mechanism === 'custom') {
       ['servoUp', 'servoDown'].forEach((k) => {
         if (typeof pen[k] !== 'string' || !pen[k].trim()) {
           errors.push('pen.' + k + ' template is required.');

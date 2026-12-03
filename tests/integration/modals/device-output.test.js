@@ -55,10 +55,10 @@ describe('Device output wizard', () => {
     saved.length = 0;
   });
 
-  test('menu item opens step 1 with the five machine types, and says files only', async () => {
+  test('menu item opens step 1 with the six machine types, and says files only', async () => {
     click('#btn-device-output');
     await waitFor(() => document.querySelector('.dvo-dialog'));
-    expect([...document.querySelectorAll('[data-type]')].map((n) => n.getAttribute('data-type')).sort()).toEqual(['axidraw', 'grbl', 'nextdraw', 'servo', 'uunatek']);
+    expect([...document.querySelectorAll('[data-type]')].map((n) => n.getAttribute('data-type')).sort()).toEqual(['axidraw', 'grbl', 'hpgl', 'nextdraw', 'servo', 'uunatek']);
     expect(document.querySelector('.dvo-files-only').textContent).toMatch(/Nothing is sent/);
   });
 
@@ -115,6 +115,29 @@ describe('Device output wizard', () => {
     expect(document.querySelector('#dvo-export').textContent).toMatch(/2 files/);
     click('#dvo-export');
     expect(saved.map((s) => s.name.split('.').pop()).sort()).toEqual(['py', 'svg']);
+  });
+
+  test('w3-output-b: HP-GL writes one .plt file, hides units, origin and Z pen heights, and says untested', async () => {
+    click('#btn-device-output');
+    await waitFor(() => document.querySelector('[data-type="hpgl"]'));
+    expect(document.querySelector('[data-type="hpgl"]').textContent).toMatch(/HP-GL file/);
+    click('[data-type="hpgl"]');
+    expect(document.querySelector('[data-model="hpgl-a3"]').textContent).toMatch(/not yet tested on hardware/);
+    click('[data-model="hpgl-a3"]');
+    await waitFor(() => document.querySelector('#dvo-time'));
+    expect(document.querySelector('[data-key="units"]')).toBeNull();
+    expect(document.querySelector('[data-key="origin"]')).toBeNull();
+    expect(document.querySelector('#dvo-f-penUp')).toBeNull();
+    expect(document.querySelector('#dvo-f-speedCmS')).toBeTruthy();
+    expect(document.querySelector('#dvo-names').textContent).toMatch(/\.plt/);
+    change('#dvo-f-speedCmS', 20);
+    await new Promise((r) => setTimeout(r, 400));
+    click('#dvo-export');
+    expect(saved.length).toBe(1);
+    expect(saved[0].name).toMatch(/\.plt$/);
+    const text = await new Promise((res) => { const fr = new window.FileReader(); fr.onload = () => res(fr.result); fr.readAsText(saved[0].blob); });
+    expect(text).toMatch(/^IN;\nVS20;\nSP1;/);
+    expect(text).toMatch(/PD-?\d+,-?\d+/);
   });
 
   test('bridging shows a before / after table', async () => {

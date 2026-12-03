@@ -11,8 +11,8 @@ const chk = (modelId, opts, bbox) => C.check(M.modelOf(modelId), opts || {}, { b
 const byId = (l, id) => l.find((c) => c.id === id);
 
 describe('output machine registry', () => {
-  test('has the five required machine types and every model points at a type', () => {
-    expect(M.OUTPUT_MACHINE_TYPES.map((t) => t.id).sort()).toEqual(['axidraw', 'grbl', 'nextdraw', 'servo', 'uunatek']);
+  test('has the six required machine types (five plus HP-GL, w3-output-b) and every model points at a type', () => {
+    expect(M.OUTPUT_MACHINE_TYPES.map((t) => t.id).sort()).toEqual(['axidraw', 'grbl', 'hpgl', 'nextdraw', 'servo', 'uunatek']);
     M.OUTPUT_MACHINE_MODELS.forEach((m) => {
       expect(M.typeOf(m.typeId)).toBeTruthy();
       expect(m.verify.length).toBeGreaterThan(20); // a "what to verify" note per model

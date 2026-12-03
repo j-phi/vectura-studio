@@ -167,7 +167,7 @@ describe('PlotSafety.validateProfile / normalizeProfile', () => {
     ['workArea negative', (p) => { p.workArea.width = -5; }],
     ['down above zMax', (p) => { p.pen.down = 11; }],
     ['down below zMin', (p) => { p.pen.zMin = 1; p.pen.up = 1; p.pen.down = 0.5; }],
-    ['unknown driver', (p) => { p.driver = 'ebb'; }],
+    ['unknown driver', (p) => { p.driver = 'plt-unknown'; }],
     ['unknown mechanism', (p) => { p.pen.mechanism = 'magic'; }],
     ['servo template blocked', (p) => { p.pen.mechanism = 'servo'; p.pen.servoDown = '$110=5000'; }],
     ['servo template missing', (p) => { p.pen.mechanism = 'custom'; p.pen.servoUp = ''; }],
