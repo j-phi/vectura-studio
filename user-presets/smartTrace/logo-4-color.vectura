@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Logo, 4 Colors",
+  "meta": { "presetId": "smarttrace-logo-4-color", "group": "Logos", "system": "smartTrace", "savedAt": 0 },
+  "layers": [ { "type": "smartTrace", "params": { "mode": "shapes", "colors": 4, "dropBackground": true, "penPerColor": true, "speckle": 0.6, "cornerThreshold": 48, "traceSmoothing": 25 } } ]
+}

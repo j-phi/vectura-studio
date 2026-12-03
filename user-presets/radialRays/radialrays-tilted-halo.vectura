@@ -1,0 +1,33 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Tilted Halo",
+  "meta": {
+    "presetId": "radialrays-tilted-halo",
+    "group": "Classic",
+    "system": "radialRays",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "radialRays",
+      "params": {
+        "holeRadius": 30,
+        "ringCount": 5,
+        "spokeCount": 120,
+        "stagger": 33,
+        "rayLength": 10,
+        "ringGap": 2,
+        "gapLaw": "geometric",
+        "gapGrowth": 15,
+        "dashCount": 2,
+        "dashGap": 30,
+        "tilt": 55,
+        "tiltDirection": -20,
+        "haloRings": 2,
+        "haloLength": 18,
+        "showHole": true
+      }
+    }
+  ]
+}

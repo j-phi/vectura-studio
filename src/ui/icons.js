@@ -52,8 +52,17 @@
     terrain:      () => layerSvg(`<path d="m4 1.5 2 4 2.5-2.5 2.5 7.5H1L4 1.5z"/>`),
     pattern:      () => layerSvg(`<rect width="3.5" height="4.5" x="1.5" y="1.5" rx=".5"/><rect width="3.5" height="2.5" x="7" y="1.5" rx=".5"/><rect width="3.5" height="4.5" x="7" y="6" rx=".5"/><rect width="3.5" height="2.5" x="1.5" y="8" rx=".5"/>`),
     svgDistort:   () => layerSvg(`<rect x="1.5" y="2" width="9" height="8" rx="1"/><path d="M3 6.5l1.5-2 1.5 2.5 1-1.5 2 2" stroke-width="1.2"/><path d="M3.5 1.5h5" stroke-linecap="round"/>`),
+    curveShape:   () => layerSvg(`<path d="M6 2L7.4 4.6L10 5L8 7L8.6 10L6 8.4L3.4 10L4 7L2 5L4.6 4.6Z"/>`), /* w2-workflow */
     stitch:       () => layerSvg(`<path d="M2 2L10 10M4 2L10 8M6 2L10 6M2 4L8 10M2 6L6 10"/>`),
     moire:        () => layerSvg(`<path d="M1 3q2.5-1.5 5 0t5 0M1 6q2.5-1.5 5 0t5 0M1 9q2.5-1.5 5 0t5 0"/>`),
+    /* w2-gen-c */
+    marbling:     () => layerSvg(`<circle cx="6" cy="6" r="1.6"/><circle cx="6" cy="6" r="3.4"/><path d="M1.5 9.5q2.5-2 4.5 0t4.5 0"/>`),
+    radialRays:   () => layerSvg(`<circle cx="6" cy="6" r="1.3"/><path d="M6 1.5v2M6 8.5v2M1.5 6h2M8.5 6h2M2.8 2.8l1.4 1.4M7.8 7.8l1.4 1.4M9.2 2.8L7.8 4.2M4.2 7.8L2.8 9.2"/>`),
+    /* end w2-gen-c */
+    /* w2-gen-a */
+    truchet:      () => layerSvg(`<path d="M1 4a3 3 0 0 0 3-3M5 1a3 3 0 0 0 3 3M1 8a3 3 0 0 1 3 3M11 4a3 3 0 0 0-3 3M8 11a3 3 0 0 0 3-3"/>`),
+    aperiodic:    () => layerSvg(`<path d="M6 1l3.5 3.5L6 8 2.5 4.5zM2.5 4.5L1 9l5-1M9.5 4.5L11 9 6 8"/>`),
+    /* end w2-gen-a */
     spirograph:   () => layerSvg(`<path d="M6 6c1.8-3.1 5-2.2 4.3.5S6.8 9.7 4.9 8.5 2.7 4.5 5.2 3.7 8.4 5.3 7.5 7.4"/><circle cx="6" cy="6" r=".7" fill="currentColor" stroke="none"/>`),
     spiralizer: () => layerSvg(`<path d="M2.2 2.8C2.2 1.5 9.8 2.1 9.8 3.4 9.8 4.7 2.2 4.1 2.2 5.4 2.2 6.7 9.8 6.1 9.8 7.4 9.8 8.7 2.2 8.1 2.2 9.4"/>`),
     polyhedron:   () => layerSvg(`<path d="M6 1.5 10 3.8v4.4L6 10.5 2 8.2V3.8z"/><path d="M2 3.8 6 6l4-2.2"/><path d="M6 6v4.5"/>`),
@@ -69,9 +78,15 @@
     text:         () => layerSvg(`<path d="M2.3 10 6 2l3.7 8" /><path d="M3.7 6.6h4.6"/>`),
     halftone:     () => layerSvg(`<circle cx="3.2" cy="3.4" r="1.7" fill="currentColor" stroke="none"/><circle cx="8.4" cy="3.6" r=".9" fill="currentColor" stroke="none"/><circle cx="3.5" cy="8.4" r="1" fill="currentColor" stroke="none"/><circle cx="8.4" cy="8.2" r="1.8" fill="currentColor" stroke="none"/>`),
     imageWeave:   () => layerSvg(`<path d="M1.4 3.3q2.3 1.8 4.6 0t4.6 0"/><path d="M1.4 6q2.3 1.8 4.6 0t4.6 0"/><path d="M1.4 8.7q2.3 1.8 4.6 0t4.6 0"/>`),
+    smartTrace:   () => layerSvg(`<path d="M1.6 9.4C1.6 4 4 2 6 2s4.4 2 4.4 7.4z"/><circle cx="6" cy="6.6" r="1.2"/>`)/* w2-image-c */,
     imageTrace:   () => layerSvg(`<path d="M1.6 2.6h8.8M1.6 5.2h8.8M1.6 7.8h8.8"/><path d="M2.2 10 5 1.8M5 10l2.8-8.2"/>`),
     squiggleSpiral: () => layerSvg(`<path d="M6 6.2q.5-.6 1 0t.2 1.2-1.3.9-1.8-.2-.8-1.9.9-1.9 2.2-.6 2.3.7.8 2.4"/>`),
+    scaleTess: () => layerSvg(`<path d="M1 6a2.5 2.5 0 0 1 5 0M3.5 6a1 1 0 0 1 2 0M6 6a2.5 2.5 0 0 1 5 0M8.5 6a1 1 0 0 1 2 0M3.5 10a2.5 2.5 0 0 1 5 0M6 10a1 1 0 0 1 0 0"/>`), // w2-gen-d
     waveInterference: () => layerSvg(`<circle cx="4.2" cy="6" r="1.4"/><circle cx="4.2" cy="6" r="3.2"/><circle cx="7.8" cy="6" r="1.4"/><circle cx="7.8" cy="6" r="3.2"/>`),
+    /* w2-gen-b */
+    diffGrowth: () => layerSvg(`<path d="M6 2.2c2 0 3.4 1.2 3.2 2.6s-1.6 1-1.2 2.4 1 2-.8 2.6-2.2-.8-3.2-.2-2.6.6-3-1S3.6 8 2.8 6.6s.4-2.6 1.6-3S5 2.2 6 2.2z"/>`),
+    cellMosaic: () => layerSvg(`<path d="M2.5 3.2L6 2l3.5 1.4.6 3L8 9.8 4.4 10 2 7.2z M6 2L5.4 6.4 2 7.2 M5.4 6.4L8 9.8 M5.4 6.4l4.7.2"/>`),
+    /* end w2-gen-b */
     shape:        () => layerSvg(`<path d="M6 1.5L10 3.75L10 8.25L6 10.5L2 8.25L2 3.75Z"/>`),
     polygon:      () => layerSvg(`<path d="M6 1.5L10.3 4.6L8.6 9.6H3.4L1.7 4.6Z"/>`),
     pen:          () => layerSvg(`<path d="M8.5 1.5L11 4L5 10H1.5V6.5L7.5 1.5ZM8.5 1.5L11 4M2 9.5L3.5 8"/>`),
@@ -92,9 +107,20 @@
     'shape-oval':    () => '<ellipse cx="12" cy="12" rx="7.2" ry="5.8" fill="none" stroke="currentColor" stroke-width="1.8" />',
     'shape-line':    () => '<line x1="5" y1="19" x2="19" y2="5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="5" cy="19" r="1.3" fill="currentColor" /><circle cx="19" cy="5" r="1.3" fill="currentColor" />',
     'shape-polygon': () => '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    /* w2-workflow */
+    'shape-star': () => '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />',
+    'shape-heart': () => '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />',
+    'shape-spiral': () => '<path d="M12 12a1.5 1.5 0 0 1 3 0 3 3 0 0 1-6 0 4.5 4.5 0 0 1 9 0 6 6 0 0 1-12 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />',
+    'shape-spirograph': () => '<path d="M16 8.5a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M13 13.7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M19 13.7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />',
+    'shape-lissajous': () => '<path d="M12 12C9 7 3 8 3 12s6 5 9 0 9-5 9 0-6 5-9 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />',
+    'shape-rose': () => '<path d="M12 12c-1.5-3-1.5-6 0-8 1.5 2 1.5 5 0 8 3-1.5 6-1.5 8 0-2 1.5-5 1.5-8 0 1.5 3 1.5 6 0 8-1.5-2-1.5-5 0-8-3 1.5-6 1.5-8 0 2-1.5 5-1.5 8 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />',
+    /* end w2-workflow */
     hand:            () => '<path d="M7 12V6.5c0-.8.6-1.5 1.4-1.5.7 0 1.3.6 1.3 1.4V12m0-5.3V5c0-.8.6-1.4 1.4-1.4s1.4.6 1.4 1.4v6.9m0-5.1V5.3c0-.8.6-1.4 1.4-1.4s1.4.6 1.4 1.4V13m0-3.6V8.5c0-.8.6-1.4 1.4-1.4s1.4.6 1.4 1.4v6.8c0 2.5-1.6 4.7-4 5.5l-2.1.7c-2.5.9-5.3-.4-6.2-2.9L5 12.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />',
     pen:             () => '<path d="M12 2.2L20.2 10.2L14.8 21.8H9.2L3.8 10.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><circle cx="12" cy="11.6" r="1.7" fill="currentColor" /><path d="M9.5 16.2L12 18.3L14.5 16.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /><line x1="5" y1="20.5" x2="19" y2="20.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" /><circle cx="5" cy="20.5" r="1.3" fill="currentColor" /><circle cx="19" cy="20.5" r="1.3" fill="currentColor" />',
     'pen-draw':      () => '<path d="M12 2.2L20.2 10.2L14.8 21.8H9.2L3.8 10.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><circle cx="12" cy="11.6" r="1.6" fill="currentColor" />',
+    /* w2-workflow */
+    'pen-freehand':  () => '<path d="M3 17c3-9 6-9 8-4s5 4 10-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />',
+    /* end w2-workflow */
     'pen-add':       () => '<path d="M5 12h14M12 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.4" />',
     'pen-delete':    () => '<path d="M6 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.4" />',
     'pen-anchor':    () => '<circle cx="12" cy="12" r="2" fill="currentColor" /><path d="M3.5 12h5M15.5 12h5M12 3.5v5M12 15.5v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />',

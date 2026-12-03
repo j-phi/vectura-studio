@@ -9,6 +9,13 @@
   if (!Array.isArray(Vectura.PRESETS)) Vectura.PRESETS = [];
   Vectura.PRESETS.push(...[
       {
+        "id": "aperiodic-default",
+        "name": "Default",
+        "preset_system": "aperiodic",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "attractor-default",
         "name": "Default",
         "preset_system": "attractor",
@@ -26,6 +33,27 @@
         "id": "booleangroup3d-default",
         "name": "Default",
         "preset_system": "booleanGroup3d",
+        "group": "Classic",
+        "params": {}
+      },
+      {
+        "id": "cellmosaic-default",
+        "name": "Default",
+        "preset_system": "cellMosaic",
+        "group": "Classic",
+        "params": {}
+      },
+      {
+        "id": "curveshape-default",
+        "name": "Default",
+        "preset_system": "curveShape",
+        "group": "Classic",
+        "params": {}
+      },
+      {
+        "id": "diffgrowth-default",
+        "name": "Default",
+        "preset_system": "diffGrowth",
         "group": "Classic",
         "params": {}
       },
@@ -86,6 +114,13 @@
         "params": {}
       },
       {
+        "id": "marbling-default",
+        "name": "Default",
+        "preset_system": "marbling",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "moire-default",
         "name": "Default",
         "preset_system": "moire",
@@ -129,6 +164,13 @@
           "rotate": 38.3,
           "tilt": 0
         }
+      },
+      {
+        "id": "radialrays-default",
+        "name": "Default",
+        "preset_system": "radialRays",
+        "group": "Classic",
+        "params": {}
       },
       {
         "id": "rainfall-default",
@@ -210,6 +252,13 @@
         "params": {}
       },
       {
+        "id": "scaletess-default",
+        "name": "Default",
+        "preset_system": "scaleTess",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "scene3d-default",
         "name": "Default",
         "preset_system": "scene3d",
@@ -234,6 +283,13 @@
         "id": "shapepack-default",
         "name": "Default",
         "preset_system": "shapePack",
+        "group": "Classic",
+        "params": {}
+      },
+      {
+        "id": "smarttrace-default",
+        "name": "Default",
+        "preset_system": "smartTrace",
         "group": "Classic",
         "params": {}
       },
@@ -329,11 +385,55 @@
         }
       },
       {
+        "id": "truchet-default",
+        "name": "Default",
+        "preset_system": "truchet",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "waveinterference-default",
         "name": "Default",
         "preset_system": "waveInterference",
         "group": "Classic",
         "params": {}
+      },
+      {
+        "id": "aperiodic-kites-and-darts",
+        "name": "Kites and Darts",
+        "preset_system": "aperiodic",
+        "group": "Classic",
+        "params": {
+          "tiling": "penroseP2",
+          "tileScale": 22,
+          "drawOutline": true,
+          "drawArcs": true
+        }
+      },
+      {
+        "id": "aperiodic-octagon-inset",
+        "name": "Octagon Inset",
+        "preset_system": "aperiodic",
+        "group": "Studies",
+        "params": {
+          "tiling": "ammannBeenker",
+          "tileScale": 18,
+          "drawOutline": true,
+          "drawInset": true,
+          "insetAmount": 35
+        }
+      },
+      {
+        "id": "aperiodic-penrose-tracks",
+        "name": "Penrose Tracks",
+        "preset_system": "aperiodic",
+        "group": "Classic",
+        "params": {
+          "tiling": "penroseP3",
+          "tileScale": 16,
+          "drawOutline": false,
+          "drawArcs": true
+        }
       },
       {
         "id": "attractor-aizawa-shell",
@@ -453,6 +553,152 @@
           "alignWeight": 1.5,
           "cohWeight": 0.9,
           "alignDist": 30
+        }
+      },
+      {
+        "id": "cellmosaic-noise-cobbles",
+        "name": "Noise Cobbles",
+        "preset_system": "cellMosaic",
+        "group": "Mosaic",
+        "params": {
+          "cells": 420,
+          "sizeField": "noise",
+          "noiseScale": 0.018,
+          "sizeRatio": 5,
+          "gap": 0.9,
+          "contours": 3,
+          "contourSpacing": 0.9,
+          "fillet": 1.5,
+          "seed": 12
+        }
+      },
+      {
+        "id": "cellmosaic-pebble-field",
+        "name": "Pebble Field",
+        "preset_system": "cellMosaic",
+        "group": "Mosaic",
+        "params": {
+          "cells": 260,
+          "sizeField": "uniform",
+          "relax": 10,
+          "gap": 2,
+          "contours": 4,
+          "contourSpacing": 1.1,
+          "fillet": 6,
+          "seed": 9
+        }
+      },
+      {
+        "id": "cellmosaic-stained-glass",
+        "name": "Stained Glass",
+        "preset_system": "cellMosaic",
+        "group": "Mosaic",
+        "params": {
+          "cells": 160,
+          "sizeField": "radial",
+          "sizeRatio": 6,
+          "gap": 1.6,
+          "contours": 2,
+          "contourSpacing": 1.4,
+          "fillet": 3,
+          "seed": 4
+        }
+      },
+      {
+        "id": "curveshape-heart",
+        "name": "Heart",
+        "preset_system": "curveShape",
+        "group": "Classic",
+        "params": {
+          "kind": "heart",
+          "heartWidth": 100,
+          "size": 70
+        }
+      },
+      {
+        "id": "curveshape-pentagram",
+        "name": "Pentagram",
+        "preset_system": "curveShape",
+        "group": "Classic",
+        "params": {
+          "kind": "star",
+          "points": 5,
+          "innerRatio": 0.382,
+          "size": 70
+        }
+      },
+      {
+        "id": "curveshape-rose-5-2",
+        "name": "Rose (5/2)",
+        "preset_system": "curveShape",
+        "group": "Classic",
+        "params": {
+          "kind": "rose",
+          "petals": 5,
+          "petalDenominator": 2,
+          "size": 75
+        }
+      },
+      {
+        "id": "curveshape-rose",
+        "name": "Rose (5 Petals)",
+        "preset_system": "curveShape",
+        "group": "Classic",
+        "params": {
+          "kind": "rose",
+          "petals": 5,
+          "petalDenominator": 1,
+          "size": 75
+        }
+      },
+      {
+        "id": "diffgrowth-brain-fold",
+        "name": "Brain Fold",
+        "preset_system": "diffGrowth",
+        "group": "Organic",
+        "params": {
+          "boundary": "margin",
+          "startSize": 30,
+          "spacing": 2.6,
+          "iterations": 170,
+          "maxNodes": 8000,
+          "growth": 3,
+          "alignment": 0.5,
+          "attraction": 0.6,
+          "repulsion": 0.9,
+          "seed": 21
+        }
+      },
+      {
+        "id": "diffgrowth-coral-reef",
+        "name": "Coral Reef",
+        "preset_system": "diffGrowth",
+        "group": "Organic",
+        "params": {
+          "boundary": "circle",
+          "boundarySize": 92,
+          "spacing": 2,
+          "iterations": 300,
+          "maxNodes": 9000,
+          "curl": 0.25,
+          "repulsion": 0.7,
+          "seed": 7
+        }
+      },
+      {
+        "id": "diffgrowth-fern-line",
+        "name": "Fern Line",
+        "preset_system": "diffGrowth",
+        "group": "Organic",
+        "params": {
+          "boundary": "rectangle",
+          "boundarySize": 80,
+          "startShape": "line",
+          "startSize": 80,
+          "spacing": 2.2,
+          "iterations": 220,
+          "curl": -0.4,
+          "seed": 3
         }
       },
       {
@@ -625,6 +871,34 @@
           "smoothing": 0,
           "simplify": 0,
           "curves": false
+        }
+      },
+      {
+        "id": "dotscreen-cross-lattice-moire",
+        "name": "Cross Lattice Moire",
+        "preset_system": "halftone",
+        "group": "Lattice",
+        "params": {
+          "glyphMode": true,
+          "glyphLattice": "square",
+          "glyphShape": "plus",
+          "dotSpacing": 3.6,
+          "gridAngle": 14,
+          "glyphMaxSize": 1.5,
+          "glyphMinSize": 0.3,
+          "glyphSizeSource": "tone",
+          "glyphAngleSource": "tone",
+          "glyphAngle": 0,
+          "glyphAngleRange": 28,
+          "glyphAspectSource": "fixed",
+          "glyphBands": 1,
+          "glyphMerge": true,
+          "dotThreshold": 6,
+          "maxDots": 9000,
+          "brightness": 0,
+          "contrast": 12,
+          "gamma": 1,
+          "invert": false
         }
       },
       {
@@ -1107,6 +1381,60 @@
         }
       },
       {
+        "id": "weave-block-bars",
+        "name": "Block Bars",
+        "preset_system": "imageWeave",
+        "group": "Engraving",
+        "params": {
+          "weaveStyle": "block",
+          "lineCount": 110,
+          "lineAngle": 0,
+          "ribbonWidth": 92,
+          "widthGamma": 1,
+          "ribbonCutoff": 10,
+          "widthPasses": 3,
+          "passGap": 0.45,
+          "blockWidth": 5,
+          "posterLevels": 5,
+          "reliefSource": "none",
+          "carrierAmp": 0,
+          "secondPenOffset": 0,
+          "contrast": 10,
+          "brightness": 0,
+          "blackPoint": 3,
+          "whitePoint": 97,
+          "invert": false
+        }
+      },
+      {
+        "id": "weave-engraved-portrait",
+        "name": "Engraved Portrait",
+        "preset_system": "imageWeave",
+        "group": "Engraving",
+        "params": {
+          "weaveStyle": "ribbon",
+          "lineCount": 170,
+          "lineAngle": -12,
+          "ribbonWidth": 100,
+          "widthGamma": 0.85,
+          "ribbonCutoff": 8,
+          "widthPasses": 4,
+          "passGap": 0.4,
+          "reliefSource": "mask",
+          "reliefAmount": 2.4,
+          "reliefBlur": 7,
+          "carrierAmp": 0,
+          "posterLevels": 0,
+          "secondPenOffset": 0,
+          "detail": 72,
+          "contrast": 12,
+          "brightness": 0,
+          "blackPoint": 3,
+          "whitePoint": 97,
+          "invert": false
+        }
+      },
+      {
         "id": "lissajous-clover",
         "name": "Clover",
         "preset_system": "lissajous",
@@ -1174,6 +1502,151 @@
           "damping": 0,
           "resolution": 400,
           "scale": 0.8
+        }
+      },
+      {
+        "id": "marbling-comb-feather",
+        "name": "Comb Feather",
+        "preset_system": "marbling",
+        "group": "Classic",
+        "params": {
+          "segment": 1.2,
+          "gestures": [
+            {
+              "type": "drop",
+              "x": 0,
+              "y": 0,
+              "radius": 50,
+              "rings": 14
+            },
+            {
+              "type": "drop",
+              "x": -60,
+              "y": 20,
+              "radius": 24,
+              "rings": 8
+            },
+            {
+              "type": "drop",
+              "x": 60,
+              "y": -20,
+              "radius": 24,
+              "rings": 8
+            },
+            {
+              "type": "comb",
+              "x": 0,
+              "y": 0,
+              "angle": 90,
+              "alpha": 45,
+              "spacing": 22,
+              "tines": 7
+            },
+            {
+              "type": "comb",
+              "x": 0,
+              "y": 0,
+              "angle": -90,
+              "alpha": 30,
+              "spacing": 22,
+              "tines": 7
+            }
+          ]
+        }
+      },
+      {
+        "id": "marbling-rake-stream",
+        "name": "Rake Stream",
+        "preset_system": "marbling",
+        "group": "Classic",
+        "params": {
+          "segment": 1.3,
+          "gestures": [
+            {
+              "type": "drop",
+              "x": -70,
+              "y": -30,
+              "radius": 28,
+              "rings": 9
+            },
+            {
+              "type": "drop",
+              "x": -20,
+              "y": 30,
+              "radius": 32,
+              "rings": 9
+            },
+            {
+              "type": "drop",
+              "x": 40,
+              "y": -20,
+              "radius": 26,
+              "rings": 9
+            },
+            {
+              "type": "drop",
+              "x": 85,
+              "y": 25,
+              "radius": 24,
+              "rings": 8
+            },
+            {
+              "type": "rake",
+              "x": 0,
+              "y": -25,
+              "angle": 0,
+              "alpha": 70,
+              "lambda": 14
+            },
+            {
+              "type": "rake",
+              "x": 0,
+              "y": 30,
+              "angle": 180,
+              "alpha": 70,
+              "lambda": 14
+            }
+          ]
+        }
+      },
+      {
+        "id": "marbling-swirl-pool",
+        "name": "Swirl Pool",
+        "preset_system": "marbling",
+        "group": "Classic",
+        "params": {
+          "segment": 1,
+          "gestures": [
+            {
+              "type": "drop",
+              "x": 0,
+              "y": 0,
+              "radius": 70,
+              "rings": 18
+            },
+            {
+              "type": "drop",
+              "x": 0,
+              "y": 0,
+              "radius": 30,
+              "rings": 8
+            },
+            {
+              "type": "swirl",
+              "x": 0,
+              "y": 0,
+              "angle": 260,
+              "radius": 90
+            },
+            {
+              "type": "rake",
+              "x": 0,
+              "y": 10,
+              "angle": 0,
+              "alpha": 40,
+              "lambda": 10
+            }
+          ]
         }
       },
       {
@@ -2145,6 +2618,92 @@
           "bulge": 4,
           "rotate": -22,
           "tilt": 31
+        }
+      },
+      {
+        "id": "radialrays-stacked-annuli",
+        "name": "Stacked Annuli",
+        "preset_system": "radialRays",
+        "group": "Classic",
+        "params": {
+          "holeRadius": 18,
+          "ringCount": 3,
+          "spokeCount": 60,
+          "stagger": 50,
+          "rayLength": 8,
+          "ringGap": 2,
+          "instances": 4,
+          "instanceOffsetX": 0,
+          "instanceOffsetY": 10,
+          "instanceScale": 22,
+          "instanceRotation": 6,
+          "haloRings": 0,
+          "centerY": -20
+        }
+      },
+      {
+        "id": "radialrays-sunburst-hole",
+        "name": "Sunburst Hole",
+        "preset_system": "radialRays",
+        "group": "Classic",
+        "params": {
+          "holeRadius": 24,
+          "ringCount": 6,
+          "spokeCount": 90,
+          "stagger": 50,
+          "rayLength": 9,
+          "ringGap": 3,
+          "haloRings": 2,
+          "haloLength": 16,
+          "haloJitter": 70,
+          "noiseRings": 2
+        }
+      },
+      {
+        "id": "radialrays-tilted-halo",
+        "name": "Tilted Halo",
+        "preset_system": "radialRays",
+        "group": "Classic",
+        "params": {
+          "holeRadius": 30,
+          "ringCount": 5,
+          "spokeCount": 120,
+          "stagger": 33,
+          "rayLength": 10,
+          "ringGap": 2,
+          "gapLaw": "geometric",
+          "gapGrowth": 15,
+          "dashCount": 2,
+          "dashGap": 30,
+          "tilt": 55,
+          "tiltDirection": -20,
+          "haloRings": 2,
+          "haloLength": 18,
+          "showHole": true
+        }
+      },
+      {
+        "id": "radialrays-wavy-arch",
+        "name": "Wavy Arch",
+        "preset_system": "radialRays",
+        "group": "Classic",
+        "params": {
+          "holeRadius": 14,
+          "ringCount": 4,
+          "spokeCount": 96,
+          "stagger": 25,
+          "rayLength": 28,
+          "ringGap": 6,
+          "archMode": true,
+          "archSweep": 200,
+          "archCenter": 0,
+          "waveAmp": 6,
+          "waveCycles": 2.5,
+          "waveGrow": 1.5,
+          "waveSpread": 8,
+          "haloRings": 0,
+          "centerY": 40,
+          "noiseRings": 1
         }
       },
       {
@@ -3228,6 +3787,43 @@
         }
       },
       {
+        "id": "scaleTess-fan-tiling-hex-pinwheel",
+        "name": "Fan Tiling Hex Pinwheel",
+        "preset_system": "scaleTess",
+        "group": "Studies",
+        "params": {
+          "mode": "hexFan",
+          "tileSize": 34,
+          "rowStagger": 0.5,
+          "threads": 12,
+          "fansPerTile": 2,
+          "fanTurn": 60,
+          "penCycle": 4,
+          "erosion": 0.25,
+          "erosionAngle": 90,
+          "erosionNoise": 0.6
+        }
+      },
+      {
+        "id": "scaleTess-scale-tessellation-seigaiha",
+        "name": "Scale Tessellation Seigaiha",
+        "preset_system": "scaleTess",
+        "group": "Classic",
+        "params": {
+          "mode": "scales",
+          "tileSize": 20,
+          "rowStagger": 0.5,
+          "arcsPerTile": 5,
+          "dotRing": true,
+          "dotSize": 0.6,
+          "dotCount": 16,
+          "occlusionOrder": "topDown",
+          "erosion": 0.35,
+          "erosionAngle": 90,
+          "erosionNoise": 0.6
+        }
+      },
+      {
         "id": "scene3d-cad-wireframe",
         "name": "CAD Wireframe",
         "preset_system": "scene3d",
@@ -3772,6 +4368,49 @@
           "padding": 1,
           "attempts": 400,
           "segments": 24
+        }
+      },
+      {
+        "id": "smarttrace-line-drawing-centerline",
+        "name": "Line Drawing, Centerline",
+        "preset_system": "smartTrace",
+        "group": "Line Art",
+        "params": {
+          "mode": "centerline",
+          "threshold": 50,
+          "speckle": 0.4,
+          "traceSmoothing": 50,
+          "pruneLength": 3
+        }
+      },
+      {
+        "id": "smarttrace-logo-4-color",
+        "name": "Logo, 4 Colors",
+        "preset_system": "smartTrace",
+        "group": "Logos",
+        "params": {
+          "mode": "shapes",
+          "colors": 4,
+          "dropBackground": true,
+          "penPerColor": true,
+          "speckle": 0.6,
+          "cornerThreshold": 48,
+          "traceSmoothing": 25
+        }
+      },
+      {
+        "id": "smarttrace-two-color-sharp",
+        "name": "Two Color, Sharp",
+        "preset_system": "smartTrace",
+        "group": "Logos",
+        "params": {
+          "mode": "shapes",
+          "colors": 2,
+          "dropBackground": true,
+          "penPerColor": false,
+          "speckle": 0.5,
+          "cornerThreshold": 40,
+          "traceSmoothing": 15
         }
       },
       {
@@ -5366,6 +6005,66 @@
         }
       },
       {
+        "id": "truchet-hex-tubes",
+        "name": "Hex Tubes",
+        "preset_system": "truchet",
+        "group": "Studies",
+        "params": {
+          "tileSet": "hex",
+          "tileSize": 14,
+          "tubeMode": true,
+          "tubeWidth": 16,
+          "weaveMix": 45,
+          "placement": "wave",
+          "fieldScale": 70,
+          "fieldWarp": 80
+        }
+      },
+      {
+        "id": "truchet-quadtree-smith",
+        "name": "Quadtree Smith",
+        "preset_system": "truchet",
+        "group": "Studies",
+        "params": {
+          "tileSet": "smith",
+          "tileSize": 28,
+          "splitDepth": 2,
+          "splitChance": 55,
+          "placement": "stripes",
+          "fieldScale": 50,
+          "fieldAngle": 30,
+          "fieldMix": 15
+        }
+      },
+      {
+        "id": "truchet-radial-ribbons",
+        "name": "Radial Ribbons",
+        "preset_system": "truchet",
+        "group": "Studies",
+        "params": {
+          "tileSet": "woven",
+          "tileSize": 10,
+          "tubeWidth": 22,
+          "crossGap": 5,
+          "placement": "radial",
+          "fieldScale": 45,
+          "fieldMix": 10
+        }
+      },
+      {
+        "id": "truchet-triple-tracks",
+        "name": "Triple Tracks",
+        "preset_system": "truchet",
+        "group": "Classic",
+        "params": {
+          "tileSet": "nested",
+          "tileSize": 16,
+          "arcLines": 3,
+          "lineGap": 9,
+          "placement": "random"
+        }
+      },
+      {
         "id": "waveinterference-moire-pair",
         "name": "Moire Pair",
         "preset_system": "waveInterference",
@@ -5692,6 +6391,26 @@
           "smoothing": 0.7000000000000001,
           "simplify": 0.7000000000000001,
           "curves": false
+        }
+      },
+      {
+        "id": "wavetable-eroding-sea",
+        "name": "Eroding Sea",
+        "preset_system": "wavetable",
+        "group": "Organic",
+        "params": {
+          "lines": 60,
+          "quantizeLevels": 6,
+          "quantizeSoftness": 0.3,
+          "spacingLaw": "easeIn",
+          "spacingAmount": 0.6,
+          "envelopeShape": "bump",
+          "envelopeWidth": 55,
+          "envelopeLift": -8,
+          "dropoutRamp": 0.7,
+          "dropoutDirection": "down",
+          "dropoutDash": 7,
+          "jitter": 0.3
         }
       },
       {

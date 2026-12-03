@@ -1541,6 +1541,11 @@
     if (typeof this.bindSendToPlotterButton === 'function') {
       this.bindSendToPlotterButton();
     }
+    /* w2-output */
+    if (typeof this.bindDeviceOutputButton === 'function') {
+      this.bindDeviceOutputButton();
+    }
+    /* end w2-output */
     if (typeof this.bindFileIoListeners === 'function') {
       this.bindFileIoListeners();
     }
@@ -1631,6 +1636,7 @@
     this.initPensSection();
     // Paper selector: the Paper section above Pens in the Pen / Paper tab.
     if (typeof this.initPaperSection === 'function') this.initPaperSection();
+    /* w2-ink-a */ if (typeof this.initInkSetSection === 'function') this.initInkSetSection(); /* end w2-ink-a */
     this.renderLayers();
     this.renderPens();
     this.initPaletteControls();
@@ -1784,6 +1790,12 @@
   if (window.Vectura?.UI?.PaperPanel?.installOn) {
     window.Vectura.UI.PaperPanel.installOn(UI.prototype);
   }
+
+  /* w2-ink-a */
+  if (window.Vectura?.UI?.InkSetPanel?.installOn) {
+    window.Vectura.UI.InkSetPanel.installOn(UI.prototype);
+  }
+  /* end w2-ink-a */
 
   // Phase 2 step 3: hand legacy IIFE-locals to shell/workspace.js.
   if (window.Vectura?.UI?.Workspace?.bind) {
@@ -2092,6 +2104,13 @@
   if (window.Vectura?.UI?.Modals?.SendToPlotter?.installOn) {
     window.Vectura.UI.Modals.SendToPlotter.installOn(UI.prototype);
   }
+
+  /* w2-output */
+  // Device output wizard (File > Device Output...): file export for GRBL, UUNATEK, AxiDraw and NextDraw machines.
+  if (window.Vectura?.UI?.Modals?.DeviceOutput?.installOn) {
+    window.Vectura.UI.Modals.DeviceOutput.installOn(UI.prototype);
+  }
+  /* end w2-output */
 
   // (Vectura aliased above)
   // Preserve namespace members other modules attach to window.Vectura.UI BEFORE

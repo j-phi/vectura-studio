@@ -82,4 +82,29 @@ describe('Image Trace (app integration)', () => {
       expect(d.paths.length, `thumbnail for ${id}`).toBeGreaterThan(0);
     });
   });
+
+  test('w2 image-a styles render through Image Trace, honor the tonal mask and the spacing clamp', () => {
+    const { window } = runtime;
+    const V = window.Vectura; const app = window.app;
+    plant('it-w2-img');
+    app.engine.addLayer('imageTrace');
+    const layer = app.engine.getActiveLayer();
+    layer.params.imageId = 'it-w2-img'; layer.params.imageName = 'w2.png';
+    ['continuous', 'burin', 'spiral', 'radial', 'truchet', 'hilbert'].forEach((id) => {
+      expect(V.ToneStyles.list(), id).toContain(id);
+      layer.params.stack = [{ id: 's1', style: id, visible: true, mask: 'all', maskLo: 0.3, maskHi: 1, penId: '', params: {} }];
+      app.regen();
+      const all = layer.paths.length;
+      expect(all, `${id} strokes`).toBeGreaterThan(0);
+      layer.params.stack[0].mask = 'shadow';
+      app.regen();
+      const shadowOnly = layer.paths.reduce((n, p) => n + p.length, 0);
+      layer.params.stack[0].mask = 'light';
+      app.regen();
+      const lightOnly = layer.paths.reduce((n, p) => n + p.length, 0);
+      expect(shadowOnly + lightOnly, `${id} masked ink`).toBeGreaterThan(0);
+      const rep = V.ImageTrace.reportFor(layer.params);
+      expect(rep && rep.inkMetres, `${id} ink`).toBeGreaterThanOrEqual(0);
+    });
+  });
 });

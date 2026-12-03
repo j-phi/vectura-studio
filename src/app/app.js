@@ -1082,6 +1082,7 @@
         return JSON.stringify([
           this.engine.exportState(), SETTINGS.pens, SETTINGS.paper,
           SETTINGS.paperSize, SETTINGS.paperWidth, SETTINGS.paperHeight, SETTINGS.paperOrientation,
+          SETTINGS.inkMix && SETTINGS.inkMix.count, // w2-ink-a: the Ink set pen count
         ]);
       } catch (_) { return `${Math.random()}`; }
     }
@@ -1157,6 +1158,7 @@
         confirmLabel: 'New canvas',
       }))) return false;
       const MACHINES = window.Vectura.MACHINES || {};
+      /* w2-presentation */ window.Vectura.UI?.Presentation?.fileBeforeReplace?.(); /* end w2-presentation */
       const state = this.captureState();
       state.engine.layers = [];
       state.engine.activeLayerId = null;
@@ -1199,6 +1201,7 @@
       this.currentRecentId = null; // a Save after New Canvas starts a new recent
       this.documentName = null;
       this.documentHandle = null; // New Canvas has no file to save over
+      /* w2-presentation */ window.Vectura.UI?.Presentation?.fileLoaded?.(null); /* end w2-presentation */
       this.render();
       return true;
     }
@@ -1381,6 +1384,8 @@
           globalLayerCount: SETTINGS.globalLayerCount,
           // Start Page: the special fill an opened piece was showing (kept only when set, so plain files are unchanged).
           ...(SETTINGS.startPageFill ? { startPageFill: clone(SETTINGS.startPageFill) } : {}),
+          // w2-ink-a: the Ink set pen count (absent when never set, so older files and plain documents are unchanged).
+          ...(SETTINGS.inkMix && Number.isFinite(Number(SETTINGS.inkMix.count)) ? { inkMix: { count: Number(SETTINGS.inkMix.count) } } : {}),
         },
         selectedLayerId: this.renderer.selectedLayerId,
         selectedLayerIds,
@@ -1488,6 +1493,15 @@
         }
       }
       SETTINGS.globalLayerCount = s.globalLayerCount ?? SETTINGS.globalLayerCount;
+      // w2-ink-a: restore the Ink set pen count; a file without one follows its pen list (the old behavior).
+      {
+        const mixCount = Number(s.inkMix && s.inkMix.count);
+        const rest = { ...(SETTINGS.inkMix || {}) };
+        delete rest.count;
+        SETTINGS.inkMix = Number.isFinite(mixCount) && mixCount >= 1
+          ? { ...rest, count: window.Vectura?.InkMix?.clampCount ? window.Vectura.InkMix.clampCount(mixCount) : mixCount }
+          : rest;
+      }
       if (this.engine && SETTINGS.paperSize) {
         this.engine.setProfile(SETTINGS.paperSize);
       }

@@ -1,0 +1,28 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Brain Fold",
+  "meta": {
+    "presetId": "diffgrowth-brain-fold",
+    "group": "Organic",
+    "system": "diffGrowth",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "diffGrowth",
+      "params": {
+        "boundary": "margin",
+        "startSize": 30,
+        "spacing": 2.6,
+        "iterations": 170,
+        "maxNodes": 8000,
+        "growth": 3,
+        "alignment": 0.5,
+        "attraction": 0.6,
+        "repulsion": 0.9,
+        "seed": 21
+      }
+    }
+  ]
+}

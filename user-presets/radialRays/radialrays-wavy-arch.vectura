@@ -1,0 +1,34 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Wavy Arch",
+  "meta": {
+    "presetId": "radialrays-wavy-arch",
+    "group": "Classic",
+    "system": "radialRays",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "radialRays",
+      "params": {
+        "holeRadius": 14,
+        "ringCount": 4,
+        "spokeCount": 96,
+        "stagger": 25,
+        "rayLength": 28,
+        "ringGap": 6,
+        "archMode": true,
+        "archSweep": 200,
+        "archCenter": 0,
+        "waveAmp": 6,
+        "waveCycles": 2.5,
+        "waveGrow": 1.5,
+        "waveSpread": 8,
+        "haloRings": 0,
+        "centerY": 40,
+        "noiseRings": 1
+      }
+    }
+  ]
+}

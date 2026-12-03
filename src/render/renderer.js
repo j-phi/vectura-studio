@@ -11394,6 +11394,9 @@
         ['weaveAngle',          'fillWeaveAngle'],
         ['weaveOver',           'fillWeaveOver'],
         ['weaveUnder',          'fillWeaveUnder'],
+        /* w2-fills */
+        ...((window.Vectura?.FILLS_GUIDED_CONFIG?.PARAMS || []).map(([recKey, paramKey]) => [recKey, paramKey])),
+        /* end w2-fills */
       ];
       let changed = false;
       const surviving = [];
@@ -11414,6 +11417,13 @@
       const prevLen = this.lastPaintedFillRefs.length;
       this.lastPaintedFillRefs = surviving;
       if (changed) engine.computeAllDisplayGeometry?.();
+      /* w2-fills: surface guided-fill warnings (they name the control to change) in the bucket hint */
+      if (changed && window.Vectura?.FillsExt) {
+        const msgs = [];
+        surviving.forEach((ref) => window.Vectura.FillsExt.notesFor(ref.fillId).forEach((n) => msgs.push(`${n.control}: ${n.message}`)));
+        if (msgs.length) this.app?.ui?.setPaintBucketHint?.(msgs[0]);
+      }
+      /* end w2-fills */
       if (surviving.length !== prevLen) this._notifyBatchState();
       return changed;
     }

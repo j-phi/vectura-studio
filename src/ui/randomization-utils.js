@@ -41,7 +41,7 @@
 
   // Layers whose noise stack lives in params.noises but has no source-specific rack, so the
   // wavetable rack and defs drive it (deep-audit F24: terrain and rainfall were never randomized).
-  const WAVE_RACK_LAYER_TYPES = new Set(['terrain', 'rainfall', 'moire']);
+  const WAVE_RACK_LAYER_TYPES = new Set(['terrain', 'rainfall', 'moire', 'radialRays' /* w2-gen-c */]);
 
   // Blends that read the field underneath. With nothing under the FIRST layer they cancel the
   // field (hatch/min) or leave it flat, which blanks the layer (deep-audit F16).

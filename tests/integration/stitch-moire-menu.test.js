@@ -96,4 +96,15 @@ describe('stitch and moire in the app', () => {
     expect(app.ui.ensureWavetableNoises(layer).length).toBe(1);
     expect(app.ui.ensureWavetableNoises(layer)[0].enabled).toBe(true);
   });
+
+  test('halftone Noise Rack starter row is ON so Noise Channel 1 is usable; Weave hosts no rack', () => {
+    const id = app.engine.addLayer('halftone');
+    const layer = app.engine.layers.find((l) => l.id === id) || app.engine.getActiveLayer();
+    const rows = app.ui.ensureWavetableNoises(layer);
+    expect(rows.length).toBe(1);
+    expect(rows[0].enabled).toBe(true);
+    const wid = app.engine.addLayer('imageWeave');
+    const weave = app.engine.layers.find((l) => l.id === wid) || app.engine.getActiveLayer();
+    expect(app.ui.ensureWavetableNoises(weave)).toEqual([]);
+  });
 });

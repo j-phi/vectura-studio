@@ -910,6 +910,83 @@
         ],
         infoKey: 'wavetable.continuity',
       },
+      /* w2-gen-d: envelope pack */
+      { type: 'section', label: 'Staircase' },
+      { id: 'quantizeLevels', label: 'Quantize Levels', type: 'range', min: 0, max: 32, step: 1, livePreview: true },
+      { id: 'quantizeSoftness', label: 'Step Softness', type: 'range', min: 0, max: 1, step: 0.05, showIf: (p) => (p.quantizeLevels || 0) >= 2, livePreview: true },
+      { type: 'section', label: 'Spacing and Thickness' },
+      {
+        id: 'spacingLaw',
+        label: 'Spacing Law',
+        type: 'select',
+        showIf: (p) => (p.lineStructure || 'horizontal') === 'horizontal',
+        options: [
+          { value: 'even', label: 'Even' },
+          { value: 'easeIn', label: 'Tight at Top' },
+          { value: 'easeOut', label: 'Tight at Bottom' },
+          { value: 'center', label: 'Tight at Center' },
+          { value: 'edges', label: 'Tight at Edges' },
+        ],
+      },
+      { id: 'spacingAmount', label: 'Spacing Amount', type: 'range', min: 0, max: 1, step: 0.05, showIf: (p) => (p.lineStructure || 'horizontal') === 'horizontal' && (p.spacingLaw || 'even') !== 'even', livePreview: true },
+      {
+        id: 'thicknessLaw',
+        label: 'Thickness Progression',
+        type: 'select',
+        showIf: (p) => (p.lineStructure || 'horizontal') === 'horizontal' && (p.continuity || 'none') === 'none',
+        options: [
+          { value: 'off', label: 'Off' },
+          { value: 'grow', label: 'Thicker Toward Bottom' },
+          { value: 'shrink', label: 'Thicker Toward Top' },
+          { value: 'center', label: 'Thickest at Center' },
+        ],
+      },
+      { id: 'thicknessPasses', label: 'Extra Passes', type: 'range', min: 0, max: 6, step: 1, showIf: (p) => (p.thicknessLaw || 'off') !== 'off' && (p.continuity || 'none') === 'none', livePreview: true },
+      { id: 'thicknessGap', label: 'Pass Gap', type: 'range', min: 0.1, max: 2, step: 0.05, displayUnit: 'mm', showIf: (p) => (p.thicknessLaw || 'off') !== 'off' && (p.continuity || 'none') === 'none', livePreview: true },
+      { id: 'jitter', label: 'Line Jitter', type: 'range', min: 0, max: 1, step: 0.05, showIf: (p) => (p.lineStructure || 'horizontal') === 'horizontal', livePreview: true },
+      { type: 'section', label: 'Envelope' },
+      {
+        id: 'envelopeShape',
+        label: 'Envelope Shape',
+        type: 'select',
+        options: [
+          { value: 'off', label: 'Off' },
+          { value: 'bump', label: 'Single Bump' },
+          { value: 'notch', label: 'Calm Center' },
+        ],
+      },
+      { id: 'envelopeWidth', label: 'Envelope Width', type: 'range', min: 5, max: 100, step: 1, displayUnit: '%', showIf: (p) => (p.envelopeShape || 'off') !== 'off', livePreview: true },
+      { id: 'envelopeCenter', label: 'Envelope Center', type: 'range', min: -50, max: 50, step: 1, displayUnit: '%', showIf: (p) => (p.envelopeShape || 'off') !== 'off', livePreview: true },
+      { id: 'envelopeLift', label: 'Bump Lift', type: 'range', min: -60, max: 60, step: 1, displayUnit: 'mm', showIf: (p) => p.envelopeShape === 'bump', livePreview: true },
+      { type: 'section', label: 'Polar Fan' },
+      {
+        id: 'fanMode',
+        label: 'Fan Mode',
+        type: 'select',
+        showIf: (p) => (p.lineStructure || 'horizontal') === 'horizontal',
+        options: [
+          { value: 'off', label: 'Off' },
+          { value: 'polar', label: 'Polar Fan' },
+        ],
+      },
+      { id: 'fanSweep', label: 'Fan Sweep', type: 'range', min: 20, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => p.fanMode === 'polar' && (p.lineStructure || 'horizontal') === 'horizontal', livePreview: true },
+      { id: 'fanInner', label: 'Inner Radius', type: 'range', min: 0, max: 80, step: 1, displayUnit: '%', showIf: (p) => p.fanMode === 'polar' && (p.lineStructure || 'horizontal') === 'horizontal', livePreview: true },
+      { type: 'section', label: 'Dropout' },
+      { id: 'dropoutRamp', label: 'Dropout Ramp', type: 'range', min: 0, max: 1, step: 0.05, showIf: (p) => (p.lineStructure || 'horizontal') === 'horizontal' && (p.continuity || 'none') === 'none', livePreview: true },
+      {
+        id: 'dropoutDirection',
+        label: 'Dropout Gradient',
+        type: 'select',
+        showIf: (p) => (p.dropoutRamp || 0) > 0 && (p.lineStructure || 'horizontal') === 'horizontal' && (p.continuity || 'none') === 'none',
+        options: [
+          { value: 'down', label: 'Toward Bottom' },
+          { value: 'up', label: 'Toward Top' },
+          { value: 'right', label: 'Toward Right' },
+          { value: 'left', label: 'Toward Left' },
+        ],
+      },
+      { id: 'dropoutDash', label: 'Dash Length', type: 'range', min: 2, max: 40, step: 1, displayUnit: 'mm', showIf: (p) => (p.dropoutRamp || 0) > 0 && (p.lineStructure || 'horizontal') === 'horizontal' && (p.continuity || 'none') === 'none', livePreview: true },
+      /* end w2-gen-d */
       { type: 'noiseList' },
       // layer-effects 4C: shared Falloff component, saved keys unchanged (edgeFade*, verticalFade*).
       { type: 'section', label: 'Edge Noise Dampening' },
@@ -1139,6 +1216,12 @@
       // — observed up to 7.4s locally (60s+ on CI) at resolution 215 × levels 35.
       { id: 'resolution', label: 'Resolution', type: 'range', min: 40, max: 240, step: 5, randomMax: 90, infoKey: 'topo.resolution' },
       { id: 'levels', label: 'Contour Levels', type: 'range', min: 4, max: 60, step: 1, randomMax: 20, infoKey: 'topo.levels' },
+      /* w2-fills */
+      { id: 'indexEvery', label: 'Index Every Nth', type: 'range', min: 0, max: 12, step: 1, randomMax: 0 },
+      { id: 'indexPenSlot', label: 'Index Pen (0 = Same)', type: 'range', min: 0, max: 8, step: 1, randomMax: 0, showIf: (p) => Number(p.indexEvery) >= 1 || !!p.indexCoast },
+      { id: 'indexCoast', label: 'Coastline At Sea Level', type: 'checkbox' },
+      { id: 'seaLevel', label: 'Sea Level', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => !!p.indexCoast },
+      /* end w2-fills */
       { type: 'noiseList' },
       { id: 'sensitivity', label: 'Sensitivity', type: 'range', min: 0.3, max: 2.5, step: 0.05, infoKey: 'topo.sensitivity' },
       // Randomize stays within +/-0.5: +/-1 pushes every contour level off the field and blanks the layer (F16).
@@ -1557,20 +1640,87 @@
         showIfBase: () => true,
         descKeyPrefix: 'fill',
       }) || []),
+      /* w2-image-e */
+      { type: 'section', label: 'Glyph Field' },
+      { id: 'glyphMode', label: 'Glyph Mode', type: 'checkbox' },
+      {
+        id: 'glyphLattice',
+        label: 'Lattice',
+        type: 'select',
+        options: [
+          { value: 'square', label: 'Square' },
+          { value: 'hex', label: 'Hex' },
+          { value: 'phyllotaxis', label: 'Golden Angle' },
+          { value: 'concentric', label: 'Concentric' },
+        ],
+        showIf: (p) => p.glyphMode === true,
+      },
+      {
+        id: 'glyphShape',
+        label: 'Glyph',
+        type: 'select',
+        options: [
+          { value: 'cross', label: 'Cross' },
+          { value: 'plus', label: 'Plus' },
+          { value: 'x', label: 'X' },
+          { value: 'dash', label: 'Dash' },
+          { value: 'ellipse', label: 'Ellipse' },
+          { value: 'circle', label: 'Circle' },
+          { value: 'tap', label: 'Pen Tap' },
+        ],
+        showIf: (p) => p.glyphMode === true,
+      },
+      { id: 'glyphMaxSize', label: 'Max Size', type: 'range', min: 0.1, max: 4, step: 0.05, displayUnit: '× pitch', showIf: (p) => p.glyphMode === true },
+      { id: 'glyphMinSize', label: 'Min Size', type: 'range', min: 0, max: 2, step: 0.05, displayUnit: '× pitch', showIf: (p) => p.glyphMode === true },
+      { id: 'glyphAngle', label: 'Glyph Angle', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => p.glyphMode === true },
+      { id: 'glyphAngleRange', label: 'Angle Range', type: 'range', min: 0, max: 180, step: 1, displayUnit: '°', showIf: (p) => p.glyphMode === true && p.glyphAngleSource !== 'fixed' },
+      { id: 'glyphAspectRange', label: 'Aspect Range', type: 'range', min: 1, max: 6, step: 0.1, showIf: (p) => p.glyphMode === true && p.glyphAspectSource !== 'fixed' },
+      ...['Size', 'Angle', 'Aspect'].map((name) => ({
+        id: `glyph${name}Source`,
+        label: `${name} Source`,
+        type: 'select',
+        options: [
+          { value: 'tone', label: 'Tone' },
+          { value: 'fixed', label: 'Fixed' },
+          { value: 'noise-1', label: 'Noise Channel 1' },
+          { value: 'noise-2', label: 'Noise Channel 2' },
+          { value: 'noise-3', label: 'Noise Channel 3' },
+          { value: 'noise-4', label: 'Noise Channel 4' },
+        ],
+        showIf: (p) => p.glyphMode === true,
+      })),
+      { id: 'glyphBands', label: 'Tone Bands (Pens)', type: 'range', min: 1, max: 4, step: 1, showIf: (p) => p.glyphMode === true },
+      { id: 'glyphMerge', label: 'Merge Overlapping Arms', type: 'checkbox', showIf: (p) => p.glyphMode === true },
+      /* end w2-image-e */
       { type: 'section', label: 'Tone' },
       { id: 'brightness', label: 'Brightness', type: 'range', min: -100, max: 100, step: 1, randomMin: -40, randomMax: 40 },
       { id: 'contrast', label: 'Contrast', type: 'range', min: -50, max: 100, step: 1 },
       { id: 'gamma', label: 'Gamma', type: 'range', min: 0.2, max: 3, step: 0.05 },
       { id: 'invert', label: 'Invert', type: 'checkbox' },
+      /* w2-image-e */
+      { type: 'noiseList' },
+      /* end w2-image-e */
     ],
     imageWeave: [
       { type: 'section', label: 'Source' },
       { id: 'imageSrc', label: 'Picture', type: 'imageUpload' },
       { type: 'section', label: 'Weave' },
+      /* w2-image-e */
+      {
+        id: 'weaveStyle',
+        label: 'Style',
+        type: 'select',
+        options: [
+          { value: 'wave', label: 'Wobble (classic)' },
+          { value: 'ribbon', label: 'Engraved Ribbon' },
+          { value: 'block', label: 'Stepped Bars' },
+        ],
+      },
+      /* end w2-image-e */
       { id: 'lineCount', label: 'Lines', type: 'range', min: 10, max: 600, step: 1 },
       { id: 'lineAngle', label: 'Line Angle', type: 'angle', min: -90, max: 90, step: 1, displayUnit: '°' },
-      { id: 'amplitude', label: 'Amplitude', type: 'range', min: 0, max: 12, step: 0.1, displayUnit: 'mm' },
-      { id: 'frequency', label: 'Frequency', type: 'range', min: 50, max: 10000, step: 50 },
+      { id: 'amplitude', label: 'Amplitude', type: 'range', min: 0, max: 12, step: 0.1, displayUnit: 'mm', showIf: (p) => !p.weaveStyle || p.weaveStyle === 'wave' },
+      { id: 'frequency', label: 'Frequency', type: 'range', min: 50, max: 10000, step: 50, showIf: (p) => !p.weaveStyle || p.weaveStyle === 'wave' },
       { id: 'detail', label: 'Detail', type: 'range', min: 10, max: 100, step: 1, displayUnit: '%' },
       {
         id: 'continuity',
@@ -1582,8 +1732,37 @@
           { value: 'double', label: 'Double' },
         ],
         infoKey: 'imageWeave.continuity',
+        showIf: (p) => !p.weaveStyle || p.weaveStyle === 'wave',
       },
-      { id: 'drawWhiteAreas', label: 'Draw White Areas', type: 'checkbox' },
+      { id: 'drawWhiteAreas', label: 'Draw White Areas', type: 'checkbox', showIf: (p) => !p.weaveStyle || p.weaveStyle === 'wave' },
+      /* w2-image-e */
+      { type: 'section', label: 'Ribbon Width', showIf: (p) => p.weaveStyle === 'ribbon' || p.weaveStyle === 'block' },
+      { id: 'ribbonWidth', label: 'Max Width', type: 'range', min: 10, max: 300, step: 5, displayUnit: '% of pitch', showIf: (p) => p.weaveStyle === 'ribbon' || p.weaveStyle === 'block' },
+      { id: 'widthGamma', label: 'Width Law (Gamma)', type: 'range', min: 0.2, max: 4, step: 0.05, showIf: (p) => p.weaveStyle === 'ribbon' || p.weaveStyle === 'block' },
+      { id: 'ribbonCutoff', label: 'Light Cutoff', type: 'range', min: 0, max: 60, step: 1, displayUnit: '%', showIf: (p) => p.weaveStyle === 'ribbon' || p.weaveStyle === 'block' },
+      { id: 'widthPasses', label: 'Width Passes', type: 'range', min: 1, max: 9, step: 1, showIf: (p) => p.weaveStyle === 'ribbon' || p.weaveStyle === 'block' },
+      { id: 'passGap', label: 'Pen Gap', type: 'range', min: 0.1, max: 2, step: 0.05, displayUnit: 'mm', showIf: (p) => p.weaveStyle === 'ribbon' || p.weaveStyle === 'block' },
+      { id: 'posterLevels', label: 'Posterize Levels', type: 'range', min: 0, max: 16, step: 1, showIf: (p) => p.weaveStyle === 'ribbon' || p.weaveStyle === 'block' },
+      { id: 'blockWidth', label: 'Cell Width', type: 'range', min: 0.5, max: 20, step: 0.5, displayUnit: 'mm', showIf: (p) => p.weaveStyle === 'block' },
+      { type: 'section', label: 'Relief & Ripple', showIf: (p) => p.weaveStyle === 'ribbon' || p.weaveStyle === 'block' },
+      {
+        id: 'reliefSource',
+        label: 'Relief Source',
+        type: 'select',
+        options: [
+          { value: 'tone', label: 'Tone Relief' },
+          { value: 'mask', label: 'Blurred Mask' },
+          { value: 'none', label: 'None' },
+        ],
+        showIf: (p) => p.weaveStyle === 'ribbon' || p.weaveStyle === 'block',
+      },
+      { id: 'reliefAmount', label: 'Relief', type: 'range', min: -20, max: 20, step: 0.1, displayUnit: 'mm', showIf: (p) => (p.weaveStyle === 'ribbon' || p.weaveStyle === 'block') && p.reliefSource !== 'none' },
+      { id: 'reliefBlur', label: 'Mask Blur', type: 'range', min: 0, max: 30, step: 0.5, displayUnit: 'mm', showIf: (p) => (p.weaveStyle === 'ribbon' || p.weaveStyle === 'block') && p.reliefSource === 'mask' },
+      { id: 'carrierAmp', label: 'Carrier Wave', type: 'range', min: 0, max: 8, step: 0.1, displayUnit: 'mm', showIf: (p) => p.weaveStyle === 'ribbon' || p.weaveStyle === 'block' },
+      { id: 'carrierLength', label: 'Carrier Length', type: 'range', min: 1, max: 60, step: 0.5, displayUnit: 'mm', showIf: (p) => (p.weaveStyle === 'ribbon' || p.weaveStyle === 'block') && Number(p.carrierAmp) > 0 },
+      { id: 'carrierShift', label: 'Carrier Row Shift', type: 'range', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => (p.weaveStyle === 'ribbon' || p.weaveStyle === 'block') && Number(p.carrierAmp) > 0 },
+      { id: 'secondPenOffset', label: 'Second Pen Offset', type: 'range', min: -3, max: 3, step: 0.05, displayUnit: 'mm', showIf: (p) => p.weaveStyle === 'ribbon' || p.weaveStyle === 'block' },
+      /* end w2-image-e */
       { type: 'section', label: 'Tone' },
       { id: 'brightness', label: 'Brightness', type: 'range', min: -100, max: 100, step: 1, randomMin: -40, randomMax: 40 },
       { id: 'contrast', label: 'Contrast', type: 'range', min: -50, max: 100, step: 1 },
@@ -1606,6 +1785,32 @@
       { type: 'section', label: 'Styles' },
       { id: 'stack', label: 'Styles', type: 'imageTraceStack' },
     ],
+    /* w2-image-c */
+    smartTrace: [
+      { type: 'section', label: 'Source' },
+      { id: 'imageSrc', label: 'Picture', type: 'imageUpload' },
+      { type: 'section', label: 'Trace' },
+      {
+        id: 'mode',
+        label: 'Mode',
+        type: 'select',
+        options: [
+          { value: 'shapes', label: 'Shapes (filled outlines)' },
+          { value: 'centerline', label: 'Centerline (strokes)' },
+        ],
+      },
+      { id: 'colors', label: 'Colors', type: 'range', min: 2, max: 16, step: 1, showIf: (p) => p.mode !== 'centerline' },
+      { id: 'dropBackground', label: 'Skip Background Color', type: 'checkbox', showIf: (p) => p.mode !== 'centerline' },
+      { id: 'penPerColor', label: 'One Pen Per Color', type: 'checkbox', showIf: (p) => p.mode !== 'centerline' },
+      { id: 'threshold', label: 'Threshold', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => p.mode === 'centerline' },
+      { id: 'invert', label: 'Invert', type: 'checkbox', showIf: (p) => p.mode === 'centerline' },
+      { type: 'section', label: 'Cleanup' },
+      { id: 'speckle', label: 'Speckle Filter', type: 'range', min: 0, max: 20, step: 0.1, displayUnit: 'mm²' },
+      { id: 'cornerThreshold', label: 'Corner Threshold', type: 'range', min: 5, max: 175, step: 1, displayUnit: '°', showIf: (p) => p.mode !== 'centerline' },
+      { id: 'traceSmoothing', label: 'Smoothing', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%' },
+      { id: 'pruneLength', label: 'Prune Length', type: 'range', min: 0, max: 30, step: 0.5, displayUnit: 'mm', showIf: (p) => p.mode === 'centerline' },
+    ],
+    /* end w2-image-c */
     squiggleSpiral: [
       { type: 'section', label: 'Spiral' },
       { id: 'spacing', label: 'Spacing', type: 'range', min: 0.8, max: 20, step: 0.1, displayUnit: 'mm', randomMin: 1.5, randomMax: 8 },
@@ -1740,6 +1945,89 @@
       { id: 's12phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: 'deg', showIf: (p) => (p.sourceCount ?? 3) >= 12 },
       { id: 's12amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 12 },
     ],
+    /* w2-gen-b */
+    diffGrowth: [
+      { type: 'section', label: 'Boundary' },
+      {
+        id: 'boundary', label: 'Boundary', type: 'select',
+        options: [
+          { value: 'circle', label: 'Circle' },
+          { value: 'rectangle', label: 'Rectangle' },
+          { value: 'margin', label: 'Page Margin' },
+        ],
+      },
+      { id: 'boundarySize', label: 'Boundary Size', type: 'range', min: 20, max: 100, step: 1, displayUnit: '%', randomMin: 60, randomMax: 100, showIf: (p) => p.boundary !== 'margin' },
+      { type: 'section', label: 'Start' },
+      {
+        id: 'startShape', label: 'Start Curve', type: 'select',
+        options: [
+          { value: 'loop', label: 'Closed Loop' },
+          { value: 'line', label: 'Open Line' },
+        ],
+      },
+      { id: 'startSize', label: 'Start Size', type: 'range', min: 2, max: 100, step: 1, displayUnit: 'mm', randomMin: 6, randomMax: 30 },
+      { type: 'section', label: 'Growth' },
+      { id: 'iterations', label: 'Growth Iterations', type: 'range', min: 10, max: 1500, step: 10, randomMin: 150, randomMax: 600 },
+      { id: 'spacing', label: 'Spacing', type: 'range', min: 0.8, max: 8, step: 0.1, displayUnit: 'mm', randomMin: 1.4, randomMax: 3.5 },
+      { id: 'maxNodes', label: 'Max Nodes', type: 'range', min: 200, max: 12000, step: 100, randomMin: 2000, randomMax: 6000 },
+      { id: 'growth', label: 'Growth Rate', type: 'range', min: 0, max: 10, step: 0.1, randomMin: 0.5, randomMax: 4 },
+      {
+        type: 'sectionHint',
+        showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.diffGrowth?.noticeForParams?.(p)),
+        text: (p) => window.Vectura?.AlgorithmRegistry?.diffGrowth?.noticeForParams?.(p)?.message || '',
+      },
+      { type: 'section', label: 'Forces' },
+      { id: 'attraction', label: 'Attraction', type: 'range', min: 0, max: 1, step: 0.01, randomMin: 0.3, randomMax: 0.8 },
+      { id: 'repulsion', label: 'Repulsion', type: 'range', min: 0, max: 2, step: 0.01, randomMin: 0.3, randomMax: 1.2 },
+      { id: 'alignment', label: 'Alignment', type: 'range', min: 0, max: 1, step: 0.01, randomMin: 0.1, randomMax: 0.7 },
+      { id: 'curl', label: 'Curl Bias', type: 'range', min: -1, max: 1, step: 0.01, randomMin: -0.5, randomMax: 0.5 },
+      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+      { type: 'section', label: 'Noise' },
+      { id: 'noiseInfluence', label: 'Noise Influence', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (p.noises || []).some((n) => n.enabled !== false) },
+      { type: 'noiseList', source: 'flowfield' },
+    ],
+    cellMosaic: [
+      { type: 'section', label: 'Cells' },
+      { id: 'cells', label: 'Cells', type: 'range', min: 8, max: 2500, step: 1, randomMin: 80, randomMax: 500 },
+      { id: 'relax', label: 'Relaxation', type: 'range', min: 0, max: 20, step: 1, randomMin: 3, randomMax: 10 },
+      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+      {
+        id: 'clip', label: 'Clip To', type: 'select',
+        options: [
+          { value: 'margin', label: 'Page Margin' },
+          { value: 'page', label: 'Page' },
+        ],
+      },
+      { type: 'section', label: 'Size Field' },
+      {
+        id: 'sizeField', label: 'Size Field', type: 'select',
+        options: [
+          { value: 'radial', label: 'Radial' },
+          { value: 'linear', label: 'Linear' },
+          { value: 'noise', label: 'Noise' },
+          { value: 'uniform', label: 'Uniform' },
+        ],
+      },
+      { id: 'sizeRatio', label: 'Size Ratio', type: 'range', min: 1, max: 12, step: 0.1, displayUnit: 'x', randomMin: 2, randomMax: 7, showIf: (p) => p.sizeField !== 'uniform' },
+      { id: 'invertField', label: 'Invert Field', type: 'checkbox', showIf: (p) => p.sizeField !== 'uniform' },
+      { id: 'fieldX', inlineGroup: 'pair-fieldX-cm', label: 'Center X', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => (p.sizeField || 'radial') === 'radial' },
+      { id: 'fieldY', inlineGroup: 'pair-fieldX-cm', label: 'Center Y', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => (p.sizeField || 'radial') === 'radial' },
+      { id: 'fieldAngle', label: 'Direction', type: 'range', min: 0, max: 360, step: 1, displayUnit: 'deg', showIf: (p) => p.sizeField === 'linear' },
+      { id: 'noiseScale', label: 'Default Noise Scale', type: 'range', min: 0.002, max: 0.1, step: 0.001, showIf: (p) => p.sizeField === 'noise' && !(p.noises || []).some((n) => n.enabled !== false) },
+      { type: 'section', label: 'Drawing' },
+      { id: 'gap', label: 'Gap Between Cells', type: 'range', min: 0, max: 10, step: 0.1, displayUnit: 'mm', randomMin: 0.4, randomMax: 3 },
+      { id: 'contours', label: 'Contours Per Cell', type: 'range', min: 1, max: 12, step: 1, randomMin: 1, randomMax: 6 },
+      { id: 'contourSpacing', label: 'Contour Spacing', type: 'range', min: 0.3, max: 6, step: 0.1, displayUnit: 'mm', randomMin: 0.6, randomMax: 2.5 },
+      { id: 'fillet', label: 'Fillet Radius', type: 'range', min: 0, max: 12, step: 0.1, displayUnit: 'mm', randomMin: 0, randomMax: 5 },
+      {
+        type: 'sectionHint',
+        showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.cellMosaic?.noticeForParams?.(p)),
+        text: (p) => window.Vectura?.AlgorithmRegistry?.cellMosaic?.noticeForParams?.(p)?.message || '',
+      },
+      { type: 'section', label: 'Noise' },
+      { type: 'noiseList', source: 'flowfield' },
+    ],
+    /* end w2-gen-b */
     text: [
       { id: 'text', label: 'Text', type: 'textarea', rows: 2, placeholder: 'Type your text…' },
       {
@@ -2209,6 +2497,81 @@
     ],
   };
 
+  /* w2-gen-d */
+  CONTROL_DEFS.scaleTess = [
+    { type: 'section', label: 'Tiles' },
+    {
+      id: 'mode',
+      label: 'Tile Mode',
+      type: 'select',
+      options: [
+        { value: 'scales', label: 'Fish Scales' },
+        { value: 'fans', label: 'Wave Fans' },
+        { value: 'hexFan', label: 'Hex String Fan' },
+      ],
+    },
+    { id: 'tileSize', label: 'Tile Size', type: 'range', min: 6, max: 80, step: 1, displayUnit: 'mm', randomMin: 12, randomMax: 36, livePreview: true },
+    { id: 'rowStagger', label: 'Row Stagger', type: 'range', min: 0, max: 1, step: 0.05, randomMin: 0, randomMax: 1, livePreview: true },
+    {
+      type: 'sectionHint',
+      showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.scaleTess?.noticeForParams?.(p)),
+      text: (p) => window.Vectura?.AlgorithmRegistry?.scaleTess?.noticeForParams?.(p)?.message || '',
+    },
+    { type: 'section', label: 'Scales and Fans', showIf: (p) => p.mode !== 'hexFan' },
+    { id: 'arcsPerTile', label: 'Arcs per Tile', type: 'range', min: 1, max: 10, step: 1, randomMin: 3, randomMax: 7, showIf: (p) => p.mode !== 'hexFan', livePreview: true },
+    {
+      id: 'baseCurve',
+      label: 'Scale Shape',
+      type: 'select',
+      showIf: (p) => p.mode !== 'hexFan',
+      options: [
+        { value: 'round', label: 'Round' },
+        { value: 'pointed', label: 'Pointed' },
+      ],
+    },
+    { id: 'fanSweep', label: 'Fan Sweep', type: 'range', min: 40, max: 360, step: 5, displayUnit: '\u00b0', randomMin: 120, randomMax: 220, showIf: (p) => p.mode !== 'hexFan', livePreview: true },
+    { id: 'fanRibs', label: 'Fan Ribs', type: 'range', min: 0, max: 16, step: 1, showIf: (p) => p.mode === 'fans', livePreview: true },
+    {
+      id: 'occlusionOrder',
+      label: 'Occlusion Order',
+      type: 'select',
+      showIf: (p) => p.mode !== 'hexFan',
+      options: [
+        { value: 'topDown', label: 'Top Rows in Front' },
+        { value: 'bottomUp', label: 'Bottom Rows in Front' },
+        { value: 'off', label: 'No Hiding (Overlap)' },
+      ],
+    },
+    { id: 'dotRing', label: 'Dotted Outer Ring', type: 'checkbox', showIf: (p) => p.mode !== 'hexFan' },
+    { id: 'dotSize', label: 'Dot Size', type: 'range', min: 0.2, max: 3, step: 0.1, displayUnit: 'mm', showIf: (p) => p.mode !== 'hexFan' && Boolean(p.dotRing), livePreview: true },
+    { id: 'dotCount', label: 'Dots per Ring', type: 'range', min: 4, max: 60, step: 1, showIf: (p) => p.mode !== 'hexFan' && Boolean(p.dotRing), livePreview: true },
+    { type: 'section', label: 'Hex String Fan', showIf: (p) => p.mode === 'hexFan' },
+    { id: 'threads', label: 'Threads per Fan', type: 'range', min: 3, max: 60, step: 1, randomMin: 8, randomMax: 24, showIf: (p) => p.mode === 'hexFan', livePreview: true },
+    { id: 'fansPerTile', label: 'Fans per Tile', type: 'range', min: 1, max: 3, step: 1, showIf: (p) => p.mode === 'hexFan', livePreview: true },
+    {
+      id: 'fanTurn',
+      label: 'Fan Turn per Tile',
+      type: 'select',
+      showIf: (p) => p.mode === 'hexFan',
+      options: [
+        { value: 0, label: 'None' },
+        { value: 60, label: '60\u00b0 (Pinwheel)' },
+        { value: 120, label: '120\u00b0' },
+        { value: 180, label: '180\u00b0' },
+        { value: 240, label: '240\u00b0' },
+        { value: 300, label: '300\u00b0' },
+      ],
+    },
+    { type: 'section', label: 'Pens' },
+    { id: 'penCycle', label: 'Pen Cycle', type: 'range', min: 1, max: 4, step: 1, randomMin: 1, randomMax: 4, livePreview: true },
+    { type: 'section', label: 'Erosion' },
+    { id: 'erosion', label: 'Erosion', type: 'range', min: 0, max: 1, step: 0.01, randomMin: 0, randomMax: 0.7, livePreview: true },
+    { id: 'erosionAngle', label: 'Erosion Direction', type: 'range', min: 0, max: 360, step: 5, displayUnit: '\u00b0', showIf: (p) => (p.erosion || 0) > 0, livePreview: true },
+    { id: 'erosionNoise', label: 'Erosion Noise Mix', type: 'range', min: 0, max: 1, step: 0.05, showIf: (p) => (p.erosion || 0) > 0, livePreview: true },
+    { type: 'noiseList' },
+  ];
+  /* end w2-gen-d */
+
   CONTROL_DEFS.stitch = [
     { type: 'section', label: 'Guide Curves' },
     {
@@ -2248,6 +2611,29 @@
     { id: 'repeatRotation', label: 'Repeat Rotation', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.repeats || 1) > 1, livePreview: true },
   ];
 
+  /* w2-workflow */
+  CONTROL_DEFS.curveShape = [
+    { type: 'section', label: 'Shape' },
+    {
+      id: 'kind',
+      label: 'Shape',
+      type: 'select',
+      options: [
+        { value: 'star', label: 'Star' },
+        { value: 'heart', label: 'Heart' },
+        { value: 'rose', label: 'Rose' },
+      ],
+    },
+    { id: 'points', label: 'Points', type: 'range', min: 3, max: 24, step: 1, showIf: (p) => p.kind === 'star', livePreview: true },
+    { id: 'innerRatio', label: 'Inner Radius', type: 'range', min: 0.05, max: 0.98, step: 0.01, showIf: (p) => p.kind === 'star', livePreview: true },
+    { id: 'heartWidth', label: 'Width', type: 'range', min: 40, max: 160, step: 1, displayUnit: '%', showIf: (p) => p.kind === 'heart', livePreview: true },
+    { id: 'petals', label: 'Petals', type: 'range', min: 1, max: 12, step: 1, showIf: (p) => p.kind === 'rose', livePreview: true },
+    { id: 'petalDenominator', label: 'Petal Denominator', type: 'range', min: 1, max: 8, step: 1, showIf: (p) => p.kind === 'rose', livePreview: true },
+    { id: 'size', label: 'Size', type: 'range', min: 10, max: 150, step: 1, displayUnit: '%', livePreview: true },
+    { id: 'shapeRotation', label: 'Rotation', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', livePreview: true },
+  ];
+  /* end w2-workflow */
+
   CONTROL_DEFS.moire = [
     { type: 'section', label: 'Fields' },
     { id: 'fieldCount', label: 'Fields', type: 'range', min: 2, max: 4, step: 1, livePreview: true },
@@ -2280,6 +2666,169 @@
     { id: 'fieldPens', label: 'One Pen per Field', type: 'checkbox' },
     { type: 'noiseList' },
   ];
+
+  /* w2-gen-c */
+  CONTROL_DEFS.marbling = [
+    { type: 'section', label: 'Gestures' },
+    { type: 'marblingGestures' },
+    { type: 'section', label: 'Resample' },
+    {
+      type: 'sectionHint',
+      showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.marbling?.noticeForParams?.(p)),
+      text: (p) => window.Vectura?.AlgorithmRegistry?.marbling?.noticeForParams?.(p)?.message || '',
+    },
+    { id: 'segment', label: 'Resample Step', type: 'range', min: 0.3, max: 6, step: 0.1, displayUnit: 'mm', livePreview: true },
+  ];
+
+  CONTROL_DEFS.radialRays = [
+    { type: 'section', label: 'Hole and Tilt' },
+    { id: 'centerX', label: 'Center X', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
+    { id: 'centerY', label: 'Center Y', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
+    { id: 'holeRadius', label: 'Hole Radius', type: 'range', min: 0, max: 120, step: 0.5, displayUnit: 'mm', livePreview: true },
+    { id: 'showHole', label: 'Draw Hole Outline', type: 'checkbox' },
+    { id: 'tilt', label: 'Tilt', type: 'range', min: 0, max: 80, step: 1, displayUnit: '°', livePreview: true },
+    { id: 'tiltDirection', label: 'Tilt Direction', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => (p.tilt || 0) > 0, livePreview: true },
+    { type: 'section', label: 'Rings' },
+    { id: 'ringCount', label: 'Rings', type: 'range', min: 1, max: 24, step: 1, livePreview: true },
+    { id: 'spokeCount', label: 'Spokes', type: 'range', min: 3, max: 360, step: 1, livePreview: true },
+    { id: 'spokeStep', label: 'Spokes per Ring', type: 'range', min: -30, max: 60, step: 1, livePreview: true },
+    { id: 'stagger', label: 'Angular Stagger', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', livePreview: true },
+    { id: 'rayLength', label: 'Ray Length', type: 'range', min: 1, max: 60, step: 0.5, displayUnit: 'mm', livePreview: true },
+    { id: 'lengthGrowth', label: 'Length Growth', type: 'range', min: -30, max: 60, step: 1, displayUnit: '%', livePreview: true },
+    {
+      id: 'gapLaw',
+      label: 'Gap Law',
+      type: 'select',
+      options: [
+        { value: 'constant', label: 'Constant' },
+        { value: 'linear', label: 'Linear' },
+        { value: 'geometric', label: 'Geometric' },
+      ],
+    },
+    { id: 'ringGap', label: 'Ring Gap', type: 'range', min: 0, max: 40, step: 0.5, displayUnit: 'mm', livePreview: true },
+    { id: 'gapGrowth', label: 'Gap Growth', type: 'range', min: -5, max: 60, step: 0.5, showIf: (p) => p.gapLaw && p.gapLaw !== 'constant', livePreview: true },
+    {
+      type: 'sectionHint',
+      text: 'Too many rays: lower Spokes, Rings, Dashes or Instances.',
+      showIf: (p) => {
+        const m = (window.Vectura || {}).RadialRaysMath;
+        return !!m && m.estimatePaths(p) > m.MAX_PATHS;
+      },
+    },
+    { type: 'section', label: 'Dashes' },
+    { id: 'dashCount', label: 'Dashes per Ray', type: 'range', min: 1, max: 8, step: 1, livePreview: true },
+    { id: 'dashGap', label: 'Dash Gap', type: 'range', min: 0, max: 90, step: 1, displayUnit: '%', showIf: (p) => (p.dashCount || 1) > 1, livePreview: true },
+    { type: 'section', label: 'Wave' },
+    { id: 'waveAmp', label: 'Wave Amplitude', type: 'range', min: 0, max: 40, step: 0.5, displayUnit: 'mm', livePreview: true },
+    { id: 'waveCycles', label: 'Wave Cycles', type: 'range', min: 0.25, max: 12, step: 0.25, showIf: (p) => (p.waveAmp || 0) > 0, livePreview: true },
+    { id: 'waveGrow', label: 'Wave Growth', type: 'range', min: 0, max: 4, step: 0.1, showIf: (p) => (p.waveAmp || 0) > 0, livePreview: true },
+    { id: 'waveSpread', label: 'Phase per Ray', type: 'range', min: -90, max: 90, step: 1, displayUnit: '°', showIf: (p) => (p.waveAmp || 0) > 0, livePreview: true },
+    { type: 'section', label: 'Arch' },
+    { id: 'archMode', label: 'Arch Mode', type: 'checkbox' },
+    { id: 'archSweep', label: 'Sweep', type: 'range', min: 10, max: 360, step: 1, displayUnit: '°', showIf: (p) => !!p.archMode, livePreview: true },
+    { id: 'archCenter', label: 'Arch Direction', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => !!p.archMode, livePreview: true },
+    { type: 'section', label: 'Halo' },
+    { id: 'haloRings', label: 'Halo Rings', type: 'range', min: 0, max: 8, step: 1, livePreview: true },
+    { id: 'haloLength', label: 'Halo Length', type: 'range', min: 1, max: 60, step: 0.5, displayUnit: 'mm', showIf: (p) => (p.haloRings || 0) > 0, livePreview: true },
+    { id: 'haloJitter', label: 'Halo Ragged', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => (p.haloRings || 0) > 0, livePreview: true },
+    { id: 'haloDensity', label: 'Halo Density', type: 'range', min: 20, max: 400, step: 5, displayUnit: '%', showIf: (p) => (p.haloRings || 0) > 0, livePreview: true },
+    { type: 'section', label: 'Instances' },
+    { id: 'instances', label: 'Instances', type: 'range', min: 1, max: 8, step: 1, livePreview: true },
+    { id: 'instanceOffsetX', label: 'Offset X', type: 'range', min: -100, max: 100, step: 1, displayUnit: 'mm', showIf: (p) => (p.instances || 1) > 1, livePreview: true },
+    { id: 'instanceOffsetY', label: 'Offset Y', type: 'range', min: -100, max: 100, step: 1, displayUnit: 'mm', showIf: (p) => (p.instances || 1) > 1, livePreview: true },
+    { id: 'instanceScale', label: 'Scale per Instance', type: 'range', min: -40, max: 100, step: 1, displayUnit: '%', showIf: (p) => (p.instances || 1) > 1, livePreview: true },
+    { id: 'instanceRotation', label: 'Rotation per Instance', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '°', showIf: (p) => (p.instances || 1) > 1, livePreview: true },
+    { type: 'section', label: 'Outer Edge Noise' },
+    { id: 'noiseRings', label: 'Noisy Outer Rings', type: 'range', min: 0, max: 24, step: 1, livePreview: true },
+    { type: 'noiseList' },
+  ];
+  /* end w2-gen-c */
+  /* w2-gen-a */
+  CONTROL_DEFS.truchet = [
+    { type: 'section', label: 'Tiles' },
+    {
+      id: 'tileSet',
+      label: 'Tile Set',
+      type: 'select',
+      options: [
+        { value: 'smith', label: 'Smith Quarter Arcs' },
+        { value: 'nested', label: 'Nested Arcs' },
+        { value: 'diagonal', label: 'Diagonal' },
+        { value: 'woven', label: 'Woven Ribbons' },
+        { value: 'hex', label: 'Hexagon Lattice' },
+        { value: 'triangle', label: 'Triangle Lattice' },
+      ],
+    },
+    { id: 'tileSize', label: 'Tile Size', type: 'range', min: 3, max: 60, step: 0.5, displayUnit: 'mm', livePreview: true },
+    {
+      type: 'sectionHint',
+      text: 'Too many tiles: raise Tile Size.',
+      showIf: (p) => {
+        const m = (window.Vectura || {}).TruchetMath;
+        return !!m && m.estimateTiles(p, 297, 210) > m.MAX_TILES;
+      },
+    },
+    { id: 'arcLines', label: 'Lines per Arc', type: 'range', min: 1, max: 5, step: 1, showIf: (p) => (p.tileSet === 'nested' || p.tileSet === 'hex' || p.tileSet === 'triangle') && !p.tubeMode, livePreview: true },
+    { id: 'lineGap', label: 'Line Gap', type: 'range', min: 1, max: 20, step: 0.5, displayUnit: '%', showIf: (p) => (p.tileSet === 'nested' || p.tileSet === 'hex' || p.tileSet === 'triangle') && !p.tubeMode && (p.arcLines || 1) > 1, livePreview: true },
+    { id: 'weaveMix', label: 'Weave Share', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => p.tileSet === 'hex', livePreview: true },
+    { type: 'section', label: 'Tube Mode' },
+    { id: 'tubeMode', label: 'Draw Tracks as Tubes', type: 'checkbox', showIf: (p) => p.tileSet !== 'woven' },
+    { id: 'tubeWidth', label: 'Tube Width', type: 'range', min: 4, max: 40, step: 1, displayUnit: '%', showIf: (p) => p.tubeMode || p.tileSet === 'woven', livePreview: true },
+    { id: 'crossGap', label: 'Crossing Gap', type: 'range', min: 0, max: 20, step: 0.5, displayUnit: '%', showIf: (p) => p.tileSet === 'woven' || (p.tileSet === 'hex' && (p.weaveMix || 0) > 0), livePreview: true },
+    { type: 'section', label: 'Placement' },
+    {
+      id: 'placement',
+      label: 'Placement Field',
+      type: 'select',
+      options: [
+        { value: 'random', label: 'Random' },
+        { value: 'stripes', label: 'Stripes' },
+        { value: 'radial', label: 'Radial' },
+        { value: 'wave', label: 'Wave' },
+        { value: 'noise', label: 'Noise Rack' },
+      ],
+    },
+    { id: 'fieldScale', label: 'Field Period', type: 'range', min: 8, max: 300, step: 1, displayUnit: 'mm', showIf: (p) => ['stripes', 'radial', 'wave'].includes(p.placement), livePreview: true },
+    { id: 'fieldAngle', label: 'Field Angle', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.placement === 'stripes' || p.placement === 'wave', livePreview: true },
+    { id: 'fieldWarp', label: 'Wave Depth', type: 'range', min: 0, max: 200, step: 1, displayUnit: '%', showIf: (p) => p.placement === 'wave', livePreview: true },
+    { id: 'fieldBias', label: 'Variant Bias', type: 'range', min: -50, max: 50, step: 1, displayUnit: '%', showIf: (p) => p.placement !== 'random', livePreview: true },
+    { id: 'fieldMix', label: 'Random Mix', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => p.placement !== 'random', livePreview: true },
+    { type: 'section', label: 'Multi-Scale Splitting', showIf: (p) => ['smith', 'nested', 'diagonal', 'woven'].includes(p.tileSet) },
+    { id: 'splitDepth', label: 'Split Depth', type: 'range', min: 0, max: 4, step: 1, showIf: (p) => ['smith', 'nested', 'diagonal', 'woven'].includes(p.tileSet), livePreview: true },
+    { id: 'splitChance', label: 'Split Chance', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', showIf: (p) => ['smith', 'nested', 'diagonal', 'woven'].includes(p.tileSet) && (p.splitDepth || 0) > 0, livePreview: true },
+    { type: 'noiseList' },
+  ];
+
+  CONTROL_DEFS.aperiodic = [
+    { type: 'section', label: 'Tiling' },
+    {
+      id: 'tiling',
+      label: 'Tiling',
+      type: 'select',
+      options: [
+        { value: 'penroseP3', label: 'Penrose Rhombs (P3)' },
+        { value: 'penroseP2', label: 'Penrose Kites and Darts (P2)' },
+        { value: 'ammannBeenker', label: 'Ammann-Beenker' },
+      ],
+    },
+    { id: 'generations', label: 'Generations', type: 'range', min: 1, max: 9, step: 1, showIf: (p) => p.tiling !== 'ammannBeenker', livePreview: true },
+    { id: 'tileScale', label: 'Tile Scale', type: 'range', min: 3, max: 80, step: 0.5, displayUnit: 'mm', livePreview: true },
+    {
+      type: 'sectionHint',
+      text: 'Too many tiles: raise Tile Scale.',
+      showIf: (p) => {
+        const m = (window.Vectura || {}).AperiodicMath;
+        return !!m && m.estimateTiles(p, 297, 210) > m.MAX_TILES;
+      },
+    },
+    { id: 'rotation', label: 'Rotation', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', livePreview: true },
+    { type: 'section', label: 'Tile Decoration' },
+    { id: 'drawOutline', label: 'Outline (each edge once)', type: 'checkbox' },
+    { id: 'drawArcs', label: 'Connected Arc Tracks', type: 'checkbox' },
+    { id: 'drawInset', label: 'Inset Outlines', type: 'checkbox' },
+    { id: 'insetAmount', label: 'Inset Depth', type: 'range', min: 5, max: 70, step: 1, displayUnit: '%', showIf: (p) => p.drawInset, livePreview: true },
+  ];
+  /* end w2-gen-a */
 
   CONTROL_DEFS.spirograph = [
     { type: 'section', label: 'Main Shape' },
@@ -2839,7 +3388,12 @@
     'spiral', 'shapePack', 'spirograph', 'spiralizer', 'polyhedron',
     'topoform', 'rasterPlane', 'text', 'halftone', 'imageWeave', 'imageTrace',
     'stitch', 'moire',
-    'squiggleSpiral', 'waveInterference',
+    'marbling', 'radialRays', /* w2-gen-c */
+    'smartTrace', /* w2-image-c */
+    'squiggleSpiral', 'waveInterference', 'scaleTess', /* w2-gen-d */
+    /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
+    /* w2-gen-a */ 'truchet', 'aperiodic', /* end w2-gen-a */
+    'curveShape', /* w2-workflow */
   ];
   const presetOptionsFor = (system) => {
     const lib = (window.Vectura && window.Vectura.PresetLibraries

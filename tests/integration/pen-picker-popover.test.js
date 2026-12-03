@@ -104,7 +104,7 @@ describe('Pen Picker popover (COL-1)', () => {
 
     // Two-tab header, Pens active by default.
     const tabs = pop.querySelectorAll('.pen-pick-tab');
-    expect(tabs.length).toBe(2);
+    expect(tabs.length).toBe(3); // Pens, New Pen, Catalogue (w2-ink-b)
     expect(pop.querySelector('.pen-pick-tab[data-tab="pens"]').classList.contains('active')).toBe(true);
 
     // One swatch row per pen, tooltip carries name — hex — width-in-doc-units.

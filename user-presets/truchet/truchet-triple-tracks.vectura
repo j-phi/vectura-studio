@@ -1,0 +1,23 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Triple Tracks",
+  "meta": {
+    "presetId": "truchet-triple-tracks",
+    "group": "Classic",
+    "system": "truchet",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "truchet",
+      "params": {
+        "tileSet": "nested",
+        "tileSize": 16,
+        "arcLines": 3,
+        "lineGap": 9,
+        "placement": "random"
+      }
+    }
+  ]
+}

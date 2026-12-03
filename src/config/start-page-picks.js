@@ -78,6 +78,10 @@
     spirograph: 'Studies',
     stitch: 'Studies',
     moire: 'Studies',
+    /* w2-gen-c */ marbling: 'Studies', radialRays: 'Studies', /* end w2-gen-c */
+    /* w2-gen-a */ truchet: 'Studies',
+    aperiodic: 'Studies', /* end w2-gen-a */
+    curveShape: 'Studies', /* w2-workflow */
     pendula: 'Studies',
     spiral: 'Studies',
     grid: 'Studies',
@@ -86,6 +90,7 @@
     shapePack: 'Studies',
     imageWeave: 'Studies',
     imageTrace: 'Studies',
+    smartTrace: 'Studies', // w2-image-c
     rasterPlane: 'Studies',
     svgDistort: 'Studies',
     text: 'Studies',

@@ -29,15 +29,29 @@
     text:
       'Sets a string in a built-in single-stroke font — or any Google Font, traced as glyph outlines — and fits it to the frame as pen-ready line art. Supports multi-line text, alignment, tracking, absolute or frame-fit sizing, and an optional hand-drawn jitter.',
     halftone:
-      'Screens a picture into a rotatable grid of dots — circle, a parametric polygon (any side count), star, gear, flower, cross or heart — whose size grows with local darkness, for a plotter-ready halftone. Dot rotation can ramp across the screen along a 360° direction dial by an amount and easing curve; plus Jitter, Aspect and an optional interior Fill (hatch, spiral, dots…). Shape tone with brightness, contrast and gamma; with no image it screens a built-in sphere.',
+      'Screens a picture into a rotatable grid of dots — circle, a parametric polygon (any side count), star, gear, flower, cross or heart — whose size grows with local darkness, for a plotter-ready halftone. Dot rotation can ramp across the screen along a 360° direction dial by an amount and easing curve; plus Jitter, Aspect and an optional interior Fill (hatch, spiral, dots…). Shape tone with brightness, contrast and gamma; with no image it screens a built-in sphere. Glyph Mode swaps the dots for one pen glyph per node on a square, hex, golden-angle or concentric lattice, sized and turned by tone or Noise Rack channels.',
     imageWeave:
-      'Renders a picture as parallel lines that waver side to side, with darkness driving both the wave amplitude and frequency — shadows wobble tightly, highlights flatten. Lines can join into one continuous boustrophedon stroke.',
+      'Renders a picture as parallel lines that waver side to side, with darkness driving both the wave amplitude and frequency — shadows wobble tightly, highlights flatten. Lines can join into one continuous boustrophedon stroke. Engraved Ribbon and Stepped Bars styles draw each line as a ribbon of parallel pen passes that swells in shadow, vanishes in light and bows with the picture\'s relief.',
     imageTrace:
       'Traces a photo into pen strokes through the tone engine: pick hatch, cross-hatch, waves or contour (and any other registered style) from thumbnails of your own picture, stack up to three styles with tonal masks and their own pens, and keep every line at least 1.45 times the pen width apart. Shows the metres of ink the layer will use.',
+    /* w2-image-c */
+    smartTrace:
+      'Turns a bitmap (a logo or line drawing) into editable vectors. Shapes mode reduces the picture to a few colors and fits smooth bezier outlines to each one, with holes kept, so existing fills can fill them. Centerline mode thins dark strokes to a single pen line.',
+    /* end w2-image-c */
     squiggleSpiral:
       'One continuous Archimedean spiral whose line carries a sine squiggle perpendicular to the path. Darker areas of a picture (or a radial ramp or noise field) make bigger squiggles.',
+    /* w2-gen-d */
+    scaleTess:
+      'Overlapping fish-scale (seigaiha) and wave-fan tiles: each cell is a stack of concentric arcs and hides the neighbor behind it. Hex Fan mode draws straight-thread fans on a hex lattice, cycling up to four pens. An erosion field drops tiles along a gradient.',
+    /* end w2-gen-d */
     waveInterference:
       'Circular wave sources are summed or multiplied into one field, and evenly spaced contour lines of that field are drawn as smooth interference rings. Each source has its own position, wavelength, phase and amplitude.',
+    /* w2-gen-b */
+    diffGrowth:
+      'A closed loop or open line that folds like coral as it grows inside a boundary. Nodes pull on their neighbors, align into smooth curves and push away from nearby nodes; long edges split so the line keeps lengthening. Curl Bias twists the folds and a Noise Rack stack makes some regions grow faster. Draws one smooth curve.',
+    cellMosaic:
+      'Size-graded Voronoi cells: seed points follow a radial, linear or noise size field and are Lloyd-relaxed. Each cell is drawn with nested inset contours, a gap between cells and rounded corners, clipped to the page or margin.',
+    /* end w2-gen-b */
     phylla:
       'Arranges points in a spiral pattern based on the golden angle, with stacked Noise Rack fields adding controlled organic drift.',
     boids:
@@ -57,8 +71,24 @@
       'Imports an external SVG, converts filled shapes to plottable line fills (hatch, wavelines, contour, etc.), and applies Noise Rack point displacement.',
     stitch:
       'String art: pick two guide curves, place points along each, and draw straight threads from point i on one curve to point i x Step + Offset on the other. Repeat with rotation and skip threads for open weaves.',
+    /* w2-gen-c */
+    marbling:
+      'Ink drops as concentric rings, deformed by an editable list of gestures (drop, rake, comb, swirl) replayed in order. Drops push the ink outward without changing its area; undo removes the last gesture exactly.',
+    radialRays:
+      'Hairline spokes in staggered, dashed rings around a tiltable hole. Wavy rays can fan into an arch, the outer edge can be ragged by the Noise Rack, and several annuli can be stacked with offsets.',
+    /* end w2-gen-c */
+    /* w2-workflow */
+    curveShape:
+      'A single parametric outline: a star with straight edges, a heart curve, or a rose curve. Place it from the Shape tool and keep editing Points, Inner Radius, Petals and Size afterward.',
+    /* end w2-workflow */
     moire:
       'Two to four fields of parallel lines or concentric circles, each warped by a wave and the Noise Rack and offset by a phase, so they interfere. Each field gets its own pen.',
+    /* w2-gen-a */
+    truchet:
+      'Fills a square, hex or triangle lattice with Truchet tiles (quarter arcs, nested arcs, diagonals, woven ribbons) and chains the strands into long continuous tracks. A placement field (random, stripes, radial, wave or the Noise Rack) picks each tile variant; tube mode draws every track as a ribbon with over-under gaps.',
+    aperiodic:
+      'Tilings that never repeat: Penrose rhombs (P3), Penrose kites and darts (P2) and Ammann-Beenker, grown by deflation. Draw each tile as an outline (every shared edge plots once), connected arc tracks or an inset outline.',
+    /* end w2-gen-a */
     spirograph:
       'Rolls primitive gear shapes around a main primitive to generate closed roulette curves with inside, outside, or combined paths.',
     spiralizer:

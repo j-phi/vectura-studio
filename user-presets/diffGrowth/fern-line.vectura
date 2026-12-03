@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Fern Line",
+  "meta": {
+    "presetId": "diffgrowth-fern-line",
+    "group": "Organic",
+    "system": "diffGrowth",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "diffGrowth",
+      "params": {
+        "boundary": "rectangle",
+        "boundarySize": 80,
+        "startShape": "line",
+        "startSize": 80,
+        "spacing": 2.2,
+        "iterations": 220,
+        "curl": -0.4,
+        "seed": 3
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Quadtree Smith",
+  "meta": {
+    "presetId": "truchet-quadtree-smith",
+    "group": "Studies",
+    "system": "truchet",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "truchet",
+      "params": {
+        "tileSet": "smith",
+        "tileSize": 28,
+        "splitDepth": 2,
+        "splitChance": 55,
+        "placement": "stripes",
+        "fieldScale": 50,
+        "fieldAngle": 30,
+        "fieldMix": 15
+      }
+    }
+  ]
+}

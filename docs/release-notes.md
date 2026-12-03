@@ -4,6 +4,13 @@
 
 The full per-version history. A human-curated summary also lives in [CHANGELOG.md](../CHANGELOG.md).
 
+### 1.5.68 - Feature punchlist wave 2
+- **Effects.** Shatter, Split, Warp, Lens, Roughen, Line filter and Image overlay.
+- **Generators.** Truchet Tiles, Aperiodic Tiles, Differential Growth, Cellular Mosaic, Marbling, Radial Rays and Scale Tessellation, plus a Wavetable envelope pack (quantize, spacing laws, jitter, polar fan, dropout).
+- **Image.** Eleven new Image Trace styles, Smart Trace (bitmap to editable vectors), Weave ribbon and bar styles, and Dotscreen Glyph Mode.
+- **Fills, Scene 3D, ink and paper.** Guided fill, pen-down hatching and index contours; hatch, light-occlusion, Echo and Jitter passes; ink sets, a pen catalog and brand papers.
+- **Output and workflow.** Device Output (G-code, AxiDraw and NextDraw), Snapshot Sequence with animated SVG export, Freehand pen mode, more Shape tool shapes, JSON path import, Link File, and stroke-font import, box drawing, accents and Signature text. Details: `CHANGELOG.md`.
+
 ### 1.5.67 - December 1 punchlist
 - **Effects.** Expand effects also splits an algorithm into line layers, expanding a layer with effects keeps the drawing unchanged with live group effects, and the Effects row has Expand, Duplicate and Clear buttons. Mirror rotate handles are back on the page.
 - **Pens.** Auto-colorization None mode and pen-adding work as labelled, and metallic inks keep their sheen during playback.

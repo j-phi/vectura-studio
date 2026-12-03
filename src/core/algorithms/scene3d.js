@@ -1798,6 +1798,37 @@
     return out;
   };
 
+  /* w2-scene3d: hatch layer tagging. A fill line from a crossing / third family carries `hfam` >= 1 (frame lines, the faceted
+   * cross pass) or a `fam` id from the pose ladder ('over#n', 'gateN#n'); the emit stamps `meta.hatchFam` so the pass stack can
+   * split primary from crossing hatch. Primary lines are never stamped (their meta is untouched), and the stamped variant of a
+   * base meta is interned so a crossing family costs one object, not one per line. */
+  const hatchFamOfLine = (line) => {
+    if (!line) return 0;
+    return line.hfam > 0 ? line.hfam : 0;
+  };
+  // SurfaceFill ids each family it opens ('A#0', 'A#1', 'over#2'...). Per side (front / back) the first family opened is the
+  // primary ruling; every later one (the crosshatch's second direction, tone-gated and density crossings) is a crossing family.
+  const tagHatchLayers = (lines) => {
+    if (!Array.isArray(lines)) return;
+    const first = [null, null];
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (!l || typeof l.fam !== 'string' || l.hfam > 0) continue;
+      const side = l.back === true ? 1 : 0;
+      if (first[side] === null) first[side] = l.fam;
+      else if (l.fam !== first[side]) l.hfam = 1;
+    }
+  };
+  const hatchMetaCache = new WeakMap();
+  const withHatchFam = (baseMeta, fam) => {
+    if (!(fam > 0) || !baseMeta) return baseMeta;
+    let by = hatchMetaCache.get(baseMeta);
+    if (!by) { by = new Map(); hatchMetaCache.set(baseMeta, by); }
+    let m = by.get(fam);
+    if (!m) { m = { ...baseMeta, hatchFam: fam }; by.set(fam, m); }
+    return m;
+  };
+  /* end w2-scene3d */
   const sceneTargetMeta = (objectId, face, edgeClass, depthZ, occluded) => {
     const normal = (face && face.normalWorld) || { x: 0, y: 0, z: 1 };
     return {
@@ -2078,6 +2109,7 @@
           if (Number.isFinite(rp.weightScale) && rp.weightScale !== 1) meta.weightScale = Math.round(Math.min(6, Math.max(0.1, rp.weightScale)) * 1000) / 1000;
           if (Number.isInteger(rp.penTier)) meta.penTier = rp.penTier;
           if (typeof rp.penId === 'string' && rp.penId) meta.penId = rp.penId;
+          if (rp.hfam > 0) meta.hatchFam = rp.hfam; // w2-scene3d: the pass stack splits primary / crossing hatch
         }
         const pts = applyStrokeTreatment(run.pts, treat, meta, false);
         const path = levelSPath(pts, meta);
@@ -3388,7 +3420,14 @@
       // than reusing `minSpacing` verbatim: it is gated to d<=100 ⇒ undefined
       // for the same byte-identity reason, then matches family A's floor
       // above 100 so the two families' ink ratio stops drifting with density.
-      const crossFamilies = (target, angleDeg, spacing, styleParams, crossPass, crossW, push, planeFor, minSpacing) => {
+      const crossFamilies = (target, angleDeg, spacing, styleParams, crossPass, crossW, pushRaw, planeFor, minSpacing) => {
+        // w2-scene3d: every family after the first is a crossing family; its lines carry `hfam` for the pass stack
+        let famSeq = 0;
+        const push = (segs) => {
+          const fam = famSeq++;
+          if (fam > 0 && Array.isArray(segs)) segs.forEach((l) => { if (l && typeof l === 'object') l.hfam = fam; });
+          pushRaw(segs);
+        };
         const plane = (deg, screenPitch) => (planeFor ? planeFor(deg, screenPitch) : screenPitch);
         push(hatchPolygon(target, { angleDeg, spacing: plane(angleDeg, spacing), minSpacing }));
         const w = clamp(finite(crossW, 0), 0, 1);
@@ -3950,7 +3989,13 @@
         // A crossed family: the plain hatchPolygon pass, or - when a shadow footprint
         // lands on this face - the same lattice with the footprint carved out and each
         // footprint re-ruled at that group's shadowed pitch (same split as family A).
+        let crossSeq = 0; /* w2-scene3d: crossing families carry hfam so the pass stack can split them from the primary hatch */
         const pushFamily = (deg, planeVal, floor) => {
+          const mark0 = uvLines.length; const famId = ++crossSeq;
+          pushFamilyRaw(deg, planeVal, floor);
+          for (let q = mark0; q < uvLines.length; q++) if (uvLines[q] && typeof uvLines[q] === 'object') uvLines[q].hfam = famId;
+        };
+        const pushFamilyRaw = (deg, planeVal, floor) => {
           if (!footprintCtx) {
             push(hatchPolygon(scaf.uv, { angleDeg: deg, spacing: planeVal, minSpacing: floor }));
             return;
@@ -3975,7 +4020,7 @@
         } else if (wCross > 0) {
           pushFamily(baseAngle + CROSS_OBJ_DEG_B, plane(baseAngle + CROSS_OBJ_DEG_B, spacing / wCross), crossFloorFor(styleParams.fillDensity));
         }
-        return uvLines.map((line) => line.map(scaf.toScreen));
+        return uvLines.map((line) => { const o = line.map(scaf.toScreen); if (line.hfam > 0) o.hfam = line.hfam; return o; }); /* w2-scene3d */
       };
 
       // Deterministic screen hash (mirrors SurfaceFill.sfHash) for the light-driven
@@ -5627,7 +5672,7 @@
                     z: lockedLines ? pt.z : plane.A * pt.x + plane.B * pt.y + plane.C,
                   }));
                   const fillClip = clipper.clipPath(pts, segCtx);
-                  emitRuns(fillClip.runs, fillMetaB, hiddenTreatment, null, emitTreat);
+                  emitRuns(fillClip.runs, withHatchFam(fillMetaB, hatchFamOfLine(line)), hiddenTreatment, null, emitTreat);
                 });
               }
             }
@@ -6482,6 +6527,7 @@
                   sensitivity: grpHL.sensitivity,
                 } : null,
               });
+              tagHatchLayers(lines); /* w2-scene3d */
             }
             if (!lines) {
               // Fallback: flat silhouette fill. Draft (live drag) or a primitive
@@ -6694,7 +6740,7 @@
                   : (Number.isInteger(line.penBand)
                     ? { ...lineMeta0, toneBand: line.penBand, ...(bandPen ? { penId: bandPen } : {}) }
                     : lineMeta0);
-                emitRuns(clip.runs, lineMeta, hiddenTreatment, null, frontTreat,
+                emitRuns(clip.runs, withHatchFam(lineMeta, hatchFamOfLine(line)), hiddenTreatment, null, frontTreat,
                   line.apex === true ? { apexMin: line.apexMin } : undefined);
               }
             });

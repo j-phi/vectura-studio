@@ -139,6 +139,14 @@
           const t = minVal + (i / (levels + 1)) * span + thresholdOffset;
           thresholds.push(t);
         }
+        /* w2-fills: level numbers for index contours; optional coastline at sea level */
+        const thresholdMeta = thresholds.map((_, k) => ({ algorithm: 'topo', level: k }));
+        if (p.indexCoast) {
+          const sea = Math.max(0, Math.min(1, p.seaLevel ?? 0.35));
+          thresholds.push(minVal + sea * span + thresholdOffset);
+          thresholdMeta.push({ algorithm: 'topo', level: -1, role: 'coast' });
+        }
+        /* end w2-fills */
 
         const interp = (p1, p2, v1, v2, t) => {
           const denom = v2 - v1 || 1e-6;
@@ -286,7 +294,7 @@
         };
 
         const paths = [];
-        thresholds.forEach((threshold) => {
+        thresholds.forEach((threshold, thresholdIndex) => {
           const segments = [];
           for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
@@ -343,10 +351,18 @@
             if (p.mappingMode === 'smooth') next = smoothPath(path, 1, closed);
             if (p.mappingMode === 'bezier') next = smoothPath(path, 2, closed);
             if (closed) next = ensureClosedPath(next);
+            /* w2-fills */
+            next.meta = { ...(next.meta || {}), ...thresholdMeta[thresholdIndex] };
+            /* end w2-fills */
             paths.push(next);
           });
         });
 
+        /* w2-fills: every Nth contour (and the coastline) to a second pen */
+        if (window.Vectura.IndexContour && (Number(p.indexEvery) >= 1 || p.indexCoast)) {
+          window.Vectura.IndexContour.apply(paths, { every: p.indexEvery, penSlot: p.indexPenSlot });
+        }
+        /* end w2-fills */
         return paths;
       },
       formula: (p) =>

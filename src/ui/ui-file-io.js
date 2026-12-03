@@ -90,15 +90,23 @@
         return acc;
       }, {});
       // TUX-037: lock ids are an undo-snapshot detail, not part of the .vectura format.
-      const savedState = this.app.captureState();
+      /* w2-presentation */
+      // While a snapshot sequence plays, the document to save is the one the user had; the sequence rides along as an optional field.
+      const pres = window.Vectura?.UI?.Presentation?.fileSave?.(this.app.captureState()) || null;
+      const savedState = pres ? pres.state : this.app.captureState();
+      /* end w2-presentation */
       delete savedState.layerLockedIds;
-      return {
+      const payload = {
         type: 'vectura',
         version,
         created: new Date().toISOString(),
         state: savedState,
         images: imagePayload,
       };
+      /* w2-presentation */
+      if (pres && pres.presentation) payload.presentation = pres.presentation;
+      /* end w2-presentation */
+      return payload;
     },
 
     // The file name a Save suggests: the document name, or vectura-<date>.vectura.
@@ -350,6 +358,9 @@
       // Snapshot BEFORE any mutation. If parse/apply throws mid-flight we
       // roll the engine + SETTINGS back so the user is never stranded with
       // a half-loaded project. Bugs-9.
+      /* w2-presentation */
+      window.Vectura?.UI?.Presentation?.fileBeforeReplace?.();
+      /* end w2-presentation */
       const rollback = this.app.captureState();
       try {
         const state = parsed?.state || parsed;
@@ -397,6 +408,10 @@
       // Only after the import installs cleanly: clear history and
       // baseline the fresh state. Doing this inside the try would discard
       // the user's undo stack even when the import ultimately fails.
+      /* w2-presentation */
+      // The snapshot sequence belongs to the document: a file without the field clears the previous one.
+      window.Vectura?.UI?.Presentation?.fileLoaded?.(parsed?.presentation);
+      /* end w2-presentation */
       this.app.history = [];
       this.app.pushHistory();
       this.app.markDocumentClean?.();

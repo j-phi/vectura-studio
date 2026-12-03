@@ -22,6 +22,9 @@
     darkPaperThreshold: 0.5,
     // Pen-aware spacing: no style may place parallel strokes closer than factor * pen width.
     minGapPenFactor: 1.5,
+    /* w2-image-b: params seeded on NEW Image Trace stack entries only (a saved layer without them keeps its old behavior) */
+    newEntryParams: Object.freeze({ flow: Object.freeze({ turnLimitDeg: 45 }) }),
+    /* end w2-image-b */
     defaultPenWidthMm: 0.3,
     hatch: Object.freeze({
       angleDeg: 45,

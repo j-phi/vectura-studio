@@ -567,9 +567,30 @@
     return hint;
   };
 
+  // Cache key stand-in for the effect params: an embedded picture (a data URL from documents saved before pictures
+  // were stored by id) is replaced by a short content hash, so a pass never stringifies megabytes. Hashes are
+  // remembered per string (a few entries) so an unchanged picture costs one map lookup.
+  const srcHashes = new Map();
+  const shortSrcHash = (src) => {
+    let h = srcHashes.get(src);
+    if (h === undefined) {
+      let x = 2166136261 >>> 0;
+      for (let i = 0; i < src.length; i += 1) { x ^= src.charCodeAt(i); x = Math.imul(x, 16777619); }
+      h = `src:${src.length}:${(x >>> 0).toString(36)}`;
+      if (srcHashes.size >= 8) srcHashes.delete(srcHashes.keys().next().value);
+      srcHashes.set(src, h);
+    }
+    return h;
+  };
+  const paramsKey = (params) => {
+    if (!params || typeof params.imageSrc !== 'string' || params.imageSrc.length < 256) return params;
+    return { ...params, imageSrc: shortSrcHash(params.imageSrc) };
+  };
+
   const sigOf = (ctx) => JSON.stringify([
     ctx.anchor, ctx.bbox, ctx.R, ctx.pageAnchor, ctx.resampleMm, Boolean(ctx.preview), ctx.simplify || 0,
     ctx.docBounds && [ctx.docBounds.width, ctx.docBounds.height], Boolean(ctx.captureStages),
+    /* w2-effects-b */ (window.Vectura && window.Vectura.ASSET_EPOCH) || 0, ctx.docBounds && ctx.docBounds.penWidth, ctx.penWidthMm /* end w2-effects-b */
   ]);
   const countPts = (paths) => paths.reduce((n, p) => n + p.length, 0);
 
@@ -671,7 +692,7 @@
       if (!def || typeof def.apply !== 'function') continue;
       if (def.needsResample && !def.rough) displaced = true;
       if (cache) {
-        chain += `${JSON.stringify([effect.type, effect.seed ?? 0, effect.params, effect.envelope])}|`;
+        chain += `${JSON.stringify([effect.type, effect.seed ?? 0, paramsKey(effect.params), effect.envelope])}|`;
         const hit = cache.stages[slot];
         if (hit && hit.key === chain && hit.paths) {
           current = hit.paths;
@@ -781,6 +802,6 @@
 
   Vectura.Effects = Object.assign(Vectura.Effects || {}, {
     register, get, types, newId, create, normalize, normalizeList, clone, isDefault, summary,
-    scaleEffect, applyList, applyListGen, flattenPaths, resamplePaths, simplifyPaths, anchorPaths, markCorners, adaptiveStep, fmt,
+    scaleEffect, applyList, applyListGen, flattenPaths, resamplePaths, simplifyPaths, anchorPaths, markCorners, adaptiveStep, fmt, paramsKey,
   });
 })();

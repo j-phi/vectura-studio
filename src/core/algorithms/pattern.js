@@ -4776,7 +4776,8 @@
     const topo = classifyRegionTopology(effectiveRegions, _compositeNonzero);
     if (topo.valid.length <= 1) {
       if (!topo.valid.length) return [];
-      return generatePatternFillPaths({ ...fill, regions: [topo.valid[0]], region: topo.valid[0], padding: 0 });
+      // w2-fills: call the inner generator directly so the FillsExt hook (pen-down inset/join/outline) is not applied twice.
+      return _runPatternFill({ ...fill, regions: [topo.valid[0]], region: topo.valid[0], padding: 0 });
     }
     switch (fillType) {
       case 'hatch': {
@@ -4838,6 +4839,13 @@
     const prev = _compositeNonzero;
     _compositeNonzero = (fill && fill.windingRule === 'nonzero');
     try {
+      /* w2-fills */
+      const ext = window.Vectura.FillsExt;
+      if (ext && ext.handles(fill)) {
+        const viaExt = ext.run(fill, _runPatternFill, { getFillRegions, insetPolygon, polyArea });
+        if (viaExt) return viaExt;
+      }
+      /* end w2-fills */
       return _runPatternFill(fill);
     } finally {
       _compositeNonzero = prev;

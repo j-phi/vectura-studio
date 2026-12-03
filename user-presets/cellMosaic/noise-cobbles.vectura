@@ -1,0 +1,27 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Noise Cobbles",
+  "meta": {
+    "presetId": "cellmosaic-noise-cobbles",
+    "group": "Mosaic",
+    "system": "cellMosaic",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "cellMosaic",
+      "params": {
+        "cells": 420,
+        "sizeField": "noise",
+        "noiseScale": 0.018,
+        "sizeRatio": 5,
+        "gap": 0.9,
+        "contours": 3,
+        "contourSpacing": 0.9,
+        "fillet": 1.5,
+        "seed": 12
+      }
+    }
+  ]
+}

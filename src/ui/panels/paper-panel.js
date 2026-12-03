@@ -1011,6 +1011,9 @@
         document.addEventListener('visibilitychange', () => { if (!document.hidden) this._paperResync(); });
       }
     }
+    /* w2-ink-b */
+    if (UI.PaperCatalogue && typeof UI.PaperCatalogue.install === 'function') UI.PaperCatalogue.install(body, app);
+    /* end w2-ink-b */
     refreshPaperUI.call(this);
   }
 

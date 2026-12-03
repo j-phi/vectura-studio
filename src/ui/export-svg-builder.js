@@ -244,6 +244,16 @@
         });
       }
 
+      /* w2-lettering */
+      // Signature ink (path.meta.plotLast) plots right after the other lines of its pen,
+      // whatever the layer order or line-sort grouping put it at (stable partition).
+      if (items.some((item) => item?.path?.meta?.plotLast)) {
+        const rest = items.filter((item) => !item?.path?.meta?.plotLast);
+        const tail = items.filter((item) => item?.path?.meta?.plotLast);
+        items.splice(0, items.length, ...rest, ...tail);
+      }
+      /* end w2-lettering */
+
       // Two passes over this pen group's items (already interleave-sorted):
       // pass 1 registers every claiming fragment's parent so a coincident
       // solid drops order-independently; pass 2 keeps or drops. A gapped or

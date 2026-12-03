@@ -36,15 +36,132 @@
       tighten: { label: 'Tighten With Tone', min: 0, max: 0.9, step: 0.01 },
       skipLight: { label: 'Skip White Areas', type: 'checkbox' },
     },
+    /* w2-ink-a */
+    opticalmix: {
+      angleDeg: { label: 'Base Angle', min: 0, max: 180, step: 1, unit: '°' },
+      spacingMm: { label: 'Line Spacing', min: 0.2, max: 8, step: 0.05, unit: ' mm' },
+      pens: { label: 'Pens (0 = sheet)', min: 0, max: 5, step: 1 },
+      spread: { label: 'Tonal Spread', min: 0, max: 0.95, step: 0.01 },
+      segmentMm: { label: 'Dither Segment', min: 0.4, max: 8, step: 0.1, unit: ' mm' },
+    },
+    /* end w2-ink-a */
     contour: {
       levels: { label: 'Levels', min: 1, max: 24, step: 1 },
       detailMm: { label: 'Detail', min: 0.2, max: 3, step: 0.05, unit: ' mm' },
       smoothMm: { label: 'Smoothing', min: 0, max: 8, step: 0.1, unit: ' mm' },
       minTone: { label: 'Lightest Level', min: 0.02, max: 0.9, step: 0.01 },
       maxTone: { label: 'Darkest Level', min: 0.1, max: 0.98, step: 0.01 },
+      /* w2-fills */
+      indexEvery: { label: 'Index every Nth', min: 0, max: 12, step: 1 },
+      indexPenSlot: { label: 'Index pen (0 = same)', min: 0, max: 8, step: 1 },
+      /* end w2-fills */
     },
+    /* w2-image-a */
+    continuous: {
+      spacingMm: { label: 'Point Spacing', min: 0.4, max: 8, step: 0.05, unit: ' mm' },
+      shadowStart: { label: 'Shadow Starts', min: 0.1, max: 1, step: 0.01 },
+      shadowPasses: { label: 'Shadow Passes', min: 0, max: 3, step: 1 },
+      looseness: { label: 'Gesture Looseness', min: 0, max: 1, step: 0.01 },
+      optimizeEffort: { label: 'Tour Effort (2-opt)', min: 0, max: 100, step: 1 },
+    },
+    burin: {
+      angleDeg: { label: 'Angle', min: 0, max: 180, step: 1, unit: '°' },
+      spacingMm: { label: 'Line Spacing', min: 0.4, max: 10, step: 0.05, unit: ' mm' },
+      strands: { label: 'Strands (Swell)', min: 1, max: 5, step: 1 },
+      relief: { label: 'Relief Bend', min: 0, max: 1, step: 0.01 },
+      swellStart: { label: 'Swell Starts', min: 0.01, max: 0.9, step: 0.01 },
+    },
+    spiral: {
+      spacingMm: { label: 'Turn Spacing', min: 0.4, max: 8, step: 0.05, unit: ' mm' },
+      amplitudeMm: { label: 'Amplitude', min: 0, max: 6, step: 0.05, unit: ' mm' },
+      wavelengthMm: { label: 'Wavelength', min: 0.5, max: 12, step: 0.1, unit: ' mm' },
+      centerX: { label: 'Center X', min: 0, max: 100, step: 1, unit: '%' },
+      centerY: { label: 'Center Y', min: 0, max: 100, step: 1, unit: '%' },
+    },
+    radial: {
+      spacingMm: { label: 'Ray Spacing', min: 0.4, max: 8, step: 0.05, unit: ' mm' },
+      centerX: { label: 'Center X', min: 0, max: 100, step: 1, unit: '%' },
+      centerY: { label: 'Center Y', min: 0, max: 100, step: 1, unit: '%' },
+      startAngleDeg: { label: 'Start Angle', min: 0, max: 360, step: 1, unit: '°' },
+    },
+    truchet: {
+      spacingMm: { label: 'Tile Size', min: 1, max: 20, step: 0.1, unit: ' mm' },
+      bands: { label: 'Arcs Per Corner', min: 1, max: 4, step: 1 },
+    },
+    hilbert: {
+      minCellMm: { label: 'Finest Cell', min: 0.4, max: 8, step: 0.05, unit: ' mm' },
+      maxCellMm: { label: 'Coarsest Cell', min: 1, max: 40, step: 0.5, unit: ' mm' },
+      roundness: { label: 'Corner Rounding', min: 0, max: 3, step: 1 },
+      contrast: { label: 'Tone Contrast', min: 0.2, max: 4, step: 0.05 },
+    },
+    /* end w2-image-a */
+    /* w2-image-b */
+    flow: {
+      flowMode: { label: 'Direction Field', options: [['contour', 'Tone contours'], ['edges', 'Image edges'], ['noise', 'Flowing noise'], ['circles', 'Circles'], ['rays', 'Rays'], ['straight', 'Straight'], ['waves', 'Waves'], ['angle', 'Straight (legacy)']] },
+      spacingMm: { label: 'Line Gap', min: 0.2, max: 8, step: 0.05, unit: ' mm' },
+      gapPens: { label: 'Gap In Pen Widths (0 = use Line Gap)', min: 0, max: 20, step: 0.1 },
+      lightSpacingFactor: { label: 'Light Area Gap Factor', min: 1, max: 8, step: 0.1 },
+      angleDeg: { label: 'Angle', min: 0, max: 180, step: 1, unit: '°' },
+      edgeBlend: { label: 'Bend Along Edges', min: 0, max: 1, step: 0.01 },
+      clearance: { label: 'Clearance Share', min: 0.3, max: 0.95, step: 0.01 },
+      turnLimitDeg: { label: 'Turn Limit (per mm)', min: 1, max: 180, step: 1, unit: '°' },
+      seedMode: { label: 'Seeds', options: [['random', 'Random'], ['center', 'Center-out'], ['grid', 'Grid']] },
+      centerX: { label: 'Center X', min: 0, max: 1, step: 0.01 },
+      centerY: { label: 'Center Y', min: 0, max: 1, step: 0.01 },
+      noiseScaleMm: { label: 'Noise Scale', min: 2, max: 200, step: 1, unit: ' mm' },
+      waveLengthMm: { label: 'Wave Length', min: 2, max: 150, step: 1, unit: ' mm' },
+      waveAmpDeg: { label: 'Wave Strength', min: 0, max: 90, step: 1, unit: '°' },
+      contourSmoothMm: { label: 'Field Smoothing', min: 1, max: 30, step: 0.5, unit: ' mm' },
+      minLengthMm: { label: 'Shortest Line', min: 0, max: 30, step: 0.5, unit: ' mm' },
+    },
+    topography: {
+      spacingMm: { label: 'Contour Spacing', min: 0.2, max: 10, step: 0.05, unit: ' mm' },
+      seedX: { label: 'Source X', min: 0, max: 1, step: 0.01 },
+      seedY: { label: 'Source Y', min: 0, max: 1, step: 0.01 },
+      toneInfluence: { label: 'Tone Influence', min: 0, max: 1, step: 0.01 },
+      detailMm: { label: 'Detail', min: 0.2, max: 3, step: 0.05, unit: ' mm' },
+      smoothMm: { label: 'Smoothing', min: 0, max: 8, step: 0.1, unit: ' mm' },
+      backgroundCutoff: { label: 'Background Cutoff (0 = off)', min: 0, max: 0.9, step: 0.01 },
+      minIslandMm2: { label: 'Smallest Island', min: 0, max: 200, step: 1, unit: ' mm²' },
+      maxLevels: { label: 'Max Contours', min: 10, max: 1000, step: 10 },
+    },
+    /* end w2-image-b */
   };
-  const HIDDEN = new Set(['stepMm', 'penWidthMm', 'maxLines', 'maxSamples', 'maxPoints', 'toneCutoff', 'maxPaths']);
+  /* w2-image-d */
+  // Non-numeric controls (select / text) and which controls are the headline (shown) vs folded away per style.
+  Object.assign(META, {
+    wander: {
+      inkAmount: { label: 'Ink amount', min: 0, max: 1, step: 0.01, headline: true },
+      mode: { label: 'Mode', type: 'select', options: [['free', 'Free'], ['maze', 'Maze'], ['curly', 'Curly'], ['swirl', 'Swirl'], ['edge', 'Edge-boosted']] },
+      candidates: { label: 'Directions tried', min: 3, max: 25, step: 1 },
+      turnLimitDeg: { label: 'Turn limit', min: 5, max: 170, step: 1, unit: '°' },
+      minStrokeMm: { label: 'Min stroke', min: 0, max: 60, step: 0.5, unit: ' mm' },
+      modeStrength: { label: 'Mode strength', min: 0, max: 2, step: 0.05 },
+    },
+    letters: {
+      cellMm: { label: 'Cell size', min: 1.5, max: 20, step: 0.1, unit: ' mm', headline: true },
+      mode: { label: 'Mode', type: 'select', options: [['ranked', 'Ranked letters'], ['word', 'Spell a word']] },
+      word: { label: 'Word', type: 'text' },
+      charset: { label: 'Letters', type: 'text' },
+      font: { label: 'Font', type: 'select', options: [['sans', 'Regular'], ['italic', 'Oblique'], ['condensed', 'Condensed'], ['wide', 'Wide']] },
+      variety: { label: 'Variety', min: 0, max: 1, step: 0.01 },
+      fill: { label: 'Cell fill', min: 0.3, max: 1, step: 0.01 },
+      minSize: { label: 'Lightest size', min: 0.1, max: 1, step: 0.01 },
+    },
+    worm: {
+      threshold: { label: 'Dots to worms at', min: 0.1, max: 1, step: 0.01, headline: true },
+      minDistanceMm: { label: 'Min distance', min: 0.4, max: 6, step: 0.05, unit: ' mm' },
+      wormLength: { label: 'Worm length', min: 2, max: 40, step: 1 },
+      flowSmoothMm: { label: 'Flow smoothing', min: 0.5, max: 12, step: 0.1, unit: ' mm' },
+      edgeFadeMm: { label: 'Edge fade', min: 0, max: 40, step: 0.5, unit: ' mm' },
+      invert: { label: 'Dark paper (invert)', type: 'checkbox' },
+      dotMode: { label: 'Dot', type: 'select', options: [['circle', 'Circle'], ['tap', 'Tap']] },
+      sparseFactor: { label: 'Light spacing', min: 1, max: 10, step: 0.1 },
+      maxDots: { label: 'Max dots (0 = auto)', min: 0, max: 20000, step: 50 },
+    },
+  });
+  /* end w2-image-d */
+  const HIDDEN = new Set(['stepMm', 'penWidthMm', 'maxLines', 'maxSamples', 'maxPoints', 'toneCutoff', 'maxPaths', 'maxCells']);
 
   const prettify = (key) => {
     const base = key.replace(/(Mm|Deg)$/, '').replace(/([a-z])([A-Z])/g, '$1 $2');
@@ -57,17 +174,22 @@
     if (!style) return [];
     const table = META[styleId] || {};
     const out = [];
-    Object.keys(style.defaults || {}).forEach((key) => {
+    const seeded = (Vectura.TONE_CONFIG && Vectura.TONE_CONFIG.newEntryParams && Vectura.TONE_CONFIG.newEntryParams[styleId]) || {}; // w2-image-b
+    const allDefs = { ...(style.defaults || {}), ...seeded };
+    Object.keys(allDefs).forEach((key) => {
       if (HIDDEN.has(key)) return;
-      const def = style.defaults[key];
+      const def = allDefs[key];
       const m = table[key] || {};
-      if (typeof def === 'boolean' || m.type === 'checkbox') { out.push({ key, label: m.label || prettify(key), type: 'checkbox', def: !!def }); return; }
+      /* w2-image-d */
+      if (m.type === 'select' || m.type === 'text' || Array.isArray(m.options) /* w2-image-b */) { out.push({ key, label: m.label || prettify(key), type: m.type || 'select', options: m.options || [], def, headline: !!m.headline }); return; }
+      /* end w2-image-d */
+      if (typeof def === 'boolean' || m.type === 'checkbox') { out.push({ key, label: m.label || prettify(key), type: 'checkbox', def: !!def, headline: !!m.headline }); return; }
       if (typeof def !== 'number') return;
       const unit = m.unit != null ? m.unit : (/Deg$/.test(key) ? '°' : /Mm$/.test(key) ? ' mm' : '');
       const max = m.max != null ? m.max : Math.max(1, def * 4);
       const min = m.min != null ? m.min : 0;
       const step = m.step != null ? m.step : (max - min > 20 ? 1 : 0.05);
-      out.push({ key, label: m.label || prettify(key), type: 'range', min, max, step, unit, def });
+      out.push({ key, label: m.label || prettify(key), type: 'range', min, max, step, unit, def, headline: !!m.headline });
     });
     return out;
   };
@@ -84,6 +206,7 @@
   const trace = () => Vectura.ImageTrace;
 
   const selection = new Map(); // layer id -> selected stack index
+  const foldState = new Map(); // layer id:style -> folded section open (w2-image-d)
   const thumbCache = new Map(); // key -> array of polylines (normalized 0..1)
   let scheduler = null;
   const getScheduler = () => {
@@ -267,7 +390,7 @@
       stack.push(T.newEntry(style, { mask: stack.length ? 'shadow' : 'all' }));
       selection.set(layer.id, stack.length - 1);
     });
-    div.querySelectorAll('[data-it-style]').forEach((b) => { b.onclick = () => apply(() => { entry.style = b.dataset.itStyle; entry.params = {}; }); });
+    div.querySelectorAll('[data-it-style]').forEach((b) => { b.onclick = () => apply(() => { entry.style = b.dataset.itStyle; entry.params = T.newEntryParams(b.dataset.itStyle); }); });
 
     // Selected entry editor.
     const host = div.querySelector('[data-it-entry]');
@@ -319,10 +442,38 @@
       bind('maskLo', 'Mask from (ink)'); bind('maskHi', 'Mask to (ink)');
     }
 
-    const paramsHost = host.querySelector('[data-it-params]');
+    const paramsHost0 = host.querySelector('[data-it-params]');
     const minSp = T.minSpacingMm(penWidth());
+    /* w2-image-d: styles that mark a headline control show only that one; the rest fold into "More controls". */
+    let foldHost = null;
+    const hasHeadline = defs.some((d) => d.headline);
     defs.forEach((d) => {
+      let paramsHost = paramsHost0;
+      if (hasHeadline && !d.headline) {
+        if (!foldHost) {
+          const det = document.createElement('details');
+          det.className = 'it-fold'; det.setAttribute('data-it-fold', '');
+          det.innerHTML = '<summary>More controls</summary>';
+          foldHost = document.createElement('div'); det.appendChild(foldHost);
+          paramsHost0.appendChild(det);
+          if (foldState.get(layer.id + ':' + entry.style)) det.open = true;
+          det.addEventListener('toggle', () => foldState.set(layer.id + ':' + entry.style, det.open));
+        }
+        paramsHost = foldHost;
+      }
       const cur = entry.params && entry.params[d.key] != null ? entry.params[d.key] : d.def;
+      if (d.type === 'select' || d.type === 'text') {
+        const row = document.createElement('label');
+        row.className = 'it-field it-param-field';
+        const ctl = d.type === 'select'
+          ? `<select>${d.options.map((o) => `<option value="${esc(o[0])}" ${String(cur) === String(o[0]) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`
+          : `<input type="text" value="${esc(cur)}" spellcheck="false" />`;
+        row.innerHTML = `<span class="it-label">${esc(d.label)}</span>${ctl}`;
+        const el = row.querySelector(d.type === 'select' ? 'select' : 'input');
+        el.addEventListener(d.type === 'select' ? 'change' : 'change', (e) => apply(() => { entry.params = { ...entry.params, [d.key]: e.target.value }; }, { rebuild: false }));
+        paramsHost.appendChild(row);
+        return;
+      }
       if (d.type === 'checkbox') {
         const row = document.createElement('label');
         row.className = 'it-check';

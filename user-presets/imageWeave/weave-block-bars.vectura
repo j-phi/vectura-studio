@@ -1,0 +1,36 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Block Bars",
+  "meta": {
+    "presetId": "weave-block-bars",
+    "group": "Engraving",
+    "system": "imageWeave",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "imageWeave",
+      "params": {
+        "weaveStyle": "block",
+        "lineCount": 110,
+        "lineAngle": 0,
+        "ribbonWidth": 92,
+        "widthGamma": 1,
+        "ribbonCutoff": 10,
+        "widthPasses": 3,
+        "passGap": 0.45,
+        "blockWidth": 5,
+        "posterLevels": 5,
+        "reliefSource": "none",
+        "carrierAmp": 0,
+        "secondPenOffset": 0,
+        "contrast": 10,
+        "brightness": 0,
+        "blackPoint": 3,
+        "whitePoint": 97,
+        "invert": false
+      }
+    }
+  ]
+}

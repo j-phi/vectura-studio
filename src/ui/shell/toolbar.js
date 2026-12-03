@@ -397,6 +397,9 @@
       if (this.app.renderer?.setTool) this.app.renderer.setTool(tool);
       syncButtons();
       Vectura.UI.ToolDrawer?.syncRailState?.();
+      // Synchronous tool-change signal (hint bar, empty-canvas onboarding): the first canvas gesture
+      // after a tool switch must not land on a stale overlay waiting for its next poll.
+      try { document.dispatchEvent(new CustomEvent('vectura:tool-changed', { detail: { tool, temporary } })); } catch (_) { /* defensive */ }
       const isPatternFillTool = (t) => t === 'fill-pattern' || t === 'fill-pattern-erase';
       const isPaintBucketTool = (t) => t === 'fill' || t === 'fill-erase';
       if (isPatternFillTool(tool) || isPatternFillTool(prevTool) ||

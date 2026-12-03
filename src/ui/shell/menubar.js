@@ -131,6 +131,7 @@
     // Insert > 3D entries depend on the scene selection; refresh on every open path (pointer and keyboard).
     try { this.syncInsertMenu3d?.(); } catch { /* defensive */ }
     setEnabled('btn-send-to-plotter', hasContent, 'Add a layer to enable Send to Plotter');
+    /* w2-output */ setEnabled('btn-device-output', hasContent, 'Add a layer to enable Device Output'); /* end w2-output */
 
     // Mirror the canvas context-menu enabled states onto the Object/Edit menu
     // items so the same verbs gate identically (P3 feedback: every right-click
