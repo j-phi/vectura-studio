@@ -2497,6 +2497,62 @@
     ],
   };
 
+  /* w3-gen-e */
+  CONTROL_DEFS.conformal = [
+    { type: 'section', label: 'Map' },
+    {
+      id: 'mapType',
+      label: 'Complex Map',
+      type: 'select',
+      options: [
+        { value: 'bipolar', label: 'Bipolar (two foci)' },
+        { value: 'elliptic', label: 'Elliptic (confocal ellipses)' },
+        { value: 'logPolar', label: 'Log-Polar (spirals)' },
+        { value: 'power', label: 'Power (z to the n)' },
+        { value: 'inverse', label: 'Inverse (1 / z)' },
+      ],
+    },
+    { id: 'scale', label: 'Scale', type: 'range', min: 2, max: 200, step: 1, displayUnit: 'mm', randomMin: 20, randomMax: 70, livePreview: true },
+    { id: 'extent', label: 'Grid Extent', type: 'range', min: 0.3, max: 8, step: 0.1, randomMin: 1.5, randomMax: 4, livePreview: true },
+    { id: 'twist', label: 'Spiral Twist', type: 'range', min: -2, max: 2, step: 0.05, showIf: (p) => p.mapType === 'logPolar', livePreview: true },
+    { id: 'exponent', label: 'Power n', type: 'range', min: 0.25, max: 6, step: 0.05, showIf: (p) => p.mapType === 'power', livePreview: true },
+    { id: 'rotation', label: 'Rotation', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', livePreview: true },
+    { id: 'offsetX', label: 'Center X', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
+    { id: 'offsetY', label: 'Center Y', type: 'range', min: -100, max: 100, step: 1, displayUnit: 'mm', livePreview: true },
+    { type: 'section', label: 'Lines' },
+    {
+      id: 'output',
+      label: 'Draw',
+      type: 'select',
+      options: [
+        { value: 'lines', label: 'Grid Lines' },
+        { value: 'dashes', label: 'Field Dashes' },
+      ],
+    },
+    { id: 'uLines', label: 'Ring Lines', type: 'range', min: 1, max: 80, step: 1, randomMin: 8, randomMax: 30, showIf: (p) => p.output !== 'dashes', livePreview: true },
+    { id: 'vLines', label: 'Arc Lines', type: 'range', min: 0, max: 80, step: 1, randomMin: 6, randomMax: 30, livePreview: true },
+    { id: 'focusDensity', label: 'Focus Density', type: 'range', min: 0, max: 1, step: 0.05, randomMin: 0, randomMax: 0.8, livePreview: true },
+    {
+      type: 'sectionHint',
+      showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.conformal?.noticeForParams?.(p)),
+      text: (p) => window.Vectura?.AlgorithmRegistry?.conformal?.noticeForParams?.(p)?.message || '',
+    },
+    { id: 'dashFamily', label: 'Dashes Follow', type: 'select', showIf: (p) => p.output === 'dashes', options: [{ value: 'u', label: 'Ring Direction' }, { value: 'v', label: 'Arc Direction' }] },
+    { id: 'dashRows', label: 'Dash Rows', type: 'range', min: 1, max: 120, step: 1, showIf: (p) => p.output === 'dashes', livePreview: true },
+    { id: 'dashCols', label: 'Dash Columns', type: 'range', min: 1, max: 160, step: 1, showIf: (p) => p.output === 'dashes', livePreview: true },
+    { id: 'dashLength', label: 'Dash Length', type: 'range', min: 0.4, max: 40, step: 0.2, displayUnit: 'mm', showIf: (p) => p.output === 'dashes', livePreview: true },
+    { type: 'section', label: 'Clip' },
+    {
+      id: 'clip',
+      label: 'Clip To',
+      type: 'select',
+      options: [{ value: 'disc', label: 'Disc' }, { value: 'page', label: 'Page' }],
+    },
+    { id: 'clipRadius', label: 'Disc Radius', type: 'range', min: 5, max: 200, step: 1, displayUnit: 'mm', showIf: (p) => p.clip !== 'page', livePreview: true },
+    { id: 'familyPens', label: 'One Pen per Family', type: 'checkbox' },
+  ];
+  /* end w3-gen-e */
+
   /* w2-gen-d */
   CONTROL_DEFS.scaleTess = [
     { type: 'section', label: 'Tiles' },
@@ -2666,6 +2722,67 @@
     { id: 'fieldPens', label: 'One Pen per Field', type: 'checkbox' },
     { type: 'noiseList' },
   ];
+
+  /* w3-gen-e: Perspective tunnel mode of Moire. Curtain controls hide in tunnel mode; the noise list stays last. */
+  {
+    const curtainOnly = (def) => {
+      const self = def.showIf;
+      return { ...def, showIf: (p) => p.moireMode !== 'tunnel' && (self ? self(p) : true) };
+    };
+    const tunnelOnly = (def) => ({ ...def, showIf: (p) => p.moireMode === 'tunnel' && (def.showIf ? def.showIf(p) : true) });
+    const noiseDef = CONTROL_DEFS.moire[CONTROL_DEFS.moire.length - 1];
+    const curtain = CONTROL_DEFS.moire.slice(0, -1).map(curtainOnly);
+    CONTROL_DEFS.moire = [
+      {
+        id: 'moireMode',
+        label: 'Moire Mode',
+        type: 'select',
+        options: [
+          { value: 'curtain', label: 'Curtain (line fields)' },
+          { value: 'tunnel', label: 'Perspective Tunnel' },
+        ],
+      },
+      ...curtain,
+      ...[
+        { type: 'section', label: 'Tunnel' },
+        { id: 'tunnelSlices', label: 'Slices', type: 'range', min: 2, max: 40, step: 1, randomMin: 8, randomMax: 24, livePreview: true },
+        { id: 'tunnelDepth', label: 'Far End Size', type: 'range', min: 1, max: 90, step: 1, displayUnit: '%', randomMin: 5, randomMax: 40, livePreview: true },
+        { id: 'tunnelPerspective', label: 'Depth Spacing', type: 'range', min: 0.3, max: 3, step: 0.05, livePreview: true },
+        { id: 'tunnelFrame', label: 'Frame Size', type: 'range', min: 20, max: 160, step: 1, displayUnit: '%', livePreview: true },
+        { id: 'tunnelVpX', label: 'Vanishing Point X', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
+        { id: 'tunnelVpY', label: 'Vanishing Point Y', type: 'range', min: -100, max: 100, step: 1, displayUnit: 'mm', livePreview: true },
+        { id: 'tunnelSliceLines', label: 'Draw Slice Frames', type: 'checkbox' },
+        { type: 'section', label: 'Wall Hatching' },
+        {
+          id: 'tunnelHatch',
+          label: 'Hatch Style',
+          type: 'select',
+          options: [
+            { value: 'angled', label: 'Angled per Wall' },
+            { value: 'depth', label: 'Converging to Vanishing Point' },
+          ],
+        },
+        { id: 'tunnelSpacing', label: 'Hatch Spacing', type: 'range', min: 0.4, max: 12, step: 0.1, displayUnit: 'mm', livePreview: true },
+        { id: 'tunnelAngle', label: 'First Wall Angle', type: 'angle', min: -90, max: 90, step: 1, displayUnit: '\u00b0', showIf: (p) => p.tunnelHatch !== 'depth', livePreview: true },
+        { id: 'tunnelAngleStep', label: 'Angle per Wall', type: 'range', min: -90, max: 90, step: 1, displayUnit: '\u00b0', showIf: (p) => p.tunnelHatch !== 'depth', livePreview: true },
+        { id: 'tunnelMisregister', label: 'Misregistration', type: 'range', min: 0, max: 6, step: 0.1, displayUnit: 'mm', livePreview: true },
+        {
+          type: 'sectionHint',
+          text: 'Too many hatch lines: raise Hatch Spacing or lower Slices.',
+          showIf: (p) => {
+            const g = window.Vectura?.AlgorithmRegistry?.moire;
+            return Boolean(g && g.tunnelWouldTrim && g.tunnelWouldTrim(p));
+          },
+        },
+        { type: 'section', label: 'Tunnel Warp' },
+        { id: 'tunnelWarp', label: 'Bend Amount', type: 'range', min: 0, max: 120, step: 1, displayUnit: 'mm', livePreview: true },
+        { id: 'tunnelWarpWaves', label: 'Bend Waves', type: 'range', min: 0, max: 6, step: 0.5, showIf: (p) => Number(p.tunnelWarp) > 0, livePreview: true },
+        { id: 'tunnelWarpAngle', label: 'Bend Direction', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => Number(p.tunnelWarp) > 0, livePreview: true },
+      ].map(tunnelOnly),
+      noiseDef,
+    ];
+  }
+  /* end w3-gen-e */
 
   /* w2-gen-c */
   CONTROL_DEFS.marbling = [
@@ -3391,6 +3508,7 @@
     'marbling', 'radialRays', /* w2-gen-c */
     'smartTrace', /* w2-image-c */
     'squiggleSpiral', 'waveInterference', 'scaleTess', /* w2-gen-d */
+    'conformal', /* w3-gen-e */
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
     /* w2-gen-a */ 'truchet', 'aperiodic', /* end w2-gen-a */
     'curveShape', /* w2-workflow */

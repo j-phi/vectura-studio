@@ -1,0 +1,28 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Log Spiral Web",
+  "meta": {
+    "presetId": "conformal-log-spiral-web",
+    "group": "Spirals",
+    "system": "conformal",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "conformal",
+      "params": {
+        "mapType": "logPolar",
+        "output": "lines",
+        "scale": 30,
+        "extent": 3,
+        "twist": 0.45,
+        "uLines": 18,
+        "vLines": 24,
+        "focusDensity": 0.2,
+        "clip": "disc",
+        "clipRadius": 92
+      }
+    }
+  ]
+}
