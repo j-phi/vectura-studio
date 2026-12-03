@@ -244,6 +244,37 @@
     },
   });
   /* end w4-image-d */
+  /* w4-image-c */
+  Object.assign(META, {
+    depthportrait: {
+      depthPng: { label: 'Depth Map (16-bit PNG)', type: 'file' },
+      source: { label: 'Height From', type: 'select', options: [['depth', 'Depth map (photo if none)'], ['photo', 'Photo brightness']] },
+      levels: { label: 'Contour Count', min: 2, max: 60, step: 1, headline: true },
+      seaLevel: { label: 'Sea Level', min: 0, max: 0.9, step: 0.01 },
+      reliefLimit: { label: 'Relief Limit', min: 0.1, max: 1, step: 0.01 },
+      reliefMix: { label: 'Photo Relief', min: 0, max: 1, step: 0.01 },
+      invertDepth: { label: 'Flip Near And Far', type: 'checkbox' },
+      coastline: { label: 'Draw Coastline', type: 'checkbox' },
+      shadowLines: { label: 'Shadow Contours', min: 0, max: 12, step: 1 },
+      shadowTone: { label: 'Shadows Start At Tone', min: 0.2, max: 0.98, step: 0.01 },
+      minIslandMm2: { label: 'Smallest Island', min: 0, max: 200, step: 1, unit: ' mm²' },
+      indexEvery: { label: 'Second-pen Every Nth', min: 0, max: 20, step: 1 },
+      indexPenSlot: { label: 'Nth-contour Pen (0 = same)', min: 0, max: 8, step: 1 },
+      coastPenSlot: { label: 'Coastline Pen (0 = same)', min: 0, max: 8, step: 1 },
+      detailMm: { label: 'Detail', min: 0.2, max: 3, step: 0.05, unit: ' mm' },
+      smoothMm: { label: 'Smoothing', min: 0, max: 8, step: 0.1, unit: ' mm' },
+    },
+    dithermarks: {
+      mode: { label: 'Mark Choice', type: 'select', options: [['ordered', 'Ordered threshold'], ['diffusion', 'Error diffusion'], ['sized', 'Tone-sized halftone']] },
+      mark: { label: 'Mark', type: 'select', options: [['circle', 'Circle'], ['square', 'Square'], ['dot', 'Dot (one pen tap)'], ['line', 'Angled line'], ['x', 'X'], ['plus', 'Plus']] },
+      cellMm: { label: 'Cell Size', min: 0.5, max: 12, step: 0.1, unit: ' mm', headline: true },
+      markMm: { label: 'Mark Size', min: 0.2, max: 12, step: 0.1, unit: ' mm' },
+      minMarkMm: { label: 'Smallest Mark (sized)', min: 0.1, max: 6, step: 0.1, unit: ' mm' },
+      markAngleDeg: { label: 'Mark Angle', min: 0, max: 180, step: 1, unit: '°' },
+      lightCut: { label: 'Blank Below Tone', min: 0, max: 0.8, step: 0.01 },
+    },
+  });
+  /* end w4-image-c */
   const HIDDEN = new Set(['stepMm', 'penWidthMm', 'maxLines', 'maxSamples', 'maxPoints', 'toneCutoff', 'maxPaths', 'maxCells']);
 
   const prettify = (key) => {
@@ -264,7 +295,7 @@
       const def = allDefs[key];
       const m = table[key] || {};
       /* w2-image-d */
-      if (m.type === 'select' || m.type === 'text' || Array.isArray(m.options) /* w2-image-b */) { out.push({ key, label: m.label || prettify(key), type: m.type || 'select', options: m.options || [], def, headline: !!m.headline }); return; }
+      if (m.type === 'select' || m.type === 'text' || m.type === 'file' /* w4-image-c */ || Array.isArray(m.options) /* w2-image-b */) { out.push({ key, label: m.label || prettify(key), type: m.type || 'select', options: m.options || [], def, headline: !!m.headline }); return; }
       /* end w2-image-d */
       if (typeof def === 'boolean' || m.type === 'checkbox') { out.push({ key, label: m.label || prettify(key), type: 'checkbox', def: !!def, headline: !!m.headline }); return; }
       if (typeof def !== 'number') return;
@@ -566,6 +597,27 @@
         paramsHost = foldHost;
       }
       const cur = entry.params && entry.params[d.key] != null ? entry.params[d.key] : d.def;
+      /* w4-image-c: a file chooser that stores a PNG as a data URL in the style params (depth map) */
+      if (d.type === 'file') {
+        const row = document.createElement('div');
+        row.className = 'it-field it-param-field';
+        const has = Boolean(cur);
+        row.innerHTML = `<span class="it-label">${esc(d.label)}</span><span class="it-source-actions"><button type="button" class="it-btn" data-it-depth-pick>${has ? 'Replace\u2026' : 'Choose\u2026'}</button>${has ? '<button type="button" class="it-btn" data-it-depth-clear>Clear</button>' : ''}</span><input type="file" accept="image/png" hidden />`;
+        const input = row.querySelector('input');
+        row.querySelector('[data-it-depth-pick]').onclick = () => input.click();
+        input.onchange = (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => apply(() => { entry.params = { ...entry.params, [d.key]: String(reader.result || '') }; });
+          reader.readAsDataURL(f);
+        };
+        const clr = row.querySelector('[data-it-depth-clear]');
+        if (clr) clr.onclick = () => apply(() => { entry.params = { ...entry.params, [d.key]: '' }; });
+        paramsHost.appendChild(row);
+        return;
+      }
+      /* end w4-image-c */
       if (d.type === 'select' || d.type === 'text') {
         const row = document.createElement('label');
         row.className = 'it-field it-param-field';

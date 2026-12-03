@@ -1442,6 +1442,121 @@
         }
       },
       {
+        "id": "imagetrace-depth-contours-relief",
+        "name": "Depth Contours Relief",
+        "preset_system": "imageTrace",
+        "group": "Contour",
+        "params": {
+          "contrast": 10,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "depthportrait",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "source": "photo",
+                "levels": 16,
+                "seaLevel": 0.12,
+                "shadowLines": 3,
+                "indexEvery": 5,
+                "indexPenSlot": 2,
+                "coastPenSlot": 2
+              }
+            }
+          ],
+          "curves": false
+        }
+      },
+      {
+        "id": "imagetrace-dither-diffusion-dots",
+        "name": "Dither Diffusion Dots",
+        "preset_system": "imageTrace",
+        "group": "Halftone",
+        "params": {
+          "contrast": 10,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "dithermarks",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "mode": "diffusion",
+                "mark": "dot",
+                "cellMm": 1.6
+              }
+            }
+          ],
+          "curves": false
+        }
+      },
+      {
+        "id": "imagetrace-dither-ordered-circles",
+        "name": "Dither Ordered Circles",
+        "preset_system": "imageTrace",
+        "group": "Halftone",
+        "params": {
+          "contrast": 10,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "dithermarks",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "mode": "ordered",
+                "mark": "circle",
+                "cellMm": 2.4,
+                "markMm": 1.8
+              }
+            }
+          ],
+          "curves": false
+        }
+      },
+      {
+        "id": "imagetrace-dither-sized-plus",
+        "name": "Dither Sized Plus",
+        "preset_system": "imageTrace",
+        "group": "Halftone",
+        "params": {
+          "contrast": 10,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "dithermarks",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "mode": "sized",
+                "mark": "plus",
+                "cellMm": 3.2,
+                "markMm": 2.6,
+                "minMarkMm": 0.6
+              }
+            }
+          ],
+          "curves": false
+        }
+      },
+      {
         "id": "imagetrace-flow-petal-rings",
         "name": "Flow Petal Rings",
         "preset_system": "imageTrace",
