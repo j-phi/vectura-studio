@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Ribbon Flower",
+  "meta": {
+    "presetId": "diffgrowth-ribbon-flower",
+    "group": "Organic",
+    "system": "diffGrowth",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "diffGrowth",
+      "params": {
+        "startLobes": 6,
+        "startSize": 44,
+        "iterations": 150,
+        "maxNodes": 4000,
+        "spacing": 2.4,
+        "outlineCount": 3,
+        "outlineGap": 0.8,
+        "seed": 3
+      }
+    }
+  ]
+}

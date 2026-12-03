@@ -1,0 +1,23 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Bookmatched Wobble",
+  "meta": {
+    "presetId": "marbling-bookmatched-wobble",
+    "group": "Organic",
+    "system": "marbling",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "marbling",
+      "params": {
+        "symmetry": "x",
+        "artOffsetX": 62,
+        "artScale": 70,
+        "dropWobble": 18,
+        "wobbleLobes": 6
+      }
+    }
+  ]
+}

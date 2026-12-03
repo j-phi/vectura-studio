@@ -41,6 +41,15 @@
     fillet: clamp(finite(p.fillet, 2), 0, 20),
     clip: p.clip === 'page' ? 'page' : 'margin',
     seed: Math.round(finite(p.seed, 1)),
+    // w4-creative: each default reproduces the previous drawing exactly.
+    cellStyle: ['contours', 'hatch', 'circles', 'spokes'].includes(p.cellStyle) ? p.cellStyle : 'contours',
+    hatchAngle: finite(p.hatchAngle, 45),
+    hatchJitter: clamp(finite(p.hatchJitter, 0), 0, 90),
+    contourBySize: clamp(finite(p.contourBySize, 0), 0, 1),
+    dropout: clamp(finite(p.dropout, 0), 0, 95),
+    clipShape: ['rectangle', 'circle', 'hexagon'].includes(p.clipShape) ? p.clipShape : 'rectangle',
+    stretch: clamp(finite(p.stretch, 1), 0.25, 4),
+    stretchAngle: finite(p.stretchAngle, 0),
   });
 
   const resolveWindow = (cfg, bounds) => {
@@ -223,6 +232,56 @@
     return sw > EPS ? { x: sx / sw, y: sy / sw } : { x: ax, y: ay };
   };
 
+  // Stretch: build the Voronoi in a space squashed along Stretch Angle, then map it back. An affine map keeps
+  // every cell convex, so the cells come out elongated along that angle by the Stretch factor.
+  const stretchedVoronoi = (cfg) => (xs, ys, win) => {
+    const a = (cfg.stretchAngle * Math.PI) / 180;
+    const ca = Math.cos(a); const sa = Math.sin(a);
+    const ox = (win.x0 + win.x1) / 2; const oy = (win.y0 + win.y1) / 2;
+    const k = cfg.stretch;
+    const fwd = (x, y) => {
+      const dx = x - ox; const dy = y - oy;
+      return { x: (dx * ca + dy * sa) / k, y: -dx * sa + dy * ca };
+    };
+    const back = (u, v) => {
+      const du = u * k;
+      return { x: ox + du * ca - v * sa, y: oy + du * sa + v * ca };
+    };
+    const corners = [[win.x0, win.y0], [win.x1, win.y0], [win.x1, win.y1], [win.x0, win.y1]].map(([x, y]) => fwd(x, y));
+    const tw = {
+      x0: Math.min(...corners.map((q) => q.x)) - 1, y0: Math.min(...corners.map((q) => q.y)) - 1,
+      x1: Math.max(...corners.map((q) => q.x)) + 1, y1: Math.max(...corners.map((q) => q.y)) + 1,
+    };
+    const txs = []; const tys = [];
+    for (let i = 0; i < xs.length; i++) { const q = fwd(xs[i], ys[i]); txs.push(q.x); tys.push(q.y); }
+    return voronoi(txs, tys, tw).map((poly) => {
+      let out = poly.map((q) => back(q.x, q.y));
+      out = clipHalfPlane(out, -1, 0, -win.x0);
+      out = clipHalfPlane(out, 1, 0, win.x1);
+      out = clipHalfPlane(out, 0, -1, -win.y0);
+      return clipHalfPlane(out, 0, 1, win.y1);
+    });
+  };
+
+  // Clip Shape: cut every convex cell with a circle (64-gon) or a hexagon inscribed in the window.
+  const clipToShape = (cells, cfg, win) => {
+    if (cfg.clipShape === 'rectangle') return cells;
+    const cx = (win.x0 + win.x1) / 2; const cy = (win.y0 + win.y1) / 2;
+    const r = Math.min(win.x1 - win.x0, win.y1 - win.y0) / 2;
+    const sides = cfg.clipShape === 'hexagon' ? 6 : 64;
+    const apothem = r * Math.cos(Math.PI / sides);
+    const planes = [];
+    for (let i = 0; i < sides; i++) {
+      const a = ((i + 0.5) / sides) * TAU - Math.PI / 2;
+      planes.push([Math.cos(a), Math.sin(a), Math.cos(a) * cx + Math.sin(a) * cy + apothem]);
+    }
+    return cells.map((cell) => {
+      let out = cell;
+      for (let i = 0; i < planes.length && out.length >= 3; i++) out = clipHalfPlane(out, planes[i][0], planes[i][1], planes[i][2]);
+      return out.length >= 3 && Math.abs(polyArea(out)) > 1e-6 ? out : [];
+    });
+  };
+
   const buildCells = (p, bounds, noise) => {
     const cfg = normalize(p || {});
     const win = resolveWindow(cfg, bounds);
@@ -230,7 +289,8 @@
     const rng = new Vectura.SeededRNG(cfg.seed * 9973 + 5);
     const { xs, ys } = seedPoints(cfg, win, field, rng);
     const dens = (x, y) => densityAt(field, cfg, x, y);
-    let cells = voronoi(xs, ys, win);
+    const tess = cfg.stretch === 1 ? voronoi : stretchedVoronoi(cfg);
+    let cells = tess(xs, ys, win);
     for (let it = 0; it < cfg.relax; it++) {
       for (let i = 0; i < xs.length; i++) {
         if (cells[i].length < 3) continue;
@@ -238,8 +298,9 @@
         xs[i] = clamp(c.x, win.x0, win.x1);
         ys[i] = clamp(c.y, win.y0, win.y1);
       }
-      cells = voronoi(xs, ys, win);
+      cells = tess(xs, ys, win);
     }
+    cells = clipToShape(cells, cfg, win);
     return { cfg, win, cells: cells.filter((c) => c.length >= 3), seeds: { xs, ys } };
   };
 
@@ -299,6 +360,51 @@
     return insetConvex(cell, t);
   };
 
+  // Largest circle about the cell centroid that stays inside the (convex) cell.
+  const inCircle = (poly) => {
+    let cx = 0; let cy = 0;
+    poly.forEach((q) => { cx += q.x; cy += q.y; });
+    cx /= poly.length; cy /= poly.length;
+    let r = Infinity;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i]; const b = poly[(i + 1) % poly.length];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len < EPS) continue;
+      r = Math.min(r, Math.abs((b.x - a.x) * (a.y - cy) - (b.y - a.y) * (a.x - cx)) / len);
+    }
+    return { x: cx, y: cy, r: Number.isFinite(r) ? r : 0 };
+  };
+
+  // Parallel strokes at `angleDeg`, `spacing` apart, clipped to a convex polygon. Alternate strokes run
+  // in reverse, so a plotter zig-zags through the cell.
+  const hatchCell = (poly, angleDeg, spacing) => {
+    const a = (angleDeg * Math.PI) / 180;
+    const dx = Math.cos(a); const dy = Math.sin(a);
+    const nx = -dy; const ny = dx;
+    let lo = Infinity; let hi = -Infinity;
+    poly.forEach((q) => { const d = q.x * nx + q.y * ny; lo = Math.min(lo, d); hi = Math.max(hi, d); });
+    const out = [];
+    const step = Math.max(0.2, spacing);
+    const first = lo + ((hi - lo) % step) / 2 + 1e-6;
+    for (let d = first; d < hi; d += step) {
+      let tMin = Infinity; let tMax = -Infinity;
+      for (let i = 0; i < poly.length; i++) {
+        const p0 = poly[i]; const p1 = poly[(i + 1) % poly.length];
+        const d0 = p0.x * nx + p0.y * ny - d; const d1 = p1.x * nx + p1.y * ny - d;
+        if ((d0 <= 0 && d1 > 0) || (d0 > 0 && d1 <= 0)) {
+          const t = d0 / (d0 - d1);
+          const s = (p0.x + (p1.x - p0.x) * t) * dx + (p0.y + (p1.y - p0.y) * t) * dy;
+          tMin = Math.min(tMin, s); tMax = Math.max(tMax, s);
+        }
+      }
+      if (!(tMax - tMin > 0.05)) continue;
+      const A = { x: nx * d + dx * tMin, y: ny * d + dy * tMin };
+      const B = { x: nx * d + dx * tMax, y: ny * d + dy * tMax };
+      out.push(out.length % 2 ? [B, A] : [A, B]);
+    }
+    return out;
+  };
+
   const planBudget = (cfg) => {
     const cellsPaths = cfg.cells * cfg.contours;
     if (cellsPaths <= MAX_PATHS) return { contours: cfg.contours, notice: null };
@@ -317,6 +423,7 @@
   const signature = (p) => JSON.stringify([
     p.cells, p.relax, p.sizeField, p.sizeRatio, p.invertField, p.fieldAngle, p.fieldX, p.fieldY, p.noiseScale,
     p.gap, p.contours, p.contourSpacing, p.fillet, p.clip, p.seed, p.noises,
+    p.cellStyle, p.hatchAngle, p.hatchJitter, p.contourBySize, p.dropout, p.clipShape, p.stretch, p.stretchAngle,
   ]);
 
   const emptyNotice = (cfg) => ({
@@ -330,10 +437,70 @@
       const { cfg, cells } = buildCells(p, bounds, noise);
       const plan = planBudget(cfg);
       const paths = [];
+      const styleRng = new Vectura.SeededRNG(cfg.seed * 7717 + 3);
+      let areaMax = 0;
+      if (cfg.contourBySize > 0) cells.forEach((c) => { areaMax = Math.max(areaMax, Math.abs(polyArea(c))); });
+      let budgetHit = false;
       cells.forEach((cell, ci) => {
+        // Draw the per-cell random numbers first, so a cell keeps its roll when other sliders move.
+        const dropRoll = cfg.dropout > 0 ? styleRng.nextFloat() : 1;
+        const jitRoll = cfg.hatchJitter > 0 ? styleRng.nextFloat() * 2 - 1 : 0;
+        if (dropRoll < cfg.dropout / 100) return;
         const base = insetConvex(cell, cfg.gap / 2);
         if (!base.length) return;
-        for (let k = 0; k < plan.contours; k++) {
+        if (paths.length >= MAX_PATHS) { budgetHit = true; return; }
+        let count = plan.contours;
+        if (cfg.contourBySize > 0 && areaMax > 0) {
+          // Contour count follows the cell's edge length (sqrt of area) relative to the largest cell.
+          const rel = Math.sqrt(Math.abs(polyArea(cell)) / areaMax);
+          count = Math.max(1, Math.round(plan.contours * (1 - cfg.contourBySize + cfg.contourBySize * rel)));
+        }
+        const meta = (k, closed) => ({
+          algorithm: 'cellMosaic', cell: ci, contour: k, ...(closed ? { closed: true } : {}),
+          ...(p.curves === true ? {} : { straight: true }),
+        });
+        if (cfg.cellStyle === 'hatch') {
+          hatchCell(base, cfg.hatchAngle + jitRoll * cfg.hatchJitter, cfg.contourSpacing).forEach((seg, k) => {
+            seg.meta = meta(k, false);
+            paths.push(seg);
+          });
+          return;
+        }
+        if (cfg.cellStyle === 'circles') {
+          const c = inCircle(base);
+          for (let k = 0; k < count; k++) {
+            const r = c.r - k * cfg.contourSpacing;
+            if (r < 0.15) break;
+            const steps = clamp(Math.ceil((TAU * r) / 0.6), 16, 96);
+            const ring = [];
+            for (let s = 0; s < steps; s++) {
+              const a = (s / steps) * TAU;
+              ring.push({ x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r });
+            }
+            ring.push({ x: ring[0].x, y: ring[0].y });
+            ring.meta = meta(k, true);
+            paths.push(ring);
+          }
+          return;
+        }
+        if (cfg.cellStyle === 'spokes') {
+          const outline = roundedContour(base, 0, cfg.fillet);
+          if (outline.length >= 3) {
+            const ring = outline.map((pt) => ({ x: pt.x, y: pt.y }));
+            ring.push({ x: outline[0].x, y: outline[0].y });
+            ring.meta = meta(0, true);
+            paths.push(ring);
+          }
+          const c = inCircle(base);
+          const tips = insetConvex(base, Math.min(cfg.fillet, c.r * 0.5));
+          (tips.length ? tips : base).forEach((v, k) => {
+            const seg = [{ x: c.x, y: c.y }, { x: v.x, y: v.y }];
+            seg.meta = meta(k + 1, false);
+            paths.push(seg);
+          });
+          return;
+        }
+        for (let k = 0; k < count; k++) {
           const ring = roundedContour(base, k * cfg.contourSpacing, cfg.fillet);
           if (ring.length < 3) break;
           const path = ring.map((pt) => ({ x: pt.x, y: pt.y }));
@@ -346,6 +513,13 @@
         }
       });
       let notice = plan.notice;
+      if (budgetHit) {
+        notice = {
+          severity: 'warn',
+          controls: ['contourSpacing', 'cells'],
+          message: `Path budget reached: the drawing stops at ${fmt(MAX_PATHS)} strokes. Raise Contour Spacing or lower Cells to draw every cell.`,
+        };
+      }
       if (!paths.length) notice = emptyNotice(cfg);
       noticeCache.set(signature(p), notice);
       if (noticeCache.size > 32) noticeCache.delete(noticeCache.keys().next().value);
@@ -357,6 +531,8 @@
     insetConvex,
     roundedContour,
     voronoi,
+    hatchCell,
+    inCircle,
     normalize,
     polyArea,
     MAX_PATHS,

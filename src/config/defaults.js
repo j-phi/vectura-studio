@@ -3838,4 +3838,136 @@
       colors: null,
     },
   ];
+
+  /* w4-creative: creative-depth params. Each type's new keys default to the generator's previous
+     behaviour, so existing Defaults and presets draw exactly as before (tests/unit/creative-params-default-guard.test.js).
+     One region per type; add keys with addCreative('<type>', { ... }). */
+  {
+    const CREATIVE_TARGET = window.Vectura.ALGO_DEFAULTS || {};
+    // eslint-disable-next-line no-unused-vars
+    const addCreative = (type, extra) => { if (CREATIVE_TARGET[type]) Object.assign(CREATIVE_TARGET[type], extra); };
+
+    // ---- aperiodic ----
+    /* w4-creative:aperiodic */
+    addCreative('aperiodic', {
+      offsetX: 0, offsetY: 0, clipShape: 'page', clipSize: 90, lens: 0, warp: 0, warpScale: 80,
+      dropChance: 0, scatter: 0, showClasses: 'both',
+      arcFamily: 'primary', arcLines: 1, arcGap: 8, insetCount: 1,
+      drawStrap: false, contactAngle: 60, strapWidth: 0, spokes: 'off', vertexDots: 0, dotScaling: 'uniform',
+      hatchMode: 'off', hatchSpacing: 2, hatchAngle: 0,
+    });
+    /* end w4-creative:aperiodic */
+
+    // ---- truchet ----
+    /* w4-creative:truchet */
+    addCreative('truchet', { arcStyle: 'arc', clipShape: 'page', clipSize: 90, tileDrop: 0, trackDrop: 0, minTrackLength: 0 });
+    /* end w4-creative:truchet */
+
+    // ---- curveShape ----
+    /* w4-creative:curveShape */
+    addCreative('curveShape', {
+      sfM: 6, sfN1: 1, sfN2: 7, sfN3: 8, toothDepth: 0.2, cornerRound: 0,
+      echoCount: 1, echoEndSize: 10, echoTwist: 0, echoDriftX: 0, echoDriftY: 0, echoMorph: 0, spiralPath: false,
+      ringCount: 1, ringRadius: 100, ringOrient: true,
+      rippleAmp: 0, rippleFreq: 12, wobble: 0, wobbleScale: 4, variationSeed: 1, copyJitter: 0,
+      aspect: 100, skew: 0,
+    });
+    /* end w4-creative:curveShape */
+
+    // ---- stitch ----
+    /* w4-creative:stitch */
+    addCreative('stitch', {
+      stepLayers: 1, threadJitter: 0, threadDrop: 0, densityFalloff: 0, stitchSeed: 1, threadBow: 0, guideAspect: 100,
+    });
+    /* end w4-creative:stitch */
+
+    // ---- cellMosaic ----
+    /* w4-creative:cellMosaic */
+    addCreative('cellMosaic', {
+      cellStyle: 'contours', hatchAngle: 45, hatchJitter: 0, contourBySize: 0, dropout: 0,
+      clipShape: 'rectangle', stretch: 1, stretchAngle: 0,
+    });
+    /* end w4-creative:cellMosaic */
+
+    // ---- diffGrowth ----
+    /* w4-creative:diffGrowth */
+    addCreative('diffGrowth', {
+      startLobes: 0, startX: 50, startY: 50, anisotropy: 0, anisoAngle: 0, radialGrowth: 0, brownian: 0,
+      outlineCount: 1, outlineGap: 0.8,
+    });
+    /* end w4-creative:diffGrowth */
+
+    // ---- lsystem ----
+    /* w4-creative:lsystem */
+    addCreative('lsystem', {
+      leafStyle: 'none', leafSize: 2.5, symmetry: 1, gravity: 0, turnBias: 0, rotation: 0, pruning: 0,
+    });
+    /* end w4-creative:lsystem */
+
+    // ---- reactionDiffusion ----
+    /* w4-creative:reactionDiffusion */
+    addCreative('reactionDiffusion', {
+      gradient: 'none', gradientTo: 'maze', gradientAngle: 90, anisotropy: 0, anisoAngle: 0,
+      contourLevels: 1, levelSpread: 0.1,
+    });
+    /* end w4-creative:reactionDiffusion */
+
+    // ---- moire ----
+    /* w4-creative:moire */
+    addCreative('moire', {
+      warpWave: 'sine', warpFalloff: 0, lineJitter: 0, dashLength: 0, dashGap: 1.5,
+      centerX: 0, centerY: 0, clipShape: 'rect', clipRadius: 90,
+    });
+    /* end w4-creative:moire */
+
+    // ---- waveInterference ----
+    /* w4-creative:waveInterference */
+    addCreative('waveInterference', {
+      waveform: 'sine', attenuation: 0, arrangement: 'manual', arrangeRadius: 60, arrangeRotation: 0,
+      placementJitter: 0, clipShape: 'rect', clipRadius: 80,
+    });
+    /* end w4-creative:waveInterference */
+
+    // ---- radialRays ----
+    /* w4-creative:radialRays */
+    addCreative('radialRays', {
+      lengthJitter: 0, angleJitter: 0, rayDropout: 0, rayShape: 'line', wedgeWidth: 1.5, lobeCount: 0, lobeDepth: 50,
+    });
+    /* end w4-creative:radialRays */
+
+    // ---- marbling ----
+    /* w4-creative:marbling */
+    addCreative('marbling', {
+      ringBias: 1, dropWobble: 0, wobbleLobes: 5, artRotation: 0, artScale: 100, artOffsetX: 0, artOffsetY: 0, symmetry: 'none', trayShape: 'none', trayRadius: 80,
+    });
+    /* end w4-creative:marbling */
+
+    // ---- conformal ----
+    /* w4-creative:conformal */
+    addCreative('conformal', {
+      airfoilCamber: 0.1, airfoilThickness: 0.12, lineStyle: 'solid', lineDashLength: 3, dashJitter: 0, dashScale: 'fixed',
+    });
+    /* end w4-creative:conformal */
+
+    // ---- isoVoxel ----
+    /* w4-creative:isoVoxel */
+    addCreative('isoVoxel', { clipShape: 'square', terraceStep: 1, heightJitter: 0, hatchJitter: 0, crossHatch: 'off' });
+    /* end w4-creative:isoVoxel */
+
+    // ---- noiseTorus ----
+    /* w4-creative:noiseTorus */
+    addCreative('noiseTorus', { twist: 0, tubeAspect: 1, lobes: 0, lobeDepth: 0.25, crossRings: false, centerX: 0, centerY: 0 });
+    /* end w4-creative:noiseTorus */
+
+    // ---- scaleTess ----
+    /* w4-creative:scaleTess */
+    addCreative('scaleTess', { fanAngle: 0, sizeJitter: 0, angleJitter: 0, ringGrowth: 1 });
+    /* end w4-creative:scaleTess */
+
+    // ---- squiggleSpiral ----
+    /* w4-creative:squiggleSpiral */
+    addCreative('squiggleSpiral', { spiralShape: 'circle', roseLobes: 5, roseDepth: 0.25, spiralAspect: 1, spiralRotation: 0, spiralExtent: 100, squiggleWave: 'sine', wobble: 0 });
+    /* end w4-creative:squiggleSpiral */
+  }
+  /* end w4-creative */
 })();

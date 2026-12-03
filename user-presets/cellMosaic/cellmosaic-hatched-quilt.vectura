@@ -1,0 +1,27 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Hatched Quilt",
+  "meta": {
+    "presetId": "cellmosaic-hatched-quilt",
+    "group": "Mosaic",
+    "system": "cellMosaic",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "cellMosaic",
+      "params": {
+        "cells": 140,
+        "sizeRatio": 5,
+        "cellStyle": "hatch",
+        "hatchAngle": 45,
+        "hatchJitter": 90,
+        "contourSpacing": 1.3,
+        "gap": 1.8,
+        "clipShape": "circle",
+        "seed": 3
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Frayed Falloff",
+  "meta": {
+    "presetId": "stitch-frayed-falloff",
+    "group": "Creative",
+    "system": "stitch",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "stitch",
+      "params": {
+        "curveType": "circle",
+        "points": 300,
+        "step": 7,
+        "offset": 0,
+        "guideSize": 90,
+        "densityFalloff": 75,
+        "threadJitter": 30,
+        "stitchSeed": 4
+      }
+    }
+  ]
+}

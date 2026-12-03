@@ -1,0 +1,28 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Combed Current",
+  "meta": {
+    "presetId": "diffgrowth-combed-current",
+    "group": "Organic",
+    "system": "diffGrowth",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "diffGrowth",
+      "params": {
+        "boundary": "rectangle",
+        "boundarySize": 92,
+        "iterations": 320,
+        "maxNodes": 6000,
+        "anisotropy": 0.7,
+        "anisoAngle": 30,
+        "radialGrowth": 0.5,
+        "startX": 35,
+        "startY": 60,
+        "seed": 11
+      }
+    }
+  ]
+}

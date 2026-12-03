@@ -1,0 +1,29 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Spots to Maze",
+  "meta": {
+    "presetId": "reactiondiffusion-spots-to-maze",
+    "group": "Organic",
+    "system": "reactionDiffusion",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "reactionDiffusion",
+      "params": {
+        "pattern": "spots",
+        "gradient": "linear",
+        "gradientTo": "maze",
+        "gradientAngle": 90,
+        "container": "rectangle",
+        "containerSize": 92,
+        "seedMode": "grid",
+        "seedCount": 36,
+        "iterations": 6000,
+        "resolution": 130,
+        "seed": 2
+      }
+    }
+  ]
+}

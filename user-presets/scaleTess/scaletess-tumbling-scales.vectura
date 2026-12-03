@@ -1,0 +1,24 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Tumbling Scales",
+  "meta": {
+    "presetId": "scaletess-tumbling-scales",
+    "group": "Creative",
+    "system": "scaleTess",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "scaleTess",
+      "params": {
+        "baseCurve": "dented",
+        "sizeJitter": 0.4,
+        "angleJitter": 25,
+        "arcsPerTile": 4,
+        "tileSize": 22,
+        "ringGrowth": 1.4
+      }
+    }
+  ]
+}

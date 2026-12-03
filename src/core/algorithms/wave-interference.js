@@ -23,6 +23,125 @@
 
   const fmt = (n) => n.toLocaleString('en-US');
 
+  // ---- w4-creative (batch d) ---------------------------------------------------------------------
+  // Wave shapes, 2*pi periodic, peak 1 at x = 0. 'sine' is exactly Math.cos (the old field).
+  const wrap = (x) => ((x % TAU) + TAU) % TAU;
+  const WAVEFORMS = {
+    sine: Math.cos,
+    triangle: (x) => (2 / Math.PI) * Math.abs(wrap(x) - Math.PI) - 1,
+    square: (x) => Math.tanh(4 * Math.cos(x)),
+    saw: (x) => 1 - wrap(x) / Math.PI,
+  };
+  const ARRANGEMENTS = ['manual', 'ring', 'line', 'grid', 'random'];
+
+  // Place the sources in page millimetres: manual (per-source X/Y) or an arrangement, then rotate
+  // about the drawable centre and add seeded jitter. With the defaults this is the old placement.
+  const placeSources = (p, raw, m, dW, dH) => {
+    const ccx = m + dW / 2;
+    const ccy = m + dH / 2;
+    const n = raw.length;
+    const minDim = Math.min(dW, dH);
+    const arrangement = ARRANGEMENTS.includes(p.arrangement) ? p.arrangement : 'manual';
+    const R = (clamp(finite(p.arrangeRadius, 60), 0, 150) / 100) * (minDim / 2);
+    const seed = Math.round(finite(p.seed, 0));
+    const SeededRNG = Vectura.SeededRNG;
+    const placeRng = SeededRNG ? new SeededRNG(seed + 313) : { nextFloat: Math.random };
+    let out = raw.map((s, i) => {
+      let px = m + (dW * s.x) / 100;
+      let py = m + (dH * s.y) / 100;
+      if (arrangement === 'ring') {
+        const a = -Math.PI / 2 + (i / n) * TAU;
+        px = ccx + Math.cos(a) * R;
+        py = ccy + Math.sin(a) * R;
+      } else if (arrangement === 'line') {
+        px = ccx + (n > 1 ? -R + (2 * R * i) / (n - 1) : 0);
+        py = ccy;
+      } else if (arrangement === 'grid') {
+        const cols = Math.ceil(Math.sqrt(n));
+        const rows = Math.ceil(n / cols);
+        const c = i % cols;
+        const r = Math.floor(i / cols);
+        px = ccx + (cols > 1 ? -R + (2 * R * c) / (cols - 1) : 0);
+        py = ccy + (rows > 1 ? -R + (2 * R * r) / (rows - 1) : 0);
+      } else if (arrangement === 'random') {
+        px = m + dW * placeRng.nextFloat();
+        py = m + dH * placeRng.nextFloat();
+      }
+      return { ...s, px, py };
+    });
+    const rot = (finite(p.arrangeRotation, 0) * Math.PI) / 180;
+    if (rot !== 0) {
+      const c = Math.cos(rot);
+      const sn = Math.sin(rot);
+      out = out.map((s) => {
+        const dx = s.px - ccx;
+        const dy = s.py - ccy;
+        return { ...s, px: ccx + dx * c - dy * sn, py: ccy + dx * sn + dy * c };
+      });
+    }
+    const jitter = (clamp(finite(p.placementJitter, 0), 0, 50) / 100) * minDim;
+    if (jitter > 0) {
+      const jr = SeededRNG ? new SeededRNG(seed + 517) : { nextFloat: Math.random };
+      out = out.map((s) => {
+        const a = jr.nextFloat() * TAU;
+        const d = jitter * Math.sqrt(jr.nextFloat());
+        return { ...s, px: s.px + Math.cos(a) * d, py: s.py + Math.sin(a) * d };
+      });
+    }
+    return out;
+  };
+
+  // Scalar field evaluator for a parameter set (shared by compute and sampleField).
+  const makeField = (p, sources, dW, dH) => {
+    const multiply = p.combine === 'multiply';
+    const wave = WAVEFORMS[p.waveform] || WAVEFORMS.sine;
+    const att = clamp(finite(p.attenuation, 0), 0, 100) / 100;
+    const k = att > 0 ? (att * 4) / Math.max(1, Math.hypot(dW, dH)) : 0;
+    return (x, y) => {
+      let v = multiply ? 1 : 0;
+      for (let s = 0; s < sources.length; s++) {
+        const src = sources[s];
+        const d = Math.hypot(x - src.px, y - src.py);
+        let term = src.amplitude * wave((TAU * d) / src.wavelength + src.phase);
+        if (k > 0) term *= Math.exp(-k * d);
+        if (multiply) v *= term; else v += term;
+      }
+      return v;
+    };
+  };
+
+  // Split a polyline into runs inside a disc; `whole` is true when no point left the disc.
+  const clipToDisc = (pts, cx, cy, r) => {
+    const runs = [];
+    let run = null;
+    let whole = true;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const fx = a.x - cx;
+      const fy = a.y - cy;
+      const A = dx * dx + dy * dy;
+      const C = fx * fx + fy * fy - r * r;
+      if (A < 1e-18) { if (C > 0) { whole = false; run = null; } continue; }
+      const B = 2 * (fx * dx + fy * dy);
+      const disc = B * B - 4 * A * C;
+      if (disc < 0) { run = null; whole = false; continue; }
+      const sq = Math.sqrt(disc);
+      const t0 = Math.max(0, (-B - sq) / (2 * A));
+      const t1 = Math.min(1, (-B + sq) / (2 * A));
+      if (t0 > t1) { run = null; whole = false; continue; }
+      if (t0 > 0 || t1 < 1) whole = false;
+      const p0 = { x: a.x + dx * t0, y: a.y + dy * t0 };
+      const p1 = { x: a.x + dx * t1, y: a.y + dy * t1 };
+      if (!run || t0 > 0) { run = [p0]; runs.push(run); }
+      run.push(p1);
+    }
+    return { runs, whole };
+  };
+  // ---- end w4-creative (batch d) -----------------------------------------------------------------
+
   const readSources = (p) => {
     const count = clamp(Math.round(finite(p.sourceCount, 3)), 2, MAX_SOURCES);
     const sources = [];
@@ -81,16 +200,14 @@
     const h = Math.max(1, height - inset * 2);
     const dW = finite(bounds.dW, width - m * 2);
     const dH = finite(bounds.dH, height - m * 2);
-    const sources = readSources(p).map((s) => ({
-      ...s,
-      px: m + (dW * s.x) / 100,
-      py: m + (dH * s.y) / 100,
-    }));
-    const multiply = p.combine === 'multiply';
+    const sources = placeSources(p, readSources(p), m, dW, dH); /* w4-creative (batch d) */
+    const fieldAt = makeField(p, sources, dW, dH);
     const count = clamp(Math.round(finite(p.contourCount, 14)), 1, 80);
     const spread = clamp(finite(p.levelSpread, 90), 10, 100) / 100;
     const offset = clamp(finite(p.levelOffset, 0), -50, 50) / 100;
     const smoothIter = clamp(Math.round(finite(p.contourSmoothing, 2)), 0, 3);
+    const discClip = p.clipShape === 'circle';
+    const clipR = clamp(finite(p.clipRadius, 80), 5, 400);
 
     // Grid: `resolution` cells along the long side, square cells, capped by MAX_CELLS.
     const resolution = clamp(Math.round(finite(p.resolution, 160)), 30, 400);
@@ -111,13 +228,7 @@
       const y = top + j * cell;
       for (let i = 0; i < nx; i++) {
         const x = left + i * cell;
-        let v = multiply ? 1 : 0;
-        for (let s = 0; s < sources.length; s++) {
-          const src = sources[s];
-          const d = Math.hypot(x - src.px, y - src.py);
-          const term = src.amplitude * Math.cos((TAU * d) / src.wavelength + src.phase);
-          if (multiply) v *= term; else v += term;
-        }
+        const v = fieldAt(x, y);
         field[j * nx + i] = v;
         if (v < minV) minV = v;
         if (v > maxV) maxV = v;
@@ -253,6 +364,17 @@
           ...(p.curves === true ? {} : { straight: true }),
         };
         totalPoints += out.length;
+        if (discClip) {
+          /* w4-creative (batch d): circular clip about the page centre. */
+          const { runs, whole } = clipToDisc(out, width / 2, height / 2, clipR);
+          if (whole && runs.length === 1) { paths.push(out); return; }
+          runs.forEach((run) => {
+            if (run.length < 2) return;
+            run.meta = { ...out.meta, closed: false };
+            paths.push(run);
+          });
+          return;
+        }
         paths.push(out);
       });
     }
@@ -289,6 +411,7 @@
   const signature = (p, bounds) => JSON.stringify([
     bounds.width, bounds.height, bounds.m, bounds.truncate === true,
     p.sourceCount, p.combine, p.contourCount, p.levelSpread, p.levelOffset, p.contourSmoothing, p.resolution,
+    p.waveform, p.attenuation, p.arrangement, p.arrangeRadius, p.arrangeRotation, p.placementJitter, p.seed, p.clipShape, p.clipRadius,
     Array.from({ length: MAX_SOURCES * 5 }, (_, q) => p[`s${Math.floor(q / 5) + 1}${['x', 'y', 'wavelength', 'phase', 'amplitude'][q % 5]}`]),
   ]);
   const remember = (key, notice) => {
@@ -312,6 +435,16 @@
     },
     noticeForParams: (p) => window.Vectura.AlgorithmRegistry.waveInterference.getNotice(p),
     compute,
+    WAVEFORMS,
+    sampleField: (p, bounds, x, y) => {
+      const b = bounds || {};
+      const m = finite(b.m, 0);
+      const width = finite(b.width, 210);
+      const height = finite(b.height, 297);
+      const dW = finite(b.dW, width - m * 2);
+      const dH = finite(b.dH, height - m * 2);
+      return makeField(p || {}, placeSources(p || {}, readSources(p || {}), m, dW, dH), dW, dH)(x, y);
+    },
     MAX_POINTS,
     MAX_SOURCES,
     formula: (p) => `field = ${p.combine === 'multiply' ? 'Π' : 'Σ'} A·cos(2π·d / λ + φ) over ${p.sourceCount ?? 3} sources\ncontours = marchingSquares(field, ${p.contourCount ?? 14} levels)`,

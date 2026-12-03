@@ -158,17 +158,31 @@
     return Math.abs(s) / 2;
   };
 
-  // Concentric rings of one drop (open point lists).
-  const dropRings = (op, cx, cy, seg, dropIndex) => {
+  // w4-creative (batch d): stable seeded value in [0, 1) for (seed, a).
+  const hash01 = (seed, a) => {
+    let h = (Math.imul((seed | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((a | 0) + 0x27d4eb2f, 0xc2b2ae35)) >>> 0;
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+    h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0;
+    return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+  };
+
+  // Concentric rings of one drop (open point lists). `ink` holds the w4-creative ring shaping:
+  // bias (ring spacing law) and wobble (seeded lobed edge, same phase for every ring so rings nest).
+  const dropRings = (op, cx, cy, seg, dropIndex, ink = {}) => {
     const rings = [];
     const count = Math.round(op.rings);
+    const bias = Number.isFinite(ink.bias) ? ink.bias : 1;
+    const wobble = ink.wobble > 0 ? ink.wobble : 0;
+    const lobes = Math.max(1, Math.round(ink.lobes || 5));
+    const phase = wobble > 0 ? hash01(ink.seed || 0, dropIndex) * TAU : 0;
     for (let k = 1; k <= count; k++) {
-      const radius = (op.radius * k) / count;
-      const n = clamp(Math.ceil((TAU * radius) / seg), 24, 2400);
+      const radius = bias === 1 ? (op.radius * k) / count : op.radius * Math.pow(k / count, bias);
+      const n = clamp(Math.ceil((TAU * radius * (1 + wobble)) / seg), 24, 2400);
       const pts = [];
       for (let i = 0; i < n; i++) {
         const a = (i / n) * TAU;
-        pts.push({ x: cx + op.x + Math.cos(a) * radius, y: cy + op.y + Math.sin(a) * radius });
+        const rr = wobble > 0 ? radius * (1 + wobble * Math.sin(lobes * a + phase)) : radius;
+        pts.push({ x: cx + op.x + Math.cos(a) * rr, y: cy + op.y + Math.sin(a) * rr });
       }
       rings.push({ pts, drop: dropIndex, ring: k - 1 });
     }
@@ -184,6 +198,12 @@
     const cx = num(bounds.width, 297) / 2;
     const cy = num(bounds.height, 210) / 2;
     let seg = clamp(num(p.segment, 1.2), 0.3, 6);
+    const ink = {
+      bias: clamp(num(p.ringBias, 1), 0.2, 5),
+      wobble: clamp(num(p.dropWobble, 0), 0, 60) / 100,
+      lobes: clamp(num(p.wobbleLobes, 5), 1, 24),
+      seed: Math.round(num(p.seed, 0)),
+    };
     let rings = [];
     let notice = null;
     let dropIndex = 0;
@@ -201,7 +221,7 @@
         return { ...r, pts };
       });
       if (op.type === 'drop') {
-        rings.push(...dropRings(op, cx, cy, seg, dropIndex));
+        rings.push(...dropRings(op, cx, cy, seg, dropIndex, ink));
         dropIndex += 1;
       }
       let total = rings.reduce((s, r) => s + r.pts.length, 0);
@@ -238,7 +258,7 @@
   // The panel hint asks for the notice on every render; cache the one generate computed (the
   // document's real bounds), keyed on the params that shape it.
   const noticeMemo = new Map();
-  const noticeKey = (p) => JSON.stringify([p.gestures, p.segment]);
+  const noticeKey = (p) => JSON.stringify([p.gestures, p.segment, p.ringBias, p.dropWobble, p.wobbleLobes, p.seed]);
   const rememberNotice = (p, notice) => {
     noticeMemo.set(noticeKey(p || {}), notice || null);
     if (noticeMemo.size > 12) noticeMemo.delete(noticeMemo.keys().next().value);
@@ -251,10 +271,44 @@
     return notice;
   };
 
+  // w4-creative (batch d): split a polyline into runs inside a disc; `whole` is true when nothing left it.
+  const clipToDisc = (pts, cx, cy, r) => {
+    const runs = [];
+    let run = null;
+    let whole = true;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const fx = a.x - cx;
+      const fy = a.y - cy;
+      const A = dx * dx + dy * dy;
+      const C = fx * fx + fy * fy - r * r;
+      if (A < 1e-18) { if (C > 0) { whole = false; run = null; } continue; }
+      const B = 2 * (fx * dx + fy * dy);
+      const disc = B * B - 4 * A * C;
+      if (disc < 0) { run = null; whole = false; continue; }
+      const sq = Math.sqrt(disc);
+      const t0 = Math.max(0, (-B - sq) / (2 * A));
+      const t1 = Math.min(1, (-B + sq) / (2 * A));
+      if (t0 > t1) { run = null; whole = false; continue; }
+      if (t0 > 0 || t1 < 1) whole = false;
+      const p0 = { x: a.x + dx * t0, y: a.y + dy * t0 };
+      const p1 = { x: a.x + dx * t1, y: a.y + dy * t1 };
+      if (!run || t0 > 0) { run = [p0]; runs.push(run); }
+      run.push(p1);
+    }
+    // A closed ring that starts outside the disc can leave its first and last runs split at the seam.
+    return { runs, whole };
+  };
+
+  const SYMMETRY = { none: [], x: ['mx'], y: ['my'], xy: ['mx', 'my', 'mxy'], rot3: ['r1/3', 'r2/3'], rot4: ['r1/4', 'r2/4', 'r3/4'], rot6: ['r1/6', 'r2/6', 'r3/6', 'r4/6', 'r5/6'] };
+
   const generate = (params = {}, rng, noise, bounds = {}) => {
     const { rings, notice } = replay(params, bounds);
     rememberNotice(params, notice);
-    const paths = rings
+    let paths = rings
       .filter((r) => r.pts.length >= 3)
       .map((r) => {
         const path = r.pts.map((pt) => ({ x: pt.x, y: pt.y }));
@@ -262,6 +316,62 @@
         path.meta = { algorithm: 'marbling', closed: true, drop: r.drop, ring: r.ring };
         return path;
       });
+    /* w4-creative (batch d): artwork transform, symmetry copies and tray clip (all about the page centre). */
+    const p = params || {};
+    const pcx = num(bounds.width, 297) / 2;
+    const pcy = num(bounds.height, 210) / 2;
+    const artScale = clamp(num(p.artScale, 100), 10, 400) / 100;
+    const artRot = num(p.artRotation, 0) * DEG;
+    if (artScale !== 1 || artRot !== 0) {
+      const c = Math.cos(artRot) * artScale;
+      const sn = Math.sin(artRot) * artScale;
+      paths.forEach((path) => path.forEach((pt) => {
+        const dx = pt.x - pcx;
+        const dy = pt.y - pcy;
+        pt.x = pcx + dx * c - dy * sn;
+        pt.y = pcy + dx * sn + dy * c;
+      }));
+    }
+    const offX = num(p.artOffsetX, 0);
+    const offY = num(p.artOffsetY, 0);
+    if (offX !== 0 || offY !== 0) paths.forEach((path) => path.forEach((pt) => { pt.x += offX; pt.y += offY; }));
+    const copies = SYMMETRY[p.symmetry] || [];
+    if (copies.length) {
+      const base = paths;
+      paths = base.slice();
+      copies.forEach((kind) => {
+        let f;
+        if (kind === 'mx') f = (q) => ({ x: 2 * pcx - q.x, y: q.y });
+        else if (kind === 'my') f = (q) => ({ x: q.x, y: 2 * pcy - q.y });
+        else if (kind === 'mxy') f = (q) => ({ x: 2 * pcx - q.x, y: 2 * pcy - q.y });
+        else {
+          const [a, b] = kind.slice(1).split('/').map(Number);
+          const th = (TAU * a) / b;
+          const c = Math.cos(th);
+          const sn = Math.sin(th);
+          f = (q) => ({ x: pcx + (q.x - pcx) * c - (q.y - pcy) * sn, y: pcy + (q.x - pcx) * sn + (q.y - pcy) * c });
+        }
+        base.forEach((path) => {
+          const out = path.map(f);
+          out.meta = { ...path.meta, mirror: kind };
+          paths.push(out);
+        });
+      });
+    }
+    if (p.trayShape === 'circle') {
+      const tr = clamp(num(p.trayRadius, 80), 5, 400);
+      const clipped = [];
+      paths.forEach((path) => {
+        const { runs, whole } = clipToDisc(path, pcx, pcy, tr);
+        if (whole) { clipped.push(path); return; }
+        runs.forEach((run) => {
+          if (run.length < 2) return;
+          run.meta = { ...path.meta, closed: false };
+          clipped.push(run);
+        });
+      });
+      paths = clipped;
+    }
     if (notice) Object.defineProperty(paths, 'notice', { value: notice, enumerable: false, configurable: true, writable: true });
     return paths;
   };

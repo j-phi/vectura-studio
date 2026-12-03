@@ -1,0 +1,29 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Combed Ring",
+  "meta": {
+    "presetId": "reactiondiffusion-combed-ring",
+    "group": "Organic",
+    "system": "reactionDiffusion",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "reactionDiffusion",
+      "params": {
+        "pattern": "coral",
+        "container": "ring",
+        "anisotropy": 0.5,
+        "anisoAngle": 45,
+        "contourLevels": 3,
+        "levelSpread": 0.12,
+        "seedMode": "ring",
+        "seedCount": 24,
+        "iterations": 7000,
+        "resolution": 150,
+        "seed": 5
+      }
+    }
+  ]
+}
