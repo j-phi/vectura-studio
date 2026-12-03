@@ -1,0 +1,36 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Voronoi Cells",
+  "meta": {
+    "presetId": "imagetrace-voronoi-cells",
+    "group": "Networks",
+    "system": "imageTrace",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "imageTrace",
+      "params": {
+        "contrast": 20,
+        "blurMm": 0.8,
+        "stack": [
+          {
+            "id": "s1",
+            "style": "network",
+            "visible": true,
+            "mask": "all",
+            "maskLo": 0.3,
+            "maskHi": 1,
+            "penId": "",
+            "params": {
+              "mode": "voronoi",
+              "spacingMm": 2.2
+            }
+          }
+        ],
+        "curves": true
+      }
+    }
+  ]
+}

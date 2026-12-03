@@ -1,0 +1,38 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Halftone Radial Lines",
+  "meta": {
+    "presetId": "imagetrace-halftone-radial-lines",
+    "group": "Halftone",
+    "system": "imageTrace",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "imageTrace",
+      "params": {
+        "contrast": 20,
+        "blurMm": 0.8,
+        "stack": [
+          {
+            "id": "s1",
+            "style": "halftone",
+            "visible": true,
+            "mask": "all",
+            "maskLo": 0.3,
+            "maskHi": 1,
+            "penId": "",
+            "params": {
+              "family": "lines",
+              "shape": "radial",
+              "spacingMm": 3.5,
+              "screenAngleDeg": 0
+            }
+          }
+        ],
+        "curves": true
+      }
+    }
+  ]
+}

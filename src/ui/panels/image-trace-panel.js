@@ -126,6 +126,32 @@
       maxLevels: { label: 'Max Contours', min: 10, max: 1000, step: 10 },
     },
     /* end w2-image-b */
+    /* w3-image-b */
+    network: {
+      mode: { label: 'Join Points As', type: 'select', options: [['voronoi', 'Voronoi walls'], ['delaunay', 'Delaunay mesh'], ['mst', 'Spanning branches'], ['route', 'Single route']], headline: true },
+      spacingMm: { label: 'Point Spacing', min: 0.8, max: 12, step: 0.05, unit: ' mm' },
+      sparseFactor: { label: 'Light Spacing Factor', min: 1, max: 8, step: 0.1 },
+      linkFactor: { label: 'Link Limit (x point gap)', min: 0.8, max: 6, step: 0.05 },
+      loops: { label: 'Loop Round Each Point', type: 'checkbox' },
+      loopMm: { label: 'Loop Radius', min: 0.1, max: 3, step: 0.05, unit: ' mm' },
+      tidyEffort: { label: 'Route Tidy Effort', min: 0, max: 100, step: 5 },
+    },
+    halftone: {
+      family: { label: 'Marks', type: 'select', options: [['dots', 'Dots'], ['lines', 'Lines'], ['bands', 'Bands']], headline: true },
+      shape: { label: 'Gradient', type: 'select', options: [['linear', 'Linear'], ['radial', 'Radial']], headline: true },
+      inks: { label: 'Inks', min: 1, max: 2, step: 1 },
+      spacingMm: { label: 'Screen Spacing', min: 0.8, max: 15, step: 0.05, unit: ' mm' },
+      screenAngleDeg: { label: 'Screen Angle', min: 0, max: 180, step: 1, unit: '°' },
+      gradientAngleDeg: { label: 'Gradient Direction', min: 0, max: 360, step: 1, unit: '°' },
+      centerX: { label: 'Radial Center X', min: 0, max: 1, step: 0.01 },
+      centerY: { label: 'Radial Center Y', min: 0, max: 1, step: 0.01 },
+      startDensity: { label: 'Start Density', min: 0, max: 1, step: 0.01 },
+      endDensity: { label: 'End Density', min: 0, max: 1, step: 0.01 },
+      bias: { label: 'Ramp Bias', min: 0.2, max: 5, step: 0.05 },
+      imageMix: { label: 'Follow Picture', min: 0, max: 1, step: 0.01 },
+      ink2PenSlot: { label: 'Second Ink Pen (0 = same)', min: 0, max: 8, step: 1 },
+    },
+    /* end w3-image-b */
   };
   /* w2-image-d */
   // Non-numeric controls (select / text) and which controls are the headline (shown) vs folded away per style.

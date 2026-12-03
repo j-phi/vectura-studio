@@ -1,0 +1,38 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Mesh With Loops",
+  "meta": {
+    "presetId": "imagetrace-mesh-with-loops",
+    "group": "Networks",
+    "system": "imageTrace",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "imageTrace",
+      "params": {
+        "contrast": 20,
+        "blurMm": 0.8,
+        "stack": [
+          {
+            "id": "s1",
+            "style": "network",
+            "visible": true,
+            "mask": "all",
+            "maskLo": 0.3,
+            "maskHi": 1,
+            "penId": "",
+            "params": {
+              "mode": "delaunay",
+              "spacingMm": 3.2,
+              "loops": true,
+              "loopMm": 0.7
+            }
+          }
+        ],
+        "curves": true
+      }
+    }
+  ]
+}
