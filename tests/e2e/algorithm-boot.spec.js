@@ -13,6 +13,9 @@ const { test, expect } = require('@playwright/test');
 const EXPECTED_404 = [/\/favicon\.ico$/, /\/src\/config\/petal-profiles\/$/];
 // SVG Distort distorts an imported SVG; with no import it legitimately draws nothing.
 const EMPTY_BY_DESIGN = new Set(['svgDistort']);
+// Types whose geometry arrives asynchronously: the Code layer runs the sketch in a sandboxed Web Worker
+// (w3-gen-c) and only draws once the worker posts its paths, so the check waits for them first.
+const ASYNC_DRAW = new Set(['codeSketch']);
 // Registered types reached by other entry points, not the Algorithm control: text is made
 // with the Type tool; object / boolean group / light / ground are children of a 3D scene.
 const NOT_IN_CONTROL = ['text', 'object3d', 'booleanGroup3d', 'sceneLight3d', 'sceneGround3d'];
@@ -65,6 +68,10 @@ test('every algorithm in the Algorithm control boots without errors and draws', 
     }
     await control.selectOption(type);
     await expect.poll(() => page.evaluate(() => window.app?.engine?.getActiveLayer?.()?.type)).toBe(type);
+    if (ASYNC_DRAW.has(type)) {
+      await expect.poll(() => page.evaluate(() => window.app?.engine?.getActiveLayer?.()?.paths?.length || 0), { timeout: 20_000 })
+        .toBeGreaterThan(0);
+    }
     const drawn = await page.evaluate(() => {
       const { app } = window;
       const canvas = document.getElementById('main-canvas');
