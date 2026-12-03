@@ -1,0 +1,42 @@
+{
+  "arm64": {
+    "circ-contour": "1800bcbcbd1e:4",
+    "circ-crosshatch": "354e9f243028:30",
+    "circ-dots": "98f54883fb03:174",
+    "circ-flowfield": "884fd852e201:62",
+    "circ-guided": "dcfe184c751f:15",
+    "circ-hatch": "bd981f6dca2e:15",
+    "circ-radial": "7646327b19c5:16",
+    "circ-spiral": "04f243087516:1",
+    "circ-wave": "967d8c947ae3:20",
+    "rect-contour": "95176bac1ae4:4",
+    "rect-crosshatch": "ada1689e407e:41",
+    "rect-dots": "a37622e2764a:252",
+    "rect-flowfield": "9866e3e9285c:83",
+    "rect-guided": "309a57d38357:18",
+    "rect-hatch": "5e7fdf6d368e:18",
+    "rect-radial": "75e8268fc70e:16",
+    "rect-spiral": "648fac5519ce:3",
+    "rect-wave": "5aa716b1e85d:30"
+  },
+  "x64": {
+    "circ-contour": "1800bcbcbd1e:4",
+    "circ-crosshatch": "354e9f243028:30",
+    "circ-dots": "98f54883fb03:174",
+    "circ-flowfield": "884fd852e201:62",
+    "circ-guided": "dcfe184c751f:15",
+    "circ-hatch": "bd981f6dca2e:15",
+    "circ-radial": "7646327b19c5:16",
+    "circ-spiral": "83173dabbc25:1",
+    "circ-wave": "967d8c947ae3:20",
+    "rect-contour": "95176bac1ae4:4",
+    "rect-crosshatch": "ada1689e407e:41",
+    "rect-dots": "a37622e2764a:252",
+    "rect-flowfield": "9866e3e9285c:83",
+    "rect-guided": "309a57d38357:18",
+    "rect-hatch": "5e7fdf6d368e:18",
+    "rect-radial": "75e8268fc70e:16",
+    "rect-spiral": "4adae946afa7:3",
+    "rect-wave": "5aa716b1e85d:30"
+  }
+}

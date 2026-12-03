@@ -4,6 +4,7 @@
  */
 const crypto = require('crypto');
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
+const { goldenValues } = require('../helpers/golden-values');
 
 const rect = (x, y, w, h) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
 const circle = (cx, cy, r, n = 72) => Array.from({ length: n }, (_, i) => ({ x: cx + r * Math.cos((i / n) * Math.PI * 2), y: cy + r * Math.sin((i / n) * Math.PI * 2) }));
@@ -39,22 +40,17 @@ describe('w3-fills-b', () => {
   const allInside = (paths, poly, slack = 0.05) => paths.every((p) => p.every((q) => inPoly(poly, q.x, q.y) || inPoly(poly, q.x + slack, q.y) || inPoly(poly, q.x - slack, q.y) || inPoly(poly, q.x, q.y + slack) || inPoly(poly, q.x, q.y - slack)));
 
   describe('existing fills render identically', () => {
-    // Hashes captured from the base commit (v1.5.69) before this lane existed.
+    // Hashes captured from the base commit (v1.5.69) before this lane existed. Per CPU architecture:
+    // the spiral fills hash differently on arm64 and x64 (V8 trig rounding); see tests/helpers/golden-values.js.
     const R = rect(0, 0, 80, 50);
     const C = Array.from({ length: 48 }, (_, i) => ({ x: 50 + 30 * Math.cos(i / 48 * 6.2832), y: 50 + 30 * Math.sin(i / 48 * 6.2832) })); // same ring as the base capture
-    const BASE = {
-      'rect-hatch': '5e7fdf6d368e:18', 'rect-wave': '5aa716b1e85d:30', 'rect-dots': 'a37622e2764a:252', 'rect-radial': '75e8268fc70e:16',
-      'rect-flowfield': '9866e3e9285c:83', 'rect-contour': '95176bac1ae4:4', 'rect-guided': '309a57d38357:18', 'rect-crosshatch': 'ada1689e407e:41',
-      'rect-spiral': '648fac5519ce:3',
-      'circ-hatch': 'bd981f6dca2e:15', 'circ-wave': '967d8c947ae3:20', 'circ-dots': '98f54883fb03:174', 'circ-radial': '7646327b19c5:16',
-      'circ-flowfield': '884fd852e201:62', 'circ-contour': '1800bcbcbd1e:4', 'circ-guided': 'dcfe184c751f:15', 'circ-crosshatch': '354e9f243028:30',
-      'circ-spiral': '04f243087516:1',
-    };
-    test.each(Object.keys(BASE))('%s output is byte-identical with Tone from fill color off', (name) => {
+    const golden = goldenValues('fills-b-existing-fills');
+    const NAMES = ['rect', 'circ'].flatMap((s) => ['hatch', 'wave', 'dots', 'radial', 'flowfield', 'contour', 'guided', 'crosshatch', 'spiral'].map((m) => `${s}-${m}`));
+    test.each(NAMES)('%s output is byte-identical with Tone from fill color off', (name) => {
       const [shape, mode] = name.split('-');
       const poly = shape === 'rect' ? R : C;
       const p = gen(make(shape === 'rect' ? poly : poly, mode));
-      expect(`${hash(p)}:${p.length}`).toBe(BASE[name]);
+      golden.expect(name, `${hash(p)}:${p.length}`);
     });
     test('a stray tone grey does nothing while the switch is off', () => {
       const a = gen(make(R, 'hatch'));

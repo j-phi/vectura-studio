@@ -51,7 +51,8 @@ test('Stroke Options panel is operable and drives the layer stroke model', async
   });
 
   // Every section renders top-to-bottom.
-  await expect(page.locator('#e2e-stroke-host [data-stroke-section]')).toHaveCount(5);
+  await expect(page.locator('#e2e-stroke-host [data-stroke-section]')).toHaveCount(6);
+  await expect(page.locator('#e2e-stroke-host [data-stroke-section="opacity"]')).toHaveCount(1);
 
   // Cap → Projecting.
   await page.locator('#e2e-stroke-host [data-stroke-cap="projecting"]').click();
