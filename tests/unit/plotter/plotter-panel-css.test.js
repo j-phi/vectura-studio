@@ -142,7 +142,7 @@ describe('v2 scale fixes (spec 12.5)', () => {
     });
     test('no text under 15px in the Send to Plotter CSS', () => {
       const a = css.indexOf('/* ==== Send to Plotter (shell)');
-      const sect = css.slice(a, css.indexOf('/* ==== end Send to Plotter', a)) + css.slice(css.indexOf('/* ==== Send to Plotter (machine tools)'));
+      const sect = css.slice(a, css.indexOf('/* ==== end Send to Plotter', a)) + css.slice(css.indexOf('/* ==== Send to Plotter (machine tools)'), css.indexOf('/* ==== end Send to Plotter output styles ==== */'));
       const small = (sect.match(/font(?:-size)?:\s*(?:\d+\s+)?(\d+)px/g) || []).map((m) => Number(/(\d+)px/.exec(m)[1])).filter((n) => n < 15);
       expect(small).toEqual([]);
     });

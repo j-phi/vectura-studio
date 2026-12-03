@@ -34,6 +34,7 @@ const SKIP = {
   booleanGroup3d: 'scene-tree container stub: emits [] (its fused mesh is assembled by the scene group), so there is nothing to morph',
   sceneLight3d: 'scene-tree leaf: carries one lights[] entry (a light, not geometry); emits [] and is consumed by the scene group, so there is nothing to morph',
   sceneGround3d: 'scene-tree leaf: the ground fixture flag (enabled); emits [] and is consumed by the scene group, so there is nothing to morph',
+  codeSketch: 'sketches run only in a Web Worker and jsdom has none, so the layer generates nothing headless (w3-gen-c; Worker path tested in tests/integration/code-sketch-layer.test.js)',
 };
 
 describe('morph modifier — every algorithm, transform-copy pair', () => {
