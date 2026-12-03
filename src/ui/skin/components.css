@@ -3939,7 +3939,7 @@
   border-radius: 3px; background: var(--ui-bg); display: block;
 }
 .hg-preset-option-thumb--placeholder { opacity: 0; }
-.hg-preset-option-label { flex: 1; }
+.hg-preset-option-label { flex: 1 1 auto; min-width: 0; }
 
 .hg-preset-delete {
   flex: none; display: none; align-items: center; justify-content: center;
@@ -3969,6 +3969,25 @@
   .hg-preset-option:hover .hg-preset-group-select { opacity: 1; }
   .hg-preset-group-select:hover { color: var(--ui-text); border-color: var(--ui-accent); }
 } /* TUX-036 */
+/* fix-preset-switch: the select is an icon-sized control beside Set-as-default and Delete, never a
+   96px box in the middle of the row. As a box it took the row centre once hover revealed the star
+   and X (the row reflows under the pointer), so a click on a preset row opened the group menu and
+   applied nothing, on every algorithm in Developer Mode. The section title already names the group.
+   The id selector beats the left-pane `select` skin rule (height, padding, native appearance). */
+[data-ui-skin] #left-panel-content select.hg-preset-group-select,
+select.hg-preset-group-select {
+  width: 18px; height: 18px; max-width: 18px; padding: 0;
+  border: none; border-radius: 3px;
+  -webkit-appearance: none; -moz-appearance: none; appearance: none;
+  color: transparent; font-size: 0;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23888' stroke-width='1' stroke-linejoin='round'%3E%3Cpath d='M1 2.5h3l1 1h4v5H1z'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
+}
+@media (pointer: coarse) {
+  [data-ui-skin] #left-pane #left-panel-content select.hg-preset-group-select {
+    width: var(--touch-target-min); max-width: var(--touch-target-min);
+  }
+}
+select.hg-preset-group-select option { color: var(--ui-text); background: var(--ui-bg); font-size: var(--font-size-xs, 11px); }
 
 /* Revert-to-default control: shares the delete button's sizing/hover-reveal but
    reads as a restore (neutral hover), not a destructive action. */

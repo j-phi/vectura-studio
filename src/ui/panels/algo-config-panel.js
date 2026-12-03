@@ -1907,10 +1907,13 @@
     const lookupPreset = (type, presetId) => {
       const libs = (typeof window !== 'undefined' ? window : globalThis)?.Vectura?.PresetLibraries;
       const builtIn = (libs && libs[type]) || [];
-      let hit = builtIn.find((item) => item.id === presetId);
-      if (hit) return hit;
+      let hit = null;
       // User presets live in localStorage (keyed by system); the gallery offers
-      // them in the same list, so apply must resolve them too.
+      // them in the same list, so apply must resolve them too. They are read
+      // FIRST: an entry under a built-in id is an override (Developer Mode
+      // "Overwrite existing", a folder pull) and the gallery lists, thumbnails
+      // and divergence-checks the override. Resolving the bundled copy first
+      // applied stale params and dropped the trigger straight back to "Custom".
       try {
         const raw = typeof localStorage !== 'undefined' && localStorage.getItem(`vectura.user_presets.${type}`);
         const user = raw ? JSON.parse(raw) : [];
@@ -1919,7 +1922,7 @@
         const rack = window.Vectura && window.Vectura.NoiseRack;
         if (hit && rack && rack.migrateLegacyPresetEntry) rack.migrateLegacyPresetEntry(hit, type);
       } catch (_) { hit = null; }
-      return hit || null;
+      return hit || builtIn.find((item) => item.id === presetId) || null;
     };
     const applyPreset = (presetId) => {
       if (presetId === 'custom') {
