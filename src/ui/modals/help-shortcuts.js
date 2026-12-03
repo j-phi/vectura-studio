@@ -289,10 +289,10 @@
         <p><strong>Compensate Pen Coverage</strong> spaces the lines for the width your pen really lays on your paper. Tune
         it first in Pen Studio (see Pen &#9656; Ink sets and pen catalog).</p>
         <p><strong>Paint Regions</strong> splits the picture into areas. Tone bands makes three: light, mid and shadow
-        tones; move the two edge sliders to change them. Region map picture reads a picture painted in flat colours (up to
-        six) and gives each colour a region, sorted from dark to light. Style number N in the list draws region N, so add
+        tones; move the two edge sliders to change them. Region map picture reads a picture painted in flat colors (up to
+        six) and gives each color a region, sorted from dark to light. Style number N in the list draws region N, so add
         one style per region. Each region keeps its own pen and settings, and lines stop at the region edge.
-        <strong>Paper Tone</strong> flips the tone automatically on dark or coloured paper so light ink draws the bright
+        <strong>Paper Tone</strong> flips the tone automatically on dark or colored paper so light ink draws the bright
         parts. Choose Never flip or Always flip to override.</p>
         <p><strong>Reaction texture</strong> grows a maze, coral, spots or ridge pattern across the picture. Dark parts get
         thick pattern and light parts get thin pattern or stay blank. Pattern Scale sets how wide the pattern is.

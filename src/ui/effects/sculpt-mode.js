@@ -87,7 +87,7 @@
       base: (Array.isArray(p.strokes) ? p.strokes : []).slice(),
       pts: [[local.x - anchor.x, local.y - anchor.y]],
       last: local,
-      dir: e && e.shiftKey ? -1 : 1,
+      dir: Vectura.InputModifiers.readModifiers(e).shift ? -1 : 1,
       key: `sculpt:${st.ownerId}:${st.effectId}:${Date.now()}`,
       moved: false,
     };

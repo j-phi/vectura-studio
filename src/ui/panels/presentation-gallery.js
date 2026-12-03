@@ -42,7 +42,7 @@
       if (T && typeof T.show === 'function') T.show({ message: msg, variant: kind || 'info', duration: 3500 });
     } catch (_) { /* ignore */ }
   };
-  const clone = (v) => (Vectura.Utils && Vectura.Utils.clone ? Vectura.Utils.clone(v) : JSON.parse(JSON.stringify(v)));
+  const clone = (v) => Vectura.Utils.clone(v);
   const presetFor = (id) => (Vectura.PRESETS || []).find((p) => p && p.id === id) || null;
   const algoLabel = (type) => {
     try { const f = Vectura.PresetNameHeuristics && Vectura.PresetNameHeuristics.algoLabel; return (typeof f === 'function' && f(type)) || type || ''; } catch (_) { return type || ''; }

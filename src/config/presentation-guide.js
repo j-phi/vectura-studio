@@ -45,7 +45,7 @@
         booleanGroup3d: 'experimental', polyhedron: 'experimental', topoform: 'experimental',
       }),
       effectBadges: Object.freeze({
-        followpath: 'beta', duplicator: 'beta',
+        followpath: 'beta', duplicator: 'beta', kaleidoscope: 'beta', sculpt: 'beta',
         shatter: 'beta', split: 'beta', warp: 'beta', lens: 'beta', roughen: 'beta', linefilter: 'beta',
         imageoverlay: 'beta', linestyle: 'beta', ribbon: 'beta', polarwrap: 'beta', vortex: 'beta',
       }),
@@ -76,6 +76,8 @@
         ribbon: 'Turns each line into a ribbon with a width profile and hatch fill.',
         followpath: 'Repeats the drawing along a guide path, turning each copy to follow the curve.',
         duplicator: 'Makes copies of the drawing in a row, a grid or a ring, with a step for each copy.',
+        kaleidoscope: 'Copies one wedge of the drawing round a centre, mirrored, rotated or as pinwheel blades.',
+        sculpt: 'Push, pull, pinch or swirl the lines with brush strokes you drag on the canvas.',
       }),
     }),
   });
