@@ -1227,6 +1227,24 @@
       warpFreq: 3,
       phaseStep: 90,
       fieldPens: true,
+      /* w3-gen-e */
+      moireMode: 'curtain',
+      tunnelSlices: 14,
+      tunnelDepth: 12,
+      tunnelPerspective: 1,
+      tunnelFrame: 100,
+      tunnelHatch: 'angled',
+      tunnelSpacing: 2.2,
+      tunnelAngle: 35,
+      tunnelAngleStep: 40,
+      tunnelMisregister: 0.8,
+      tunnelVpX: 0,
+      tunnelVpY: 0,
+      tunnelWarp: 0,
+      tunnelWarpWaves: 1,
+      tunnelWarpAngle: 90,
+      tunnelSliceLines: true,
+      /* end w3-gen-e */
       noises: [
         {
           id: 'noise-1',
@@ -1695,9 +1713,15 @@
       blurMm: 0,
       invert: false,
       autoInvert: false,
+      coverageComp: false, // w3-ink-a: pen-coverage compensation (spacing follows the pen's real laid width)
       stack: [
         { id: 's1', style: 'hatch', visible: true, mask: 'all', maskLo: 0.3, maskHi: 1, penId: '', params: {} },
       ],
+      /* w3-image-a */
+      inkSeparation: 'off',
+      registrationMarks: false,
+      residualStack: false,
+      /* end w3-image-a */
       smoothing: 0,
       simplify: 0,
       curves: true,
@@ -1773,6 +1797,152 @@
       curves: true,
     },
     /* end w2-gen-d */
+    /* w3-gen-b */
+    lsystem: {
+      label: 'Plants & L-Systems',
+      is3d: false,
+      preset: 'lsystem-default',
+      grammar: 'tree',
+      axiom: 'F',
+      rules: 'F = 0.5: F[+F]F[-F]\nF = 0.5: F[+F][-F]',
+      iterations: 6,
+      angleAdjust: 0,
+      angleJitter: 6,
+      lengthJitter: 15,
+      stepDecay: 0.85,
+      wind: 0,
+      taperPasses: 1,
+      taper: 0.8,
+      passGap: 0.5,
+      size: 90,
+      ground: false,
+      groundExtent: 110,
+      seed: 1,
+      smoothing: 0,
+      simplify: 0,
+      curves: false,
+    },
+    /* end w3-gen-b */
+    /* w3-gen-d */
+    isoVoxel: {
+      label: 'Isometric Voxel Field',
+      is3d: false,
+      preset: 'isovoxel-default',
+      mode: 'noise',
+      gridSize: 14,
+      maxHeight: 8,
+      fill: 0.55,
+      radialFalloff: 1.2,
+      radialNoise: 0.3,
+      ringWidth: 1,
+      ringGap: 1,
+      ringDrop: 1,
+      doorway: true,
+      doorWidth: 1,
+      erosion: 0,
+      erosionNoise: 0.5,
+      bandHeight: 3,
+      bandShift: 0,
+      sizePct: 90,
+      offsetX: 0,
+      offsetY: 0,
+      hatchMode: 'perFace',
+      hatchSpacing: 1.4,
+      sharedAngle: 60,
+      topAngle: 0,
+      leftAngle: 90,
+      rightAngle: 30,
+      shadowAngle: 30,
+      topFill: 1,
+      leftFill: 2,
+      rightFill: 2,
+      shadeFaces: true,
+      outline: true,
+      topPen: 1,
+      leftPen: 1,
+      rightPen: 1,
+      shadowPen: 1,
+      outlinePen: 1,
+      castShadow: true,
+      lightAzimuth: 135,
+      lightElevation: 28,
+      noises: [
+        {
+          id: 'noise-1',
+          enabled: true,
+          type: 'simplex',
+          blend: 'add',
+          amplitude: 1,
+          zoom: 0.02,
+          freq: 1.0,
+          angle: 0,
+          shiftX: 0,
+          shiftY: 0,
+          tileMode: 'off',
+          tilePadding: 0,
+          patternScale: 1,
+          warpStrength: 1,
+          cellularScale: 1,
+          cellularJitter: 1,
+          stepsCount: 5,
+          seed: 0,
+          octaves: 1,
+          lacunarity: 2.0,
+          gain: 0.5,
+          noiseStyle: 'linear',
+          noiseThreshold: 0,
+          imageWidth: 1,
+          imageHeight: 1,
+          microFreq: 0,
+          imageInvertColor: false,
+          imageInvertOpacity: false,
+          imageId: '',
+          imageName: '',
+          imagePreview: '',
+          imageAlgo: 'luma',
+          imageEffects: [],
+          polygonZoomReference: 0.05,
+          polygonRadius: 2,
+          polygonSides: 6,
+          polygonRotation: 0,
+          polygonOutline: 0,
+          polygonEdgeRadius: 0,
+        },
+      ],
+      smoothing: 0,
+      simplify: 0,
+      curves: false,
+    },
+    /* end w3-gen-d */
+    /* w3-gen-e */
+    conformal: {
+      label: 'Conformal Grid',
+      is3d: false,
+      preset: 'conformal-default',
+      mapType: 'bipolar',
+      output: 'lines',
+      scale: 38,
+      extent: 2.4,
+      uLines: 14,
+      vLines: 16,
+      focusDensity: 0.4,
+      twist: 0.35,
+      exponent: 2,
+      rotation: 0,
+      offsetX: 0,
+      offsetY: 0,
+      clip: 'disc',
+      clipRadius: 90,
+      dashLength: 4,
+      dashFamily: 'u',
+      dashRows: 16,
+      dashCols: 24,
+      familyPens: true,
+      smoothing: 0,
+      simplify: 0,
+      curves: false,
+    },
+    /* end w3-gen-e */
     /* w2-gen-b */
     diffGrowth: {
       label: 'Differential Growth',
@@ -1822,6 +1992,67 @@
       curves: true,
     },
     /* end w2-gen-b */
+    /* w3-gen-a */
+    reactionDiffusion: {
+      label: 'Reaction Diffusion',
+      is3d: false,
+      preset: 'reactiondiffusion-default',
+      pattern: 'coral',
+      feed: 0.0545,
+      kill: 0.062,
+      resolution: 160,
+      iterations: 5000,
+      level: 0.22,
+      container: 'circle',
+      containerSize: 90,
+      seedMode: 'scatter',
+      seedCount: 8,
+      seedSize: 3,
+      seed: 1,
+      smoothing: 0,
+      simplify: 0,
+      curves: true,
+    },
+    noiseTorus: {
+      label: 'Noise Torus',
+      is3d: false,
+      preset: 'noisetorus-default',
+      majorRadius: 55,
+      minorRadius: 22,
+      ringCount: 70,
+      ringSamples: 160,
+      ringDirection: 'tube',
+      noiseAmount: 0.35,
+      noiseScale: 0.03,
+      noises: [],
+      rotX: 62,
+      rotY: 0,
+      rotZ: 20,
+      size: 92,
+      hiddenBack: 'remove',
+      seed: 1,
+      smoothing: 0,
+      simplify: 0,
+      curves: false,
+    },
+    /* end w3-gen-a */
+    /* w3-gen-c */
+    codeSketch: {
+      label: 'Code',
+      is3d: false,
+      preset: 'codesketch-default',
+      // Keep in step with CODE_SKETCH_CONFIG.defaultSource (tests/unit/code-sketch-core.test.js checks it).
+      source: "// Turtle spiral. The turtle starts in the middle, heading up.\nconst turns = param('turns', 60, { min: 8, max: 200, step: 1, label: 'Turns' });\nconst angle = param('angle', 91, { min: 60, max: 150, step: 0.1, label: 'Turn Angle' });\nconst grow = param('grow', 0.9, { min: 0.1, max: 3, step: 0.05, label: 'Growth' });\n\nfor (let i = 1; i <= turns; i++) {\n  forward(i * grow);\n  right(angle);\n}\n",
+      sketchParams: {},
+      timeoutMs: 3000,
+      maxPaths: 5000,
+      maxPointsK: 200,
+      seed: 1,
+      smoothing: 0,
+      simplify: 0,
+      curves: false,
+    },
+    /* end w3-gen-c */
     /* w2-image-c */
     smartTrace: {
       label: 'Smart Trace',
@@ -2112,6 +2343,17 @@
       signatureDate: 'none',
       signatureDateValue: '',
       /* end w2-lettering */
+      /* w3-lettering */
+      // Broad-nib (parallel pen) mode: strokes plot as centrelines; the canvas previews each
+      // one as a flat nib of nibWidth mm held at nibAngle degrees (counter-clockwise from
+      // horizontal) draws it. nibSizeFollow sets the cap height to nibCapNibs nib widths.
+      broadNib: false,
+      nibWidth: 2,
+      nibAngle: 40,
+      nibPreview: true,
+      nibSizeFollow: false,
+      nibCapNibs: 7,
+      /* end w3-lettering */
       // Affine glyph scaling as a percentage of natural size (100 = unscaled).
       vScale: 100,
       hScale: 100,
@@ -3408,7 +3650,8 @@
         polyhedron: '#F472B6', topoform: '#06B6D4', rasterPlane: '#F59E0B',
         scene3d: '#0EA5E9',
         text: '#A3E635', halftone: '#FB7185', imageWeave: '#5EEAD4', imageTrace: '#5EEAD4',
-        squiggleSpiral: '#F97316', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */
+        squiggleSpiral: '#F97316', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#2DD4BF', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#F97316', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */ conformal: '#E879F9', /* w3-gen-e */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#A1A1AA',
       },
     },
@@ -3427,7 +3670,8 @@
         polyhedron: '#FF00AA', topoform: '#00B8D4', rasterPlane: '#FFD600',
         scene3d: '#536DFE',
         text: '#76FF03', halftone: '#FF4081', imageWeave: '#18FFFF', imageTrace: '#18FFFF',
-        squiggleSpiral: '#FF6D00', waveInterference: '#00B0FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#00BFA5', /* w2-gen-d */
+        squiggleSpiral: '#FF6D00', waveInterference: '#00B0FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#00BFA5', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#FF6D00', waveInterference: '#00B0FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#00BFA5', /* w2-gen-d */ conformal: '#D500F9', /* w3-gen-e */
         _group: '#78909C', _pen: '#B0BEC5', _default: '#BDBDBD',
       },
     },
@@ -3446,7 +3690,8 @@
         polyhedron: '#F9A8D4', topoform: '#67E8F9', rasterPlane: '#FDE68A',
         scene3d: '#7DD3FC',
         text: '#BEF264', halftone: '#FDA4AF', imageWeave: '#A5F3FC', imageTrace: '#A5F3FC',
-        squiggleSpiral: '#FDBA74', waveInterference: '#7DD3FC', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#5EEAD4', /* w2-gen-d */
+        squiggleSpiral: '#FDBA74', waveInterference: '#7DD3FC', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#5EEAD4', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#FDBA74', waveInterference: '#7DD3FC', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#5EEAD4', /* w2-gen-d */ conformal: '#F0ABFC', /* w3-gen-e */
         _group: '#9CA3AF', _pen: '#D1D5DB', _default: '#E5E7EB',
       },
     },
@@ -3465,7 +3710,8 @@
         polyhedron: '#E11D48', topoform: '#CA8A04', rasterPlane: '#FBBF24',
         scene3d: '#64748B',
         text: '#A3E635', halftone: '#F43F5E', imageWeave: '#0D9488', imageTrace: '#0D9488',
-        squiggleSpiral: '#EA580C', waveInterference: '#0284C7', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#0F766E', /* w2-gen-d */
+        squiggleSpiral: '#EA580C', waveInterference: '#0284C7', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#0F766E', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#EA580C', waveInterference: '#0284C7', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#0F766E', /* w2-gen-d */ conformal: '#A21CAF', /* w3-gen-e */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#78716C',
       },
     },
@@ -3484,7 +3730,8 @@
         polyhedron: '#F472B6', topoform: '#06B6D4', rasterPlane: '#FACC15',
         scene3d: '#1D4ED8',
         text: '#5EEAD4', halftone: '#C084FC', imageWeave: '#67E8F9', imageTrace: '#67E8F9',
-        squiggleSpiral: '#FB923C', waveInterference: '#22D3EE', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */
+        squiggleSpiral: '#FB923C', waveInterference: '#22D3EE', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#2DD4BF', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#FB923C', waveInterference: '#22D3EE', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */ conformal: '#E879F9', /* w3-gen-e */
         _group: '#64748B', _pen: '#94A3B8', _default: '#6366F1',
       },
     },
@@ -3503,7 +3750,8 @@
         polyhedron: '#FB7185', topoform: '#38BDF8', rasterPlane: '#F59E0B',
         scene3d: '#60A5FA',
         text: '#FCD34D', halftone: '#F43F5E', imageWeave: '#22D3EE', imageTrace: '#22D3EE',
-        squiggleSpiral: '#FDBA74', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#99F6E4', /* w2-gen-d */
+        squiggleSpiral: '#FDBA74', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#99F6E4', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#FDBA74', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#99F6E4', /* w2-gen-d */ conformal: '#F5D0FE', /* w3-gen-e */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#F97316',
       },
     },
@@ -3522,7 +3770,8 @@
         polyhedron: '#F9A8D4', topoform: '#22D3EE', rasterPlane: '#BEF264',
         scene3d: '#38BDF8',
         text: '#65A30D', halftone: '#FCD34D', imageWeave: '#5EEAD4', imageTrace: '#5EEAD4',
-        squiggleSpiral: '#F59E0B', waveInterference: '#06B6D4', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#14B8A6', /* w2-gen-d */
+        squiggleSpiral: '#F59E0B', waveInterference: '#06B6D4', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#14B8A6', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#F59E0B', waveInterference: '#06B6D4', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#14B8A6', /* w2-gen-d */ conformal: '#C026D3', /* w3-gen-e */
         _group: '#6B7280', _pen: '#A1A1AA', _default: '#22C55E',
       },
     },
@@ -3541,7 +3790,8 @@
         polyhedron: '#A1A1AA', topoform: '#71717A', rasterPlane: '#F4F4F5',
         scene3d: '#8E8E96',
         text: '#E4E4E7', halftone: '#D4D4D8', imageWeave: '#71717A', imageTrace: '#71717A',
-        squiggleSpiral: '#78716C', waveInterference: '#D4D4D8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#A8A29E', /* w2-gen-d */
+        squiggleSpiral: '#78716C', waveInterference: '#D4D4D8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#A8A29E', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#78716C', waveInterference: '#D4D4D8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#A8A29E', /* w2-gen-d */ conformal: '#A8A29E', /* w3-gen-e */
         _group: '#6B7280', _pen: '#A1A1AA', _default: '#A1A1AA',
       },
     },
@@ -3560,7 +3810,8 @@
         polyhedron: '#FF6B9D', topoform: '#40C4FF', rasterPlane: '#FFD600',
         scene3d: '#448AFF',
         text: '#76FF03', halftone: '#FF4081', imageWeave: '#18FFFF', imageTrace: '#18FFFF',
-        squiggleSpiral: '#FF9100', waveInterference: '#40C4FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#1DE9B6', /* w2-gen-d */
+        squiggleSpiral: '#FF9100', waveInterference: '#40C4FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#1DE9B6', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#FF9100', waveInterference: '#40C4FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#1DE9B6', /* w2-gen-d */ conformal: '#EA80FC', /* w3-gen-e */
         _group: '#78909C', _pen: '#B0BEC5', _default: '#FF6B9D',
       },
     },

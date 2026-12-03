@@ -18,12 +18,12 @@ const emptySheet = async (page) => {
   });
 };
 
-test('empty sheet offers Draw, Write, Import; choosing a tool swaps in a gesture pill', async ({ page }) => {
+test('empty sheet offers Draw, Write, Import, Start from algorithm; choosing a tool swaps in a gesture pill', async ({ page }) => {
   await boot(page);
   await emptySheet(page);
   const root = page.locator('#canvas-onboarding');
   await expect(root).toBeVisible();
-  await expect(root.locator('[data-onboarding-action]')).toHaveText([/Draw/, /Write/, /Import/]);
+  await expect(root.locator('[data-onboarding-action]')).toHaveText([/Draw/, /Write/, /Import/, /Start from algorithm/]);
 
   await root.locator('[data-onboarding-action="write"]').click();
   expect(await page.evaluate(() => window.app.renderer.activeTool)).toBe('type');

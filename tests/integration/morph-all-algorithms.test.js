@@ -18,8 +18,11 @@ const ALGO_TYPES = [
   'lissajous', 'pattern', 'harmonograph', 'pendula', 'spiral', 'halftone',
   'imageWeave', 'text', 'grid', 'phylla', 'boids', 'attractor', 'hyphae',
   'shapePack', 'terrain', 'spirograph', 'spiralizer', 'polyhedron',
-  'topoform', 'rasterPlane', 'stitch', 'moire', 'truchet', 'aperiodic', 'curveShape', 'squiggleSpiral', 'waveInterference', 'scaleTess', 'marbling', 'radialRays', 'imageTrace', 'smartTrace',
+  'topoform', 'rasterPlane', 'stitch', 'moire', 'truchet', 'aperiodic', 'curveShape', 'squiggleSpiral', 'waveInterference', 'scaleTess', 'isoVoxel', 'marbling', 'radialRays', 'imageTrace', 'smartTrace',
   /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
+  /* w3-gen-b */ 'lsystem', /* end w3-gen-b */
+  /* w3-gen-a */ 'reactionDiffusion', 'noiseTorus', /* end w3-gen-a */
+  'conformal', /* w3-gen-e */
 ];
 
 // type → reason. These are excluded from the per-type sweep AND accounted for
@@ -31,6 +34,7 @@ const SKIP = {
   booleanGroup3d: 'scene-tree container stub: emits [] (its fused mesh is assembled by the scene group), so there is nothing to morph',
   sceneLight3d: 'scene-tree leaf: carries one lights[] entry (a light, not geometry); emits [] and is consumed by the scene group, so there is nothing to morph',
   sceneGround3d: 'scene-tree leaf: the ground fixture flag (enabled); emits [] and is consumed by the scene group, so there is nothing to morph',
+  codeSketch: 'sketches run only in a Web Worker and jsdom has none, so the layer generates nothing headless (w3-gen-c; Worker path tested in tests/integration/code-sketch-layer.test.js)',
 };
 
 describe('morph modifier — every algorithm, transform-copy pair', () => {

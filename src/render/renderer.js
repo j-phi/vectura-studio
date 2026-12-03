@@ -6626,11 +6626,13 @@
       // selection handles, so it tracks pan/zoom and the layer transform for free
       // (its segment is derived from world-space layer.glyphs). The selection
       // highlight draws first so the caret rides above it.
+      this.drawNibPreviews(); // w3-lettering
       this.drawTextFrame();
       this.drawTextModeWidget();
       this.drawAreaCreatePreview();
       this.drawTextSelection();
       this.drawTextCaret();
+      /* w3-ink-b */ window.Vectura.PaperGradientEditor?.draw(this, this.ctx); /* end w3-ink-b */
       this.ctx.restore();
       if (!showOptimizedOverlay || this.exportModalOpen) this.updateOptimizationOverlayLegend(false);
       this._spinMaintain();
@@ -6868,6 +6870,39 @@
       const sc = this.worldToScreen(info.point.x, info.point.y);
       return Math.hypot(sx - sc.x, sy - sc.y) <= 10 ? info.layer : null;
     }
+
+    /* w3-lettering */
+    // Swept-nib preview: a broad-nib text layer draws each stroke as a flat nib lays it down
+    // (wide across the nib edge, hairline along it). Preview only; export stays centreline.
+    drawNibPreviews() {
+      const NIB = window.Vectura && window.Vectura.TextNib;
+      if (!NIB || !this.engine || !Array.isArray(this.engine.layers)) return;
+      for (const layer of this.engine.layers) {
+        if (!layer || layer.visible === false || layer.type !== 'text') continue;
+        const cfg = NIB.read(layer.params);
+        if (!cfg.on || !cfg.preview) continue;
+        const paths = (this.engine.getRenderablePaths && this.engine.getRenderablePaths(layer, { useOptimized: false })) || layer.paths || [];
+        if (!paths.length) continue;
+        const temp = this.tempTransform && this.selectedLayerIds && this.selectedLayerIds.has(layer.id) ? this.tempTransform : null;
+        const GU = window.Vectura.GeometryUtils;
+        const pen = SETTINGS.pens?.find((candidate) => candidate.id === layer.penId) || null;
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.fillStyle = pen?.color || layer.color;
+        ctx.strokeStyle = pen?.color || layer.color;
+        ctx.lineJoin = 'round';
+        const all = [];
+        paths.forEach((path) => {
+          if (!Array.isArray(path) || !path.length) return;
+          let flat = GU && GU.flattenSmoothedPath ? GU.flattenSmoothedPath(path, 0.1) : path;
+          if (temp) flat = this.transformPath(flat, temp);
+          NIB.sweepPolygons(flat, cfg.width, cfg.angle).forEach((poly) => all.push(poly));
+        });
+        NIB.drawPolygons(ctx, all, 0.12);
+        ctx.restore();
+      }
+    }
+    /* end w3-lettering */
 
     drawTextFrame() {
       const layer = this._areaFrameLayer();
@@ -7487,6 +7522,12 @@
       }
 
       if (this.activeTool === 'fill' || this.activeTool === 'fill-erase' || patternToolOnNonPatternLayer) {
+        /* w3-fills-a: grab a centre / fade-axis handle before anything else pours */
+        if (this.activeTool === 'fill' && window.Vectura?.FillHandles?.begin?.(this, world, e)) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        /* end w3-fills-a */
         if (!this._isWorldInsidePaper(world)) {
           if (e.cancelable) e.preventDefault();
           return;
@@ -8207,6 +8248,9 @@
         if (this.touchArbiter.gestureActive) return;
         if (this._touchDeferred) this._maybeFlushTouchDeferred(e);
       }
+      /* w3-fills-a: dragging a fill centre / fade-axis handle */
+      if (window.Vectura?.FillHandles?.dragging && window.Vectura.FillHandles.move(this, e)) return;
+      /* end w3-fills-a */
       // Type-tool press-drag → live selection (M4). Only while the primary button
       // is held and a drag was armed on down().
       if (this.activeTool === 'type' && this._typeDrag && (e.buttons === undefined || (e.buttons & 1))) {
@@ -8959,6 +9003,9 @@
       // TUX-022: touch / pen fill. The lift pours into the last previewed region. A cancel never
       // pours; the pending record and the preview are always cleared.
       if (this._touchDragPourId === e.pointerId || e.type === 'pointercancel') this._touchDragPourId = null;
+      /* w3-fills-a */
+      if (window.Vectura?.FillHandles?.dragging && window.Vectura.FillHandles.end(this, e)) { this._releaseActivePointer?.(e); return; }
+      /* end w3-fills-a */
       const fillPend = this._fillPendingPour;
       if (fillPend && e.pointerId === fillPend.pointerId && this.isDeferredFillPointer(e)) {
         this._commitFillPending(fillPend, e.type !== 'pointercancel');
@@ -9992,6 +10039,7 @@
       ctx.shadowBlur = 20;
       ctx.fillRect(0, 0, prof.width, prof.height);
       ctx.shadowBlur = 0;
+      /* w3-ink-b */ window.Vectura.PaperGradientEditor?.paintSheet(ctx, window.Vectura.Paper?.effective(), prof.width, prof.height); /* end w3-ink-b */
       this.drawPaperTexture(ctx, prof);
     }
 
@@ -11397,6 +11445,9 @@
         /* w2-fills */
         ...((window.Vectura?.FILLS_GUIDED_CONFIG?.PARAMS || []).map(([recKey, paramKey]) => [recKey, paramKey])),
         /* end w2-fills */
+        /* w3-fills-b */
+        ...((window.Vectura?.FILLS_B_CONFIG?.PARAMS || []).map(([recKey, paramKey]) => [recKey, paramKey])),
+        /* end w3-fills-b */
       ];
       let changed = false;
       const surviving = [];
@@ -11432,6 +11483,9 @@
     // sees exactly which fills will be rewritten by the next panel change.
     // Drawn only while the fill tool is active and the batch is non-empty.
     drawActiveBatchOutline() {
+      /* w3-fills-a: centre and fade-axis handles of the active batch */
+      window.Vectura?.FillHandles?.draw?.(this);
+      /* end w3-fills-a */
       if (this.activeTool !== 'fill' && this.activeTool !== 'fill-erase') return;
       const refs = this.lastPaintedFillRefs;
       if (!Array.isArray(refs) || !refs.length) return;

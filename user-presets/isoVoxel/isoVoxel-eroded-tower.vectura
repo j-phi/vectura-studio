@@ -1,0 +1,34 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Eroded Tower",
+  "meta": {
+    "presetId": "isoVoxel-eroded-tower",
+    "group": "Studies",
+    "system": "isoVoxel",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "isoVoxel",
+      "params": {
+        "mode": "radial",
+        "gridSize": 13,
+        "maxHeight": 16,
+        "radialFalloff": 1.5,
+        "radialNoise": 0.4,
+        "erosion": 0.3,
+        "erosionNoise": 0.6,
+        "hatchMode": "shared",
+        "sharedAngle": 50,
+        "hatchSpacing": 1.1,
+        "topFill": 0,
+        "leftFill": 1,
+        "rightFill": 2,
+        "sizePct": 95,
+        "lightAzimuth": 120,
+        "lightElevation": 18
+      }
+    }
+  ]
+}

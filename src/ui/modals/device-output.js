@@ -55,6 +55,12 @@
     ['files', 'Files', 'select', [['single', 'One file with pauses'], ['per-pen', 'One file per ink']]],
     ['bridgeGap', 'Bridge pen-down gaps up to (mm, 0 = off)', 'num', { step: 0.1, min: 0, max: 5 }],
     ['closedStart', 'Start closed shapes at the nearest point', 'bool'],
+    /* w3-output-a */
+    ['dryingOn', 'Drying: reorder strokes and wait so no area stays too wet', 'bool'],
+    ['dryingMaxWet', 'Drying: wet strokes allowed per cell', 'num', { step: 1, min: 1, max: 20 }],
+    ['dryingSeconds', 'Drying: seconds for a stroke to dry', 'num', { step: 1, min: 0, max: 600 }],
+    ['dryingCellMm', 'Drying: cell size (mm)', 'num', { step: 1, min: 1, max: 100 }],
+    /* end w3-output-a */
   ];
   const ADV_AXI = [
     ['ordering', 'Path order', 'select', [['nearest', 'Nearest path first'], ['document', 'Document order']]],
@@ -66,6 +72,20 @@
     ['bridgeGap', 'Bridge pen-down gaps up to (mm, 0 = off)', 'num', { step: 0.1, min: 0, max: 5 }],
     ['closedStart', 'Start closed shapes at the nearest point', 'bool'],
   ];
+
+  /* w3-output-b */
+  const ADV_HPGL = [
+    ['ordering', 'Path order', 'select', [['nearest', 'Nearest path first'], ['document', 'Document order']]],
+    ['simplify', 'Simplify (mm)', 'num', { step: 0.01, min: 0, max: 1 }],
+    ['smoothAmount', 'Smooth passes', 'num', { step: 1, min: 0, max: 4 }],
+    ['returnToOrigin', 'Return to origin at the end', 'bool'],
+    ['speedCmS', 'Pen speed (cm/s, 0 = plotter default)', 'num', { step: 1, min: 0, max: 100 }],
+    ['grouping', 'Ink grouping', 'select', [['per-pen', 'One run per ink (fewest pen changes)'], ['canvas-order', 'Follow layer order']]],
+    ['files', 'Files', 'select', [['single', 'One file, pens selected with SP'], ['per-pen', 'One file per ink']]],
+    ['bridgeGap', 'Bridge pen-down gaps up to (mm, 0 = off)', 'num', { step: 0.1, min: 0, max: 5 }],
+    ['closedStart', 'Start closed shapes at the nearest point', 'bool'],
+  ];
+  /* end w3-output-b */
 
   class Wizard {
     constructor(ui) {
@@ -100,6 +120,7 @@
       });
     }
     feedCap() { const m = this.model(); const GE = Vectura.GcodeExport; if (!m || !GE) return 0; const o = GE.resolveOptions(m, {}); return (o.limits && o.limits.maxFeedXY) || 0; }
+    isHpgl() { const m = this.model(); return !!m && m.typeId === 'hpgl'; } // w3-output-b
     isAxi() { const m = this.model(); return !!m && (m.typeId === 'axidraw' || m.typeId === 'nextdraw'); }
 
     open() {
@@ -232,7 +253,7 @@
         grid.appendChild(h('button', { class: 'dvo-card', type: 'button', 'data-type': t.id, onclick: () => this.chooseType(t.id) }, [
           h('span', { class: 'dvo-card-title', text: t.name }),
           h('span', { class: 'dvo-card-blurb', text: t.blurb }),
-          h('span', { class: 'dvo-card-out', text: t.kind === 'axidraw' ? 'Writes: SVG + Python script' : 'Writes: G-code file' }),
+          h('span', { class: 'dvo-card-out', text: t.kind === 'axidraw' ? 'Writes: SVG + Python script' : t.kind === 'hpgl' ? 'Writes: HP-GL file (.plt)' : 'Writes: G-code file' }),
         ]));
       });
       main.appendChild(grid);
@@ -272,6 +293,10 @@
     advField([key, label, kind, extra, opts]) {
       const m = this.model(); const pen = (m && m.pen) || {};
       let val = this.settings[key];
+      if (val === undefined && /^drying/.test(key)) { // w3-output-a
+        const dd = (Vectura.PLOT_PREP && Vectura.PLOT_PREP.DRYING_DEFAULTS) || {};
+        val = { dryingOn: false, dryingMaxWet: dd.maxWet, dryingSeconds: dd.drySeconds, dryingCellMm: dd.cellMm }[key];
+      }
       if (extra && extra.pen) { val = this.penShown(key); label = `${label} (${this.penUnitLabel()})`; }
       const id = `dvo-f-${key}`;
       let input;
@@ -292,7 +317,7 @@
       left.appendChild(h('h3', { class: 'dvo-h', text: m.name }));
       left.appendChild(h('p', { class: 'dvo-verify' }, [h('strong', { text: 'What to verify: ' }), m.verify]));
       left.appendChild(this.segmented('pathMode', 'Path style', [['exact', 'Exact'], ['optimised', 'Optimised'], ['smooth', 'Smooth']]));
-      if (!axi) {
+      if (!axi && !this.isHpgl()) {
         left.appendChild(this.segmented('units', 'Units', [['mm', 'Millimeters'], ['in', 'Inches']]));
         left.appendChild(this.segmented('origin', 'Origin (0, 0)', [['top-left', 'Top left'], ['bottom-left', 'Bottom left'], ['center', 'Center']]));
       }
@@ -306,7 +331,7 @@
       if (this.advanced) det.setAttribute('open', '');
       det.addEventListener('toggle', () => { this.advanced = det.open; });
       det.appendChild(h('summary', { text: 'Advanced settings' }));
-      (axi ? ADV_AXI : ADV_GCODE).filter((f) => !(f[4] && f[4].needs && !m[f[4].needs])).forEach((f) => det.appendChild(this.advField(f)));
+      (axi ? ADV_AXI : this.isHpgl() ? ADV_HPGL : ADV_GCODE).filter((f) => !(f[4] && f[4].needs && !m[f[4].needs])).forEach((f) => det.appendChild(this.advField(f)));
       left.appendChild(det);
       left.appendChild(h('div', { class: 'dvo-actions' }, [h('button', { class: 'dvo-btn', type: 'button', id: 'dvo-back', text: 'Back', onclick: () => { this.step = 2; this.render(); } })]));
 
@@ -335,6 +360,14 @@
         this.fact('Pen travel', fmtLen(s.travelLength)),
         this.fact('Pen lifts', String(s.penLifts)),
       ]));
+      /* w3-output-a */
+      if (r.drying) {
+        host.appendChild(h('p', { class: 'dvo-msg', id: 'dvo-drying', text: r.drying.totalWait > 0
+          ? `Drying: ${Math.round(r.drying.totalWait)} s of waits added and ${r.drying.reordered} strokes moved. Busiest area went from ${r.drying.peakBefore} to ${r.drying.peakAfter} wet strokes (cap ${r.drying.maxWet}). The time above includes the waits.`
+          : `Drying: no waits needed. The busiest area holds ${r.drying.peakAfter} wet strokes (cap ${r.drying.maxWet}).` }));
+      }
+      (r.warnings || []).filter((w) => /^Drying/.test(w)).forEach((w) => host.appendChild(h('p', { class: 'dvo-msg is-error', text: w })));
+      /* end w3-output-a */
       if (r.arcsSkipped) host.appendChild(h('p', { class: 'dvo-msg', id: 'dvo-arcs-note', text: `This drawing has a lot of points, so the preview skips arc fitting (G2/G3) to stay responsive. The exported file still uses arcs. Turn "Use arcs" off, or lower Resolution on the biggest layers, to make the preview match.` }));
       const checks = (r.checks || []).filter((c) => c.level !== 'ok');
       const list = h('ul', { class: 'dvo-checks', id: 'dvo-checks' });
@@ -342,7 +375,7 @@
       checks.forEach((c) => list.appendChild(h('li', { class: `dvo-check is-${c.level}`, 'data-check': c.id }, [
         h('strong', { text: `${c.level === 'error' ? 'Fix before export: ' : 'Check: '}${c.title}. ` }), c.message, h('span', { class: 'dvo-fix', text: ` Fix: ${c.fix}` }),
       ])));
-      if (!list.children.length) list.appendChild(h('li', { class: 'dvo-check is-ok', text: 'Safety checks passed: travel limits, pen heights and Z direction.' }));
+      if (!list.children.length) list.appendChild(h('li', { class: 'dvo-check is-ok', text: this.isHpgl() ? 'Safety checks passed: travel limits and pen count.' : 'Safety checks passed: travel limits, pen heights and Z direction.' }));
       host.appendChild(h('h3', { class: 'dvo-h', text: 'Safety checks' }));
       host.appendChild(list);
       // ink table

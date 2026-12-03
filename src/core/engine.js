@@ -2365,6 +2365,7 @@
           miterLimit: layer.miterLimit,
           dash: layer.dash ? JSON.parse(JSON.stringify(layer.dash)) : null,
           strokeAlign: layer.strokeAlign,
+          opacityProfile: layer.opacityProfile ? JSON.parse(JSON.stringify(layer.opacityProfile)) : null, // w3-ink-a
           divisions: layer.divisions ? JSON.parse(JSON.stringify(layer.divisions)) : null,
           visible: layer.visible,
           origin: layer.origin
@@ -2471,6 +2472,7 @@
           ? sanitizeDashBag(data.dash)
           : (layer.dash || { enabled: false, pattern: [] });
         layer.strokeAlign = sanitizeStrokeAlign(data.strokeAlign, layer.strokeAlign);
+        layer.opacityProfile = window.Vectura?.StrokeOpacity ? window.Vectura.StrokeOpacity.normalize(data.opacityProfile) : (data.opacityProfile || null); // w3-ink-a
         // Stroke division (P0-B) — backward-compatible: legacy payloads
         // without the field keep the constructor defaults; ensureLayerDivisions
         // back-fills and sanitizes either way.
@@ -2901,6 +2903,7 @@
       layer.miterLimit = source.miterLimit;
       layer.dash = source.dash ? JSON.parse(JSON.stringify(source.dash)) : { enabled: false, pattern: [] };
       layer.strokeAlign = source.strokeAlign;
+      layer.opacityProfile = source.opacityProfile ? JSON.parse(JSON.stringify(source.opacityProfile)) : null; // w3-ink-a
       layer.divisions = source.divisions ? JSON.parse(JSON.stringify(source.divisions)) : layer.divisions;
       layer.visible = source.visible;
       layer.paths = clonePaths(source.paths);
@@ -3443,6 +3446,9 @@
           return Number(pn && pn.width) > 0 ? Number(pn.width) : 0;
         })(),
         /* end w2-effects-b */
+        /* w3-effects-b */
+        ...this._followPathContext(layer, p, origin),
+        /* end w3-effects-b */
       };
       const listInput = this._drawnEffectInput(layer, rawPaths, { fitCurve, useCurves });
       // Time-sliced release (regenerateEffectsAsync): hand the stepwise generator to the scheduler instead of
@@ -3455,6 +3461,65 @@
       layer._fxStages = result.stages;
       return result.paths;
     }
+
+    /* w3-effects-b */
+    // Context for Follow path and Duplicator: the layer's pen, and (when a Follow path effect uses another layer as
+    // its guide) that layer's drawn paths in THIS layer's local space plus a short signature of them for the cache.
+    _followPathContext(layer, p, origin) {
+      const extra = { penId: layer.penId };
+      const list = Array.isArray(layer.effects) ? layer.effects : [];
+      const ids = [];
+      list.forEach((e) => {
+        if (e && e.type === 'followpath' && e.enabled !== false && e.params && e.params.guide === 'layer' && e.params.guideLayerId && !ids.includes(e.params.guideLayerId)) ids.push(e.params.guideLayerId);
+      });
+      if (!ids.length) return extra;
+      const toLocal = fxInverseTransform(p, origin);
+      const GU = window.Vectura?.GeometryUtils;
+      const memo = new Map();
+      const get = (id) => {
+        if (id === layer.id) return [];
+        if (memo.has(id)) return memo.get(id);
+        const src = this.layers.find((l) => l.id === id);
+        const paths = src && !src.isGroup ? (src.paths || []) : [];
+        const out = [];
+        paths.forEach((path) => {
+          if (!Array.isArray(path) || path.length < 2) return;
+          const flat = GU && GU.flattenSmoothedPath ? GU.flattenSmoothedPath(path) : path;
+          out.push(flat.map((pt) => toLocal(pt)));
+        });
+        memo.set(id, out);
+        return out;
+      };
+      const sigOf = (paths) => {
+        let h = 2166136261 >>> 0;
+        let n = 0;
+        paths.forEach((path) => { n += path.length; });
+        const stride = Math.max(1, Math.floor(n / 2000));
+        let i = 0;
+        paths.forEach((path) => path.forEach((pt) => {
+          if (i % stride === 0) {
+            h ^= Math.round(pt.x * 100); h = Math.imul(h, 16777619);
+            h ^= Math.round(pt.y * 100); h = Math.imul(h, 16777619);
+          }
+          i += 1;
+        }));
+        return `${n}:${(h >>> 0).toString(36)}`;
+      };
+      extra.guideLayerPaths = get;
+      extra.guideSig = ids.map((id) => `${id}=${sigOf(get(id))}`).join('|');
+      return extra;
+    }
+
+    // Layers whose Follow path effect follows `layerId` regenerate after it does (one level, no loops).
+    _regenFollowers(layerId, options) {
+      if (this._w3bBusy || !layerId) return;
+      const followers = this.layers.filter((l) => l && !l.isGroup && l.id !== layerId && Array.isArray(l.effects)
+        && l.effects.some((e) => e && e.type === 'followpath' && e.enabled !== false && e.params && e.params.guide === 'layer' && e.params.guideLayerId === layerId));
+      if (!followers.length) return;
+      this._w3bBusy = true;
+      try { followers.forEach((l) => this._generateImpl(l.id, options)); } finally { this._w3bBusy = false; }
+    }
+    /* end w3-effects-b */
 
     // Run the generator for one leaf's effect list (without touching the layer's geometry) so the
     // scheduler can step it. Returns null when the layer has nothing to run.
@@ -4217,6 +4282,10 @@
         assembled = prepared.assembled;
         passList = prepared.passes;
       }
+      /* w3-scene3d: sheet / legend / reading map are post-compose features: stripped so the compose key ignores them */
+      const w3 = this._w3Spec(group);
+      if (w3) assembled = this._w3Strip(assembled);
+      /* end w3-scene3d */
       // Scene-tree — publish the COLLECTED input so consumers that need to
       // re-derive the scene (the renderer's per-pixel pick-face pass) use the
       // same objects/lights/ground the compositor drew, not the group's raw
@@ -4277,8 +4346,11 @@
       // by carrying the settled ink through the new pose (Scene3D.PosePreview):
       // O(vertices), no generator run. The settled compose is never touched, so
       // the release / idle render stays byte-identical.
+      /* w3-scene3d: a multiview / turntable sheet composes each view itself (no pose warp, no spin ring) */
+      if (w3 && w3.sheet && this._w3ComposeSheet(group, algo, assembled, bounds, w3, { options, objectLayers, passList, isPreview, tier, prevAssembled })) return;
+      /* end w3-scene3d */
       const PosePreview = window.Vectura && window.Vectura.Scene3D && window.Vectura.Scene3D.PosePreview;
-      if (isPreview && !levelS && PosePreview && group._scenePose && SETTINGS.scenePoseWarp !== false) {
+      if (isPreview && !levelS && !(w3 && w3.sheet) && PosePreview && group._scenePose && SETTINGS.scenePoseWarp !== false) {
         let warped = null;
         try {
           const now = PosePreview.compatible(group._scenePose, assembled, bounds);
@@ -4291,7 +4363,8 @@
           this.sceneComposeStats.lastTier = 'warp';
           group._pathsFromDraft = true;
           group.scenePaths = passList ? this._assembleScenePasses(group, passList, warped, assembled, bounds, null) : warped;
-          group._scenePassesActive = passList ? group.scenePaths !== warped : false;
+          if (w3) group.scenePaths = this._w3Finish(group, group.scenePaths, assembled, bounds, { draft: true }); // w3-scene3d
+          group._scenePassesActive = (passList || w3) ? group.scenePaths !== warped : false;
           this._invalidateGroupOptimization(group);
           return;
         }
@@ -4429,8 +4502,9 @@
         : this._applySceneCurveFinish(paths, assembled, objectLayers, group);
       const divided = this._applyObjectDivisions(finished, objectLayers);
       group.scenePaths = passList ? this._assembleScenePasses(group, passList, divided, assembled, bounds, memoKey) : divided;
+      if (w3) group.scenePaths = this._w3Finish(group, group.scenePaths, assembled, bounds, { draft: tier !== 'full', key: memoKey }); // w3-scene3d
       // A stack that changes the ink makes the pre-rastered spin ring (raw ink) wrong: the renderer leaves the ring off.
-      group._scenePassesActive = passList ? group.scenePaths !== divided : false;
+      group._scenePassesActive = (passList || w3) ? group.scenePaths !== divided : false;
       group._sceneInkPrev = null;
       group._sceneLodFrame = lodFrame;
       if (tier === 'full') group._sceneSettledKey = lodFrame ? null : memoKey;
@@ -4462,6 +4536,182 @@
       // own compose pass, so nothing is lost there.
       this._invalidateGroupOptimization(group);
     }
+
+    /* w3-scene3d: multiview / turntable sheets, vector legend, reading maps (Scene3D.Sheet, Scene3D.ReadingMap) */
+    // The normalized w3 features of a scene group, or null when it has none (every existing scene).
+    _w3Spec(group) {
+      const p = group && group.params;
+      if (!p || (p.sheet === undefined && p.legend === undefined && p.readMap === undefined)) return null;
+      const S3 = window.Vectura?.Scene3D;
+      if (!S3) return null;
+      const sheet = S3.Sheet ? S3.Sheet.normalizeSheet(p.sheet) : null;
+      const legend = S3.Sheet ? S3.Sheet.normalizeLegend(p.legend) : null;
+      const read = S3.ReadingMap ? S3.ReadingMap.normalize(p.readMap) : null;
+      return sheet || legend || read ? { sheet, legend, read } : null;
+    }
+
+    _w3Strip(assembled) {
+      if (!assembled || typeof assembled !== 'object') return assembled;
+      const out = { ...assembled };
+      delete out.sheet; delete out.legend; delete out.readMap;
+      return out;
+    }
+
+    // Document mm per scene unit at the scene centre (the legend's scale bar).
+    _w3MmPerUnit(camera) {
+      const c = camera || {};
+      const zoom = Number.isFinite(Number(c.zoom)) ? Number(c.zoom) : 1;
+      if (c.projection === 'perspective') {
+        const f = Number.isFinite(Number(c.focalLength)) ? Number(c.focalLength) : 520;
+        const d = Number.isFinite(Number(c.cameraDistance)) ? Number(c.cameraDistance) : 620;
+        return (f * zoom) / Math.max(1, f + d);
+      }
+      return zoom;
+    }
+
+    // Reading map on one view's ink. The field is cached on the group by compose key (a pen / band edit never rasters again).
+    _w3ReadMap(group, paths, assembled, bounds, spec, opts = {}) {
+      const S3 = window.Vectura?.Scene3D;
+      if (!spec || !S3?.ReadingMap || !S3.Passes) return paths;
+      const draft = Boolean(opts.draft);
+      const ck = opts.key ? `${opts.key}|${spec.channel}|${draft ? 'd' : 'f'}` : null;
+      let field = ck && group._w3Field && group._w3Field.key === ck ? group._w3Field.field : null;
+      if (!field) {
+        try { field = S3.ReadingMap.buildField(assembled, bounds, spec.channel, { draft }); } catch (err) { field = null; }
+        if (ck) group._w3Field = { key: ck, field };
+      }
+      if (!field) return paths;
+      try { return S3.ReadingMap.apply(paths, field, spec, S3.Passes.familyOf, S3.Passes.isOccluded); } catch (err) { console.error('[Engine] Reading map failed:', err); return paths; }
+    }
+
+    // The finished single-view ink: reading map, then the legend. The same array when neither is on.
+    _w3Finish(group, paths, assembled, bounds, opts = {}) {
+      const w3 = this._w3Spec(group);
+      if (!w3) return paths;
+      let out = paths;
+      if (w3.read) out = this._w3ReadMap(group, out, assembled, bounds, w3.read, opts);
+      if (w3.legend && !w3.sheet) {
+        const S3 = window.Vectura.Scene3D;
+        const extra = S3.Sheet.legendPaths(w3.legend, {
+          width: bounds.width, height: bounds.height, margin: bounds.m, camera: assembled.camera,
+          lights: assembled.lights, mmPerUnit: this._w3MmPerUnit(assembled.camera),
+        });
+        if (extra.length) out = out.concat(extra);
+      }
+      return out;
+    }
+
+    // Moves paths by (dx, dy) document mm: points, curve anchors and picking geometry.
+    _w3Move(paths, dx, dy) {
+      if (!dx && !dy) return paths;
+      const map = buildParamPostTransform({ posX: dx, posY: dy, scaleX: 1, scaleY: 1, rotation: 0 }, { x: 0, y: 0 });
+      const { transform, transformMeta } = map;
+      const tpt = (pt) => { const t = transform(pt); return Object.assign({}, pt, { x: t.x, y: t.y }); };
+      return paths.map((path) => {
+        if (!Array.isArray(path)) return path;
+        const next = path.map(tpt);
+        const meta = path.meta;
+        if (meta) {
+          const deep = meta.kind === 'circle' || meta.anchors || meta.shape;
+          const m = deep ? transformMeta(meta) : Object.assign({}, meta);
+          const tgt = meta.sceneTarget;
+          if (tgt && Array.isArray(tgt.pickPolygon)) m.sceneTarget = Object.assign({}, m.sceneTarget || tgt, { pickPolygon: tgt.pickPolygon.map(tpt) });
+          next.meta = m;
+        }
+        return next;
+      });
+    }
+
+    // The sheet: one compose per view at its camera, one common scale, one grid cell each. True when it installed the ink.
+    _w3ComposeSheet(group, algo, assembled, bounds, w3, ctx) {
+      const S3 = window.Vectura?.Scene3D;
+      const { options, objectLayers, passList, tier, prevAssembled } = ctx;
+      if (!S3?.Sheet || !S3.Passes) return false;
+      if (options && options.precomputed) return false;
+      if (options && (options.jobOnly === true || options.captureJob === true)) {
+        group._sceneJob = null;
+        if (options.jobOnly === true) group._sceneAssembled = prevAssembled;
+        return true;
+      }
+      const Sheet = S3.Sheet;
+      const W = bounds.width; const H = bounds.height; const m = bounds.m;
+      const sheet = w3.sheet;
+      const camera = assembled.camera || {};
+      const views = Sheet.viewList(sheet, camera);
+      const labelH = sheet.labels ? Sheet.LABEL_SIZE + 3 : 0;
+      const area = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
+      if (w3.legend) {
+        const strip = Sheet.legendSize(w3.legend).h + sheet.gap;
+        area.h -= strip;
+        if (w3.legend.corner.startsWith('t')) area.y += strip;
+      }
+      const cells = Sheet.layoutCells(views.length, area, sheet.gap, labelH);
+      if (!cells.length) return false;
+      const memoKey = tier === 'full' ? `${this._sceneComposeKey(algo, assembled, bounds, group)}|w3|${JSON.stringify([w3.sheet, w3.read])}` : null;
+      const memo = group._w3SheetMemo;
+      let placed;
+      let scale = 1;
+      if (memoKey && memo && memo.key === memoKey && sameFingerprint(memo.modules, sceneModuleFingerprint(algo))) {
+        placed = cloneScenePaths(memo.paths);
+        scale = memo.scale;
+      } else {
+        const seed = group.params.seed;
+        const run = (va, b) => algo.generate(va, new SeededRNG(seed), new SimpleNoise(seed), b) || [];
+        const flat = Object.assign({}, bounds, { fastPreview: true });
+        const baseZoom = Number.isFinite(Number(camera.zoom)) ? Number(camera.zoom) : 1;
+        const isBackdrop = (p) => { const f = S3.Passes.familyOf(p); return f === 'ground' || f === 'shadow'; };
+        try {
+          const boxes = views.map((v) => Sheet.bboxOf(run(Object.assign({}, assembled, { camera: Object.assign({}, camera, v.camera) }), flat), isBackdrop));
+          const common = Sheet.commonScale(boxes, cells, 1.5);
+          scale = common > 0 ? Math.min(40 / baseZoom, Math.max(0.05 / baseZoom, common)) : 1;
+          placed = [];
+          views.forEach((v, i) => {
+            const cell = cells[i];
+            const va = Object.assign({}, assembled, { camera: Object.assign({}, camera, v.camera, { zoom: baseZoom * scale }) });
+            const raw = run(va, bounds);
+            const finished = this._applySceneCurveFinish(raw, va, objectLayers, group);
+            const divided = this._applyObjectDivisions(finished, objectLayers);
+            let ink = passList ? this._assembleScenePasses(group, passList, divided, va, bounds, null) : divided;
+            if (w3.read) ink = this._w3ReadMap(group, ink, va, bounds, w3.read, { draft: tier !== 'full' });
+            const pic = cell.picture;
+            const box = Sheet.bboxOf(ink, isBackdrop);
+            const dx = box ? pic.x + pic.w / 2 - (box.x0 + box.x1) / 2 : 0;
+            const dy = box ? pic.y + pic.h / 2 - (box.y0 + box.y1) / 2 : 0;
+            // ground and cast shadow stay inside the picture box (clipped in the view's own frame, then moved with it)
+            const rect = { x0: pic.x - dx, y0: pic.y - dy, x1: pic.x + pic.w - dx, y1: pic.y + pic.h - dy };
+            const solid = []; const backdrop = [];
+            ink.forEach((p) => { (Array.isArray(p) && isBackdrop(p) ? backdrop : solid).push(p); });
+            this._w3Move(solid.concat(Sheet.clipPathsToRect(backdrop, rect)), dx, dy).forEach((p) => placed.push(p));
+            if (sheet.labels) {
+              const lab = Sheet.lettering(v.label, 0, 0, Sheet.LABEL_SIZE, { algorithm: 'scene3d', kind: 'sceneLegend', legend: 'view-label' });
+              const ox = cell.x + (cell.w - lab.width) / 2; const oy = cell.labelY + 1.5;
+              lab.paths.forEach((p) => { p.forEach((pt) => { pt.x += ox; pt.y += oy; }); placed.push(p); });
+            }
+          });
+        } catch (err) {
+          console.error('[Engine] Scene sheet compose failed:', err);
+          return false;
+        }
+        if (memoKey) group._w3SheetMemo = { key: memoKey, modules: sceneModuleFingerprint(algo), paths: cloneScenePaths(placed), scale };
+      }
+      let out = placed;
+      if (w3.legend) {
+        out = out.concat(Sheet.legendPaths(w3.legend, {
+          width: W, height: H, margin: m, camera, lights: assembled.lights, mmPerUnit: this._w3MmPerUnit(camera) * scale,
+        }));
+      }
+      group.scenePaths = out;
+      group._scenePassesActive = true;
+      group._pathsFromDraft = tier !== 'full';
+      group._sceneInkPrev = null;
+      group._sceneLodFrame = false;
+      group._sceneSettledKey = null;
+      group._scenePose = null;
+      this.sceneComposeStats.lastTier = tier;
+      this._invalidateGroupOptimization(group);
+      return true;
+    }
+    /* end w3-scene3d */
 
     // The drawn ink of a composed scene under its pass stack. The tone sampler (only built when a pass has a tone mask) is
     // cached on the group by compose key, so a pen / order / eye / visibility edit never rebuilds it.
@@ -4599,6 +4849,7 @@
       if (!group || group.type !== 'scene3d' || group.containerRole !== 'scene' || !Client || !Client.available()) return null;
       const noiseImages = window.Vectura.NOISE_IMAGES;
       if (noiseImages && Object.keys(noiseImages).length) return null;
+      { const w3s = this._w3Spec(group); if (w3s && w3s.sheet) return null; } // w3-scene3d: a sheet composes on the main thread
       group._sceneJob = null;
       this._composeSceneGroup(group, { captureJob: true });
       const job = group._sceneJob;
@@ -5363,7 +5614,11 @@
       if (this._fxJob) this.flushPendingEffects(); // a queued full pass finishes before anything else generates
       const prevHold = this._holdBakesActive;
       this._holdBakesActive = !!(options && options.holdBakes === true && !isPreviewRequest(options));
-      try { return this._generateImpl(layerId, options); } finally { this._holdBakesActive = prevHold; }
+      try {
+        const res = this._generateImpl(layerId, options);
+        /* w3-effects-b */ this._regenFollowers(layerId, options); /* end w3-effects-b */
+        return res;
+      } finally { this._holdBakesActive = prevHold; }
     }
 
     _generateImpl(layerId, options = {}) {

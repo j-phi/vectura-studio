@@ -26,9 +26,9 @@ Vectura Studio is a full vector-art studio for people who draw with machines. Pi
 
 ## Why Vectura
 
-- **29 generators.** Flowfields, boids, strange attractors, harmonographs, topographic contours, phyllotaxis, terrain, 3D meshes and more. Every result is seeded, so it is repeatable.
+- **40+ generators.** Flowfields, boids, strange attractors, harmonographs, topographic contours, phyllotaxis, terrain, 3D meshes and more. Every result is seeded, so it is repeatable.
 - **Made for the pen, not the screen.** Output is real vector paths in millimeters, grouped by pen, with overlap removal and line sort to cut plot time.
-- **Non-destructive layers and effects.** Ripple, Noise displace, Jitter, Twist, Taper, Clip and Mirror stack on any layer or group, with full undo.
+- **Non-destructive layers and effects.** Ripple, Noise displace, Twist, Line style, Ribbon, Follow path, Duplicator, Mirror and more stack on any layer or group, with full undo.
 - **Noise Rack.** One shared stack of 32 noise types with blend modes drives most algorithms, so one skill carries across the whole library.
 - **See the plot before you plot.** Preview 11 papers and 15 real pen models, with ink bleed, blobs and skips. The exported SVG stays clean.
 - **Send to Plotter.** Stream the drawing over Web Serial from Chrome or Edge. The first supported machine is the UUNATEK 3.0, and a built-in Simulator needs no hardware.
@@ -72,21 +72,23 @@ Try the sample files in [`examples/`](examples/) (`.vectura` documents) via **Fi
 
 | Family | Algorithms |
 | --- | --- |
-| **Fields and flow** | Flowfield, Boids, Attractors, Hyphae, Phylla, Rainfall, Differential Growth, Marbling |
-| **Curves and waves** | Lissajous, Harmonograph, Pendula, Spirograph, Spiral, Wavetable |
+| **Fields and flow** | Flowfield, Boids, Attractors, Hyphae, Phylla, Rainfall, Differential Growth, Marbling, Reaction Diffusion, Plants & L-Systems |
+| **Curves and waves** | Lissajous, Harmonograph, Pendula, Spirograph, Spiral, Wavetable, Conformal Grid |
 | **Rings, contours and landscapes** | Rings, Topo, Terrain, Horizon, Grid, Radial Rays |
-| **Shapes and patterns** | Petalis, Shape Pack, Pattern, Truchet Tiles, Aperiodic Tiles, Cellular Mosaic, Scale Tessellation |
+| **Shapes and patterns** | Petalis, Shape Pack, Pattern, Truchet Tiles, Aperiodic Tiles, Cellular Mosaic, Scale Tessellation, Isometric Voxel Field |
 | **Image and type** | Image Trace, Smart Trace, Dotscreen, Weave, Text (monoline, Google Fonts and JSON stroke fonts), SVG Distort |
-| **3D** | Spiralizer, Polyhedron, Topoform (including `.stl` import), Raster-Plane, 3D Scene Studio |
+| **3D** | Spiralizer, Polyhedron, Topoform (including `.stl` import), Raster-Plane, Noise Torus, 3D Scene Studio |
+| **Code** | Code layer (p5-style and turtle sketches in a sandboxed worker, with sliders from `param()`) |
 
 On top of the generators:
 
 - **Layers, groups and masks** with undo for every structural edit, plus a Morph modifier that blends shapes into graduated in-between rings.
 - **A familiar editor:** selection, direct selection, pen, shape, text, fill and scissor tools, pathfinder, align and distribute, and a contextual task bar.
 - **Plotter-aware export:** SVG in millimeters grouped by pen, hidden-geometry trimming, path optimization, multi-layer line sort, a plot-time estimate, and an animated "draw-on" SVG for sharing.
-- **Layer effects and fills:** Shatter, Split, Warp, Lens, Roughen, Line filter and Image overlay, plus Guided fill, pen-down hatching and index contours.
-- **Ink and paper:** ink sets of five pen roles, a catalog of real pens and brand papers, and Device Output for G-code, AxiDraw and NextDraw files with safety checks.
-- **Drawing and presentation:** Freehand pen mode, more shapes, JSON path import, linked files that auto-reload, and Snapshot Sequences exported as animated SVG.
+- **Layer effects and fills:** Line style, Ribbon, Follow path, Duplicator, Shatter, Split, Warp, Lens and more, plus Guided fill, Fade, tone from fill colour, layered flow hatch and eight 2D fill styles.
+- **Ink and paper:** ink sets, a catalog of real pens and brand papers, gradient paper, and pen-coverage compensation from a printable tone strip.
+- **Output:** Device Output for G-code, HP-GL, AxiDraw and NextDraw files with safety checks, drying-aware scheduling, Plot Preparation, and experimental EBB (AxiDraw) streaming.
+- **Drawing and presentation:** Freehand pen mode, stroke selection, broad-nib lettering, JSON path import, linked files, Snapshot Sequences, Mockup Studio and Scene 3D multiview sheets.
 - **Touch layout** for iPad and iPhone (real-device verification is still pending).
 
 The complete feature list lives in [docs/features.md](docs/features.md), and a walkthrough is in [docs/usage.md](docs/usage.md).

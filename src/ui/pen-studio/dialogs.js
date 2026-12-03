@@ -392,6 +392,54 @@
     return fr.scrim;
   }
 
+  /* w3-ink-a: Tune coverage — which patch of the printed tune row turned solid */
+  function coverageDialog(ctx, ov) {
+    const PC = Vectura.PenCoverage;
+    const T = Vectura.PEN_COVERAGE_TEXT || {};
+    const SH = UI.PenStudioShared;
+    const D = SH && SH.derive ? SH.derive(ctx) : null;
+    if (!PC || !D) return null;
+    const fr = frame(ctx, ov, T.DIALOG_TITLE || 'Tune coverage', T.DIALOG_SUB || '', 'pen-studio-coverage');
+    const pen = D.docPen;
+    const eff = PC.effectiveWidth(pen, D.paperType);
+    const spacings = PC.tuneSpacings(eff.laidMm, (Vectura.PEN_COVERAGE.strip || {}).steps || 10);
+    if (!(ov.patch >= 1)) ov.patch = PC.hasGain(pen, D.paperType) ? Math.max(1, spacings.findIndex((s) => s <= eff.effMm) + 1) : Math.ceil(spacings.length / 2);
+    const table = h('div', 'pen-studio-coverage-patches');
+    spacings.forEach((s, i) => {
+      const cell = h('span', 'pen-studio-coverage-patch', `${i + 1}: ${s.toFixed(2)} mm`);
+      cell.dataset.patch = String(i + 1);
+      table.appendChild(cell);
+    });
+    fr.body.appendChild(table);
+    const sel = h('select', 'pen-studio-coverage-select');
+    spacings.forEach((_s, i) => { const o = h('option', null, String(i + 1)); o.value = String(i + 1); if (i + 1 === ov.patch) o.selected = true; sel.appendChild(o); });
+    const readout = h('p', 'pen-studio-coverage-readout');
+    const preview = () => {
+      const g = PC.calibrateFromStrip(eff.laidMm, spacings, Number(sel.value));
+      readout.textContent = `${(eff.laidMm * g).toFixed(3)} mm (x${g.toFixed(2)})`;
+    };
+    sel.addEventListener('change', () => { ov.patch = Number(sel.value); preview(); });
+    preview();
+    fr.body.appendChild(field(T.PATCH_LABEL || 'First solid patch', sel));
+    fr.body.appendChild(readout);
+    const save = () => {
+      const g = PC.calibrateFromStrip(eff.laidMm, spacings, Number(sel.value));
+      PC.setGain(pen, D.paperType, g);
+      ctx.getState().note = { text: ctx.fmt(T.SAVED || '', { mm: (eff.laidMm * g).toFixed(3) }), tone: 'ok' };
+      ctx.set({ overlay: null });
+    };
+    const reset = () => {
+      PC.clearGain(pen, D.paperType);
+      ctx.getState().note = { text: T.CLEARED || '', tone: 'ok' };
+      ctx.set({ overlay: null });
+    };
+    fr.foot.appendChild(fr.cancel(T.CANCEL));
+    fr.foot.appendChild(btn('pen-studio-btn pen-studio-coverage-reset', T.RESET || 'Reset', reset));
+    fr.foot.appendChild(btn('pen-studio-btn primary pen-studio-coverage-save', T.SAVE || 'Save', save));
+    return fr.scrim;
+  }
+  /* end w3-ink-a */
+
   function render(ctx) {
     const ov = ctx.getState().overlay;
     if (!ov) return null;
@@ -400,6 +448,7 @@
       case 'export': return exportDialog(ctx, ov);
       case 'import': return importDialog(ctx, ov);
       case 'saveNew': return saveNewDialog(ctx, ov);
+      case 'coverage': return coverageDialog(ctx, ov); // w3-ink-a
       default: return null;
     }
   }

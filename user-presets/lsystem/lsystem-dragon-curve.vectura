@@ -1,0 +1,24 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Dragon Curve",
+  "meta": {
+    "presetId": "lsystem-dragon-curve",
+    "group": "Recursive",
+    "system": "lsystem",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "lsystem",
+      "params": {
+        "grammar": "dragon",
+        "iterations": 11,
+        "angleJitter": 0,
+        "lengthJitter": 0,
+        "stepDecay": 1,
+        "size": 80
+      }
+    }
+  ]
+}

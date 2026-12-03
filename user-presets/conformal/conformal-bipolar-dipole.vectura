@@ -1,0 +1,27 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Bipolar Dipole",
+  "meta": {
+    "presetId": "conformal-bipolar-dipole",
+    "group": "Fields",
+    "system": "conformal",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "conformal",
+      "params": {
+        "mapType": "bipolar",
+        "output": "lines",
+        "scale": 40,
+        "extent": 2.6,
+        "uLines": 16,
+        "vLines": 20,
+        "focusDensity": 0.5,
+        "clip": "disc",
+        "clipRadius": 92
+      }
+    }
+  ]
+}

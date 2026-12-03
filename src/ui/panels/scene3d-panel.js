@@ -4140,6 +4140,7 @@
     let toneHost = null;
     let passesHost = null;
     let passesCtl = null;
+    let sheetHost = null; let sheetCtl = null; // w3-scene3d
     let shadowHost = null;
     let cameraHost = null;
     let cameraComps = [];
@@ -6442,6 +6443,20 @@
       }));
     }
 
+    /* w3-scene3d: sheet, legend, reading map */
+    if (isSceneGroup && Vectura.UI.Scene3DSheet) {
+      sections.push(UI.Section(pages.scene, {
+        title: 'Sheet and legend',
+        children: (body) => {
+          sheetHost = document.createElement('div');
+          sheetHost.className = 'vs3-inspector s3p-passes s3w3';
+          body.appendChild(sheetHost);
+          sheetCtl = Vectura.UI.Scene3DSheet.mount(sheetHost, { layer, ui, pushHist, store, regen });
+        },
+      }));
+    }
+    /* end w3-scene3d */
+
     // Camera. Everything here reads and writes params.camera, the same object
     // the on-canvas gizmo drags, so the numbers follow the gizmo (refreshed when
     // the pointer returns to the panel) and typing a value moves the view.
@@ -6491,6 +6506,7 @@
       destroyComps(shadowComps);
       destroyComps(cameraComps);
       if (passesCtl) { try { passesCtl.destroy(); } catch (_) { /* */ } passesCtl = null; }
+      if (sheetCtl) { try { sheetCtl.destroy(); } catch (_) { /* */ } sheetCtl = null; } // w3-scene3d
       sections.forEach((s) => { try { s.destroy(); } catch (_) { /* */ } });
       try { tabs.destroy(); } catch (_) { /* */ }
       if (root.parentNode) root.parentNode.removeChild(root);

@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Maze Garden",
+  "meta": {
+    "presetId": "reactiondiffusion-maze-garden",
+    "group": "Organic",
+    "system": "reactionDiffusion",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "reactionDiffusion",
+      "params": {
+        "pattern": "maze",
+        "container": "rectangle",
+        "containerSize": 90,
+        "seedMode": "scatter",
+        "seedCount": 14,
+        "iterations": 3500,
+        "resolution": 100,
+        "seed": 4
+      }
+    }
+  ]
+}

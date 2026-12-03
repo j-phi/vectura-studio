@@ -4551,7 +4551,15 @@
 .pb-variant-text {
   font-size: 9px;
   text-transform: uppercase;
+  /* Fill types without an icon show their name. A long name ("Octagram spiral") wraps inside the cell instead of
+     spilling over its neighbours (it took taps from the cell beside it: TUX-041 B4 fill-controls). */
+  max-width: 100%;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
+.pb-variant-btn:has(> .pb-variant-text) { overflow: hidden; }
 
 .paint-bucket-row {
   display: grid;
@@ -20225,6 +20233,12 @@ body:not(.touch-ui) .lvl-grp-hdr.scene-grp .lvl-grp-acts :is(.lvl-ib, .lvl-ab) {
 }
 #right-tab-panel-pens:has(#auto-colorization-section:not(.collapsed)) #pens-section-body { flex: 0 0 auto; overflow: visible; }
 #right-tab-panel-pens:has(#auto-colorization-section:not(.collapsed)) #pen-list { flex: 0 0 auto; max-height: 240px; }
+/* Coarse pointers: the pen list is overflow:visible there (the touch block stacks the Pens tab at natural height and
+   scrolls the tab panel, with no nested scroller). A 240px cap would let the pen cards spill over the Auto-Colorization
+   section and steal its taps (TUX-041 B4 pens-rich), so the list keeps its natural height. */
+@media (pointer: coarse) {
+  #right-tab-panel-pens:has(#auto-colorization-section:not(.collapsed)) #pen-list { max-height: none; }
+}
 
 
 /* ==== Send to Plotter (shell) ====
@@ -20552,6 +20566,15 @@ body.presentation-playing #main-canvas, body.presentation-playing #left-pane, bo
 .file-link-btn { min-height: 26px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--ui-border, #363636); background: var(--ui-ctrl, #1e1e1e); color: inherit; font: inherit; cursor: pointer; }
 .file-link-btn:hover, .file-link-btn:focus-visible { border-color: var(--ui-accent, #6aa9ff); outline: none; }
 /* end w2-workflow */
+
+/* w3-start-algo */
+/* Four starting actions in an even grid: one row on a wide sheet, two by two on a narrow one. */
+.canvas-onboarding-card { max-width: min(92%, 720px); }
+.canvas-onboarding-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); width: 100%; }
+.canvas-onboarding-action { min-width: 0; }
+.canvas-onboarding-action[aria-expanded="true"] { border-color: var(--ui-accent, #6aa9ff); }
+.lvl-algo-submenu[data-start-algo] .lvl-algo-sub-item:focus-visible { outline: none; background: var(--ui-accent-2); color: var(--ui-accent); border-color: var(--ui-accent); }
+/* end w3-start-algo */
 
 /* ==== Send to Plotter (machine tools) ==== */
 .stp-mt-root {
@@ -20989,3 +21012,99 @@ body.presentation-playing #main-canvas, body.presentation-playing #left-pane, bo
 .dvo-main.is-split > .dvo-col { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 6px; }
 @media (max-width: 860px) { .dvo-main.is-split { flex-wrap: wrap; overflow: auto; } .dvo-main.is-split > .dvo-col { flex: 1 1 100%; overflow: visible; } }
 /* end w2-output */
+/* w3-output-a */
+.ops-key.is-wait { background: var(--ui-info, #7a5cff); }
+/* Plot preparation panel (src/ui/modals/plot-prep.js) reuses the dvo-* dialog styles. */
+.ppr-layers { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow-y: auto; }
+.ppr-layers .dvo-field.is-bool { justify-content: space-between; }
+/* end w3-output-a */
+/* ==== end Send to Plotter output styles ==== */
+/* Everything above from "Send to Plotter (machine tools)" keeps the 15px+ type floor
+   (tests/unit/plotter/plotter-panel-css.test.js). Add other features' CSS below this line. */
+
+/* w3-effects-b */
+/* Follow path: guide-layer picker. */
+.fx-editor .fx-guide-layer[hidden] { display: none; }
+.fx-editor .fx-guide-select {
+  width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; color: var(--ui-text); background: var(--ui-bg);
+  border: 1px solid color-mix(in srgb, var(--vx-type-color, var(--ui-accent)) 60%, var(--ui-border));
+}
+/* end w3-effects-b */
+
+/* w3-presentation */
+.mock-overlay { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.55); }
+.mock-overlay[hidden] { display: none; }
+.mock-box { display: flex; flex-direction: column; gap: 10px; max-width: min(1280px, 100%); max-height: 100%; padding: 12px 14px; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-panel); color: var(--ui-text); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); overflow: auto; }
+.mock-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mock-title { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ui-muted); }
+.mock-body { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.mock-stage { position: relative; flex: 1 1 520px; min-width: 280px; max-width: 960px; aspect-ratio: 3 / 2; border-radius: 6px; overflow: hidden; background: var(--ui-bg); touch-action: none; }
+.mock-canvas { display: block; width: 100%; height: 100%; }
+.mock-light { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: rgba(255, 196, 48, 0.92); color: #3a2b00; font-size: 18px; line-height: 1; cursor: grab; touch-action: none; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35), 0 0 22px rgba(255, 210, 90, 0.8); }
+.mock-light:focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 2px; }
+.mock-side { flex: 0 0 230px; display: flex; flex-direction: column; gap: 10px; }
+.mock-row { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.mock-row[hidden] { display: none; }
+.mock-lbl { color: var(--ui-text-2); font-size: 12px; }
+.mock-select, .mock-btn { height: 30px; padding: 0 10px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-ctrl); color: var(--ui-text); font-size: 13px; cursor: pointer; }
+.mock-btn:hover { background: var(--ui-ctrl-hov); }
+.mock-primary { border-color: var(--ui-accent); }
+input[type='color'].mock-color { -webkit-appearance: auto; appearance: auto; width: 100%; height: 30px; padding: 2px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-ctrl); }
+input[type='color'].mock-color::-webkit-color-swatch { border-radius: 4px; }
+.mock-range { width: 100%; }
+.mock-hint, .mock-status { margin: 0; font-size: 12px; color: var(--ui-text-2); }
+.mock-status:empty { display: none; }
+/* end w3-presentation */
+/* w3-workflow */
+.stroke-select-overlay { position: absolute; pointer-events: none; z-index: 5; }
+.stroke-select-options { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 999px; background: var(--ui-panel, #252525); border: 1px solid var(--ui-border, #363636); color: var(--ui-text, #e0e0e0); font-family: var(--font-ui, system-ui, sans-serif); font-size: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22); }
+.stroke-select-options[hidden] { display: none; }
+.stroke-select-count { color: var(--ui-muted, #888); font-variant-numeric: tabular-nums; min-width: 150px; }
+.stroke-select-btn { min-height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--ui-border, #363636); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.stroke-select-btn:hover:not(:disabled) { border-color: var(--ui-accent, #6aa9ff); }
+.stroke-select-btn:disabled { opacity: 0.45; cursor: default; }
+.stroke-select-separate:not(:disabled) { background: var(--ui-accent, #6aa9ff); border-color: var(--ui-accent, #6aa9ff); color: var(--ui-accent-contrast, #fff); }
+body.stroke-select-active #main-canvas { cursor: crosshair; }
+/* end w3-workflow */
+/* w3-lettering: broad-nib section of the Text panel */
+.vtp-nib-specimen { margin-top: 8px; color: var(--text-primary, currentColor); }
+.vtp-nib-svg { display: block; width: 100%; height: auto; }
+.vtp-nib-warn { margin-top: 6px; font-size: 11px; line-height: 1.4; color: var(--text-secondary, #a1a1aa); }
+.vtp-nib-warn.vtp-nib-warn-hot { color: var(--warning, #f59e0b); }
+/* end w3-lettering */
+/* w3-ink-a: opacity-along-stroke row (Stroke options) and Pen Studio coverage tuning dialog */
+.stroke-options .stroke-row-opacity { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.stroke-options .stroke-row-opacity .stroke-field { width: 52px; }
+.stroke-options .stroke-row-opacity.is-disabled .stroke-field { opacity: 0.5; }
+.stroke-options .stroke-opacity-reverse { display: inline-flex; align-items: center; gap: 4px; }
+.pen-studio-coverage-patches { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
+.pen-studio-coverage-readout { margin: 6px 0 0; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
+/* end w3-ink-a */
+/* w3-ink-b */
+/* Gradient paper block of the Paper panel (src/ui/panels/paper-gradient-panel.js). */
+.paper-gradient { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; min-width: 0; }
+.paper-gradient-modes { display: flex; gap: 4px; flex-wrap: wrap; }
+.paper-gradient-modes .paper-action-btn.is-active, .paper-gradient .paper-action-btn.is-active { background: var(--accent, #3b82f6); color: var(--accent-contrast, #fff); }
+.paper-gradient-preset { min-width: 0; flex: 1 1 auto; }
+.paper-gradient-stops { display: flex; flex-direction: column; gap: 4px; }
+.paper-gradient-stop { display: flex; align-items: center; gap: 8px; }
+.paper-gradient-stop input[type="color"] { width: 32px; height: 22px; padding: 0; border: 1px solid var(--border, #444); background: none; }
+.paper-gradient-stop-pos { flex: 1 1 auto; font-size: 11px; opacity: 0.75; }
+.paper-gradient-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.paper-gradient-note { margin: 0; }
+/* end w3-ink-b */
+/* === w3-scene3d start === */
+.s3w3 { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.s3w3-head { font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 6px; }
+.s3w3-head:first-child { margin-top: 0; }
+/* === w3-scene3d end === */
+
+/* === w3-touchfix start === */
+/* Marbling gesture list (src/ui/panels/w2-gen-c-panels.js): the desktop sizes it used to set inline; on touch every control is a
+ * finger (44 px), so the gesture rows, numbers and actions pass TUX-041 B4. */
+.w2gc-btn { min-width: 28px; min-height: 28px; }
+.w2gc-num { min-height: 28px; }
+:is(.w2gc-type, .w2gc-action) { min-height: 30px; }
+body.touch-ui :is(.w2gc-btn, .w2gc-num, .w2gc-type, .w2gc-action) { min-height: var(--touch-target-min); box-sizing: border-box; }
+body.touch-ui .w2gc-btn { min-width: var(--touch-target-min); }
+/* === w3-touchfix end === */

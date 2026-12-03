@@ -87,7 +87,8 @@
     const legend = h('div', { class: 'ops-legend' },
       h('span', {}, h('i', { class: 'ops-key is-draw' }), 'Drawing'),
       h('span', {}, h('i', { class: 'ops-key is-travel' }), 'Pen-up travel'),
-      h('span', {}, h('i', { class: 'ops-key is-pen' }), 'Pen down / up'));
+      h('span', {}, h('i', { class: 'ops-key is-pen' }), 'Pen down / up'),
+      tl.waitSeconds > 0 ? h('span', {}, h('i', { class: 'ops-key is-wait' }), 'Drying wait') : null); // w3-output-a
     const tracks = h('div', { class: 'ops-tracks' },
       h('div', { class: 'ops-trackrow' }, h('span', { class: 'ops-tracklbl', text: 'Actions' }), h('div', { class: 'ops-trackbox' }, actionsTrack, playheadA)),
       h('div', { class: 'ops-trackrow' }, h('span', { class: 'ops-tracklbl', text: 'Pens' }), h('div', { class: 'ops-trackbox' }, pensTrack, playheadP)),
@@ -285,10 +286,10 @@
         ctx.clearRect(0, 0, cssW, cssH);
         fn(ctx, cssW, cssH);
       };
-      const cDraw = tok('--ui-accent', '#4aa3ff'); const cTravel = tok('--ui-text-2', '#9a9aa5'); const cPen = tok('--ui-warn', '#e8a33d');
+      const cDraw = tok('--ui-accent', '#4aa3ff'); const cTravel = tok('--ui-text-2', '#9a9aa5'); const cPen = tok('--ui-warn', '#e8a33d'); const cWait = tok('--ui-info', '#7a5cff'); /* w3-output-a */
       paint(actionsTrack, (ctx, w, hh) => {
         const px = (t) => (total > 0 ? (t / total) * w : 0);
-        [[PEst.KIND.DRAW, cDraw], [PEst.KIND.TRAVEL, cTravel], [PEst.KIND.PEN_DOWN, cPen], [PEst.KIND.PEN_UP, cPen], [PEst.KIND.DIP, cPen]].forEach(([kind, col]) => {
+        [[PEst.KIND.DRAW, cDraw], [PEst.KIND.TRAVEL, cTravel], [PEst.KIND.PEN_DOWN, cPen], [PEst.KIND.PEN_UP, cPen], [PEst.KIND.DIP, cPen], [PEst.KIND.WAIT, cWait]].forEach /* w3-output-a */(([kind, col]) => {
           ctx.fillStyle = col;
           for (let i = 0; i < cols.t0.length; i += 1) {
             if (cols.kind[i] !== kind) continue;

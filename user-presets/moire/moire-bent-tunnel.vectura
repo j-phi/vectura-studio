@@ -1,0 +1,28 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Bent Tunnel",
+  "meta": {
+    "presetId": "moire-bent-tunnel",
+    "group": "Tunnel",
+    "system": "moire",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "moire",
+      "params": {
+        "moireMode": "tunnel",
+        "tunnelSlices": 22,
+        "tunnelDepth": 8,
+        "tunnelPerspective": 1.3,
+        "tunnelHatch": "depth",
+        "tunnelSpacing": 3,
+        "tunnelMisregister": 0.5,
+        "tunnelWarp": 70,
+        "tunnelWarpWaves": 1.5,
+        "tunnelWarpAngle": 20
+      }
+    }
+  ]
+}

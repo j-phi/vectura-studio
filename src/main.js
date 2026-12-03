@@ -17,6 +17,7 @@
     UI?.PathfinderPanel?.init?.(app);
     UI?.PaintBucketPanel?.init?.(app);
     /* w2-presentation */ UI?.Presentation?.init?.(app); /* end w2-presentation */
+    /* w3-presentation */ UI?.Mockup?.init?.(app); /* end w3-presentation */
     const S = window.Vectura.SETTINGS;
     // Start Page on launch (the automation rule lives in App#shouldShowStartPageOnLaunch).
     const startPageShown = app.showStartPageOnLaunchIfWanted?.() === true;

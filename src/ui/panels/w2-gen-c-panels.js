@@ -47,8 +47,6 @@
         const b = mk('button', `${BTN} w2gc-btn text-xs`, label);
         b.type = 'button';
         b.setAttribute('aria-label', aria);
-        b.style.minWidth = '28px';
-        b.style.minHeight = '28px';
         if (disabled) { b.disabled = true; b.style.opacity = '0.4'; }
         b.onclick = onClick;
         btns.appendChild(b);
@@ -70,8 +68,7 @@
         input.step = String(field.step);
         input.value = String(op[field.key] ?? spec.defaults[field.key]);
         input.setAttribute('data-field', field.key);
-        input.className = 'bg-vectura-bg border border-vectura-border p-1 text-xs text-vectura-text focus:outline-none focus:border-vectura-accent';
-        input.style.minHeight = '28px';
+        input.className = 'w2gc-num bg-vectura-bg border border-vectura-border p-1 text-xs text-vectura-text focus:outline-none focus:border-vectura-accent';
         let pushed = false;
         input.addEventListener('focus', () => { pushed = false; });
         input.addEventListener('input', () => {
@@ -90,9 +87,8 @@
 
     const actions = mk('div', 'flex items-center gap-2 mt-2');
     const select = document.createElement('select');
-    select.className = 'flex-1 bg-vectura-bg border border-vectura-border p-1 text-xs focus:outline-none focus:border-vectura-accent';
+    select.className = 'w2gc-type flex-1 bg-vectura-bg border border-vectura-border p-1 text-xs focus:outline-none focus:border-vectura-accent';
     select.setAttribute('data-w2gc', 'gesture-type');
-    select.style.minHeight = '30px';
     cfg.gestureOrder.forEach((type) => {
       const o = document.createElement('option');
       o.value = type;
@@ -101,10 +97,9 @@
     });
     const hint = mk('div', 'text-[10px] text-vectura-muted mt-1', cfg.gestures[select.value].hint);
     select.onchange = () => { hint.textContent = cfg.gestures[select.value].hint; };
-    const add = mk('button', `${BTN} text-xs`, 'Add Gesture');
+    const add = mk('button', `${BTN} w2gc-action text-xs`, 'Add Gesture');
     add.type = 'button';
     add.setAttribute('data-w2gc', 'add-gesture');
-    add.style.minHeight = '30px';
     add.disabled = list.length >= cfg.maxGestures;
     add.onclick = () => setList(M.addGesture(list, select.value));
     actions.appendChild(select);
@@ -112,10 +107,9 @@
     root.appendChild(actions);
     root.appendChild(hint);
 
-    const undo = mk('button', `${BTN} w-full text-xs mt-2`, 'Undo Last Gesture');
+    const undo = mk('button', `${BTN} w2gc-action w-full text-xs mt-2`, 'Undo Last Gesture');
     undo.type = 'button';
     undo.setAttribute('data-w2gc', 'undo-gesture');
-    undo.style.minHeight = '30px';
     undo.disabled = !list.length;
     if (!list.length) undo.style.opacity = '0.4';
     undo.onclick = () => setList(M.undoLast(list));

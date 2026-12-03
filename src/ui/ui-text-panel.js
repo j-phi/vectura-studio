@@ -106,6 +106,10 @@
     sigInset:   { param: 'signatureInset', min: 0, max: 80, step: 0.5, dec: 1, perpx: 0.1, label: 'Inset', hint: '↔ drag · from the corner', unit: 'mm', icon: I.tracking },
     sigPadding: { param: 'signaturePadding', min: 0, max: 20, step: 0.25, dec: 2, perpx: 0.03, label: 'Knockout Padding', hint: '↔ drag · clear space', unit: 'mm', icon: I.tracking },
     /* end w2-lettering */
+    /* w3-lettering */
+    nibWidth:   { param: 'nibWidth', min: 0.3, max: 12, step: 0.1, dec: 1, perpx: 0.03, label: 'Nib Width', hint: '↔ drag · across the nib', unit: 'mm', icon: I.weight },
+    nibAngle:   { param: 'nibAngle', min: -90, max: 90, step: 1, dec: 0, perpx: 0.5, label: 'Nib Angle', hint: '↔ drag · about 40° for italic hands', unit: '°', icon: I.rotation },
+    /* end w3-lettering */
     ulBreakGap: { param: 'underlineBreakGap', min: 0, max: 8, step: 0.25, dec: 2, perpx: 0.03, label: 'Break Padding', hint: '↔ drag', unit: 'mm', icon: I.tracking },
   };
 
@@ -243,6 +247,7 @@
       try { ui.storeLayerParams && ui.storeLayerParams(layer); } catch (_) { /* */ }
       try { ui.app && ui.app.regen && ui.app.regen(); } catch (_) { /* */ }
       try { ui.updateFormula && ui.updateFormula(); } catch (_) { /* */ }
+      try { if (layer.params.broadNib) updateNibReveal(); } catch (_) { /* w3-lettering: not built yet */ }
       renderSpec();
     };
     const setParam = (key, value) => { pushHist(); layer.params[key] = value; flush(); };
@@ -648,6 +653,7 @@
     makeScrub(ref('strokeGrid'), 'italicAngle');
     makeScrub(ref('sigGrid'), 'sigInset'); // w2-lettering
     makeScrub(ref('sigGrid'), 'sigPadding');
+    makeScrub(ref('nibGrid'), 'nibWidth'); makeScrub(ref('nibGrid'), 'nibAngle'); // w3-lettering
     makeScrub(ref('offsetsGrid'), 'offsetX');
     makeScrub(ref('offsetsGrid'), 'offsetY');
     makeScrub(ref('indentsGrid'), 'indL');
@@ -725,6 +731,48 @@
     });
     bindToggle('sigKnockToggle', 'signatureKnockout');
     /* end w2-lettering */
+    /* w3-lettering */
+    // Broad-nib mode: centreline output, flat-nib preview on canvas, optional size-follows-nib.
+    const nibSpecimen = () => {
+      const host = ref('nibSpecimen'); const NIB = Vectura.TextNib;
+      if (!host || !NIB) return;
+      const cfg = NIB.read(layer.params);
+      const sw = Math.max(cfg.width, 0.3);
+      const strokes = NIB.specimenPaths(sw, cfg.angle);
+      const cell = sw * 7; const W = cell * strokes.length; const H = cell * 1.2;
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'vtp-nib-svg'); svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', 'Swept-nib specimen: strokes every 15 degrees');
+      strokes.forEach((st, i) => {
+        const g = document.createElementNS(NS, 'path');
+        const ox = cell * (i + 0.5); const oy = H / 2;
+        const polys = NIB.sweepPolygons(st.path.map((q) => ({ x: q.x + ox, y: q.y + oy })), cfg.width, cfg.angle);
+        g.setAttribute('d', polys.map((poly) => `M${poly.map((q) => `${q.x.toFixed(2)} ${q.y.toFixed(2)}`).join('L')}Z`).join(''));
+        g.setAttribute('fill', 'currentColor'); g.setAttribute('stroke', 'currentColor'); g.setAttribute('stroke-width', '0.12');
+        svg.appendChild(g);
+      });
+      host.replaceChildren(svg);
+    };
+    const updateNibReveal = () => {
+      const r = ref('nibReveal'); const on = !!layer.params.broadNib;
+      if (r) r.classList.toggle('open', on);
+      const warn = ref('nibWarn');
+      if (warn) {
+        const rot = Number(layer.params.rotation) || 0;
+        warn.textContent = rot % 360 !== 0
+          ? `This layer is rotated ${Math.round(rot)}°. A real broad nib cannot rotate with the text: the nib stays at ${Math.round(Number(layer.params.nibAngle) || 0)}° to the paper, so set rotation to 0 or re-aim the nib.`
+          : 'Broad-nib text cannot be rotated. A real nib keeps its angle to the paper, so turning the layer changes the thick and thin strokes. Re-aim the nib angle instead.';
+        warn.classList.toggle('vtp-nib-warn-hot', rot % 360 !== 0);
+      }
+      const sz = ref('slot-size');
+      if (sz) sz.style.opacity = on && layer.params.nibSizeFollow ? '0.45' : '';
+      nibSpecimen();
+    };
+    bindToggle('nibToggle', 'broadNib', updateNibReveal);
+    bindToggle('nibPreviewToggle', 'nibPreview');
+    bindToggle('nibFollowToggle', 'nibSizeFollow', updateNibReveal);
+    /* end w3-lettering */
     bindToggle('fitToggle', 'fitToFrame', updateFitSwap);
     bindToggle('outlineToggle', 'outlineStroke', updateThickReveal);
     bindToggle('mergeToggle', 'mergeOverlaps', updateMergeReveal);
@@ -1563,6 +1611,7 @@
     updateThickReveal();
     updateMergeReveal();
     updateSigReveal(); // w2-lettering
+    updateNibReveal(); // w3-lettering
     updateFillInsetReveal();
     updateDecorReveal();
     refresh();
@@ -1723,6 +1772,27 @@
             <button type="button" class="vtp-sw-toggle" data-ref="sigKnockToggle" role="switch" aria-checked="true" aria-label="Knock out lines behind the signature"><span class="vtp-knob"></span></button>
           </div>
           <div class="vtp-grid2" data-ref="sigGrid" style="margin-top:7px;"></div>
+        </div>
+      </div>
+
+      <!-- w3-lettering: broad nib -->
+      <div class="vtp-row-toggle" style="margin-top:9px;">
+        <span class="vtp-rt-label">Broad Nib</span><span class="vtp-rt-sub">parallel pen: thick across, hairline along</span>
+        <button type="button" class="vtp-sw-toggle" data-ref="nibToggle" role="switch" aria-checked="false" aria-label="Broad-nib mode"><span class="vtp-knob"></span></button>
+      </div>
+      <div class="vtp-reveal" data-ref="nibReveal">
+        <div class="vtp-reveal-inner">
+          <div class="vtp-grid2" data-ref="nibGrid" style="margin-top:8px;"></div>
+          <div class="vtp-row-toggle" style="margin-top:9px;">
+            <span class="vtp-rt-label">Swept Preview</span><span class="vtp-rt-sub">draw each stroke as the nib lays it</span>
+            <button type="button" class="vtp-sw-toggle" data-ref="nibPreviewToggle" role="switch" aria-checked="true" aria-label="Swept-nib preview"><span class="vtp-knob"></span></button>
+          </div>
+          <div class="vtp-row-toggle" style="margin-top:7px;">
+            <span class="vtp-rt-label">Size Follows Nib</span><span class="vtp-rt-sub">cap height = 7 nib widths</span>
+            <button type="button" class="vtp-sw-toggle" data-ref="nibFollowToggle" role="switch" aria-checked="false" aria-label="Type size follows the nib"><span class="vtp-knob"></span></button>
+          </div>
+          <div class="vtp-nib-specimen" data-ref="nibSpecimen"></div>
+          <div class="vtp-nib-warn" data-ref="nibWarn" role="note"></div>
         </div>
       </div>
 

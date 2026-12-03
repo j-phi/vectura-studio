@@ -69,6 +69,7 @@
       maskHi: finite(e.maskHi, 1),
       penId: typeof e.penId === 'string' ? e.penId : '',
       role: typeof e.role === 'string' ? e.role : '', // w2-ink-a
+      usage: clamp(finite(e.usage, 1), 0.05, 1), // w3-image-a: share of the darkness this style consumes (residual stack)
       params: e.params && typeof e.params === 'object' ? e.params : {},
     }));
     return out;
@@ -141,7 +142,8 @@
     return (((n >> 16) & 255) * 0.2126 + ((n >> 8) & 255) * 0.7152 + (n & 255) * 0.0722) / 255;
   };
 
-  const toneCache = { key: null, tone: null };
+  const separationCache = new Map(); // w3-image-a
+  const toneCache = new Map(); // w3-image-a: a few entries, so per-ink tones do not evict each other
   const buildTone = (img, imageKey, rect, p) => {
     const S = Vectura.SETTINGS || {};
     const paperColor = (S.paper && S.paper.color) || S.bgColor;
@@ -158,11 +160,12 @@
     };
     const cell = Math.max(0.25, Math.max(rect.w, rect.h) / 600);
     const key = JSON.stringify([imageKey, img.width, img.height, rect.w, rect.h, cell, adj]);
-    if (toneCache.key === key) return toneCache.tone;
+    if (toneCache.has(key)) return toneCache.get(key);
     const tone = Vectura.ToneMap.fromImageData(img, {
       x0: rect.x0, y0: rect.y0, widthMm: rect.w, heightMm: rect.h, cellSizeMm: cell, ...adj,
     });
-    toneCache.key = key; toneCache.tone = tone;
+    if (toneCache.size >= 8) toneCache.delete(toneCache.keys().next().value);
+    toneCache.set(key, tone);
     return tone;
   };
 
@@ -205,7 +208,7 @@
   /* end w2-ink-a */
 
   // Generates one stack entry's strokes (already clipped by its mask). Exposed for tests and thumbnails.
-  const generateEntry = (tone, entry, penWidthMm, rng) => {
+  const generateEntry = (tone, entry, penWidthMm, rng, maskTone, compCtx /* w3-ink-a */) => {
     const TS = Vectura.ToneStyles;
     const style = TS.get(entry.style);
     const notes = [];
@@ -215,6 +218,17 @@
     // ToneStyles clamp at factor x penWidthMm; scale the width so the effective clamp is 1.45 x the real pen.
     params.penWidthMm = (penWidthMm * CONFIG.minGapPenFactor) / factor;
     if ('spacingMm' in params) params.spacingMm = Math.max(finite(params.spacingMm, 0.8), minSpacingMm(penWidthMm));
+    /* w3-ink-a: pen-coverage compensation (off unless the layer asks): spacing follows the pen's real laid width
+       so the designed coverage holds, and the clog floor uses that width (see Vectura.PenCoverage). */
+    if (compCtx && compCtx.effMm > 0) {
+      const PC = Vectura.PenCoverage;
+      params.penWidthMm = (compCtx.effMm * CONFIG.minGapPenFactor) / factor;
+      if ('spacingMm' in params) {
+        const designed = Math.max(finite(entry.params && entry.params.spacingMm, finite(style.defaults && style.defaults.spacingMm, 0.8)), minSpacingMm(penWidthMm));
+        params.spacingMm = Math.max(PC.compensateSpacing(designed, penWidthMm, compCtx.effMm), CONFIG.minGapPenFactor * compCtx.effMm);
+      }
+    }
+    /* end w3-ink-a */
     let paths;
     try {
       paths = TS.generate(entry.style, tone, params, rng) || [];
@@ -224,7 +238,7 @@
     if (paths.notes) notes.push(...paths.notes);
     const [lo, hi] = maskRange(entry);
     if (entry.mask && entry.mask !== 'all') {
-      const inMask = (x, y) => { const c = tone.sample(x, y); return c >= lo - 1e-9 && c <= hi + 1e-9; };
+      const inMask = (x, y) => { const c = (maskTone || tone).sample(x, y); return c >= lo - 1e-9 && c <= hi + 1e-9; };
       const clipped = [];
       for (const path of paths) if (path.length > 1) clipped.push(...clipPathToMask(path, inMask, CONFIG.maskStepMm));
       paths = clipped;
@@ -243,8 +257,14 @@
 
       const { m, dW, dH } = bounds;
       const aspect = img.height ? img.width / img.height : 1;
-      let w = dW; let h = dW / aspect;
-      if (h > dH) { h = dH; w = dH * aspect; }
+      /* w3-image-a: registration marks take the four corners of the drawable area; the picture fits inside them */
+      const marksOn = Boolean(p.registrationMarks && Vectura.InkSeparation);
+      const area = { x0: m, y0: m, w: dW, h: dH };
+      const inset = marksOn ? Vectura.InkSeparation.markInsetMm() : 0;
+      const fitW = Math.max(1, dW - 2 * inset); const fitH = Math.max(1, dH - 2 * inset);
+      let w = fitW; let h = fitW / aspect;
+      if (h > fitH) { h = fitH; w = fitH * aspect; }
+      /* end w3-image-a */
       const rect = { x0: m + (dW - w) / 2, y0: m + (dH - h) / 2, w, h };
       const tone = buildTone(img, imageKey, rect, p);
       const pens = resolvePens(bounds);
@@ -253,31 +273,100 @@
       const report = { inkMm: 0, entries: [], messages: [], pathCount: 0 };
       const all = [];
       let budgetLeft = CONFIG.maxPaths;
-      stack.forEach((entry, idx) => {
-        const info = { id: entry.id, style: entry.style, inkMm: 0, notes: [], visible: entry.visible, penWidthMm: roleWidthMm(entry, pens.widthOf(entry.penId)) /* w2-ink-a */ };
-        report.entries.push(info);
-        if (!entry.visible) return;
-        const { paths, notes } = generateEntry(tone, entry, info.penWidthMm, rng);
-        info.notes = notes;
-        notes.forEach((n) => report.messages.push({ ...n, entry: idx }));
-        const penId = pens.has(entry.penId) ? entry.penId : null;
-        for (const path of paths) {
-          if (budgetLeft <= 0) break;
-          path.meta = { ...(path.meta || {}), algorithm: 'imageTrace', style: entry.style, stackIndex: idx };
-          if (penId) path.meta.penId = penId;
-          /* w2-ink-a: a stroke that names an ink role gets that role's pen (strokes keep the role, so a palette
-             change recolors them without regenerating; see Vectura.InkMix) */
-          const roleId = inkRolePen(path.meta.role || entry.role, entry);
-          if (roleId) path.meta.penId = roleId;
-          /* end w2-ink-a */
-          info.inkMm += polyLength(path);
-          all.push(path); budgetLeft -= 1;
+      /* w3-image-a: ink separation (each ink = own tone + own pen) and the residual stack. Both off = the loop runs once on `tone`. */
+      const IX = Vectura.InkSeparation;
+      const sepMode = IX ? IX.modeOf(p.inkSeparation) : 'off';
+      const residualOn = Boolean(IX && p.residualStack);
+      const docPens = Array.isArray(Vectura.SETTINGS && Vectura.SETTINGS.pens) ? Vectura.SETTINGS.pens : [];
+      let inkPasses = [null];
+      if (sepMode !== 'off') {
+        const sepKey = `${imageKey}|${sepMode}|${img.width}x${img.height}`;
+        if (!separationCache.has(sepKey)) {
+          if (separationCache.size >= 3) separationCache.delete(separationCache.keys().next().value);
+          separationCache.set(sepKey, IX.separate(img, sepMode));
         }
-        if (budgetLeft <= 0 && paths.length) {
-          const msg = { control: 'Spacing', message: `Stroke budget reached (${CONFIG.maxPaths.toLocaleString('en-US')} strokes): raise Spacing on the ${entry.style} style or hide a style.`, entry: idx };
-          report.messages.push(msg); info.notes.push(msg);
+        inkPasses = separationCache.get(sepKey).map((ink, k) => ({
+          ...ink, pen: IX.penForInk(k, docPens),
+          tone: buildTone(ink.raster, `${imageKey}|ink:${sepMode}:${ink.id}`, rect, p),
+        }));
+        report.inks = inkPasses.map((ink) => ({ id: ink.id, label: ink.label, color: ink.color, penId: ink.pen ? ink.pen.id : '', inkMm: 0 }));
+        if (docPens.length < inkPasses.length) {
+          report.messages.push({ control: 'Ink separation', message: `${IX.MODES[sepMode].label} uses ${inkPasses.length} inks but the document has ${docPens.length} pen${docPens.length === 1 ? '' : 's'}: add pens in the Pens tab so each ink gets its own.` });
+        }
+      }
+      stack.forEach((entry) => {
+        report.entries.push({ id: entry.id, style: entry.style, inkMm: 0, notes: [], visible: entry.visible, penWidthMm: roleWidthMm(entry, pens.widthOf(entry.penId)) /* w2-ink-a */, usage: entry.usage });
+      });
+      inkPasses.forEach((ink, inkIdx) => {
+        let work = ink ? ink.tone : tone;
+        let residual = residualOn ? Float32Array.from(work.coverage) : null;
+        stack.forEach((entry0, idx) => {
+          const info = report.entries[idx];
+          if (!entry0.visible) return;
+          let entry = entry0;
+          if (ink && ink.angleDeg) {
+            const st = Vectura.ToneStyles.get(entry.style);
+            if (st && st.defaults && 'angleDeg' in st.defaults) {
+              const base = finite(entry.params && entry.params.angleDeg, st.defaults.angleDeg);
+              entry = { ...entry, params: { ...entry.params, angleDeg: base + ink.angleDeg } };
+            }
+          }
+          const penWidthMm = ink && ink.pen ? pens.widthOf(ink.pen.id) : info.penWidthMm;
+          if (ink) info.penWidthMm = Math.max(info.penWidthMm, penWidthMm);
+          /* w3-ink-a: pen-coverage compensation (off by default) */
+          let compCtx = null;
+          if (p.coverageComp === true && Vectura.PenCoverage) {
+            const pensList = docPens;
+            const wantId = ink && ink.pen ? ink.pen.id : entry.penId;
+            const pen = pensList.find((pn) => pn && pn.id === wantId) || pensList[0] || { width: penWidthMm };
+            const paperType = Vectura.Paper && Vectura.Paper.effective ? (Vectura.Paper.effective() || {}).type : 'none';
+            const eff = Vectura.PenCoverage.effectiveWidth(pen, paperType || 'none');
+            compCtx = { effMm: eff.effMm * (penWidthMm / Math.max(0.01, Number(pen.width) || penWidthMm)) };
+            info.coverageEffMm = compCtx.effMm;
+          }
+          /* end w3-ink-a */
+          const { paths, notes } = generateEntry(work, entry, penWidthMm, rng, ink ? ink.tone : tone, compCtx);
+          notes.forEach((n) => { info.notes.push(n); report.messages.push({ ...n, entry: idx }); });
+          const penId = ink ? (ink.pen ? ink.pen.id : null) : (pens.has(entry.penId) ? entry.penId : null);
+          for (const path of paths) {
+            if (budgetLeft <= 0) break;
+            path.meta = { ...(path.meta || {}), algorithm: 'imageTrace', style: entry.style, stackIndex: idx };
+            if (ink) path.meta.ink = ink.id;
+            if (penId) path.meta.penId = penId;
+            /* w2-ink-a: a stroke that names an ink role gets that role's pen (strokes keep the role, so a palette
+               change recolors them without regenerating; see Vectura.InkMix) */
+            const roleId = ink ? null : inkRolePen(path.meta.role || entry.role, entry);
+            if (roleId) path.meta.penId = roleId;
+            /* end w2-ink-a */
+            const len = polyLength(path);
+            info.inkMm += len;
+            if (ink) report.inks[inkIdx].inkMm += len;
+            all.push(path); budgetLeft -= 1;
+          }
+          if (budgetLeft <= 0 && paths.length) {
+            const msg = { control: 'Spacing', message: `Stroke budget reached (${CONFIG.maxPaths.toLocaleString('en-US')} strokes): raise Spacing on the ${entry.style} style or hide a style.`, entry: idx };
+            report.messages.push(msg); info.notes.push(msg);
+          }
+          if (residualOn && paths.length) {
+            const dep = IX.depositGrid(work, paths, penWidthMm, CONFIG.minGapPenFactor);
+            residual = IX.consume(residual, dep, entry.usage);
+            work = IX.toneWithCoverage(ink ? ink.tone : tone, residual);
+          }
+        });
+        if (ink && p.registrationMarks && ink.pen) {
+          for (const mark of IX.registrationMarks(area)) {
+            mark.meta = { ...mark.meta, algorithm: 'imageTrace', ink: ink.id, penId: ink.pen.id };
+            all.push(mark);
+          }
         }
       });
+      if (sepMode === 'off' && p.registrationMarks && IX) {
+        for (const mark of IX.registrationMarks(area)) {
+          mark.meta = { ...mark.meta, algorithm: 'imageTrace' };
+          all.push(mark);
+        }
+      }
+      /* end w3-image-a */
       report.inkMm = report.entries.reduce((s, e) => s + e.inkMm, 0);
       report.pathCount = all.length;
       report.inkMetres = report.inkMm / 1000;

@@ -286,6 +286,161 @@
       + `<circle cx="32" cy="19" r="8" stroke-dasharray="2 2" stroke-width="1.3" opacity=".9"/>`),
     'mirror:wallpaper': () => SM([[14, 12], [26, 12], [38, 12], [50, 12], [14, 27], [26, 27], [38, 27], [50, 27]]
       .map(([x, y]) => `<path d="M${x - 4} ${y - 4}L${x + 4} ${y + 4}M${x + 4} ${y - 4}L${x - 4} ${y + 4}"/>`).join('')),
+    /* w3-effect-icons: drawings for the wave 2 types (they showed an empty picker card). */
+    // A flat sheet of rows bent into an arch; its straight outline stays faint behind.
+    warp: () => {
+      const bendY = (x, y) => y - 9 * Math.sin(Math.PI * ((x - 8) / 48));
+      const row = (y) => P(Array.from({ length: 33 }, (_, i) => { const x = 8 + (48 * i) / 32; return [x, bendY(x, y)]; }));
+      const col = (x) => P(Array.from({ length: 13 }, (_, i) => { const y = 14 + (21 * i) / 12; return [x, bendY(x, y)]; }));
+      return S(faint('M8 14H56V35H8Z')
+        + [14, 21, 28, 35].map((y) => bold(row(y))).join('')
+        + bold(col(8)) + bold(col(56)) + [20, 32, 44].map((x) => `<path d="${col(x)}" opacity=".55"/>`).join(''));
+    },
+    // A grid magnified inside a dashed lens ring: the middle grows, the rim stays put.
+    lens: () => {
+      const cx = 32; const cy = 20; const R0 = 15;
+      const map = (x, y) => {
+        const dx = x - cx; const dy = y - cy; const r = Math.hypot(dx, dy);
+        if (r >= R0 || r < 1e-6) return [x, y];
+        const t = r / R0;
+        const k = (R0 * (t + 1.6 * t * (1 - t) * (1 - t))) / r;
+        return [cx + dx * k, cy + dy * k];
+      };
+      const lineP = (x0, y0, x1, y1) => P(Array.from({ length: 49 }, (_, i) => map(x0 + ((x1 - x0) * i) / 48, y0 + ((y1 - y0) * i) / 48)));
+      return S([8, 14, 20, 26, 32].map((y) => bold(lineP(6, y, 58, y))).join('')
+        + [14, 23, 32, 41, 50].map((x) => `<path d="${lineP(x, 4, x, 36)}" opacity=".55"/>`).join('')
+        + `<circle cx="${cx}" cy="${cy}" r="${R0}" stroke-dasharray="2.4 2.2" stroke-width="1.1" opacity=".8"/>`);
+    },
+    // A clean outline (faint) and the same outline with a rough, irregular edge.
+    roughen: () => {
+      const n = 120;
+      const pts = [];
+      for (let i = 0; i <= n; i += 1) {
+        const t = (i / n) * Math.PI * 2;
+        const r = 15 + 1 * Math.sin(t * 9 + 0.7) + 0.7 * Math.sin(t * 15 + 2.1) + 0.5 * Math.sin(t * 23 + 4);
+        pts.push([32 + r * Math.cos(t), 20 + r * Math.sin(t)]);
+      }
+      return S(`<circle cx="32" cy="20" r="15" opacity=".28" stroke-width="1.1"/>` + bold(P(pts)));
+    },
+    // Rows in drawing order: only a window of them stays (strong), the rest drop out (faint); brackets mark the window.
+    linefilter: () => {
+      const rows = [5, 10, 15, 20, 25, 30, 35];
+      return S(rows.map((y, i) => (i >= 2 && i <= 4 ? bold(`M10 ${y}H54`) : faint(`M10 ${y}H54`))).join('')
+        + `<path d="M6.5 12.5H4.5V27.5H6.5M57.5 12.5H59.5V27.5H57.5" stroke-width="1.2" opacity=".85"/>`);
+    },
+    // Straight rows that wiggle only over a dark picture (the faint disc): the picture shows through the motion.
+    imageoverlay: () => {
+      const rows = [8, 14, 20, 26, 32];
+      const d = rows.map((y) => P(Array.from({ length: 161 }, (_, i) => {
+        const x = 6 + (52 * i) / 160;
+        const r = Math.hypot(x - 32, (y - 20) * 1.15) / 15;
+        const a = r < 1 ? 2.3 * (1 - r * r) : 0;
+        return [x, y + a * Math.sin(x * 2.1)];
+      }))).map(bold).join('');
+      return S(`<circle cx="32" cy="20" r="15" opacity=".28" stroke-width="1.1"/>` + d);
+    },
+    // Rows cracked by rays and a ring around an impact point; the pieces drift outward.
+    shatter: () => {
+      const cx = 32; const cy = 20; const rays = 6; const ringR = 8;
+      const cell = (x, y) => {
+        const a = (Math.atan2(y - cy, x - cx) + Math.PI * 2 + 0.35) % (Math.PI * 2);
+        return Math.hypot(x - cx, y - cy) < ringR ? `in${Math.floor((a / (Math.PI * 2)) * 3)}` : `out${Math.floor((a / (Math.PI * 2)) * rays)}`;
+      };
+      const shift = (id, x, y) => {
+        const inner = id.startsWith('in');
+        const k = Number(id.replace(/\D/g, ''));
+        const sectors = inner ? 3 : rays;
+        const am = ((k + 0.5) / sectors) * Math.PI * 2 - 0.35;
+        const push = inner ? 1.2 : 4.2;
+        const turn = (k % 2 ? 1 : -1) * (inner ? 0.05 : 0.08);
+        const ox = cx + Math.cos(am) * (inner ? 4 : 16); const oy = cy + Math.sin(am) * (inner ? 4 : 16);
+        const rx = ox + (x - ox) * Math.cos(turn) - (y - oy) * Math.sin(turn);
+        const ry = oy + (x - ox) * Math.sin(turn) + (y - oy) * Math.cos(turn);
+        return [rx + Math.cos(am) * push, ry + Math.sin(am) * push * 0.8];
+      };
+      let out = '';
+      [8, 14, 20, 26, 32].forEach((y) => {
+        let run = []; let id = null;
+        for (let i = 0; i <= 96; i += 1) {
+          const x = 8 + (48 * i) / 96;
+          const c = cell(x, y);
+          if (id !== null && c !== id) { if (run.length > 1) out += bold(P(run)); run = []; }
+          id = c;
+          run.push(shift(c, x, y));
+        }
+        if (run.length > 1) out += bold(P(run));
+      });
+      let cracks = `<circle cx="${cx}" cy="${cy}" r="${ringR}" stroke-width="1" opacity=".3"/>`;
+      for (let k = 0; k < rays; k += 1) {
+        const a = (k / rays) * Math.PI * 2 - 0.35;
+        cracks += `<path d="M${f(cx + Math.cos(a) * ringR)} ${f(cy + Math.sin(a) * ringR)}L${f(cx + Math.cos(a) * 30)} ${f(cy + Math.sin(a) * 30)}" stroke-width="1" opacity=".3"/>`;
+      }
+      return S(cracks + out + `<circle cx="${cx}" cy="${cy}" r="1.5" fill="currentColor" stroke="none"/>`);
+    },
+    // Rows cut into a checkerboard of tiles that slide apart, neighbors in opposite directions.
+    split: () => {
+      const xs = [6, 19.5, 33, 46.5]; const tw = 11.5;
+      const ys = [[8, 13.5], [26.5, 32]];
+      let out = '';
+      ys.forEach((rowYs, r) => xs.forEach((x0, c) => {
+        const dy = ((r + c) % 2 ? 3 : -3);
+        rowYs.forEach((y) => { out += bold(`M${f(x0)} ${f(y + dy)}h${tw}`); });
+      }));
+      return S([18.75, 32.25, 45.75].map((x) => `<path d="M${x} 3V37" stroke-dasharray="1.6 2" stroke-width="1" opacity=".3"/>`).join('')
+        + `<path d="M5 20H59" stroke-dasharray="1.6 2" stroke-width="1" opacity=".3"/>` + out);
+    },
+    /* end w3-effect-icons */
+    /* w3-effect-icons: wave 3 types (effects-a: linestyle, ribbon; effects-b: followpath, duplicator) */
+    // Line style stack: one plain line (faint) and the same line in four stacked styles (squiggle, sawtooth, slashes, loops).
+    linestyle: () => {
+      const range = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
+      const squig = P(range(96, (t) => { const x = 8 + 48 * t; return [x, 13 + 2.2 * Math.sin(x * 0.9)]; }));
+      const saw = []; for (let x = 8; x <= 56; x += 6) { saw.push([x, 23]); saw.push([x + 6, 18.5]); saw.push([x + 6, 23]); }
+      const slashes = range(11, (t) => 8 + 48 * t).map((x) => `M${f(x - 1.6)} 30.5L${f(x + 1.6)} 25.5`).join('');
+      const loops = P(range(160, (t) => { const a = t * Math.PI * 2 * 5; return [8 + 48 * t + 2.6 * Math.cos(a + Math.PI), 34.5 - 2.6 * Math.sin(a)]; }));
+      return S(faint('M8 5H56') + bold(squig) + bold(P(saw.filter((p) => p[0] <= 56))) + bold(slashes) + `<path d="${loops}" opacity=".85"/>`);
+    },
+    // Taper and ribbon: a centreline (faint) grown into a pointed ribbon, filled with parallel offset passes.
+    ribbon: () => {
+      const range = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
+      const c = (t) => [8 + 48 * t, 20 + 8 * Math.sin(t * Math.PI * 1.6 - 0.6)];
+      const side = (k) => range(64, (t) => {
+        const [x, y] = c(t);
+        const [x2, y2] = c(Math.min(1, t + 0.01)); const [x1, y1] = c(Math.max(0, t - 0.01));
+        const dx = x2 - x1; const dy = y2 - y1; const L = Math.hypot(dx, dy) || 1;
+        const w = 6.5 * Math.sin(Math.PI * t) * k;
+        return [x - (dy / L) * w, y + (dx / L) * w];
+      });
+      return S(faint(P(range(64, c))) + bold(`${P([...side(1), ...side(-1).reverse()])}Z`)
+        + `<path d="${P(side(0.5))}" opacity=".55" stroke-width="1.1"/><path d="${P(side(-0.5))}" opacity=".55" stroke-width="1.1"/>`);
+    },
+    // Follow path: one small motif repeated along a dashed guide curve, each turned to the curve.
+    followpath: () => {
+      const range = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
+      const g = (t) => [6 + 52 * t, 30 - 18 * Math.sin(t * Math.PI) + 4 * Math.sin(t * Math.PI * 3)];
+      let motifs = '';
+      for (let i = 0; i < 6; i += 1) {
+        const t = 0.08 + (i / 5) * 0.84;
+        const [x, y] = g(t); const [xa, ya] = g(t + 0.01); const [xb, yb] = g(t - 0.01);
+        const a = Math.atan2(ya - yb, xa - xb);
+        const pt = (u, v) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)];
+        motifs += bold(P([pt(-2.6, 3.2), pt(2.6, 0), pt(-2.6, -3.2)]));
+      }
+      return S(`<path d="${P(range(64, g))}" stroke-dasharray="2.4 2.2" stroke-width="1.1" opacity=".8"/>` + motifs);
+    },
+    // Duplicator: one shape, then copies that step right, turn and shrink, fading as they go.
+    duplicator: () => {
+      let out = '';
+      for (let i = 0; i < 5; i += 1) {
+        const cx = 12 + i * 10; const cy = 22 - i * 1.6; const s = 7.5 * (1 - i * 0.12); const a = (i * 14 * Math.PI) / 180;
+        const pt = (u, v) => [cx + u * s * Math.cos(a) - v * s * Math.sin(a), cy + u * s * Math.sin(a) + v * s * Math.cos(a)];
+        const d = `${P([pt(-1, -1), pt(1, -1), pt(1, 1), pt(-1, 1)])}Z`;
+        out += i === 0 ? bold(d) : `<path d="${d}" opacity="${f(1 - i * 0.16)}"/>`;
+      }
+      return S(out);
+    },
+    /* end w3-effect-icons */
+    /* end w3-effect-icons wave 3 */
   };
 
   function sample(type, subtype) {

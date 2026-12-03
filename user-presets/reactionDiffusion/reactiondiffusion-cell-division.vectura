@@ -1,0 +1,25 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Cell Division",
+  "meta": {
+    "presetId": "reactiondiffusion-cell-division",
+    "group": "Organic",
+    "system": "reactionDiffusion",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "reactionDiffusion",
+      "params": {
+        "pattern": "cells",
+        "container": "circle",
+        "containerSize": 85,
+        "seedMode": "center",
+        "iterations": 2200,
+        "resolution": 100,
+        "level": 0.2
+      }
+    }
+  ]
+}

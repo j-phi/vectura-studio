@@ -1,0 +1,30 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Elliptic Dash Field",
+  "meta": {
+    "presetId": "conformal-elliptic-dash-field",
+    "group": "Fields",
+    "system": "conformal",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "conformal",
+      "params": {
+        "mapType": "elliptic",
+        "output": "dashes",
+        "scale": 52,
+        "extent": 3.2,
+        "vLines": 1,
+        "dashRows": 22,
+        "dashCols": 40,
+        "dashLength": 3.4,
+        "dashFamily": "u",
+        "focusDensity": 0.3,
+        "clip": "disc",
+        "clipRadius": 90
+      }
+    }
+  ]
+}

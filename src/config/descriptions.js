@@ -44,14 +44,36 @@
     scaleTess:
       'Overlapping fish-scale (seigaiha) and wave-fan tiles: each cell is a stack of concentric arcs and hides the neighbor behind it. Hex Fan mode draws straight-thread fans on a hex lattice, cycling up to four pens. An erosion field drops tiles along a gradient.',
     /* end w2-gen-d */
+    /* w3-gen-d */
+    isoVoxel:
+      'An isometric field of blocks from noise, a radial tower or nested rooms, with erosion holes and band shift. Hidden faces are cut by painter order. Each face class gets its own pen and hatch angle, or one shared screen hatch, plus a long cast shadow on the ground.',
+    /* end w3-gen-d */
+    /* w3-gen-e */
+    conformal:
+      'A line grid pushed through a complex map: bipolar circles and arcs round two foci, confocal ellipses, log spirals, parabolas or inverted grids. Draw the lines or short dashes that follow the field, crowd lines toward the foci, clip to a disc and give each family its own pen.',
+    /* end w3-gen-e */
     waveInterference:
       'Circular wave sources are summed or multiplied into one field, and evenly spaced contour lines of that field are drawn as smooth interference rings. Each source has its own position, wavelength, phase and amplitude.',
+    /* w3-gen-b */
+    lsystem:
+      'A bracketed turtle grammar that grows plants and recursive curves: tree, shrub, grass, fern, dragon, Hilbert, Koch and Sierpinski, or your own axiom and rules. Rules can have weighted alternatives. Angle Jitter, Length Decay and Wind Bend shape the growth, Taper draws thick trunks as parallel passes, and an optional ground line sits under the plant.',
+    /* end w3-gen-b */
+    /* w3-gen-c */
+    codeSketch:
+      'Paste a p5-style or turtle sketch. It runs in a sandboxed Web Worker (no network, no page access) with a time limit and a path cap, and draws ordinary paths. Values declared with param() become sliders. Errors show the line number.',
+    /* end w3-gen-c */
     /* w2-gen-b */
     diffGrowth:
       'A closed loop or open line that folds like coral as it grows inside a boundary. Nodes pull on their neighbors, align into smooth curves and push away from nearby nodes; long edges split so the line keeps lengthening. Curl Bias twists the folds and a Noise Rack stack makes some regions grow faster. Draws one smooth curve.',
     cellMosaic:
       'Size-graded Voronoi cells: seed points follow a radial, linear or noise size field and are Lloyd-relaxed. Each cell is drawn with nested inset contours, a gap between cells and rounded corners, clipped to the page or margin.',
     /* end w2-gen-b */
+    /* w3-gen-a */
+    reactionDiffusion:
+      'A Gray-Scott two-chemical growth simulation. Seeds inside a circle, rectangle or page margin grow into coral, maze, spots or dividing cells. Iterations picks the moment to keep, and the output is the contour line of the pattern. Heavy runs go to a background worker.',
+    noiseTorus:
+      'A lumpy donut drawn as a stack of rings, rotated in 3D with the hidden back removed. Radii, ring count, noise amount and rotation shape it; the Noise Rack stack makes the lumps.',
+    /* end w3-gen-a */
     phylla:
       'Arranges points in a spiral pattern based on the golden angle, with stacked Noise Rack fields adding controlled organic drift.',
     boids:
@@ -82,7 +104,7 @@
       'A single parametric outline: a star with straight edges, a heart curve, or a rose curve. Place it from the Shape tool and keep editing Points, Inner Radius, Petals and Size afterward.',
     /* end w2-workflow */
     moire:
-      'Two to four fields of parallel lines or concentric circles, each warped by a wave and the Noise Rack and offset by a phase, so they interfere. Each field gets its own pen.',
+      'Two to four fields of parallel lines or concentric circles, each warped by a wave and the Noise Rack and offset by a phase, so they interfere. Each field gets its own pen. Perspective Tunnel mode instead draws frustum slices with each wall hatched in its own pen and angle, slightly misregistered.',
     /* w2-gen-a */
     truchet:
       'Fills a square, hex or triangle lattice with Truchet tiles (quarter arcs, nested arcs, diagonals, woven ribbons) and chains the strands into long continuous tracks. A placement field (random, stripes, radial, wave or the Noise Rack) picks each tile variant; tube mode draws every track as a ribbon with over-under gaps.',

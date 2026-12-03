@@ -662,8 +662,37 @@
       seed,
     };
     if (custom) out.custom = custom;
+    const gradient = normalizeGradient(src.gradient); // w3-ink-b
+    if (gradient) out.gradient = gradient;
     return out;
   };
+
+  // w3-ink-b: gradient paper. normalizeGradient returns a clean gradient or null (flat sheet).
+  const gradientLimits = () => ((G.Vectura && G.Vectura.PAPER_GRADIENTS && G.Vectura.PAPER_GRADIENTS.LIMITS)
+    || { minStops: 2, maxStops: 6, coordMin: -0.5, coordMax: 1.5, minSpan: 0.02 });
+  const normalizeGradient = (raw) => {
+    if (!raw || typeof raw !== 'object') return null;
+    const L = gradientLimits();
+    const kind = raw.kind === 'radial' ? 'radial' : (raw.kind === 'linear' ? 'linear' : null);
+    if (!kind || !Array.isArray(raw.stops)) return null;
+    const coord = (v, d) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.min(L.coordMax, Math.max(L.coordMin, n)) : d;
+    };
+    const stops = [];
+    raw.stops.forEach((st) => {
+      const color = st && toHex6(st.color);
+      const pos = Number(st && st.pos);
+      if (color && Number.isFinite(pos)) stops.push({ pos: Math.min(1, Math.max(0, pos)), color });
+    });
+    if (stops.length < L.minStops) return null;
+    stops.sort((a, b) => a.pos - b.pos);
+    const out = { kind, x0: coord(raw.x0, 0.5), y0: coord(raw.y0, 0), x1: coord(raw.x1, 0.5), y1: coord(raw.y1, 1), stops: stops.slice(0, L.maxStops) };
+    // A zero-length axis has no direction: nudge the end point so it stays valid and editable.
+    if (Math.hypot(out.x1 - out.x0, out.y1 - out.y0) < L.minSpan) out.x1 = Math.min(L.coordMax, out.x0 + 0.25);
+    return out;
+  };
+  const gradientEquals = (a, b) => JSON.stringify(normalizeGradient(a) || null) === JSON.stringify(normalizeGradient(b) || null);
 
   const builtinDefault = () => normalize({ ...catalogue().DEFAULT, color: themeDocumentBg() });
 
@@ -682,6 +711,7 @@
       scale: type === 'none' ? (prev ? prev.scale : undefined) : clampScale(info.defaultScale, 1),
       seed: prev ? prev.seed : undefined,
       custom: isCustomType(type) ? blockFromRegistered(type) : undefined,
+      gradient: prev ? prev.gradient : undefined, // w3-ink-b: a gradient survives a change of paper type
     });
   };
 
@@ -723,7 +753,15 @@
 
   // Light stock: ink multiplies into the sheet (picks up its colour and tooth).
   // Dark stock: ink sits on top so light/metallic ink stays readable.
-  const inkBlendFor = (cfg) => (luminance(cfg && cfg.color) >= 0.4 ? 'multiply' : 'source-over');
+  // w3-ink-b: a gradient sheet follows the mean lightness of its stops.
+  const gradientLuminance = (g) => {
+    const n = normalizeGradient(g);
+    return n ? n.stops.reduce((sum, st) => sum + luminance(st.color), 0) / n.stops.length : 0;
+  };
+  const inkBlendFor = (cfg) => {
+    const lum = cfg && cfg.gradient ? gradientLuminance(cfg.gradient) : luminance(cfg && cfg.color);
+    return lum >= 0.4 ? 'multiply' : 'source-over';
+  };
 
   const equals = (a, b) => {
     if (!a || !b) return false;
@@ -736,7 +774,7 @@
       || (Boolean(na.custom && nb.custom) && na.custom.base === nb.custom.base
         && paramsEqual(na.custom.params, nb.custom.params) && imgRef(na.custom) === imgRef(nb.custom));
     return na.type === nb.type && na.color === nb.color
-      && r(na.texture) === r(nb.texture) && r(na.bleed) === r(nb.bleed) && r(na.scale) === r(nb.scale) && sameCustom;
+      && r(na.texture) === r(nb.texture) && r(na.bleed) === r(nb.bleed) && r(na.scale) === r(nb.scale) && sameCustom && gradientEquals(na.gradient, nb.gradient);
   };
 
   /**
@@ -856,6 +894,9 @@
     themeDocumentBg,
     baseColorFor,
     normalize,
+    normalizeGradient, // w3-ink-b
+    gradientEquals,
+    gradientLuminance,
     clampScale,
     builtinDefault,
     fromLegacyBg,

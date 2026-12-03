@@ -1,0 +1,27 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Parabola Sheaf",
+  "meta": {
+    "presetId": "conformal-parabola-sheaf",
+    "group": "Grids",
+    "system": "conformal",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "conformal",
+      "params": {
+        "mapType": "power",
+        "output": "lines",
+        "scale": 9,
+        "extent": 4,
+        "exponent": 2,
+        "uLines": 22,
+        "vLines": 22,
+        "focusDensity": 0,
+        "clip": "page"
+      }
+    }
+  ]
+}

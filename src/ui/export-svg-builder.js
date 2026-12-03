@@ -377,6 +377,13 @@
             attrs['stroke-width'] = Number(scaledWidth.toFixed(4));
           }
         }
+        /* w3-ink-a: stroke opacity profile travels as metadata (machine output maps it to pen depth) */
+        const opProfile = window.Vectura?.StrokeOpacity?.resolve(item.path, item.layer);
+        if (opProfile) {
+          attrs = attrs || {};
+          attrs['data-vectura-opacity'] = window.Vectura.StrokeOpacity.describe(opProfile);
+        }
+        /* end w3-ink-a */
         // Filled glyphs (spiralizer "Points" solid discs) override the group's
         // fill="none" with the stroke color so the marker exports solid.
         if (item.path?.meta?.fill) {

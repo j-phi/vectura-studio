@@ -75,6 +75,161 @@
     return pens.filter((pen) => pen && pen.id);
   };
 
+
+  // ---- w3-gen-e: Perspective tunnel mode -------------------------------------------------------
+  // Frustum slices (rectangles shrinking toward a vanishing point, optionally bent by a warp). Each of the four walls
+  // is hatched in its own angle and pen, then nudged by a small per-wall misregistration. No hidden-line removal.
+  const MAX_TUNNEL_LINES = 5000;
+
+  // Portion of the infinite-ish segment a->b inside a convex polygon (counter-clockwise or clockwise), or null.
+  const clipToConvex = (a, b, poly) => {
+    let t0 = 0;
+    let t1 = 1;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    let area = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const q = poly[(i + 1) % poly.length];
+      area += poly[i].x * q.y - q.x * poly[i].y;
+    }
+    const sign = area >= 0 ? 1 : -1;
+    for (let i = 0; i < poly.length; i++) {
+      const p0 = poly[i];
+      const p1 = poly[(i + 1) % poly.length];
+      const ex = p1.x - p0.x;
+      const ey = p1.y - p0.y;
+      // Inside when sign * cross(edge, point - p0) >= 0.
+      const num = sign * (ex * (a.y - p0.y) - ey * (a.x - p0.x));
+      const den = sign * (ex * dy - ey * dx);
+      if (Math.abs(den) < 1e-12) {
+        if (num < 0) return null;
+      } else {
+        const t = -num / den;
+        if (den > 0) { if (t > t0) t0 = t; } else if (t < t1) t1 = t;
+        if (t0 > t1) return null;
+      }
+    }
+    return t0 < t1 ? [t0, t1] : null;
+  };
+
+  const tunnelParams = (p) => ({
+    slices: Math.round(clamp(num(p.tunnelSlices, 14), 2, 40)),
+    depth: clamp(num(p.tunnelDepth, 12), 1, 90) / 100,
+    perspective: clamp(num(p.tunnelPerspective, 1), 0.3, 3),
+    spacing: clamp(num(p.tunnelSpacing, 2.2), 0.4, 20),
+    angle: num(p.tunnelAngle, 35),
+    angleStep: num(p.tunnelAngleStep, 40),
+    style: p.tunnelHatch === 'depth' ? 'depth' : 'angled',
+    misreg: clamp(num(p.tunnelMisregister, 0.8), 0, 10),
+    vpX: num(p.tunnelVpX, 0),
+    vpY: num(p.tunnelVpY, 0),
+    warp: clamp(num(p.tunnelWarp, 0), 0, 120),
+    warpWaves: clamp(num(p.tunnelWarpWaves, 1), 0, 6),
+    warpAngle: num(p.tunnelWarpAngle, 90),
+    frame: clamp(num(p.tunnelFrame, 100), 20, 160) / 100,
+    sliceLines: p.tunnelSliceLines !== false,
+  });
+
+  const generateTunnel = (p, rng, noise, rect, pens, spacingScale) => {
+    const t = tunnelParams(p);
+    const spacing = t.spacing * spacingScale;
+    const cx = (rect.x0 + rect.x1) / 2 + t.vpX;
+    const cy = (rect.y0 + rect.y1) / 2 + t.vpY;
+    const halfW = ((rect.x1 - rect.x0) / 2) * t.frame;
+    const halfH = ((rect.y1 - rect.y0) / 2) * t.frame;
+    const pageCx = (rect.x0 + rect.x1) / 2;
+    const pageCy = (rect.y0 + rect.y1) / 2;
+    const warpDir = t.warpAngle * DEG;
+    // Slice k in [0..N]: scale falls from 1 (page) to depth (far end), spaced in true perspective depth.
+    const slices = [];
+    for (let k = 0; k <= t.slices; k++) {
+      const u = Math.pow(k / t.slices, t.perspective);
+      const scale = 1 / (1 + u * (1 / t.depth - 1));
+      // g runs 0 at the page to 1 at the far end: how far the slice centre has travelled to the vanishing point.
+      const g = (1 - scale) / Math.max(1e-6, 1 - t.depth);
+      const bend = t.warp * Math.pow(u, 1.6) * (t.warpWaves > 0 ? Math.cos(TAU * t.warpWaves * u * 0.5) : 1);
+      const vx = cx + Math.cos(warpDir) * bend;
+      const vy = cy + Math.sin(warpDir) * bend;
+      slices.push({ scale, cx: pageCx + (vx - pageCx) * g, cy: pageCy + (vy - pageCy) * g });
+    }
+    const corner = (s, i) => ({
+      x: s.cx + (i === 0 || i === 3 ? -halfW : halfW) * s.scale,
+      y: s.cy + (i < 2 ? -halfH : halfH) * s.scale,
+    });
+    // Walls: 0 top (corners 0-1), 1 right (1-2), 2 bottom (2-3), 3 left (3-0).
+    const wallEdge = (s, w) => [corner(s, w), corner(s, (w + 1) % 4)];
+    const paths = [];
+    const jitter = [];
+    for (let w = 0; w < 4; w++) {
+      const a = rng ? rng.nextFloat() * TAU : w * 1.7;
+      jitter.push({ x: Math.cos(a) * t.misreg, y: Math.sin(a) * t.misreg });
+    }
+    const reach = Math.hypot(halfW, halfH) * 2 + 400;
+    for (let w = 0; w < 4; w++) {
+      const penId = pens.length > 1 ? pens[w % pens.length].id : null;
+      const ang = (t.angle + w * t.angleStep) * DEG;
+      const dx = Math.cos(ang);
+      const dy = Math.sin(ang);
+      const nx = -dy;
+      const ny = dx;
+      for (let j = 0; j < t.slices; j++) {
+        const [a0, a1] = wallEdge(slices[j], w);
+        const [b0, b1] = wallEdge(slices[j + 1], w);
+        const quad = [a0, a1, b1, b0];
+        const lines = [];
+        if (t.style === 'depth') {
+          // Rays that converge on the vanishing point: connect matching points along the near and far edges.
+          const len = Math.hypot(a1.x - a0.x, a1.y - a0.y);
+          const n = Math.max(1, Math.round(len / (spacing * Math.max(0.3, slices[j].scale))));
+          for (let i = 0; i <= n; i++) {
+            const f = i / n;
+            lines.push([
+              { x: a0.x + (a1.x - a0.x) * f, y: a0.y + (a1.y - a0.y) * f },
+              { x: b0.x + (b1.x - b0.x) * f, y: b0.y + (b1.y - b0.y) * f },
+            ]);
+          }
+        } else {
+          let dMin = Infinity;
+          let dMax = -Infinity;
+          quad.forEach((q) => { const d = q.x * nx + q.y * ny; if (d < dMin) dMin = d; if (d > dMax) dMax = d; });
+          const kMin = Math.ceil(dMin / spacing);
+          const kMax = Math.floor(dMax / spacing);
+          for (let k = kMin; k <= kMax; k++) {
+            const d = k * spacing;
+            const o = { x: nx * d, y: ny * d };
+            lines.push([{ x: o.x - dx * reach, y: o.y - dy * reach }, { x: o.x + dx * reach, y: o.y + dy * reach }]);
+          }
+        }
+        lines.forEach(([la, lb], li) => {
+          const hit = clipToConvex(la, lb, quad);
+          if (!hit) return;
+          const q0 = { x: la.x + (lb.x - la.x) * hit[0] + jitter[w].x, y: la.y + (lb.y - la.y) * hit[0] + jitter[w].y };
+          const q1 = { x: la.x + (lb.x - la.x) * hit[1] + jitter[w].x, y: la.y + (lb.y - la.y) * hit[1] + jitter[w].y };
+          const { runs } = clipPolyline([q0, q1], rect, false);
+          runs.forEach((run) => {
+            if (run.length < 2) return;
+            run.meta = { algorithm: 'moire', kind: 'wall', wall: w, slice: j, line: li, ...(penId ? { penId } : {}) };
+            paths.push(run);
+          });
+        });
+      }
+    }
+    if (t.sliceLines) {
+      const penId = pens.length > 0 ? pens[0].id : null;
+      for (let k = 0; k <= t.slices; k++) {
+        const pts = [0, 1, 2, 3, 0].map((i) => corner(slices[k], i));
+        const { runs, closed } = clipPolyline(pts, rect, true);
+        runs.forEach((run) => {
+          if (run.length < 2) return;
+          run.meta = { algorithm: 'moire', kind: 'slice', slice: k, ...(closed ? { closed: true } : {}), ...(pens.length > 1 && penId ? { penId } : {}) };
+          paths.push(run);
+        });
+      }
+    }
+    return paths;
+  };
+  // ---- end w3-gen-e ----------------------------------------------------------------------------
+
   const generate = (params = {}, rng, noise, bounds = {}) => {
     const p = params || {};
     const width = num(bounds.width, 297);
@@ -83,6 +238,25 @@
     const rect = { x0: inset, y0: inset, x1: width - inset, y1: height - inset };
     const cx = width / 2;
     const cy = height / 2;
+    /* w3-gen-e */
+    if (p.moireMode === 'tunnel') {
+      const tunnelPens = p.fieldPens === false ? [] : resolvePens();
+      const seedRng = () => (Vectura.SeededRNG ? new Vectura.SeededRNG(num(p.seed, 0) + 77) : null);
+      let result = generateTunnel(p, seedRng(), noise, rect, tunnelPens, 1);
+      let tunnelNotice = null;
+      if (result.length > MAX_TUNNEL_LINES) {
+        const factor = (result.length / MAX_TUNNEL_LINES) * 1.1;
+        const spacing = clamp(num(p.tunnelSpacing, 2.2), 0.4, 20) * factor;
+        result = generateTunnel(p, seedRng(), noise, rect, tunnelPens, factor);
+        tunnelNotice = {
+          control: 'tunnelSpacing',
+          message: `The tunnel would draw too many hatch lines; spacing widened to ${spacing.toFixed(1)} mm. Raise Hatch Spacing or lower Slices.`,
+        };
+      }
+      if (tunnelNotice) Object.defineProperty(result, 'notice', { value: tunnelNotice, enumerable: false, configurable: true, writable: true });
+      return result;
+    }
+    /* end w3-gen-e */
     const fields = Math.round(clamp(num(p.fieldCount, 2), 1, 4));
     const circles = p.lineType === 'circles';
     let spacing = clamp(num(p.spacing, 3), 0.2, 40);
@@ -197,9 +371,13 @@
     return paths;
   };
 
-  window.Vectura.MoireMath = { estimateLines, MAX_LINES };
+  window.Vectura.MoireMath = { estimateLines, MAX_LINES, MAX_TUNNEL_LINES /* w3-gen-e */ };
   window.Vectura.AlgorithmRegistry.moire = {
     generate,
+    /* w3-gen-e */
+    tunnelWouldTrim: (p = {}) => p.moireMode === 'tunnel'
+      && generateTunnel(p, null, null, { x0: 0, y0: 0, x1: 297, y1: 210 }, [], 1).length > MAX_TUNNEL_LINES,
+    /* end w3-gen-e */
     formula: (p = {}) => `${Math.round(clamp(num(p.fieldCount, 2), 1, 4))} warped line fields offset by phase; the overlap interferes.`,
   };
 })();

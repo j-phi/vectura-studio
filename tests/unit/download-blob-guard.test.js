@@ -15,7 +15,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SRC = path.join(ROOT, 'src');
 const HELPER = 'src/ui/download-blob.js';
 // "file:line" entries for a revoke that is NOT a download (e.g. image previews), each with a reason.
-const ALLOW = {};
+const ALLOW = {
+  'src/core/algorithms/reaction-diffusion.js:314': 'revokes the Worker script URL once the Gray-Scott worker ends; not a download',
+};
 
 const walk = (dir, out = []) => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

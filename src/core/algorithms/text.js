@@ -206,7 +206,14 @@
       }
       /* end w2-lettering */
 
-      const size = clamp(finite(p.fontSize, 40), 1, 1000);
+      /* w3-lettering */
+      // Broad-nib mode with "size follows nib": cap height = capNibs x nib width (stroke faces).
+      const nibCfg = Vectura.TextNib ? Vectura.TextNib.read(p) : null;
+      const nibFollow = !!(nibCfg && nibCfg.on && nibCfg.follow);
+      const size = nibFollow
+        ? clamp(Vectura.TextNib.capHeightFor(nibCfg.width, nibCfg.capNibs), 1, 1000)
+        : clamp(finite(p.fontSize, 40), 1, 1000);
+      /* end w3-lettering */
       const tracking = finite(p.tracking, 0);
       // Built-in monoline "weight" is drawn as extra parallel pen passes. Those
       // passes both (F-03) spread ink sideways — so the advance must widen to keep
@@ -1566,6 +1573,14 @@
         // Signature ink plots after the other lines of its pen (export / plot-time sort).
         if (isSignature) arr.forEach((pt) => { if (Array.isArray(pt)) pt.meta = Object.assign({}, pt.meta || {}, { plotLast: true }); });
         /* end w2-lettering */
+        /* w3-lettering */
+        // Broad-nib: stamp the nib on every stroke so machine output / preview can read it.
+        if (nibCfg && nibCfg.on) {
+          const nib = { width: nibCfg.width, angle: nibCfg.angle };
+          arr.forEach((pt) => { if (Array.isArray(pt)) pt.meta = Object.assign({}, pt.meta || {}, { nib: Object.assign({}, nib) }); });
+          arr.nib = nib;
+        }
+        /* end w3-lettering */
         arr.glyphs = glyphs;
         if (textFrame) arr.textFrame = textFrame;
         arr.textOverset = textOverset;

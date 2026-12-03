@@ -34,9 +34,11 @@
     lissajous: 'Lissajous',
     stitch: 'Stitch',
     moire: 'Moire',
+    /* w3-gen-c */ codeSketch: 'Code', /* end w3-gen-c */
     /* w2-gen-c */ marbling: 'Marbling', radialRays: 'Radial Rays', /* end w2-gen-c */
     /* w2-gen-a */ truchet: 'Truchet',
     aperiodic: 'Aperiodic', /* end w2-gen-a */
+    /* w3-gen-a */ reactionDiffusion: 'Reaction Diffusion', noiseTorus: 'Noise Torus', /* end w3-gen-a */
     curveShape: 'Curve Shape', /* w2-workflow */
     harmonograph: 'Harmonograph',
     pendula: 'Pendula',

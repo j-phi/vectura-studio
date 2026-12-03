@@ -1,0 +1,20 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Noise Lines",
+  "meta": {
+    "presetId": "codesketch-noise-lines",
+    "group": "Classic",
+    "system": "codeSketch",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "codeSketch",
+      "params": {
+        "source": "// Seeded noise lines. Change the layer Seed to roll a new one.\nconst lines = param('lines', 60, { min: 5, max: 300, step: 1, label: 'Lines' });\nconst wobble = param('wobble', 6, { min: 0, max: 30, step: 0.5, label: 'Wobble (mm)' });\n\nfor (let i = 0; i < lines; i++) {\n  beginShape();\n  const y = map(i, 0, lines - 1, 10, height - 10);\n  for (let x = 10; x <= width - 10; x += 4) {\n    vertex(x, y + (noise(x * 0.02, i * 0.15) - 0.5) * wobble * 4 + random(-1, 1) * wobble * 0.1);\n  }\n  endShape();\n}\n",
+        "sketchParams": {}
+      }
+    }
+  ]
+}

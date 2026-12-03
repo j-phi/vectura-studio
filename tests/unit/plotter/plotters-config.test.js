@@ -4,10 +4,13 @@ const safety = require('../../../src/core/plotter/plot-safety.js');
 const byId = (id) => PLOTTER_PROFILES.find((p) => p.id === id);
 
 describe('plotter profile registry', () => {
-  test('ships the five built-in profiles in order', () => {
+  test('ships the five GRBL built-in profiles in order, then the EBB ones (w3-output-b)', () => {
     expect(PLOTTER_PROFILES.map((p) => p.id)).toEqual([
       'uunatek-3-a3', 'uunatek-3-a2', 'uunatek-3-a1', 'uunatek-3-a0', 'generic-grbl-servo',
+      'ebb-generic', 'axidraw-v3', 'axidraw-a3',
     ]);
+    expect(PLOTTER_PROFILES.slice(0, 5).every((p) => p.driver === 'grbl')).toBe(true);
+    expect(PLOTTER_PROFILES.slice(5).every((p) => p.driver === 'ebb' && p.tested === false)).toBe(true);
   });
 
   test('only the A3 is marked tested', () => {

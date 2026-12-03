@@ -9,7 +9,10 @@ const feeds = (t) => (t.match(/F-?[\d.]+/g) || []).map((f) => Number(f.slice(1))
 
 describe('pen-change pause', () => {
   test('GRBL ignores M1, so every GRBL model forces M0', () => {
-    M.OUTPUT_MACHINE_MODELS.filter((m) => m.typeId !== 'axidraw' && m.typeId !== 'nextdraw').forEach((m) => {
+    // G-code machines only: AxiDraw/NextDraw write Python and HP-GL (w3-output-b) writes .plt, so none emit M0/M1.
+    const grbl = M.OUTPUT_MACHINE_MODELS.filter((m) => M.typeOf(m.typeId).kind === 'gcode');
+    expect(grbl.length).toBeGreaterThanOrEqual(8);
+    grbl.forEach((m) => {
       expect(m.honorsM1).toBe(false);
       const r = G.build(input(), { pause: 'M1' }, m);
       expect(text(r)).not.toMatch(/^M1\b/m);

@@ -1,0 +1,25 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Hatched Corridor",
+  "meta": {
+    "presetId": "moire-hatched-corridor",
+    "group": "Tunnel",
+    "system": "moire",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "moire",
+      "params": {
+        "moireMode": "tunnel",
+        "tunnelSlices": 16,
+        "tunnelDepth": 10,
+        "tunnelSpacing": 2.2,
+        "tunnelAngle": 35,
+        "tunnelAngleStep": 40,
+        "tunnelMisregister": 0.9
+      }
+    }
+  ]
+}

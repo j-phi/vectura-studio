@@ -1,0 +1,24 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Barnsley Fern",
+  "meta": {
+    "presetId": "lsystem-barnsley-fern",
+    "group": "Plants",
+    "system": "lsystem",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "lsystem",
+      "params": {
+        "grammar": "fern",
+        "iterations": 5,
+        "angleJitter": 2,
+        "lengthJitter": 5,
+        "stepDecay": 1,
+        "seed": 1
+      }
+    }
+  ]
+}

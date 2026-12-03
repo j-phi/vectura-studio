@@ -2467,7 +2467,17 @@
           const b1 = pts[j], b2 = pts[(j + 1) % n];
           const p = segmentIntersectPt(a1, a2, b1, b2);
           if (p) {
-            pts = [...pts.slice(0, i + 1), p, ...pts.slice(j + 1)];
+            /* w3-text-jitter */
+            // The crossing splits the ring into two loops: the run i+1..j (cut out)
+            // and the rest (kept). An ear is usually the short run, but when the
+            // ear straddles vertex 0 the short loop is the KEPT one, and cutting
+            // i+1..j threw the body away (a jittered glyph lost its whole fill).
+            // Keep whichever loop is larger; for an ordinary ear that is the rest,
+            // exactly as before.
+            const rest = [...pts.slice(0, i + 1), p, ...pts.slice(j + 1)];
+            const cut = [p, ...pts.slice(i + 1, j + 1)];
+            pts = Math.abs(polyArea(cut)) > Math.abs(polyArea(rest)) ? cut : rest;
+            /* end w3-text-jitter */
             changed = true;
             break outer;
           }
@@ -4839,6 +4849,19 @@
     const prev = _compositeNonzero;
     _compositeNonzero = (fill && fill.windingRule === 'nonzero');
     try {
+      /* w3-fills-a: fade fill, 2D styles, shared lattice (wraps the generator; `_w3skip` re-enters it) */
+      const w3a = window.Vectura.FillsW3A;
+      if (w3a && w3a.handles(fill)) {
+        return w3a.run(fill, generatePatternFillPaths, { getFillRegions, insetPolygon, polyArea, clipPolylineToComposite });
+      }
+      /* end w3-fills-a */
+      /* w3-fills-b: tone from fill colour + Flow lines / Triangles / Honeycomb / Dashes / Layered flow hatch */
+      const fb = window.Vectura.FillsB;
+      if (fb && fb.handles(fill)) {
+        const viaFb = fb.run(fill, generatePatternFillPaths, { getFillRegions, insetPolygon, polyArea });
+        if (viaFb) return viaFb;
+      }
+      /* end w3-fills-b */
       /* w2-fills */
       const ext = window.Vectura.FillsExt;
       if (ext && ext.handles(fill)) {
