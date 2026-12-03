@@ -451,8 +451,10 @@
         such as &eacute; are built from the base letter automatically. Turn on <strong>Signature</strong> to pin the text to
         a corner of the sheet at its natural size; <strong>Knock Out</strong> clears other layers&rsquo; lines behind it by
         the Padding amount, and the signature plots after the rest of its pen.</p>
-        <p><strong>Start, Freehand, Shapes and Link File.</strong> On an empty sheet pick <em>Draw</em>, <em>Write</em> or
-        <em>Import</em>; the pill under the sheet names the gesture for the tool you chose. In the Pen group choose
+        <p><strong>Start, Freehand, Shapes and Link File.</strong> On an empty sheet pick <em>Draw</em>, <em>Write</em>,
+        <em>Import</em> or <em>Start from algorithm</em>; the pill under the sheet names the gesture for the tool you chose.
+        <!-- w3-start-algo --><em>Start from algorithm</em> opens the Add Layer algorithm list and adds the one you pick with
+        its usual settings (Escape cancels; one undo removes it).<!-- end w3-start-algo --> In the Pen group choose
         <strong>Freehand</strong> to draw: Smoothing 0 follows your hand closely, 100% uses the fewest curves, and ending a
         stroke near its start closes the shape (turn Auto-close off to keep it open). Hold the Shape button and pick Star,
         Heart, Spiral, Spirograph, Lissajous or Rose, then drag a box; edit the parameters in the layer controls.

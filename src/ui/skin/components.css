@@ -20553,6 +20553,15 @@ body.presentation-playing #main-canvas, body.presentation-playing #left-pane, bo
 .file-link-btn:hover, .file-link-btn:focus-visible { border-color: var(--ui-accent, #6aa9ff); outline: none; }
 /* end w2-workflow */
 
+/* w3-start-algo */
+/* Four starting actions in an even grid: one row on a wide sheet, two by two on a narrow one. */
+.canvas-onboarding-card { max-width: min(92%, 720px); }
+.canvas-onboarding-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); width: 100%; }
+.canvas-onboarding-action { min-width: 0; }
+.canvas-onboarding-action[aria-expanded="true"] { border-color: var(--ui-accent, #6aa9ff); }
+.lvl-algo-submenu[data-start-algo] .lvl-algo-sub-item:focus-visible { outline: none; background: var(--ui-accent-2); color: var(--ui-accent); border-color: var(--ui-accent); }
+/* end w3-start-algo */
+
 /* ==== Send to Plotter (machine tools) ==== */
 .stp-mt-root {
   --stp-mt-color: var(--ui-accent);
