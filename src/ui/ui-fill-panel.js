@@ -54,6 +54,16 @@
     /* w2-fills */
     guided:      { angle: true,  amplitude: false, dotSize: false, shift: false, guidedStyle: true, guideLayer: true, guideReach: true, guideStrength: true, guideTighten: true, guideWaviness: true, guideSeed: true, penDown: true, penDownRound: true, penDownOutline: true, penDownInset: true },
     /* end w2-fills */
+    /* w3-fills-a */
+    concentric:  { angle: false, amplitude: false, dotSize: false, shift: false },
+    wave2d:      { angle: true,  amplitude: true,  dotSize: false, shift: false, waveFrequency: true, waveForm: true, wavePhase: true, waveCross: true, shapeSeed: true },
+    organic:     { angle: false, amplitude: false, dotSize: false, shift: false, shapeSeed: true, stippleBias: true },
+    rays:        { angle: true,  amplitude: false, dotSize: false, shift: false },
+    scribble2d:  { angle: false, amplitude: false, dotSize: false, shift: false, shapeSeed: true },
+    hilbert:     { angle: true,  amplitude: false, dotSize: false, shift: false },
+    chords:      { angle: true,  amplitude: false, dotSize: false, shift: false, chordStep: true },
+    octagram:    { angle: true,  amplitude: false, dotSize: false, shift: false, starPoints: true, starStep: true, starTwist: true },
+    /* end w3-fills-a */
     vhatch:      { angle: true,  amplitude: false, dotSize: false, shift: true  },
     dhatch45:    { angle: true,  amplitude: false, dotSize: false, shift: true  },
     dhatch135:   { angle: true,  amplitude: false, dotSize: false, shift: true  },
