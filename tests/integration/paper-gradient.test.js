@@ -197,6 +197,45 @@ describe('Gradient paper (w3-ink-b)', () => {
       E.setEditing(app, false);
     });
 
+    test('Edit on sheet: a pointercancel ends the drag, so the next move edits nothing', () => {
+      setGradient(E.fromPreset('sea-mist'));
+      E.setEditing(app, true);
+      const sheet = app.engine.currentProfile;
+      const before = V.Paper.effective().gradient;
+      E._onDown(fakePointer('pointerdown', sheet.width * before.x1, sheet.height * before.y1));
+      window.dispatchEvent(new window.Event('pointercancel'));
+      E._onMove(fakePointer('pointermove', sheet.width * 0.75, sheet.height * 0.5));
+      expect(V.Paper.effective().gradient.x1).toBeCloseTo(before.x1, 5);
+      E.setEditing(app, false);
+    });
+
+    test('Edit on sheet: touch long-press on a stop removes it (TouchHold), one undo step', () => {
+      const TH = V.UI && V.UI.TouchHold;
+      expect(TH, 'TouchHold is loaded').toBeTruthy();
+      const realBind = TH.bind;
+      const calls = [];
+      TH.bind = (root, opts) => { calls.push({ root, opts }); return realBind(root, opts); };
+      setGradient(E.fromPreset('sea-mist'));
+      try { E.setEditing(app, true); } finally { TH.bind = realBind; }
+      expect(calls.length).toBe(1);
+      expect(calls[0].root).toBe(app.renderer.canvas);
+      expect(calls[0].opts.capture).toBe(true);
+      expect(calls[0].opts.pointerTypes).toEqual(['touch', 'pen']);
+      const sheet = app.engine.currentProfile;
+      E._onDown(fakePointer('pointerdown', sheet.width * 0.3, sheet.height * 0.3));
+      E._onUp();
+      expect(V.Paper.effective().gradient.stops.length).toBe(3);
+      const press = fakePointer('pointerdown', sheet.width * 0.3, sheet.height * 0.3);
+      expect(E._holdResolve(app.renderer.canvas, fakePointer('pointerdown', sheet.width * 0.9, sheet.height * 0.1))).toBeNull();
+      const res = E._holdResolve(app.renderer.canvas, press);
+      expect(res && res.key).toBe('paper-stop:1');
+      const hist = app.history.length;
+      E._onHold({ key: res.key });
+      expect(V.Paper.effective().gradient.stops.length).toBe(2);
+      expect(app.history.length).toBe(hist + 1);
+      E.setEditing(app, false);
+    });
+
     test('with editing off the press is not captured', () => {
       setGradient(E.fromPreset('sea-mist'));
       E.setEditing(app, false);
