@@ -21,6 +21,7 @@ const ALGO_TYPES = [
   'topoform', 'rasterPlane', 'stitch', 'moire', 'truchet', 'aperiodic', 'curveShape', 'squiggleSpiral', 'waveInterference', 'scaleTess', 'isoVoxel', 'marbling', 'radialRays', 'imageTrace', 'smartTrace',
   /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
   /* w3-gen-b */ 'lsystem', /* end w3-gen-b */
+  /* w3-gen-a */ 'reactionDiffusion', 'noiseTorus', /* end w3-gen-a */
 ];
 
 // type → reason. These are excluded from the per-type sweep AND accounted for

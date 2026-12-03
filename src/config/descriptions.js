@@ -60,6 +60,12 @@
     cellMosaic:
       'Size-graded Voronoi cells: seed points follow a radial, linear or noise size field and are Lloyd-relaxed. Each cell is drawn with nested inset contours, a gap between cells and rounded corners, clipped to the page or margin.',
     /* end w2-gen-b */
+    /* w3-gen-a */
+    reactionDiffusion:
+      'A Gray-Scott two-chemical growth simulation. Seeds inside a circle, rectangle or page margin grow into coral, maze, spots or dividing cells. Iterations picks the moment to keep, and the output is the contour line of the pattern. Heavy runs go to a background worker.',
+    noiseTorus:
+      'A lumpy donut drawn as a stack of rings, rotated in 3D with the hidden back removed. Radii, ring count, noise amount and rotation shape it; the Noise Rack stack makes the lumps.',
+    /* end w3-gen-a */
     phylla:
       'Arranges points in a spiral pattern based on the golden angle, with stacked Noise Rack fields adding controlled organic drift.',
     boids:

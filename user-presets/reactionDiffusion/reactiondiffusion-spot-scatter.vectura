@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Spot Scatter",
+  "meta": {
+    "presetId": "reactiondiffusion-spot-scatter",
+    "group": "Organic",
+    "system": "reactionDiffusion",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "reactionDiffusion",
+      "params": {
+        "pattern": "spots",
+        "container": "margin",
+        "seedMode": "scatter",
+        "seedCount": 30,
+        "seedSize": 2.5,
+        "iterations": 2500,
+        "resolution": 90,
+        "seed": 7
+      }
+    }
+  ]
+}

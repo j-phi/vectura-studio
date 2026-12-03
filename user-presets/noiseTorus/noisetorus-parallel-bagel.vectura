@@ -1,0 +1,27 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Parallel Bagel",
+  "meta": {
+    "presetId": "noisetorus-parallel-bagel",
+    "group": "Studies",
+    "system": "noiseTorus",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "noiseTorus",
+      "params": {
+        "ringDirection": "parallel",
+        "ringCount": 40,
+        "ringSamples": 220,
+        "noiseAmount": 0.2,
+        "noiseScale": 0.03,
+        "rotX": 70,
+        "rotZ": 0,
+        "minorRadius": 28,
+        "seed": 5
+      }
+    }
+  ]
+}
