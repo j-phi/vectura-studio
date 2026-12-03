@@ -1442,6 +1442,37 @@
         }
       },
       {
+        "id": "imagetrace-flow-petal-rings",
+        "name": "Flow Petal Rings",
+        "preset_system": "imageTrace",
+        "group": "Mixed",
+        "params": {
+          "contrast": 10,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "flow",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.05,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "flowMode": "petals",
+                "petalCount": 7,
+                "petalDepth": 0.35,
+                "edgeBlend": 0.4,
+                "turnLimitDeg": 45,
+                "gapPens": 3,
+                "seedMode": "center"
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
         "id": "imagetrace-halftone-dot-gradient",
         "name": "Halftone Dot Gradient",
         "preset_system": "imageTrace",
@@ -1546,6 +1577,34 @@
                 "mode": "mst",
                 "spacingMm": 2.4,
                 "linkFactor": 1.6
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
+        "id": "imagetrace-superformula-flowers",
+        "name": "Superformula Flowers",
+        "preset_system": "imageTrace",
+        "group": "Mixed",
+        "params": {
+          "contrast": 10,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "superflower",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.05,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "shape": "flower",
+                "cellMm": 7,
+                "lobes": 6,
+                "rings": 2
               }
             }
           ],

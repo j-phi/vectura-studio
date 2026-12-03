@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Superformula Flowers",
+  "meta": { "presetId": "imagetrace-superformula-flowers", "group": "Mixed", "system": "imageTrace", "savedAt": 0 },
+  "layers": [ { "type": "imageTrace", "params": { "contrast": 10, "blurMm": 0.8, "stack": [ { "id": "s1", "style": "superflower", "visible": true, "mask": "all", "maskLo": 0.05, "maskHi": 1, "penId": "", "params": { "shape": "flower", "cellMm": 7, "lobes": 6, "rings": 2 } } ], "curves": true } } ]
+}

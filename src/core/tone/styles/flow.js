@@ -13,7 +13,7 @@
  *
  * w2-image-b: portrait streamlines. `flowMode` picks the direction field: 'contour' (tone iso-lines, legacy),
  * 'edges' (structure-tensor tangents of the picture), 'noise' (flowing SimpleNoise), 'circles', 'rays',
- * 'straight' ('angle' is an alias) and 'waves'. `edgeBlend` bends any pattern along image edges (weighted by edge
+ * 'straight' ('angle' is an alias), 'waves' and (w4-image-d) 'petals' (rings that swell into lobes: petalCount, petalDepth). `edgeBlend` bends any pattern along image edges (weighted by edge
  * strength); `clearance` is the share of the local gap below which a line stops; `gapPens` sets the full-ink gap in
  * pen widths (0 = use `spacingMm`); `turnLimitDeg` caps the turn per mm so lines stay smooth; `seedMode` starts new
  * lines at random, center-out or on a grid. Field from hand-drawn guide curves is not implemented (see lane note).
@@ -68,6 +68,10 @@
     waveLengthMm: 30, // 'waves' mode
     waveAmpDeg: 30,
     /* end w2-image-b */
+    /* w4-image-d */
+    petalCount: 6, // 'petals' mode: lobes around the centre
+    petalDepth: 0.35, // 'petals' mode: how far the rings swell and shrink (0 = plain circles)
+    /* end w4-image-d */
     maxLines: 3000, // work cap: streamlines
     maxPoints: 300000, // work cap: total sampled points
   };
@@ -177,6 +181,11 @@
         const pattern = (x, y) => {
           switch (mode) {
             case 'circles': return Math.atan2(y - cy, x - cx) + Math.PI / 2;
+            case 'petals': { // w4-image-d: level sets of r * (1 + depth * cos(k * theta)); tangent = gradient angle + 90 degrees
+              const th = Math.atan2(y - cy, x - cx); const k = Math.max(1, Math.round(num(p.petalCount, DEFAULTS.petalCount)));
+              const d = clamp(num(p.petalDepth, DEFAULTS.petalDepth), 0, 0.95);
+              return th + Math.atan2(-d * k * Math.sin(k * th), 1 + d * Math.cos(k * th)) + Math.PI / 2;
+            }
             case 'rays': return Math.atan2(y - cy, x - cx);
             case 'waves': return base + waveAmp * Math.sin((2 * Math.PI * ((x - x0) * Math.cos(base) + (y - y0) * Math.sin(base))) / waveLen);
             case 'noise': return noise ? noise.noise2D(x / noiseScale, y / noiseScale) * Math.PI * 1.5 + base : base;
