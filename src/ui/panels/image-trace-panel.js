@@ -97,7 +97,7 @@
     /* end w2-image-a */
     /* w2-image-b */
     flow: {
-      flowMode: { label: 'Direction Field', options: [['contour', 'Tone contours'], ['edges', 'Image edges'], ['noise', 'Flowing noise'], ['circles', 'Circles'], ['rays', 'Rays'], ['straight', 'Straight'], ['waves', 'Waves'], ['angle', 'Straight (legacy)']] },
+      flowMode: { label: 'Direction Field', options: [['contour', 'Tone contours'], ['edges', 'Image edges'], ['noise', 'Flowing noise'], ['circles', 'Circles'], ['rays', 'Rays'], ['straight', 'Straight'], ['waves', 'Waves'], ['petals', 'Petal rings'], ['angle', 'Straight (legacy)']] },
       spacingMm: { label: 'Line Gap', min: 0.2, max: 8, step: 0.05, unit: ' mm' },
       gapPens: { label: 'Gap In Pen Widths (0 = use Line Gap)', min: 0, max: 20, step: 0.1 },
       lightSpacingFactor: { label: 'Light Area Gap Factor', min: 1, max: 8, step: 0.1 },
@@ -110,6 +110,8 @@
       centerY: { label: 'Center Y', min: 0, max: 1, step: 0.01 },
       noiseScaleMm: { label: 'Noise Scale', min: 2, max: 200, step: 1, unit: ' mm' },
       waveLengthMm: { label: 'Wave Length', min: 2, max: 150, step: 1, unit: ' mm' },
+      petalCount: { label: 'Petal Count', min: 2, max: 16, step: 1 }, // w4-image-d
+      petalDepth: { label: 'Petal Depth', min: 0, max: 0.9, step: 0.01 }, // w4-image-d
       waveAmpDeg: { label: 'Wave Strength', min: 0, max: 90, step: 1, unit: '°' },
       contourSmoothMm: { label: 'Field Smoothing', min: 1, max: 30, step: 0.5, unit: ' mm' },
       minLengthMm: { label: 'Shortest Line', min: 0, max: 30, step: 0.5, unit: ' mm' },
@@ -227,6 +229,21 @@
     },
   });
   /* end w3-image-c */
+  /* w4-image-d */
+  Object.assign(META, {
+    superflower: {
+      shape: { label: 'Mark Shape', type: 'select', options: [['flower', 'Flower'], ['star', 'Star'], ['blob', 'Blob']] },
+      cellMm: { label: 'Cell Size', min: 2, max: 30, step: 0.5, unit: ' mm', headline: true },
+      minScale: { label: 'Smallest Mark (share of cell)', min: 0.05, max: 1, step: 0.01 },
+      lobes: { label: 'Lobes / Points', min: 2, max: 16, step: 1 },
+      sharpness: { label: 'Sharpness', min: 0, max: 1, step: 0.01 },
+      rings: { label: 'Rings Per Mark', min: 1, max: 4, step: 1 },
+      stagger: { label: 'Stagger Rows', type: 'checkbox' },
+      spin: { label: 'Random Spin', min: 0, max: 1, step: 0.01 },
+      lightCut: { label: 'Blank Below Tone', min: 0, max: 0.8, step: 0.01 },
+    },
+  });
+  /* end w4-image-d */
   const HIDDEN = new Set(['stepMm', 'penWidthMm', 'maxLines', 'maxSamples', 'maxPoints', 'toneCutoff', 'maxPaths', 'maxCells']);
 
   const prettify = (key) => {
