@@ -82,6 +82,7 @@
       this.miterLimit = Number.isFinite(strokeDefaults.miterLimit) ? strokeDefaults.miterLimit : 10;
       this.dash = { enabled: false, pattern: [] };
       this.strokeAlign = strokeDefaults.strokeAlign || 'center';
+      this.opacityProfile = null; // w3-ink-a: opacity along each stroke ({kind, low, high, cycles, reverse}) or null
       this.visible = true;
       this.origin = { x: 0, y: 0 };
       this.paths = [];

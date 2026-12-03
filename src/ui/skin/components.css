@@ -21046,3 +21046,11 @@ body.stroke-select-active #main-canvas { cursor: crosshair; }
 .vtp-nib-warn { margin-top: 6px; font-size: 11px; line-height: 1.4; color: var(--text-secondary, #a1a1aa); }
 .vtp-nib-warn.vtp-nib-warn-hot { color: var(--warning, #f59e0b); }
 /* end w3-lettering */
+/* w3-ink-a: opacity-along-stroke row (Stroke options) and Pen Studio coverage tuning dialog */
+.stroke-options .stroke-row-opacity { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.stroke-options .stroke-row-opacity .stroke-field { width: 52px; }
+.stroke-options .stroke-row-opacity.is-disabled .stroke-field { opacity: 0.5; }
+.stroke-options .stroke-opacity-reverse { display: inline-flex; align-items: center; gap: 4px; }
+.pen-studio-coverage-patches { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
+.pen-studio-coverage-readout { margin: 6px 0 0; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
+/* end w3-ink-a */

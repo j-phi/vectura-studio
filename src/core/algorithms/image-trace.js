@@ -208,7 +208,7 @@
   /* end w2-ink-a */
 
   // Generates one stack entry's strokes (already clipped by its mask). Exposed for tests and thumbnails.
-  const generateEntry = (tone, entry, penWidthMm, rng, maskTone) => {
+  const generateEntry = (tone, entry, penWidthMm, rng, maskTone, compCtx /* w3-ink-a */) => {
     const TS = Vectura.ToneStyles;
     const style = TS.get(entry.style);
     const notes = [];
@@ -218,6 +218,17 @@
     // ToneStyles clamp at factor x penWidthMm; scale the width so the effective clamp is 1.45 x the real pen.
     params.penWidthMm = (penWidthMm * CONFIG.minGapPenFactor) / factor;
     if ('spacingMm' in params) params.spacingMm = Math.max(finite(params.spacingMm, 0.8), minSpacingMm(penWidthMm));
+    /* w3-ink-a: pen-coverage compensation (off unless the layer asks): spacing follows the pen's real laid width
+       so the designed coverage holds, and the clog floor uses that width (see Vectura.PenCoverage). */
+    if (compCtx && compCtx.effMm > 0) {
+      const PC = Vectura.PenCoverage;
+      params.penWidthMm = (compCtx.effMm * CONFIG.minGapPenFactor) / factor;
+      if ('spacingMm' in params) {
+        const designed = Math.max(finite(entry.params && entry.params.spacingMm, finite(style.defaults && style.defaults.spacingMm, 0.8)), minSpacingMm(penWidthMm));
+        params.spacingMm = Math.max(PC.compensateSpacing(designed, penWidthMm, compCtx.effMm), CONFIG.minGapPenFactor * compCtx.effMm);
+      }
+    }
+    /* end w3-ink-a */
     let paths;
     try {
       paths = TS.generate(entry.style, tone, params, rng) || [];
@@ -302,7 +313,19 @@
           }
           const penWidthMm = ink && ink.pen ? pens.widthOf(ink.pen.id) : info.penWidthMm;
           if (ink) info.penWidthMm = Math.max(info.penWidthMm, penWidthMm);
-          const { paths, notes } = generateEntry(work, entry, penWidthMm, rng, ink ? ink.tone : tone);
+          /* w3-ink-a: pen-coverage compensation (off by default) */
+          let compCtx = null;
+          if (p.coverageComp === true && Vectura.PenCoverage) {
+            const pensList = docPens;
+            const wantId = ink && ink.pen ? ink.pen.id : entry.penId;
+            const pen = pensList.find((pn) => pn && pn.id === wantId) || pensList[0] || { width: penWidthMm };
+            const paperType = Vectura.Paper && Vectura.Paper.effective ? (Vectura.Paper.effective() || {}).type : none;
+            const eff = Vectura.PenCoverage.effectiveWidth(pen, paperType || none);
+            compCtx = { effMm: eff.effMm * (penWidthMm / Math.max(0.01, Number(pen.width) || penWidthMm)) };
+            info.coverageEffMm = compCtx.effMm;
+          }
+          /* end w3-ink-a */
+          const { paths, notes } = generateEntry(work, entry, penWidthMm, rng, ink ? ink.tone : tone, compCtx);
           notes.forEach((n) => { info.notes.push(n); report.messages.push({ ...n, entry: idx }); });
           const penId = ink ? (ink.pen ? ink.pen.id : null) : (pens.has(entry.penId) ? entry.penId : null);
           for (const path of paths) {

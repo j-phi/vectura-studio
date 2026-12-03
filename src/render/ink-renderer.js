@@ -1120,6 +1120,73 @@
     fr.prof.overlap += now() - tOver;
   };
 
+  /* w3-ink-a: stroke opacity profile preview.
+     Strokes whose profile is on are drawn as short butt-capped buckets whose alpha follows the profile along the
+     stroke (alpha is quantised so equal neighbours merge into one stroke). Plain strokes never reach this path. */
+  // subs: flattened sub-paths (Float64Array x,y pairs); ctx.lineWidth, strokeStyle, op already set by the caller.
+  const strokeProfiled = (ctx, subs, profile, baseAlpha, pxPerMm) => {
+    const SO = Vectura.StrokeOpacity;
+    const PV = (Vectura.STROKE_OPACITY && Vectura.STROKE_OPACITY.PREVIEW) || { bucketPx: 3, maxBuckets: 240, alphaQuantum: 1 / 32 };
+    const q = PV.alphaQuantum || 1 / 32;
+    subs.forEach((arr) => {
+      const n = arr.length / 2;
+      if (n < 2) return;
+      let total = 0;
+      for (let i = 1; i < n; i += 1) total += Math.hypot(arr[i * 2] - arr[i * 2 - 2], arr[i * 2 + 1] - arr[i * 2 - 1]);
+      if (!(total > 0)) return;
+      const buckets = Math.max(1, Math.min(PV.maxBuckets || 240, Math.ceil((total * pxPerMm) / (PV.bucketPx || 3))));
+      const step = total / buckets;
+      let seg = 1; let segStart = 0;
+      let segLen = Math.hypot(arr[2] - arr[0], arr[3] - arr[1]);
+      const at = (d) => {
+        while (seg < n - 1 && segStart + segLen < d) { segStart += segLen; seg += 1; segLen = Math.hypot(arr[seg * 2] - arr[seg * 2 - 2], arr[seg * 2 + 1] - arr[seg * 2 - 1]); }
+        const f = segLen > 0 ? Math.max(0, Math.min(1, (d - segStart) / segLen)) : 0;
+        return [arr[seg * 2 - 2] + (arr[seg * 2] - arr[seg * 2 - 2]) * f, arr[seg * 2 - 1] + (arr[seg * 2 + 1] - arr[seg * 2 - 1]) * f];
+      };
+      // sample the profile per bucket, then merge neighbours of equal quantised alpha into one polyline
+      let runAlpha = null; let run = [];
+      const flush = () => {
+        if (run.length >= 2) {
+          ctx.globalAlpha = Math.max(0, Math.min(1, baseAlpha * runAlpha));
+          ctx.beginPath();
+          ctx.moveTo(run[0][0], run[0][1]);
+          for (let i = 1; i < run.length; i += 1) ctx.lineTo(run[i][0], run[i][1]);
+          ctx.stroke();
+        }
+        run = [];
+      };
+      let prev = at(0);
+      for (let b = 0; b < buckets; b += 1) {
+        const next = at(Math.min(total, (b + 1) * step));
+        const a = Math.round(SO.sample(profile, (b + 0.5) / buckets) / q) * q;
+        if (runAlpha === null || Math.abs(a - runAlpha) > 1e-9) { flush(); runAlpha = a; run = [prev]; }
+        run.push(next);
+        prev = next;
+      }
+      flush();
+    });
+  };
+
+  const drawProfiledItems = (ctx, items, t, fr, opts) => {
+    const SO = Vectura.StrokeOpacity;
+    const baseAlpha = Number.isFinite(opts.alpha) ? opts.alpha : 1;
+    ctx.save();
+    ctx.globalCompositeOperation = opts.op || 'source-over';
+    ctx.strokeStyle = opts.color || t.inkColor || t.color;
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'round';
+    const k = (fr && fr.pxPerMm) || 1;
+    items.forEach((it) => {
+      const profile = SO.resolve(it.path, it.layer);
+      const flat = flatten(it.path, it.useCurves, fr && fr.trace);
+      if (!profile || !flat.subs.length) return;
+      ctx.lineWidth = t.laidW * (it.weightScale || 1);
+      strokeProfiled(ctx, flat.subs, profile, baseAlpha, k);
+    });
+    ctx.restore();
+  };
+  /* end w3-ink-a */
+
   /**
    * Draw one contiguous run of a pen's paths into `ctx` (its transform maps
    * document mm to device px).
@@ -1155,7 +1222,18 @@
       while ((len / fr.ds) * 2 * 26 > budget && fr.ds < 64) fr.ds *= 2;
     }
     fr.tPen = now();
-    fillPen(ctx, items, t, tier, fr, opts);
+    /* w3-ink-a: strokes with an opacity profile draw as alpha buckets; everything else takes the unchanged path */
+    if (Vectura.StrokeOpacity && Vectura.StrokeOpacity.any(items)) {
+      const SO = Vectura.StrokeOpacity;
+      const plain = items.filter((it) => !SO.resolve(it.path, it.layer));
+      const profiled = items.filter((it) => SO.resolve(it.path, it.layer));
+      fr.pxPerMm = env.pxPerMm;
+      if (plain.length) fillPen(ctx, plain, t, tier, fr, opts);
+      drawProfiledItems(ctx, profiled, t, fr, opts);
+    } else {
+      fillPen(ctx, items, t, tier, fr, opts);
+    }
+    /* end w3-ink-a */
     if (own) endFrame(env.onReady);
   };
 
@@ -1807,6 +1885,13 @@
       ctx.globalAlpha = t ? t.alpha : 1;
       const col = (t && t.inkColor) || own.color;
       ctx.fillStyle = col; ctx.strokeStyle = col;
+      if (item.profile && Vectura.StrokeOpacity && Vectura.StrokeOpacity.normalize(item.profile)) { // w3-ink-a
+        const alpha0 = ctx.globalAlpha;
+        ctx.lineWidth = (t && t.laidW) || own.width || 0.3; ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+        strokeProfiled(ctx, flatten(pts, false).subs, Vectura.StrokeOpacity.normalize(item.profile), alpha0, k);
+        ctx.globalAlpha = alpha0;
+        return;
+      }
       if (t) {
         const ds = dsFor(t, k);
         const built = buildRibbon(flatten(pts, false), { ...t, skipRate: t.skipRate }, ds, 1);

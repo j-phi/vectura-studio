@@ -1790,6 +1790,7 @@
       },
       { id: 'registrationMarks', label: 'Registration Marks', type: 'checkbox', showIf: (p) => (p.inkSeparation || 'off') !== 'off' },
       /* end w3-image-a */
+      { id: 'coverageComp', label: 'Compensate Pen Coverage', type: 'checkbox' }, // w3-ink-a
       { type: 'section', label: 'Styles' },
       /* w3-image-a */
       { id: 'residualStack', label: 'Next layer only fills what is left', type: 'checkbox' },
