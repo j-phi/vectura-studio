@@ -482,6 +482,27 @@
       bind('maskLo', 'Mask from (ink)'); bind('maskHi', 'Mask to (ink)');
     }
 
+    /* w3-image-a: per-style usage for the residual stack, and the ink-to-pen list for ink separation */
+    if (p.residualStack) {
+      const usageHost = document.createElement('div');
+      usageHost.setAttribute('data-it-usage', '');
+      host.querySelector('[data-it-custom]').after(usageHost);
+      mkSlider(usageHost, {
+        label: 'Usage (share of darkness consumed)', value: Math.round((Number(entry.usage) || 1) * 100), min: 5, max: 100, step: 1, unit: '%', def: 100,
+        onChange: (v) => { pushHistoryOnce(app, gesture); entry.usage = v / 100; ui.storeLayerParams(layer); app.regen({ preview: true }); },
+        onCommit: (v) => { pushHistoryOnce(app, gesture); gesture.pushed = false; entry.usage = v / 100; ui.storeLayerParams(layer); app.regen(); },
+      });
+    }
+    if (p.inkSeparation && p.inkSeparation !== 'off' && T.reportFor) {
+      const rep = T.reportFor(p);
+      if (rep && rep.inks && rep.inks.length) {
+        const chip = document.createElement('div');
+        chip.className = 'it-chip'; chip.setAttribute('data-it-inks', '');
+        chip.textContent = `Inks: ${rep.inks.map((k) => `${k.label} = ${(penList().find((pn) => pn && pn.id === k.penId) || {}).name || 'Layer pen'}`).join(', ')}`;
+        host.prepend(chip);
+      }
+    }
+    /* end w3-image-a */
     const paramsHost0 = host.querySelector('[data-it-params]');
     const minSp = T.minSpacingMm(penWidth());
     /* w2-image-d: styles that mark a headline control show only that one; the rest fold into "More controls". */

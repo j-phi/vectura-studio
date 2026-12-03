@@ -1782,7 +1782,18 @@
       { id: 'blurMm', label: 'Blur', type: 'range', min: 0, max: 6, step: 0.1, displayUnit: 'mm' },
       { id: 'invert', label: 'Invert', type: 'checkbox' },
       { id: 'autoInvert', label: 'Auto-Invert On Dark Paper', type: 'checkbox' },
+      /* w3-image-a */
+      { type: 'section', label: 'Inks' },
+      {
+        id: 'inkSeparation', label: 'Ink Separation', type: 'select',
+        options: [{ value: 'off', label: 'Off (one tone)' }, { value: 'black', label: 'Black' }, { value: 'duotone', label: 'Duotone (2 pens)' }, { value: 'cmyk', label: 'CMYK (4 pens)' }],
+      },
+      { id: 'registrationMarks', label: 'Registration Marks', type: 'checkbox', showIf: (p) => (p.inkSeparation || 'off') !== 'off' },
+      /* end w3-image-a */
       { type: 'section', label: 'Styles' },
+      /* w3-image-a */
+      { id: 'residualStack', label: 'Next layer only fills what is left', type: 'checkbox' },
+      /* end w3-image-a */
       { id: 'stack', label: 'Styles', type: 'imageTraceStack' },
     ],
     /* w2-image-c */
