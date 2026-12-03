@@ -233,6 +233,9 @@
   // in the same y-down font units as the built-in face; c flags a smooth curve
   // stroke (rendered as a native bezier by text.js, exactly like built-in curves).
   const PACK_ORDER = ['ss-sans', 'ss-smallcaps', 'ss-serif', 'ss-comic', 'ss-arch', 'ss-cursive', 'ss-ocr', 'ss-dingbats'];
+  /* w4-lettering: nib-sized blackletter faces list after the bundled pack. */
+  PACK_ORDER.push('ss-textura', 'ss-blackletter', 'ss-rotunda');
+  /* end w4-lettering */
   const DEFAULT_MONO = 11; // monospace cell (font units) for the built-in face
   const packFace = (id) => {
     const d = Vectura.StrokeFontData && typeof id === 'string' ? Vectura.StrokeFontData[id] : null;
@@ -846,6 +849,8 @@
     isFace: (id) => !!packFace(id),
     faceLabel: (id) => { const f = packFace(id); return f ? f.label : null; },
     faceData: packFace,
+    /* w4-lettering: the broad nib a face is drawn for ({angle, capNibs, xNibs, widthUnits}) or null. */
+    faceNib: (id) => { const d = packFace(id); return d && d.nib ? d.nib : null; },
     registerFace,
     unregisterFace,
     isUserFace,
