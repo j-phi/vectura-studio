@@ -224,6 +224,14 @@
     wire('btn-object-outline-text', () => self._menuOutlineText());
     try { wireEffectMenu.call(this, wire); } catch (err) { if (typeof console !== 'undefined') console.error(err); }
     wire('btn-view-lights-off', () => { self.app?.renderer?.toggleLightsOff?.(); });
+    /* w4-heatmap */
+    wire('btn-view-ink-heatmap', () => { window.Vectura?.UI?.InkHeatmapView?.toggle?.(self.app?.renderer); });
+    const hmChip = getEl('ink-heatmap-chip', { silent: true });
+    if (hmChip && !hmChip._vecturaWired) {
+      hmChip._vecturaWired = true;
+      hmChip.addEventListener('click', (e) => { e.preventDefault(); window.Vectura?.UI?.InkHeatmapView?.set?.(self.app?.renderer, false); });
+    }
+    /* end w4-heatmap */
     const chip = getEl('lights-off-chip', { silent: true });
     if (chip && !chip._vecturaWired) {
       chip._vecturaWired = true;

@@ -6535,6 +6535,7 @@
         }
       }
       if (this.lightsOff) this._drawLightsOff(paperInk, prof);
+      /* w4-heatmap */ if (this.inkHeatmap && window.Vectura.UI && window.Vectura.UI.InkHeatmapView) window.Vectura.UI.InkHeatmapView.draw(this, this.ctx, prof); /* end w4-heatmap */
       if (paperInk && paperInk.penTraits && window.Vectura.InkRenderer) window.Vectura.InkRenderer.endFrame(this._paperTileReady());
       this._inkFramePlan = null;
 

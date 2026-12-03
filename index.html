@@ -369,6 +369,11 @@
               </button>
               <!-- end w3-presentation -->
               <hr class="top-menu-sep" role="separator">
+              <!-- w4-heatmap -->
+              <button id="btn-view-ink-heatmap" class="top-menu-item" type="button" role="menuitemcheckbox" aria-checked="false">
+                <span>Ink Build-up Heat Map <span class="view-menu-checkmark text-vectura-accent ml-1" id="view-ink-heatmap-checkmark" style="visibility: hidden;">✓</span></span>
+              </button>
+              <!-- end w4-heatmap -->
               <!-- Special inks: view-only "Lights off" (glow-in-the-dark inks emit; never saved). -->
               <button id="btn-view-lights-off" class="top-menu-item" type="button" role="menuitemcheckbox" aria-checked="false">
                 <span>Lights Off <span class="view-menu-checkmark text-vectura-accent ml-1" id="view-lights-off-checkmark" style="visibility: hidden;">✓</span></span>
@@ -874,6 +879,12 @@
           <span class="lights-off-chip-label">Lights off — click to restore</span>
           <span class="lights-off-chip-note" hidden>No glow inks in this document</span>
         </button>
+        <!-- w4-heatmap -->
+        <button id="ink-heatmap-chip" class="ink-heatmap-chip" type="button" hidden aria-label="Ink heat map is on. Click to turn it off.">
+          <span class="ink-heatmap-ramp" aria-hidden="true"></span>
+          <span class="ink-heatmap-chip-label">Ink heat map: grey 1 pass, purple 6+ passes. Click to turn off.</span>
+        </button>
+        <!-- end w4-heatmap -->
         <div id="notification-area" role="status" aria-live="polite" aria-atomic="false" class="absolute top-4 right-4 flex flex-col gap-2 pointer-events-none z-50"></div>
         <!-- HUD-3: transient canvas toast pill (top-center, non-interactive, one at
              a time). Driven by src/ui/shell/hint-bar.js via UI.toast(). -->
@@ -1204,6 +1215,7 @@
   <!-- end w3-effects-b -->
   <script src="./src/config/palettes.js?v=1.5.76" defer></script>
   <script src="./src/config/user-presets.js?v=1.5.76" defer></script>
+  <!-- w4-heatmap --><script src="./src/config/ink-heatmap.js?v=1.5.76" defer></script><!-- end w4-heatmap -->
   <!-- w3-ink-a --><script src="./src/config/pen-coverage.js?v=1.5.76" defer></script><script src="./src/config/stroke-opacity.js?v=1.5.76" defer></script><!-- end w3-ink-a -->
   <!-- w3-ink-b --><script src="./src/config/paper-gradients.js?v=1.5.76" defer></script><!-- end w3-ink-b -->
   <!-- w3-fills-b --><script src="./src/config/fills-b.js?v=1.5.76" defer></script><!-- end w3-fills-b -->
@@ -1272,6 +1284,7 @@
   <script src="./src/config/ink-sets.js?v=1.5.76" defer></script>
   <script src="./src/core/ink-mix.js?v=1.5.76" defer></script>
   <script src="./src/core/ink-library.js?v=1.5.76" defer></script>
+  <!-- w4-heatmap --><script src="./src/core/ink-heatmap.js?v=1.5.76" defer></script><!-- end w4-heatmap -->
   <!-- w3-ink-a --><script src="./src/core/pen-coverage.js?v=1.5.76" defer></script><script src="./src/core/stroke-opacity.js?v=1.5.76" defer></script><!-- end w3-ink-a -->
   <!-- end w2-ink-a -->
   <script src="./src/core/pen-studio/store.js?v=1.5.76" defer></script>
@@ -1738,6 +1751,7 @@
   <script src="./src/config/user-wallpaper-recipes.js?v=1.5.76" defer></script>
   <script src="./src/ui/panels/wallpaper-presets.js?v=1.5.76" defer></script>
   <script src="./src/ui/panels/mirror-panel.js?v=1.5.76" defer></script>
+  <!-- w4-heatmap --><script src="./src/ui/ink-heatmap-view.js?v=1.5.76" defer></script><!-- end w4-heatmap -->
   <script src="./src/ui/panels/output-sim.js?v=1.5.76" defer></script>
   <!-- w2-presentation -->
   <script src="./src/config/presentation.js?v=1.5.76" defer></script>
