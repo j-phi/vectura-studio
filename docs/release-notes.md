@@ -4,6 +4,11 @@
 
 The full per-version history. A human-curated summary also lives in [CHANGELOG.md](../CHANGELOG.md).
 
+### 1.5.69 - One mirror per effect, Noise field, falloff rotation
+- **Mirror.** Each Mirror effect holds one mirror; add more with Effect > Mirror. Older multi-axis Mirror effects split into one effect per axis with the same drawing.
+- **Noise displace.** The noises inside it are now a "Noise field" with "Combine with another noise"; Blend shows only where it changes the result.
+- **Falloff rotation.** Edges, Vertical, Band and Noise falloffs rotate with a dial and canvas handles, like Mirror.
+
 ### 1.5.68 - Feature punchlist wave 2
 - **Effects.** Shatter, Split, Warp, Lens, Roughen, Line filter and Image overlay.
 - **Generators.** Truchet Tiles, Aperiodic Tiles, Differential Growth, Cellular Mosaic, Marbling, Radial Rays and Scale Tessellation, plus a Wavetable envelope pack (quantize, spacing laws, jitter, polar fan, dropout).
