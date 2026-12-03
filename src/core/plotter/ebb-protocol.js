@@ -124,6 +124,7 @@
     const pathStartIndices = [];
     const pathStartSteps = [];
     const pathResumeFrom = [];
+    const pathDrawStarts = []; // w4-output-a
     const add = (text) => {
       const r = classifyCommand(text, { ebb: e });
       if (!r.ok) throw new Error(`Refusing to emit blocked EBB command "${text}": ${r.reason}`);
@@ -168,6 +169,7 @@
         pathStartSteps.push({ a1: curSteps.a1, a2: curSteps.a2 });
         pathResumeFrom.push(lines.length);
         down();
+        pathDrawStarts.push(lines.length); // w4-output-a
         for (let i = 1; i < path.length; i++) moveTo(path[i], drawFeed);
         up();
       });
@@ -177,7 +179,7 @@
       moveTo({ x: 0, y: 0 }, last && last.settings && isNum(last.settings.travelFeed) ? last.settings.travelFeed : prof.motion.travelFeed);
     }
     const bounds = job.bounds || null;
-    return { lines, preambleEnd, pathStartSteps, pathResumeFrom, penChangeIndices, pathStartIndices, pathCount: pathStartIndices.length, bounds, bbox: job.bbox || null, ebb: true };
+    return { lines, preambleEnd, pathStartSteps, pathResumeFrom, pathDrawStarts, stepsPerMm: spm, penChangeIndices, pathStartIndices, pathCount: pathStartIndices.length, bounds, bbox: job.bbox || null, ebb: true };
   };
 
   const api = { EBB_DEFAULTS, ebbOf, cmd, mmToSteps, stepsToMm, durationFor, parseReply, classifyCommand, toEbb, MAX_DURATION_MS, ALLOWED };

@@ -563,7 +563,11 @@
 
     _computeResume(job) {
       const idx = this._pathOfLine(job.program, Math.max(0, job.ackedLine));
-      return { pathIndex: idx, lineIndex: Math.max(0, job.ackedLine) };
+      /* w4-output-a */
+      const R = isNode ? require('./plot-resume.js') : (window.Vectura && window.Vectura.PlotResume);
+      const alongMm = R ? R.alongMm(job.program, idx, Math.max(0, job.ackedLine)) : 0;
+      return { pathIndex: idx, lineIndex: Math.max(0, job.ackedLine), pathCount: (job.program.pathStartIndices || []).length, alongMm };
+      /* end w4-output-a */
     }
 
     emergencyStop() {

@@ -999,7 +999,11 @@
       // acked lines run ahead of executed lines by up to the queued planner blocks: rewind conservatively
       const safeLine = job.ackedLine - used - 2;
       const idx = safeLine < ps[0] ? 0 : this._pathOfLine(safeLine);
-      return { pathIndex: idx, lineIndex: ps[idx], ackedLine: job.ackedLine, pathCount: ps.length };
+      /* w4-output-a: how far into the path the plot had got (mm), from the same conservative line */
+      const R = isNode ? require('./plot-resume.js') : (window.Vectura && window.Vectura.PlotResume);
+      const alongMm = R && safeLine >= ps[0] ? R.alongMm(job.gcode, idx, safeLine) : 0;
+      /* end w4-output-a */
+      return { pathIndex: idx, lineIndex: ps[idx], ackedLine: job.ackedLine, pathCount: ps.length, alongMm };
     }
 
     // Tears down the active job (if any); returns the resume point.

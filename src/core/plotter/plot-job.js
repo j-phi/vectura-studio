@@ -717,6 +717,7 @@
     const lines = [];
     const penChangeIndices = [];
     const pathStartIndices = [];
+    const pathDrawStarts = []; // w4-output-a: first line of the drawing moves of each path
 
     const word = (l, v, d) => l + fmt(v, d === undefined ? dec : d);
     const join = (parts) => parts.join(compact ? '' : ' ');
@@ -779,6 +780,7 @@
         if (startLine < 0) startLine = t;
         pathStartIndices.push(startLine);
         penDownTo(s, s.down, 0);
+        pathDrawStarts.push(lines.length); // w4-output-a
         for (let i = 1; i < path.length; i++) {
           const parts = ['G1', word('X', path[i].x), word('Y', path[i].y)];
           if (i === 1) parts.push(feedStr(s.drawFeed));
@@ -800,6 +802,7 @@
       lines,
       penChangeIndices,
       pathStartIndices,
+      pathDrawStarts, // w4-output-a
       pathCount: pathStartIndices.length,
       bounds,
       bbox: job.bbox || null,
