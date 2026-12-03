@@ -124,6 +124,19 @@
     return Boolean(p.regionMapId && IS.store[p.regionMapId]);
   };
 
+  const THEME_BG = ['#121214', '#ffffff', '#fff'];
+  /**
+   * True when the user chose a paper: a stock other than 'none', or a colour that is not a plain theme background.
+   * The dark-theme document background (#121214) is not a paper, so Auto must not flip on it.
+   */
+  const paperChosen = (S) => {
+    const paper = S && S.paper;
+    if (!paper || typeof paper !== 'object') return false;
+    if (paper.type && paper.type !== 'none') return true;
+    const c = String((S && S.bgColor) || paper.color || '').toLowerCase();
+    return Boolean(c) && !THEME_BG.includes(c);
+  };
+
   /**
    * Paper-aware tone inversion. `p.paperInvert`: 'auto' flips when the paper is dark or strongly coloured,
    * 'normal' never flips for paper, 'invert' always flips. A missing key keeps the old Auto-Invert checkbox.
@@ -140,5 +153,5 @@
     return { invert, autoInvert, flipped };
   };
 
-  Vectura.RegionMap = { MAX_REGIONS, BAND_LABELS, quantize, build, ensureMap, paperFlags, bandThresholds };
+  Vectura.RegionMap = { MAX_REGIONS, BAND_LABELS, quantize, build, ensureMap, paperFlags, paperChosen, bandThresholds };
 })(typeof window !== 'undefined' ? window : globalThis);

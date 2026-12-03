@@ -148,7 +148,9 @@
     const S = Vectura.SETTINGS || {};
     const paperColor = (S.paper && S.paper.color) || S.bgColor;
     /* w4-image-a: paper-aware inversion (paperInvert auto / normal / invert); a missing key keeps the old checkbox */
-    const pf = Vectura.RegionMap ? Vectura.RegionMap.paperFlags(p, luminanceOfColor(paperColor)) : { invert: !!p.invert, autoInvert: !!p.autoInvert };
+    // w4-image-a: Auto only reacts to a paper the user chose; the dark-theme document background is not a paper
+    const paperLum = (Vectura.RegionMap && p.paperInvert === 'auto' && !Vectura.RegionMap.paperChosen(S)) ? 1 : luminanceOfColor(paperColor);
+    const pf = Vectura.RegionMap ? Vectura.RegionMap.paperFlags(p, paperLum) : { invert: !!p.invert, autoInvert: !!p.autoInvert };
     const adj = {
       brightness: finite(p.brightness, 0) / 100,
       contrast: finite(p.contrast, 0) / 100,
@@ -158,7 +160,7 @@
       blurMm: Math.max(0, finite(p.blurMm, 0)),
       invert: pf.invert,
       autoInvert: pf.autoInvert,
-      paperLuminance: luminanceOfColor(paperColor),
+      paperLuminance: paperLum, // w4-image-a
     };
     const cell = Math.max(0.25, Math.max(rect.w, rect.h) / 600);
     const key = JSON.stringify([imageKey, img.width, img.height, rect.w, rect.h, cell, adj]);

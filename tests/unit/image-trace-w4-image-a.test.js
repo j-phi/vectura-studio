@@ -167,6 +167,18 @@ describe('Image Trace w4-image-a: paper-aware inversion', () => {
     expect(flat(count(V, { paperInvert: 'normal' }, '#000000'))).toBe(white);
   });
 
+  test('RGR: dark theme background with no paper chosen: Auto equals Never (no flip)', () => {
+    const V = load(true);
+    V.SETTINGS.paper = { type: 'none', color: '#121214' }; V.SETTINGS.bgColor = '#121214';
+    const auto = flat(gen(V, params(V, { paperInvert: 'auto' })));
+    expect(auto).toBe(flat(gen(V, params(V, { paperInvert: 'normal' }))));
+    // the default layer (new layers get Auto) is the same too
+    expect(flat(gen(V, params(V)))).toBe(auto);
+    // a chosen stock, even with the same colour, is a real paper and flips
+    V.SETTINGS.paper = { type: 'cold-press', color: '#121214' };
+    expect(flat(gen(V, params(V, { paperInvert: 'auto' })))).not.toBe(auto);
+  });
+
   test('paperFlags reports the net flip for the panel readout', () => {
     const V = load(true);
     const f = V.RegionMap.paperFlags;

@@ -289,7 +289,7 @@
     const m = /^#?([0-9a-f]{6})$/i.exec(String((S.paper && S.paper.color) || S.bgColor || ''));
     const n = m ? parseInt(m[1], 16) : 0xffffff;
     const lum = (((n >> 16) & 255) * 0.2126 + ((n >> 8) & 255) * 0.7152 + (n & 255) * 0.0722) / 255;
-    return RM.paperFlags(p, lum).flipped;
+    return RM.paperFlags(p, (p.paperInvert === 'auto' && !RM.paperChosen(S)) ? 1 : lum).flipped;
   };
   const adjustments = (p) => ({
     brightness: (Number(p.brightness) || 0) / 100,

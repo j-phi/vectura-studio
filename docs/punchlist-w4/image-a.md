@@ -9,8 +9,8 @@
   - Messages name the fix: no map chosen (Region Map), map still decoding, or more regions than styles ("add styles").
   - Panel: "Regions" section (mode, band edges, region map row with swatches), region dot and name on each stack row.
   - Strokes carry `meta.region`.
-- **Paper-aware tone** (`paperInvert`: auto / normal / invert, default auto for new layers). Auto flips the tone mapping when the paper is dark or strongly
-  coloured (luminance below the existing `darkPaperThreshold`), so light ink draws the bright parts. "Never flip" and "Always flip" are the override.
+- **Paper-aware tone** (`paperInvert`: auto / normal / invert, default auto for new layers). Auto flips the tone mapping when a paper the user chose is dark or strongly
+  coloured (luminance below the existing `darkPaperThreshold`). A chosen paper is a stock other than None, or a colour that is not a plain theme background; the dark-theme document background (#121214) is not a paper, so Auto acts like Never there, so light ink draws the bright parts. "Never flip" and "Always flip" are the override.
   Saved layers without the key keep the old Auto-Invert checkbox (shown only for them). Style thumbnails now follow the same flip, so the preview matches.
 - Preset: `imagetrace-tone-band-regions` (waves, hatch, cross-hatch by band).
 - With regions off and no `paperInvert` key, output is byte-identical to the build without the new module (test).
@@ -40,7 +40,7 @@ tone automatically on dark or coloured paper so light ink draws the bright parts
 - A map colour assignment cannot be reordered (dark to light only). Anti-aliased maps with very small areas (under 2 %) merge into the nearest colour.
 - Ink separation and the residual stack still work with regions, but the region lookup uses the base tone, not each ink's tone.
 - Paper flip uses luminance only: a mid-tone saturated paper (luminance near 0.5) is a coin toss; use the override.
-- New layers on the default dark paper now flip by default (Paper Tone = Auto). Old saved layers do not change.
+- A paper colour picked by hand that equals a theme background (#121214 or #ffffff) with stock None counts as no paper.
 - Live check used synthetic pictures (shaded disc, painted map), not a real photograph.
 
 ## PRH ideas
