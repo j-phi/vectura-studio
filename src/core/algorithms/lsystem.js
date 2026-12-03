@@ -105,6 +105,14 @@
     ground: p.ground === true,
     groundExtent: clamp(finite(p.groundExtent, 110), 50, 200),
     seed: Math.round(finite(p.seed, 1)),
+    // w4-creative: each default reproduces the previous drawing exactly.
+    leafStyle: ['none', 'dot', 'leaf'].includes(p.leafStyle) ? p.leafStyle : 'none',
+    leafSize: clamp(finite(p.leafSize, 2.5), 0.5, 15),
+    symmetry: clamp(Math.round(finite(p.symmetry, 1)), 1, 12),
+    gravity: clamp(finite(p.gravity, 0), -45, 45),
+    turnBias: clamp(finite(p.turnBias, 0), -0.6, 0.6),
+    rotation: clamp(finite(p.rotation, 0), -180, 180),
+    pruning: clamp(finite(p.pruning, 0), 0, 90),
   });
 
   // Weighted pick from a list of alternatives with a seeded rng.
@@ -158,7 +166,15 @@
     let x = 0; let y = 0; let h = grammar.startHeading === undefined ? UP : grammar.startHeading; let depth = 0; let maxDepth = 0;
     let line = null;
     const lines = [];
+    const tips = [];
     let segments = 0; let capped = false;
+    const bias = finite(cfg.turnBias, 0);
+    const turnPlus = bias ? turn * (1 + bias) : turn;
+    const turnMinus = bias ? turn * (1 - bias) : turn;
+    const gravity = finite(cfg.gravity, 0);
+    const pruning = finite(cfg.pruning, 0) / 100;
+    // Pruning has its own rng, so the branches it keeps draw as they did before.
+    const pruneRng = pruning > 0 ? new Vectura.SeededRNG(finite(cfg.seed, 1) * 3571 + 7) : null;
     const flush = () => { if (line && line.pts.length > 1) lines.push(line); line = null; };
     for (let k = 0; k < str.length; k++) {
       const ch = str[k];
@@ -170,6 +186,11 @@
           const target = cfg.wind > 0 ? 0 : Math.PI;
           h += Math.abs(cfg.wind) * RAD * 0.12 * (0.4 + Math.min(depth, 8) * 0.15) * Math.sin(target - h);
         }
+        if (gravity !== 0) {
+          // Gravity: positive pulls the heading down (weeping), negative lifts it up (reaching).
+          const target = gravity > 0 ? Math.PI / 2 : -Math.PI / 2;
+          h += Math.abs(gravity) * RAD * 0.4 * (0.4 + Math.min(depth, 8) * 0.2) * Math.sin(target - h);
+        }
         if (!line) line = { pts: [{ x, y }], depth };
         x += Math.cos(h) * len; y += Math.sin(h) * len;
         line.pts.push({ x, y });
@@ -177,15 +198,33 @@
         flush();
         const len = Math.pow(cfg.stepDecay, depth) * moveScale;
         x += Math.cos(h) * len; y += Math.sin(h) * len;
-      } else if (ch === '+') h += turn + jitter * gauss();
-      else if (ch === '-') h -= turn + jitter * gauss();
+      } else if (ch === '+') h += turnPlus + jitter * gauss();
+      else if (ch === '-') h -= turnMinus + jitter * gauss();
       else if (ch === '|') h += Math.PI;
       else if (ch === '^') h = UP;
-      else if (ch === '[') { flush(); stack.push({ x, y, h, depth }); depth++; if (depth > maxDepth) maxDepth = depth; }
-      else if (ch === ']') { flush(); const t = stack.pop(); if (t) { x = t.x; y = t.y; h = t.h; depth = t.depth; } }
+      else if (ch === '[') {
+        if (pruneRng && pruneRng.nextFloat() < pruning) {
+          // Skip the whole bracketed branch.
+          let level = 1;
+          while (level > 0 && k + 1 < str.length) {
+            k++;
+            if (str[k] === '[') level++;
+            else if (str[k] === ']') level--;
+          }
+          continue;
+        }
+        flush(); stack.push({ x, y, h, depth }); depth++; if (depth > maxDepth) maxDepth = depth;
+      } else if (ch === ']') { flush(); const t = stack.pop(); if (t) { x = t.x; y = t.y; h = t.h; depth = t.depth; } }
     }
     flush();
-    return { lines, maxDepth, segments, capped };
+    // Tips (for Leaves): line ends where no other line starts, so nothing grows on from them.
+    const key = (q) => `${Math.round(q.x * 1e6)},${Math.round(q.y * 1e6)}`;
+    const starts = new Set(cfg.leafStyle && cfg.leafStyle !== 'none' ? lines.map((l) => key(l.pts[0])) : []);
+    if (starts.size) lines.forEach((l) => {
+      const b = l.pts[l.pts.length - 1]; const a = l.pts[l.pts.length - 2];
+      if (!starts.has(key(b))) tips.push({ x: b.x, y: b.y, h: Math.atan2(b.y - a.y, b.x - a.x) });
+    });
+    return { lines, tips, maxDepth, segments, capped };
   };
 
   // Offset a polyline sideways (neighbour-direction normal at each vertex).
@@ -225,6 +264,19 @@
       if (!notices.length) notices.push({ code: 'empty', message: 'The grammar draws nothing. Check the axiom, and raise Iterations.' });
       return { paths: [], notices, cfg, derived: dv, segments: turtle.segments, points: 0 };
     }
+    // Rotation and Radial Symmetry turn copies of the drawing about the turtle origin (the plant's base).
+    if (cfg.symmetry > 1 || cfg.rotation !== 0) {
+      const lines = []; const tips = [];
+      for (let c = 0; c < cfg.symmetry; c++) {
+        const a = (cfg.rotation + (c * 360) / cfg.symmetry) * RAD;
+        const ca = Math.cos(a); const sa = Math.sin(a);
+        const rot = (q) => ({ x: q.x * ca - q.y * sa, y: q.x * sa + q.y * ca });
+        turtle.lines.forEach((l) => lines.push({ pts: l.pts.map(rot), depth: l.depth }));
+        turtle.tips.forEach((t) => tips.push({ ...rot(t), h: t.h + a }));
+      }
+      turtle.lines = lines;
+      turtle.tips = tips;
+    }
     let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
     turtle.lines.forEach((l) => l.pts.forEach((q) => {
       if (q.x < x0) x0 = q.x;
@@ -236,7 +288,7 @@
     const availW = (dW * cfg.size) / 100; const availH = (dH * cfg.size) / 100;
     const scale = Math.min(availW / bw, availH / bh);
     const cx = m + dW / 2;
-    const onGround = grammar.anchor === 'ground';
+    const onGround = grammar.anchor === 'ground' && cfg.symmetry === 1 && cfg.rotation === 0;
     const baseY = onGround ? m + dH / 2 + (bh * scale) / 2 : m + dH / 2;
     const ox = cx - ((x0 + x1) / 2) * scale;
     const oy = onGround ? baseY - y1 * scale : baseY - ((y0 + y1) / 2) * scale;
@@ -254,6 +306,35 @@
         paths.push(path.map((q) => ({ x: q.x, y: q.y })));
       }
       if (overBudget) break;
+    }
+    if (cfg.leafStyle !== 'none' && !overBudget) {
+      // Leaves: one closed shape per branch tip, Leaf Size in mm (it does not scale with the plant).
+      const L = cfg.leafSize;
+      for (const t of turtle.tips) {
+        const px = t.x * scale + ox; const py = t.y * scale + oy;
+        const leaf = [];
+        if (cfg.leafStyle === 'dot') {
+          for (let s = 0; s < 16; s++) {
+            const a = (s / 16) * Math.PI * 2;
+            leaf.push({ x: px + Math.cos(a) * (L / 2), y: py + Math.sin(a) * (L / 2) });
+          }
+        } else {
+          const dx = Math.cos(t.h); const dy = Math.sin(t.h);
+          const W = L * 0.22;
+          for (let s = 0; s <= 10; s++) {
+            const u = s / 10; const w = Math.sin(Math.PI * u) * W;
+            leaf.push({ x: px + dx * u * L - dy * w, y: py + dy * u * L + dx * w });
+          }
+          for (let s = 9; s >= 1; s--) {
+            const u = s / 10; const w = Math.sin(Math.PI * u) * W;
+            leaf.push({ x: px + dx * u * L + dy * w, y: py + dy * u * L - dx * w });
+          }
+        }
+        leaf.push({ x: leaf[0].x, y: leaf[0].y });
+        if (points + leaf.length > MAX_POINTS) { overBudget = true; break; }
+        points += leaf.length;
+        paths.push(leaf);
+      }
     }
     if (overBudget) {
       notices.push({ code: 'points', message: `Point limit ${fmt(MAX_POINTS)} reached; the drawing is cut short. Lower Iterations or Taper Passes.` });
@@ -280,6 +361,7 @@
     bounds && bounds.width, bounds && bounds.height, bounds && bounds.m,
     p.grammar, p.axiom, p.rules, p.iterations, p.angleAdjust, p.angleJitter, p.lengthJitter, p.stepDecay, p.wind,
     p.taperPasses, p.taper, p.passGap, p.size, p.ground, p.groundExtent, p.seed,
+    p.leafStyle, p.leafSize, p.symmetry, p.gravity, p.turnBias, p.rotation, p.pruning,
   ]);
 
   window.Vectura.AlgorithmRegistry.lsystem = {

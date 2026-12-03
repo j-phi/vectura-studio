@@ -122,5 +122,117 @@
     return out;
   };
 
-  Vectura.TrackJoin = { join };
+  // ---- composition helpers (shared by Truchet and Aperiodic tiles) ------------------------------
+
+  const CLIP_SHAPES = ['page', 'circle', 'hexagon', 'octagon', 'decagon', 'star'];
+  const CLIP_SIDES = { hexagon: 6, octagon: 8, decagon: 10 };
+
+  // A clip shape centred on (cx, cy) with radius r, turned by rot radians. 'page' (or unknown) returns null.
+  const makeClip = (shape, cx, cy, r, rot = 0) => {
+    if (!CLIP_SHAPES.includes(shape) || shape === 'page' || !(r > 0)) return null;
+    const bbox = { x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r };
+    if (shape === 'circle') return { kind: 'circle', cx, cy, r, bbox };
+    const pts = [];
+    if (shape === 'star') {
+      for (let i = 0; i < 10; i++) {
+        const a = rot - Math.PI / 2 + (i * Math.PI) / 5;
+        const rr = i % 2 ? r * 0.5 : r;
+        pts.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr });
+      }
+    } else {
+      const n = CLIP_SIDES[shape];
+      for (let i = 0; i < n; i++) {
+        const a = rot - Math.PI / 2 + (i * 2 * Math.PI) / n;
+        pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+      }
+    }
+    return { kind: 'poly', pts, bbox };
+  };
+
+  const insideClip = (clip, pt) => {
+    if (!clip) return true;
+    if (clip.kind === 'circle') return Math.hypot(pt.x - clip.cx, pt.y - clip.cy) <= clip.r + 1e-9;
+    const pts = clip.pts;
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const a = pts[i];
+      const b = pts[j];
+      if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+    }
+    return inside;
+  };
+
+  // Parameters t in (0, 1) where segment a->b crosses the clip boundary.
+  const crossings = (clip, a, b) => {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const out = [];
+    if (clip.kind === 'circle') {
+      const fx = a.x - clip.cx;
+      const fy = a.y - clip.cy;
+      const A = dx * dx + dy * dy;
+      if (A < 1e-18) return out;
+      const B = 2 * (fx * dx + fy * dy);
+      const C = fx * fx + fy * fy - clip.r * clip.r;
+      const disc = B * B - 4 * A * C;
+      if (disc <= 0) return out;
+      const sq = Math.sqrt(disc);
+      [(-B - sq) / (2 * A), (-B + sq) / (2 * A)].forEach((t) => { if (t > 1e-9 && t < 1 - 1e-9) out.push(t); });
+      return out;
+    }
+    const pts = clip.pts;
+    for (let i = 0; i < pts.length; i++) {
+      const c = pts[i];
+      const d = pts[(i + 1) % pts.length];
+      const sx = d.x - c.x;
+      const sy = d.y - c.y;
+      const den = dx * sy - dy * sx;
+      if (Math.abs(den) < 1e-12) continue;
+      const t = ((c.x - a.x) * sy - (c.y - a.y) * sx) / den;
+      const u = ((c.x - a.x) * dy - (c.y - a.y) * dx) / den;
+      if (t > 1e-9 && t < 1 - 1e-9 && u >= 0 && u <= 1) out.push(t);
+    }
+    return out.sort((p, q) => p - q);
+  };
+
+  // Clip a polyline to a clip shape; returns the runs that lie inside (straight segments stay exact).
+  const clipToShape = (pts, clip) => {
+    if (!clip) return [pts];
+    const runs = [];
+    let run = null;
+    const close = () => { if (run && run.length > 1) runs.push(run); run = null; };
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      const ts = [0, ...crossings(clip, a, b), 1];
+      for (let k = 1; k < ts.length; k++) {
+        const t0 = ts[k - 1];
+        const t1 = ts[k];
+        const tm = (t0 + t1) / 2;
+        const keep = insideClip(clip, { x: a.x + (b.x - a.x) * tm, y: a.y + (b.y - a.y) * tm });
+        if (!keep) { close(); continue; }
+        const p0 = t0 === 0 ? a : { x: a.x + (b.x - a.x) * t0, y: a.y + (b.y - a.y) * t0 };
+        const p1 = t1 === 1 ? b : { x: a.x + (b.x - a.x) * t1, y: a.y + (b.y - a.y) * t1 };
+        if (!run) run = [{ x: p0.x, y: p0.y }];
+        run.push({ x: p1.x, y: p1.y });
+        if (t1 < 1) close();
+      }
+    }
+    close();
+    return runs;
+  };
+
+  // Order-free seeded hash of a position: the same point and seed always give the same value in [0, 1).
+  const hash01 = (x, y, seed = 0, salt = 0) => {
+    let h = Math.imul(Math.round(x * 100) | 0, 0x27d4eb2d) ^ Math.imul(Math.round(y * 100) | 0, 0x165667b1);
+    h = Math.imul(h ^ (Math.round(seed) | 0), 0x9e3779b1) ^ Math.imul(salt | 0, 0x85ebca6b);
+    h ^= h >>> 15;
+    h = Math.imul(h, 0x2c1b3c6d);
+    h ^= h >>> 12;
+    h = Math.imul(h, 0x297a2d39);
+    h ^= h >>> 15;
+    return (h >>> 0) / 4294967296;
+  };
+
+  Vectura.TrackJoin = { join, CLIP_SHAPES, makeClip, insideClip, clipToShape, hash01 };
 })();

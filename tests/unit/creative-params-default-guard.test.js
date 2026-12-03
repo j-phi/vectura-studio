@@ -16,6 +16,7 @@ const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
 const FIXTURE = path.join(__dirname, '..', 'fixtures', 'creative-params-default-signatures.json');
 const UPDATE = process.env.CREATIVE_GUARD_UPDATE === '1';
+const FIXED_SEED = 4242;
 
 const TYPES = [
   'aperiodic', 'curveShape', 'truchet', 'cellMosaic', 'conformal', 'diffGrowth', 'isoVoxel', 'lsystem',
@@ -56,10 +57,10 @@ describe('w4-creative: factory Defaults and bundled presets draw exactly as befo
     const engine = new V.VectorEngine();
     const id = engine.addLayer(type);
     const layer = engine.getLayerById(id);
-    if (presetParams) {
-      Object.assign(layer.params, JSON.parse(JSON.stringify(presetParams)));
-      engine.generate(id);
-    }
+    // New layers draw a random seed (src/core/layer.js); pin it so the signature is stable.
+    layer.params.seed = FIXED_SEED;
+    if (presetParams) Object.assign(layer.params, JSON.parse(JSON.stringify(presetParams)));
+    engine.generate(id);
     return signature(layer.paths);
   };
 
@@ -79,7 +80,7 @@ describe('w4-creative: factory Defaults and bundled presets draw exactly as befo
     const actual = {};
     cases().forEach(({ key, type, params }) => { actual[key] = render(type, params); });
     if (UPDATE) {
-      const merged = { ...fixture, ...actual };
+      const merged = { ...actual };
       fs.writeFileSync(FIXTURE, `${JSON.stringify(merged, null, 2)}\n`);
       return;
     }

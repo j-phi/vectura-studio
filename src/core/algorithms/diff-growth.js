@@ -61,31 +61,61 @@
       startSize: clamp(finite(p.startSize, 12), 2, 100),
       noiseInfluence: clamp(finite(p.noiseInfluence, 0.5), 0, 1),
       seed: Math.round(finite(p.seed, 1)),
+      // w4-creative: each default reproduces the previous growth exactly.
+      startLobes: clamp(Math.round(finite(p.startLobes, 0)), 0, 16),
+      startX: clamp(finite(p.startX, 50), 0, 100),
+      startY: clamp(finite(p.startY, 50), 0, 100),
+      anisotropy: clamp(finite(p.anisotropy, 0), -0.9, 0.9),
+      anisoAngle: finite(p.anisoAngle, 0),
+      radialGrowth: clamp(finite(p.radialGrowth, 0), -1, 1),
+      brownian: clamp(finite(p.brownian, 0), 0, 1),
+      outlineCount: clamp(Math.round(finite(p.outlineCount, 1)), 1, 8),
+      outlineGap: clamp(finite(p.outlineGap, 0.8), 0.1, 6),
     };
   };
+
+  // Start position: Start X / Y move the seed across the boundary box (50 / 50 = the centre).
+  const startCentre = (cfg, bnd) => ({
+    x: bnd.cx + ((finite(cfg.startX, 50) - 50) / 100) * (bnd.x1 - bnd.x0),
+    y: bnd.cy + ((finite(cfg.startY, 50) - 50) / 100) * (bnd.y1 - bnd.y0),
+  });
 
   const initialNodes = (cfg, bnd, rng) => {
     const s = cfg.spacing;
     const xs = [];
     const ys = [];
     const jitter = s * 0.06;
+    const c = startCentre(cfg, bnd);
+    const offset = c.x !== bnd.cx || c.y !== bnd.cy;
+    const lobes = finite(cfg.startLobes, 0);
     if (cfg.startShape === 'line') {
-      const half = Math.min(cfg.startSize / 2, (bnd.x1 - bnd.x0) / 2 - s);
+      const half = offset
+        ? Math.max(s * 2, Math.min(cfg.startSize / 2, Math.min(c.x - bnd.x0, bnd.x1 - c.x) - s))
+        : Math.min(cfg.startSize / 2, (bnd.x1 - bnd.x0) / 2 - s);
       const n = Math.max(4, Math.round((half * 2) / s));
       for (let i = 0; i <= n; i++) {
-        xs.push(bnd.cx - half + (2 * half * i) / n);
-        ys.push(bnd.cy + (rng.nextFloat() - 0.5) * jitter * 2);
+        xs.push(c.x - half + (2 * half * i) / n);
+        // Start Lobes bends the open line into a sine wave with that many half-waves.
+        const wave = lobes > 0 ? Math.sin((i / n) * Math.PI * lobes) * half * 0.25 : 0;
+        ys.push(c.y + wave + (rng.nextFloat() - 0.5) * jitter * 2);
       }
     } else {
-      const maxR = bnd.kind === 'circle' ? bnd.r - s : Math.min(bnd.x1 - bnd.x0, bnd.y1 - bnd.y0) / 2 - s;
-      const r = clamp(cfg.startSize / 2, s, Math.max(s, maxR));
-      const n = Math.max(12, Math.round((TAU * r) / s));
+      let maxR = bnd.kind === 'circle' ? bnd.r - s : Math.min(bnd.x1 - bnd.x0, bnd.y1 - bnd.y0) / 2 - s;
+      if (offset) {
+        maxR = bnd.kind === 'circle'
+          ? bnd.r - Math.hypot(c.x - bnd.cx, c.y - bnd.cy) - s
+          : Math.min(c.x - bnd.x0, bnd.x1 - c.x, c.y - bnd.y0, bnd.y1 - c.y) - s;
+      }
+      // A lobed start reaches out to r x (1 + 0.45), so shrink it to stay inside the boundary.
+      const reach = lobes > 0 ? 1.45 : 1;
+      const r = clamp(cfg.startSize / 2, s, Math.max(s, maxR / reach));
+      const n = Math.max(12, Math.round((TAU * r * (lobes > 0 ? 1.4 : 1)) / s));
       const phase = rng.nextFloat() * TAU;
       for (let i = 0; i < n; i++) {
         const a = phase + (i / n) * TAU;
-        const rr = r + (rng.nextFloat() - 0.5) * jitter * 2;
-        xs.push(bnd.cx + Math.cos(a) * rr);
-        ys.push(bnd.cy + Math.sin(a) * rr);
+        const rr = r * (lobes > 0 ? 1 + 0.45 * Math.sin(lobes * (a - phase)) : 1) + (rng.nextFloat() - 0.5) * jitter * 2;
+        xs.push(c.x + Math.cos(a) * rr);
+        ys.push(c.y + Math.sin(a) * rr);
       }
     }
     return { xs, ys };
@@ -104,6 +134,12 @@
     const rep = cfg.repulsion * s * 0.12;
     const cosC = Math.cos(cfg.curl * 1.1);
     const sinC = Math.sin(cfg.curl * 1.1);
+    const aniso = finite(cfg.anisotropy, 0);
+    const anCos = Math.cos((finite(cfg.anisoAngle, 0) * Math.PI) / 180);
+    const anSin = Math.sin((finite(cfg.anisoAngle, 0) * Math.PI) / 180);
+    // Brownian: a seeded random kick per node per step (its own rng, so the growth picks keep their sequence).
+    const jolt = finite(cfg.brownian, 0) * s * 0.15;
+    const jitterRng = new Vectura.SeededRNG(finite(cfg.seed, 1) * 104729 + 71);
 
     let { xs, ys } = initialNodes(cfg, bnd, rng);
     let n = xs.length;
@@ -212,6 +248,13 @@
             }
           }
         }
+        if (aniso !== 0) {
+          // Anisotropy: scale the push along the axis by (1 + a) and across it by (1 - a).
+          const along = (rx * anCos + ry * anSin) * (1 + aniso);
+          const across = (-rx * anSin + ry * anCos) * (1 - aniso);
+          rx = along * anCos - across * anSin;
+          ry = along * anSin + across * anCos;
+        }
         const m = mod[i];
         fx[i] = ax + (rx * cosC - ry * sinC) * m;
         fy[i] = ay + (rx * sinC + ry * cosC) * m;
@@ -222,6 +265,10 @@
         let dy = fy[i];
         const mag = Math.hypot(dx, dy);
         if (mag > maxStep) { dx = (dx / mag) * maxStep; dy = (dy / mag) * maxStep; }
+        if (jolt > 0) {
+          dx += (jitterRng.nextFloat() - 0.5) * 2 * jolt;
+          dy += (jitterRng.nextFloat() - 0.5) * 2 * jolt;
+        }
         xs[i] += dx;
         ys[i] += dy;
         project(i);
@@ -353,9 +400,31 @@
     bounds && bounds.width, bounds && bounds.height, bounds && bounds.m,
     p.boundary, p.boundarySize, p.startShape, p.startSize, p.spacing, p.iterations, p.maxNodes,
     p.attraction, p.repulsion, p.growth, p.alignment, p.curl, p.noiseInfluence, p.seed, p.noises,
+    p.startLobes, p.startX, p.startY, p.anisotropy, p.anisoAngle, p.radialGrowth, p.brownian,
   ]);
 
-  const buildModulator = (p, noise, cfg) => {
+  // Radial Growth: positive grows (and repels) faster near the boundary wall, negative near the centre.
+  const buildRadial = (cfg, bnd) => {
+    if (!cfg.radialGrowth) return null;
+    const hw = Math.max(1e-6, (bnd.x1 - bnd.x0) / 2);
+    const hh = Math.max(1e-6, (bnd.y1 - bnd.y0) / 2);
+    return (x, y) => {
+      const dn = bnd.kind === 'circle'
+        ? Math.hypot(x - bnd.cx, y - bnd.cy) / Math.max(1e-6, bnd.r)
+        : Math.max(Math.abs(x - bnd.cx) / hw, Math.abs(y - bnd.cy) / hh);
+      return clamp(1 + cfg.radialGrowth * (clamp(dn, 0, 1) * 2 - 1) * 0.9, 0.1, 2);
+    };
+  };
+
+  const buildModulator = (p, noise, cfg, bnd) => {
+    const noiseMod = buildNoiseModulator(p, noise, cfg);
+    const radial = bnd ? buildRadial(cfg, bnd) : null;
+    if (!radial) return noiseMod;
+    if (!noiseMod) return radial;
+    return (x, y) => clamp(noiseMod(x, y) * radial(x, y), 0.1, 2);
+  };
+
+  const buildNoiseModulator = (p, noise, cfg) => {
     const layers = (Array.isArray(p.noises) ? p.noises : []).filter((nl) => nl && nl.enabled !== false);
     if (!layers.length || cfg.noiseInfluence <= 0 || !Vectura.NoiseRack) return null;
     const rack = Vectura.NoiseRack.createEvaluator({ noise, seed: p.seed ?? 0 });
@@ -378,21 +447,37 @@
       const cfg = normalize(p);
       const bnd = resolveBoundary(p, bounds);
       const seeded = new Vectura.SeededRNG(cfg.seed * 7919 + 13);
-      const result = simulate(cfg, bnd, seeded, buildModulator(p, noise, cfg));
+      const result = simulate(cfg, bnd, seeded, buildModulator(p, noise, cfg, bnd));
       const notice = buildNotice(cfg, result);
       noticeCache.set(signature(p, bounds), notice);
       if (noticeCache.size > 32) noticeCache.delete(noticeCache.keys().next().value);
-      const path = [];
-      for (let i = 0; i < result.n; i++) path.push({ x: result.xs[i], y: result.ys[i] });
-      if (result.closed && path.length) path.push({ x: path[0].x, y: path[0].y });
-      path.meta = {
+      const meta = () => ({
         algorithm: 'diffGrowth',
         nodes: result.n,
         iterations: result.iterationsRun,
         ...(result.closed ? { closed: true } : {}),
         ...(p.curves === true ? {} : { straight: true }),
-      };
-      return [path];
+      });
+      const passes = cfg.outlineCount;
+      const out = [];
+      for (let k = 0; k < passes; k++) {
+        // Outline Passes: parallel copies of the grown curve, Outline Gap apart, centred on it.
+        const d = passes === 1 ? 0 : (k - (passes - 1) / 2) * cfg.outlineGap;
+        const path = [];
+        for (let i = 0; i < result.n; i++) {
+          if (d === 0) { path.push({ x: result.xs[i], y: result.ys[i] }); continue; }
+          const a = result.closed ? (i + result.n - 1) % result.n : Math.max(0, i - 1);
+          const b = result.closed ? (i + 1) % result.n : Math.min(result.n - 1, i + 1);
+          const tx = result.xs[b] - result.xs[a];
+          const ty = result.ys[b] - result.ys[a];
+          const l = Math.hypot(tx, ty) || 1;
+          path.push({ x: result.xs[i] - (ty / l) * d, y: result.ys[i] + (tx / l) * d });
+        }
+        if (result.closed && path.length) path.push({ x: path[0].x, y: path[0].y });
+        path.meta = meta();
+        out.push(path);
+      }
+      return out;
     },
     getNotice: (p, bounds) => {
       const cfg = normalize(p || {});

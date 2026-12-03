@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Bowed Ellipse",
+  "meta": {
+    "presetId": "stitch-bowed-ellipse",
+    "group": "Creative",
+    "system": "stitch",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "stitch",
+      "params": {
+        "curveType": "circle",
+        "points": 160,
+        "step": 2,
+        "offset": 0,
+        "guideSize": 90,
+        "guideAspect": 150,
+        "stepLayers": 3,
+        "threadBow": 25
+      }
+    }
+  ]
+}

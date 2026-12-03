@@ -132,4 +132,12 @@
     rasterPlane:
       'Samples a height source — a built-in relief, a preloaded noise image, an imported picture, or a canvas you paint by hand — and projects it as line relief, deformed mesh, raster topography, or extruded bars.',
   };
+  /* w4-creative: About text for the two generators that gained the most range. */
+  Object.assign(window.Vectura.DESCRIPTIONS, {
+    curveShape:
+      'One parametric motif (star, heart, rose, polygon, superformula or gear) that you can repeat and vary. Echoes shrink, twist, drift and morph the motif, and can join into one spiral line. Ring Copies place it around the centre. Ripple, Wobble and Copy Jitter give each copy its own seeded shape. Every value stays editable after you place it.',
+    aperiodic:
+      'Tilings that never repeat: Penrose rhombs (P3), Penrose kites and darts (P2) and Ammann-Beenker, grown by deflation. Draw each tile as an outline (every shared edge plots once), connected arc tracks, inset rings, Hankin star strapwork, centre spokes, vertex dots or hatching. Clip the patch to a circle or polygon, bend it with Lens and Warp, and scatter or drop tiles with a seed.',
+  });
+  /* end w4-creative */
 })();

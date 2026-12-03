@@ -441,6 +441,34 @@
         "params": {}
       },
       {
+        "id": "aperiodic-fisheye-hatch",
+        "name": "Fisheye Hatch",
+        "preset_system": "aperiodic",
+        "group": "Studies",
+        "params": {
+          "tiling": "penroseP3",
+          "tileScale": 16,
+          "lens": -70,
+          "hatchMode": "large",
+          "hatchSpacing": 1.5
+        }
+      },
+      {
+        "id": "aperiodic-girih-stars",
+        "name": "Girih Stars",
+        "preset_system": "aperiodic",
+        "group": "Ornament",
+        "params": {
+          "tiling": "penroseP3",
+          "tileScale": 16,
+          "drawOutline": false,
+          "drawStrap": true,
+          "contactAngle": 72,
+          "clipShape": "decagon",
+          "clipSize": 100
+        }
+      },
+      {
         "id": "aperiodic-kites-and-darts",
         "name": "Kites and Darts",
         "preset_system": "aperiodic",
@@ -463,6 +491,20 @@
           "drawOutline": true,
           "drawInset": true,
           "insetAmount": 35
+        }
+      },
+      {
+        "id": "aperiodic-octagram-bands",
+        "name": "Octagram Bands",
+        "preset_system": "aperiodic",
+        "group": "Ornament",
+        "params": {
+          "tiling": "ammannBeenker",
+          "tileScale": 16,
+          "drawOutline": false,
+          "drawStrap": true,
+          "contactAngle": 67.5,
+          "strapWidth": 8
         }
       },
       {
@@ -598,6 +640,57 @@
         }
       },
       {
+        "id": "cellmosaic-bubble-hive",
+        "name": "Bubble Hive",
+        "preset_system": "cellMosaic",
+        "group": "Mosaic",
+        "params": {
+          "cells": 260,
+          "sizeField": "radial",
+          "sizeRatio": 5,
+          "invertField": true,
+          "cellStyle": "circles",
+          "contours": 3,
+          "contourSpacing": 1,
+          "clipShape": "hexagon",
+          "seed": 2
+        }
+      },
+      {
+        "id": "cellmosaic-combed-stone",
+        "name": "Combed Stone",
+        "preset_system": "cellMosaic",
+        "group": "Mosaic",
+        "params": {
+          "cells": 180,
+          "stretch": 3,
+          "stretchAngle": 30,
+          "contours": 5,
+          "contourSpacing": 0.9,
+          "contourBySize": 1,
+          "dropout": 12,
+          "fillet": 2.5,
+          "seed": 8
+        }
+      },
+      {
+        "id": "cellmosaic-hatched-quilt",
+        "name": "Hatched Quilt",
+        "preset_system": "cellMosaic",
+        "group": "Mosaic",
+        "params": {
+          "cells": 140,
+          "sizeRatio": 5,
+          "cellStyle": "hatch",
+          "hatchAngle": 45,
+          "hatchJitter": 90,
+          "contourSpacing": 1.3,
+          "gap": 1.8,
+          "clipShape": "circle",
+          "seed": 3
+        }
+      },
+      {
         "id": "cellmosaic-noise-cobbles",
         "name": "Noise Cobbles",
         "preset_system": "cellMosaic",
@@ -677,6 +770,23 @@
         }
       },
       {
+        "id": "conformal-airfoil-flow",
+        "name": "Airfoil Flow",
+        "preset_system": "conformal",
+        "group": "Geometric",
+        "params": {
+          "mapType": "joukowski",
+          "airfoilCamber": 0.15,
+          "airfoilThickness": 0.12,
+          "scale": 42,
+          "extent": 3,
+          "uLines": 20,
+          "vLines": 24,
+          "focusDensity": 0,
+          "clip": "page"
+        }
+      },
+      {
         "id": "conformal-bipolar-dipole",
         "name": "Bipolar Dipole",
         "preset_system": "conformal",
@@ -691,6 +801,19 @@
           "focusDensity": 0.5,
           "clip": "disc",
           "clipRadius": 92
+        }
+      },
+      {
+        "id": "conformal-dotted-dipole",
+        "name": "Dotted Dipole",
+        "preset_system": "conformal",
+        "group": "Geometric",
+        "params": {
+          "mapType": "bipolar",
+          "lineStyle": "dotted",
+          "lineDashLength": 1.6,
+          "uLines": 18,
+          "vLines": 20
         }
       },
       {
@@ -749,6 +872,39 @@
         }
       },
       {
+        "id": "conformal-stretch-dash-spiral",
+        "name": "Stretch Dash Spiral",
+        "preset_system": "conformal",
+        "group": "Geometric",
+        "params": {
+          "mapType": "logPolar",
+          "output": "dashes",
+          "dashScale": "stretch",
+          "dashJitter": 35,
+          "dashRows": 22,
+          "dashCols": 30,
+          "dashLength": 3,
+          "clipRadius": 95
+        }
+      },
+      {
+        "id": "curveshape-gear-spiral",
+        "name": "Gear Spiral",
+        "preset_system": "curveShape",
+        "group": "Creative",
+        "params": {
+          "kind": "gear",
+          "points": 12,
+          "toothDepth": 0.22,
+          "cornerRound": 0.35,
+          "size": 95,
+          "echoCount": 16,
+          "echoEndSize": 8,
+          "echoTwist": 4,
+          "spiralPath": true
+        }
+      },
+      {
         "id": "curveshape-heart",
         "name": "Heart",
         "preset_system": "curveShape",
@@ -796,6 +952,42 @@
         }
       },
       {
+        "id": "curveshape-star-vortex",
+        "name": "Star Vortex",
+        "preset_system": "curveShape",
+        "group": "Creative",
+        "params": {
+          "kind": "star",
+          "points": 5,
+          "innerRatio": 0.4,
+          "size": 95,
+          "echoCount": 22,
+          "echoEndSize": 6,
+          "echoTwist": 6,
+          "echoMorph": 90
+        }
+      },
+      {
+        "id": "curveshape-superformula-wreath",
+        "name": "Superformula Wreath",
+        "preset_system": "curveShape",
+        "group": "Creative",
+        "params": {
+          "kind": "superformula",
+          "sfM": 7,
+          "sfN1": 0.6,
+          "sfN2": 1.6,
+          "sfN3": 1.6,
+          "size": 22,
+          "ringCount": 12,
+          "ringRadius": 300,
+          "wobble": 12,
+          "wobbleScale": 5,
+          "copyJitter": 25,
+          "variationSeed": 7
+        }
+      },
+      {
         "id": "diffgrowth-brain-fold",
         "name": "Brain Fold",
         "preset_system": "diffGrowth",
@@ -827,6 +1019,40 @@
           "curl": 0.25,
           "repulsion": 0.7,
           "seed": 7
+        }
+      },
+      {
+        "id": "diffgrowth-combed-current",
+        "name": "Combed Current",
+        "preset_system": "diffGrowth",
+        "group": "Organic",
+        "params": {
+          "boundary": "rectangle",
+          "boundarySize": 92,
+          "iterations": 320,
+          "maxNodes": 6000,
+          "anisotropy": 0.7,
+          "anisoAngle": 30,
+          "radialGrowth": 0.5,
+          "startX": 35,
+          "startY": 60,
+          "seed": 11
+        }
+      },
+      {
+        "id": "diffgrowth-ribbon-flower",
+        "name": "Ribbon Flower",
+        "preset_system": "diffGrowth",
+        "group": "Organic",
+        "params": {
+          "startLobes": 6,
+          "startSize": 44,
+          "iterations": 150,
+          "maxNodes": 4000,
+          "spacing": 2.4,
+          "outlineCount": 3,
+          "outlineGap": 0.8,
+          "seed": 3
         }
       },
       {
@@ -1923,6 +2149,34 @@
         }
       },
       {
+        "id": "isovoxel-ring-terraces",
+        "name": "Ring Terraces",
+        "preset_system": "isoVoxel",
+        "group": "Creative",
+        "params": {
+          "clipShape": "ring",
+          "terraceStep": 2,
+          "heightJitter": 0.5,
+          "hatchJitter": 12,
+          "fill": 0.85,
+          "gridSize": 16
+        }
+      },
+      {
+        "id": "isovoxel-round-citadel",
+        "name": "Round Citadel",
+        "preset_system": "isoVoxel",
+        "group": "Creative",
+        "params": {
+          "mode": "radial",
+          "clipShape": "circle",
+          "terraceStep": 2,
+          "crossHatch": "shaded",
+          "gridSize": 16,
+          "maxHeight": 10
+        }
+      },
+      {
         "id": "lissajous-clover",
         "name": "Clover",
         "preset_system": "lissajous",
@@ -2021,6 +2275,23 @@
         }
       },
       {
+        "id": "lsystem-frost-crystal",
+        "name": "Frost Crystal",
+        "preset_system": "lsystem",
+        "group": "Plants",
+        "params": {
+          "grammar": "fern",
+          "iterations": 4,
+          "symmetry": 6,
+          "angleJitter": 0,
+          "lengthJitter": 0,
+          "leafStyle": "dot",
+          "leafSize": 1.2,
+          "size": 92,
+          "seed": 1
+        }
+      },
+      {
         "id": "lsystem-hilbert-curve",
         "name": "Hilbert Curve",
         "preset_system": "lsystem",
@@ -2093,6 +2364,24 @@
         }
       },
       {
+        "id": "lsystem-weeping-willow",
+        "name": "Weeping Willow",
+        "preset_system": "lsystem",
+        "group": "Plants",
+        "params": {
+          "grammar": "tree",
+          "iterations": 6,
+          "gravity": 32,
+          "stepDecay": 0.88,
+          "leafStyle": "leaf",
+          "leafSize": 3.2,
+          "taperPasses": 3,
+          "taper": 0.9,
+          "ground": true,
+          "seed": 4
+        }
+      },
+      {
         "id": "lsystem-windswept-tree",
         "name": "Windswept Tree",
         "preset_system": "lsystem",
@@ -2106,6 +2395,19 @@
           "taper": 0.9,
           "ground": true,
           "seed": 5
+        }
+      },
+      {
+        "id": "marbling-bookmatched-wobble",
+        "name": "Bookmatched Wobble",
+        "preset_system": "marbling",
+        "group": "Organic",
+        "params": {
+          "symmetry": "x",
+          "artOffsetX": 62,
+          "artScale": 70,
+          "dropWobble": 18,
+          "wobbleLobes": 6
         }
       },
       {
@@ -2156,6 +2458,18 @@
               "tines": 7
             }
           ]
+        }
+      },
+      {
+        "id": "marbling-crowded-rims",
+        "name": "Crowded Rims",
+        "preset_system": "marbling",
+        "group": "Organic",
+        "params": {
+          "ringBias": 2.2,
+          "dropWobble": 12,
+          "wobbleLobes": 7,
+          "artRotation": 20
         }
       },
       {
@@ -2272,6 +2586,24 @@
         }
       },
       {
+        "id": "moire-dashed-jitter-rings",
+        "name": "Dashed Jitter Rings",
+        "preset_system": "moire",
+        "group": "Geometric",
+        "params": {
+          "fieldCount": 2,
+          "lineType": "circles",
+          "spacing": 3.2,
+          "circleShift": 18,
+          "warpAmp": 2,
+          "warpFreq": 5,
+          "lineJitter": 45,
+          "dashLength": 3,
+          "dashGap": 1.2,
+          "centerX": -30
+        }
+      },
+      {
         "id": "moire-hatched-corridor",
         "name": "Hatched Corridor",
         "preset_system": "moire",
@@ -2319,6 +2651,24 @@
         }
       },
       {
+        "id": "moire-square-wave-lens",
+        "name": "Square Wave Lens",
+        "preset_system": "moire",
+        "group": "Geometric",
+        "params": {
+          "fieldCount": 2,
+          "lineType": "lines",
+          "spacing": 2.6,
+          "angleStep": 5,
+          "warpAmp": 6,
+          "warpFreq": 2.5,
+          "warpWave": "square",
+          "warpFalloff": 80,
+          "clipShape": "circle",
+          "clipRadius": 85
+        }
+      },
+      {
         "id": "moire-triple-weave",
         "name": "Triple Weave",
         "preset_system": "moire",
@@ -2352,6 +2702,20 @@
         }
       },
       {
+        "id": "noisetorus-lobed-weave",
+        "name": "Lobed Weave",
+        "preset_system": "noiseTorus",
+        "group": "Creative",
+        "params": {
+          "lobes": 5,
+          "lobeDepth": 0.18,
+          "crossRings": true,
+          "ringCount": 64,
+          "noiseAmount": 0.15,
+          "rotX": 48
+        }
+      },
+      {
         "id": "noisetorus-lumpy-donut",
         "name": "Lumpy Donut",
         "preset_system": "noiseTorus",
@@ -2380,6 +2744,21 @@
           "rotZ": 0,
           "minorRadius": 28,
           "seed": 5
+        }
+      },
+      {
+        "id": "noisetorus-twisted-ribbon",
+        "name": "Twisted Ribbon",
+        "preset_system": "noiseTorus",
+        "group": "Creative",
+        "params": {
+          "tubeAspect": 0.3,
+          "twist": 3,
+          "ringDirection": "parallel",
+          "ringCount": 36,
+          "noiseAmount": 0.1,
+          "minorRadius": 26,
+          "rotX": 58
         }
       },
       {
@@ -3306,6 +3685,37 @@
         }
       },
       {
+        "id": "radialrays-flower-burst",
+        "name": "Flower Burst",
+        "preset_system": "radialRays",
+        "group": "Geometric",
+        "params": {
+          "ringCount": 8,
+          "spokeCount": 120,
+          "rayLength": 10,
+          "lobeCount": 7,
+          "lobeDepth": 70,
+          "angleJitter": 25,
+          "rayDropout": 15
+        }
+      },
+      {
+        "id": "radialrays-spiked-corona",
+        "name": "Spiked Corona",
+        "preset_system": "radialRays",
+        "group": "Geometric",
+        "params": {
+          "ringCount": 3,
+          "spokeCount": 90,
+          "rayLength": 16,
+          "lengthGrowth": 20,
+          "rayShape": "wedge",
+          "wedgeWidth": 2.2,
+          "lengthJitter": 55,
+          "haloRings": 0
+        }
+      },
+      {
         "id": "radialrays-stacked-annuli",
         "name": "Stacked Annuli",
         "preset_system": "radialRays",
@@ -3960,6 +4370,25 @@
         }
       },
       {
+        "id": "reactiondiffusion-combed-ring",
+        "name": "Combed Ring",
+        "preset_system": "reactionDiffusion",
+        "group": "Organic",
+        "params": {
+          "pattern": "coral",
+          "container": "ring",
+          "anisotropy": 0.5,
+          "anisoAngle": 45,
+          "contourLevels": 3,
+          "levelSpread": 0.12,
+          "seedMode": "ring",
+          "seedCount": 24,
+          "iterations": 7000,
+          "resolution": 150,
+          "seed": 5
+        }
+      },
+      {
         "id": "reactiondiffusion-coral-disc",
         "name": "Coral Disc",
         "preset_system": "reactionDiffusion",
@@ -4005,6 +4434,25 @@
           "iterations": 2500,
           "resolution": 90,
           "seed": 7
+        }
+      },
+      {
+        "id": "reactiondiffusion-spots-to-maze",
+        "name": "Spots to Maze",
+        "preset_system": "reactionDiffusion",
+        "group": "Organic",
+        "params": {
+          "pattern": "spots",
+          "gradient": "linear",
+          "gradientTo": "maze",
+          "gradientAngle": 90,
+          "container": "rectangle",
+          "containerSize": 92,
+          "seedMode": "grid",
+          "seedCount": 36,
+          "iterations": 6000,
+          "resolution": 130,
+          "seed": 2
         }
       },
       {
@@ -4569,6 +5017,34 @@
           "erosion": 0.35,
           "erosionAngle": 90,
           "erosionNoise": 0.6
+        }
+      },
+      {
+        "id": "scaletess-scalloped-cascade",
+        "name": "Scalloped Cascade",
+        "preset_system": "scaleTess",
+        "group": "Creative",
+        "params": {
+          "baseCurve": "scalloped",
+          "fanAngle": 180,
+          "occlusionOrder": "bottomUp",
+          "ringGrowth": 0.7,
+          "arcsPerTile": 5,
+          "tileSize": 24
+        }
+      },
+      {
+        "id": "scaletess-tumbling-scales",
+        "name": "Tumbling Scales",
+        "preset_system": "scaleTess",
+        "group": "Creative",
+        "params": {
+          "baseCurve": "dented",
+          "sizeJitter": 0.4,
+          "angleJitter": 25,
+          "arcsPerTile": 4,
+          "tileSize": 22,
+          "ringGrowth": 1.4
         }
       },
       {
@@ -5586,6 +6062,56 @@
         }
       },
       {
+        "id": "squigglespiral-rose-zigzag",
+        "name": "Rose Zigzag",
+        "preset_system": "squiggleSpiral",
+        "group": "Creative",
+        "params": {
+          "spiralShape": "rose",
+          "roseLobes": 6,
+          "roseDepth": 0.3,
+          "squiggleWave": "triangle",
+          "wobble": 1.2,
+          "amplitudeSource": "noise",
+          "noiseScale": 0.025,
+          "spacing": 4,
+          "maxAmplitude": 1.6,
+          "frequency": 3.5
+        }
+      },
+      {
+        "id": "squigglespiral-square-pulse",
+        "name": "Square Pulse",
+        "preset_system": "squiggleSpiral",
+        "group": "Creative",
+        "params": {
+          "spiralShape": "square",
+          "squiggleWave": "square",
+          "amplitudeSource": "radial",
+          "spacing": 4.5,
+          "maxAmplitude": 1.6,
+          "minAmplitude": 0.2,
+          "frequency": 3,
+          "spiralRotation": 45
+        }
+      },
+      {
+        "id": "squigglespiral-squashed-orbit",
+        "name": "Squashed Orbit",
+        "preset_system": "squiggleSpiral",
+        "group": "Creative",
+        "params": {
+          "spiralAspect": 0.55,
+          "spiralRotation": 30,
+          "squiggleWave": "saw",
+          "amplitudeSource": "radial",
+          "invert": true,
+          "spacing": 3.5,
+          "maxAmplitude": 1.4,
+          "frequency": 3
+        }
+      },
+      {
         "id": "squigglespiral-vortex-portrait",
         "name": "Vortex Portrait",
         "preset_system": "squiggleSpiral",
@@ -5599,6 +6125,22 @@
         }
       },
       {
+        "id": "stitch-bowed-ellipse",
+        "name": "Bowed Ellipse",
+        "preset_system": "stitch",
+        "group": "Creative",
+        "params": {
+          "curveType": "circle",
+          "points": 160,
+          "step": 2,
+          "offset": 0,
+          "guideSize": 90,
+          "guideAspect": 150,
+          "stepLayers": 3,
+          "threadBow": 25
+        }
+      },
+      {
         "id": "stitch-cardioid",
         "name": "Cardioid",
         "preset_system": "stitch",
@@ -5609,6 +6151,22 @@
           "step": 2,
           "offset": 0,
           "guideSize": 90
+        }
+      },
+      {
+        "id": "stitch-frayed-falloff",
+        "name": "Frayed Falloff",
+        "preset_system": "stitch",
+        "group": "Creative",
+        "params": {
+          "curveType": "circle",
+          "points": 300,
+          "step": 7,
+          "offset": 0,
+          "guideSize": 90,
+          "densityFalloff": 75,
+          "threadJitter": 30,
+          "stitchSeed": 4
         }
       },
       {
@@ -6753,6 +7311,34 @@
         }
       },
       {
+        "id": "truchet-chamfer-medallion",
+        "name": "Chamfer Medallion",
+        "preset_system": "truchet",
+        "group": "Studies",
+        "params": {
+          "tileSet": "smith",
+          "tileSize": 10,
+          "arcStyle": "chamfer",
+          "tubeMode": true,
+          "clipShape": "circle",
+          "clipSize": 95,
+          "tileDrop": 15
+        }
+      },
+      {
+        "id": "truchet-circuit-board",
+        "name": "Circuit Board",
+        "preset_system": "truchet",
+        "group": "Studies",
+        "params": {
+          "tileSet": "nested",
+          "arcLines": 2,
+          "lineGap": 12,
+          "arcStyle": "circuit",
+          "minTrackLength": 30
+        }
+      },
+      {
         "id": "truchet-hex-tubes",
         "name": "Hex Tubes",
         "preset_system": "truchet",
@@ -6867,6 +7453,35 @@
           "s4y": 75,
           "s4wavelength": 34,
           "resolution": 180
+        }
+      },
+      {
+        "id": "waveinterference-ring-of-six",
+        "name": "Ring of Six",
+        "preset_system": "waveInterference",
+        "group": "Geometric",
+        "params": {
+          "sourceCount": 6,
+          "arrangement": "ring",
+          "arrangeRadius": 70,
+          "attenuation": 35,
+          "contourCount": 16,
+          "clipShape": "circle",
+          "clipRadius": 80
+        }
+      },
+      {
+        "id": "waveinterference-triangle-grid",
+        "name": "Triangle Grid",
+        "preset_system": "waveInterference",
+        "group": "Geometric",
+        "params": {
+          "sourceCount": 4,
+          "arrangement": "grid",
+          "arrangeRadius": 55,
+          "waveform": "triangle",
+          "contourCount": 12,
+          "placementJitter": 4
         }
       },
       {

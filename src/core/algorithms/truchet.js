@@ -20,6 +20,7 @@
 
   const TILE_SETS = ['smith', 'nested', 'diagonal', 'woven', 'hex', 'triangle'];
   const FIELDS = ['random', 'stripes', 'radial', 'wave', 'noise'];
+  const ARC_STYLES = ['arc', 'chamfer', 'circuit'];
 
   const num = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -328,6 +329,20 @@
     };
     const pick = (x, y, count) => Math.min(count - 1, Math.floor(clamp(fieldValue(x, y), 0, 0.999999) * count));
 
+    // Creative composition: corner style, seeded holes, track thinning and a clip shape.
+    const TJ = Vectura.TrackJoin;
+    const seed = Math.round(num(p.seed, 0));
+    const arcStyle = ARC_STYLES.includes(p.arcStyle) ? p.arcStyle : 'arc';
+    const tileDrop = clamp(num(p.tileDrop, 0), 0, 95) / 100;
+    const trackDrop = clamp(num(p.trackDrop, 0), 0, 95) / 100;
+    const minTrackLength = clamp(num(p.minTrackLength, 0), 0, 1000);
+    const clipShape = TJ && TJ.CLIP_SHAPES.includes(p.clipShape) ? p.clipShape : 'page';
+    const clip = clipShape === 'page'
+      ? null
+      : TJ.makeClip(clipShape, cx, cy, (clamp(num(p.clipSize, 90), 10, 150) / 100) * (Math.min(W, H) / 2), 0);
+    // Drop is decided after the tile's variant is picked, so the tiles that stay keep their look.
+    const dropped = (c) => tileDrop > 0 && TJ.hash01(c.x, c.y, seed, 11) < tileDrop;
+
     const strands = [];
     let tileCount = 0;
     const pushStrand = (pts, meta) => {
@@ -345,7 +360,23 @@
         const V = poly[c];
         const d1 = unit(V, poly[(c - 1 + poly.length) % poly.length]);
         const d2 = unit(V, poly[(c + 1) % poly.length]);
-        radii.forEach((r) => pushStrand(arcAround(V, d1, d2, r), { algorithm: 'truchet', kind: 'track' }));
+        radii.forEach((r) => {
+          if (arcStyle === 'arc') { pushStrand(arcAround(V, d1, d2, r), { algorithm: 'truchet', kind: 'track' }); return; }
+          const p1 = { x: V.x + d1.x * r, y: V.y + d1.y * r };
+          const p2 = { x: V.x + d2.x * r, y: V.y + d2.y * r };
+          if (arcStyle === 'chamfer') { pushStrand([p1, p2], { algorithm: 'truchet', kind: 'track', straight: true }); return; }
+          // circuit: leave each port square to its edge for half the radius, then cut across (circuit-board bends)
+          const inward = (d, o) => {
+            const dot = o.x * d.x + o.y * d.y;
+            const v = { x: o.x - d.x * dot, y: o.y - d.y * dot };
+            const l = Math.hypot(v.x, v.y) || 1;
+            return { x: v.x / l, y: v.y / l };
+          };
+          const n1 = inward(d1, d2);
+          const n2 = inward(d2, d1);
+          const h = r * 0.5;
+          pushStrand([p1, { x: p1.x + n1.x * h, y: p1.y + n1.y * h }, { x: p2.x + n2.x * h, y: p2.y + n2.y * h }, p2], { algorithm: 'truchet', kind: 'track', straight: true });
+        });
       });
     };
     // Crossing tiles: strands from a template, under-strands cut around each crossing.
@@ -370,6 +401,7 @@
       const c = { x: x + s / 2, y: y + s / 2 };
       if (s < minTile) minTile = s;
       const variant = pick(c.x, c.y, 2);
+      if (dropped(c)) return;
       tileCount++;
       if (set === 'diagonal') {
         const line = variant === 0 ? [{ x, y }, { x: x + s, y: y + s }] : [{ x: x + s, y }, { x, y: y + s }];
@@ -432,6 +464,7 @@
           let variant = pick(center.x, center.y, 2);
           if (R < minTile) minTile = R;
           const weave = hexWeaveChance > 0 && rand() < hexWeaveChance;
+          if (dropped(center)) continue;
           tileCount++;
           if (weave) {
             crossingStrands(HEX_WEAVE_TEMPLATE, center, R, c + r + variant);
@@ -452,6 +485,7 @@
       const tri = (v0, v1, v2) => {
         const center = { x: (v0.x + v1.x + v2.x) / 3, y: (v0.y + v1.y + v2.y) / 3 };
         const variant = pick(center.x, center.y, 3);
+        if (dropped(center)) return;
         tileCount++;
         cornerArcs([v0, v1, v2], [variant], L);
       };
@@ -470,7 +504,32 @@
     }
 
     // Join the strands into long tracks, then draw them as lines or tubes.
-    const tracks = Vectura.TrackJoin ? Vectura.TrackJoin.join(strands) : strands.map((pts) => ({ pts, closed: false, meta: pts.meta }));
+    // Straight corner styles bend at the ports, so they join with any bend (each port has one partner).
+    let tracks = Vectura.TrackJoin
+      ? Vectura.TrackJoin.join(strands, arcStyle === 'arc' ? {} : { angleTol: 180 })
+      : strands.map((pts) => ({ pts, closed: false, meta: pts.meta }));
+    if (trackDrop > 0 || minTrackLength > 0) {
+      tracks = tracks.filter((track) => {
+        if (track.pts.length < 2) return false;
+        if (minTrackLength > 0 && polyLength(track.pts) < minTrackLength) return false;
+        if (trackDrop > 0) {
+          let mx = 0;
+          let my = 0;
+          track.pts.forEach((pt) => { mx += pt.x; my += pt.y; });
+          if (TJ.hash01(mx / track.pts.length, my / track.pts.length, seed, 12) < trackDrop) return false;
+        }
+        return true;
+      });
+    }
+    if (clip) {
+      const cut = [];
+      tracks.forEach((track) => {
+        if (track.pts.length < 2) return;
+        if (track.pts.every((pt) => TJ.insideClip(clip, pt))) { cut.push(track); return; }
+        TJ.clipToShape(track.pts, clip).forEach((run) => cut.push({ pts: run, closed: false, meta: track.meta }));
+      });
+      tracks = cut;
+    }
     const paths = [];
     const half = (tubeWidthUnit * (Number.isFinite(minTile) ? minTile : size)) / 2;
     tracks.forEach((track) => {

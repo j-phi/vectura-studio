@@ -1,0 +1,28 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Dashed Jitter Rings",
+  "meta": {
+    "presetId": "moire-dashed-jitter-rings",
+    "group": "Geometric",
+    "system": "moire",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "moire",
+      "params": {
+        "fieldCount": 2,
+        "lineType": "circles",
+        "spacing": 3.2,
+        "circleShift": 18,
+        "warpAmp": 2,
+        "warpFreq": 5,
+        "lineJitter": 45,
+        "dashLength": 3,
+        "dashGap": 1.2,
+        "centerX": -30
+      }
+    }
+  ]
+}

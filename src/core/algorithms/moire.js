@@ -76,6 +76,84 @@
   };
 
 
+  // ---- w4-creative (batch d): waveforms, seeded per-line hash, disc clip, dashes ----------------
+  // Periodic wave shapes, all 2*pi periodic with peak 1. 'sine' is exactly Math.sin (the old warp).
+  const WAVES = {
+    sine: Math.sin,
+    triangle: (x) => (2 / Math.PI) * Math.asin(Math.max(-1, Math.min(1, Math.sin(x)))),
+    square: (x) => { const v = Math.sin(x); return v > 1e-12 ? 1 : v < -1e-12 ? -1 : 0; },
+    saw: (x) => { const u = x / TAU; return 2 * (u - Math.floor(u + 0.5)); },
+  };
+  // Stable seeded value in [0, 1) for (seed, a, b): independent of draw order.
+  const hash01 = (seed, a, b) => {
+    let h = (Math.imul((seed | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(a | 0, 0xc2b2ae35) ^ Math.imul((b | 0) + 0x27d4eb2f, 0x165667b1)) >>> 0;
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+    h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0;
+    return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+  };
+  // Split a polyline into runs inside a disc; `whole` is true when no point left the disc.
+  const clipToDisc = (pts, cx, cy, r) => {
+    const runs = [];
+    let run = null;
+    let whole = true;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const fx = a.x - cx;
+      const fy = a.y - cy;
+      const A = dx * dx + dy * dy;
+      const C = fx * fx + fy * fy - r * r;
+      if (A < 1e-18) { if (C > 0) { whole = false; run = null; } continue; }
+      const Bq = 2 * (fx * dx + fy * dy);
+      const disc = Bq * Bq - 4 * A * C;
+      if (disc < 0) { run = null; whole = false; continue; }
+      const sq = Math.sqrt(disc);
+      const t0 = Math.max(0, (-Bq - sq) / (2 * A));
+      const t1 = Math.min(1, (-Bq + sq) / (2 * A));
+      if (t0 > t1) { run = null; whole = false; continue; }
+      if (t0 > 0 || t1 < 1) whole = false;
+      const p0 = { x: a.x + dx * t0, y: a.y + dy * t0 };
+      const p1 = { x: a.x + dx * t1, y: a.y + dy * t1 };
+      if (!run || t0 > 0) { run = [p0]; runs.push(run); }
+      run.push(p1);
+    }
+    return { runs, whole };
+  };
+  // Cut a polyline into dashes of `dash` mm separated by `gap` mm (arc length).
+  const dashPolyline = (pts, dash, gap) => {
+    const out = [];
+    let on = true;
+    let left = dash; // arc length left in the current dash or gap
+    let cur = null;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const segLen = Math.hypot(b.x - a.x, b.y - a.y);
+      if (segLen < 1e-12) continue;
+      let t = 0;
+      while (segLen - t > 1e-9) {
+        const step = Math.min(left, segLen - t);
+        if (on) {
+          const q0 = { x: a.x + ((b.x - a.x) * t) / segLen, y: a.y + ((b.y - a.y) * t) / segLen };
+          const q1 = { x: a.x + ((b.x - a.x) * (t + step)) / segLen, y: a.y + ((b.y - a.y) * (t + step)) / segLen };
+          if (!cur) { cur = [q0]; out.push(cur); }
+          cur.push(q1);
+        }
+        t += step;
+        left -= step;
+        if (left <= 1e-9) {
+          on = !on;
+          left = on ? dash : gap;
+          cur = null;
+        }
+      }
+    }
+    return out.filter((d) => d.length >= 2);
+  };
+  // ---- end w4-creative (batch d) ----------------------------------------------------------------
+
   // ---- w3-gen-e: Perspective tunnel mode -------------------------------------------------------
   // Frustum slices (rectangles shrinking toward a vanishing point, optionally bent by a warp). Each of the four walls
   // is hatched in its own angle and pen, then nudged by a small per-wall misregistration. No hidden-line removal.
@@ -236,8 +314,8 @@
     const height = num(bounds.height, 210);
     const inset = bounds.truncate ? num(bounds.m, 0) : 0;
     const rect = { x0: inset, y0: inset, x1: width - inset, y1: height - inset };
-    const cx = width / 2;
-    const cy = height / 2;
+    const pageCx = width / 2;
+    const pageCy = height / 2;
     /* w3-gen-e */
     if (p.moireMode === 'tunnel') {
       const tunnelPens = p.fieldPens === false ? [] : resolvePens();
@@ -267,6 +345,18 @@
     const warpFreq = clamp(num(p.warpFreq, 3), 0, 60);
     const phaseStep = num(p.phaseStep, 90);
     const shift = num(p.circleShift, 14);
+    /* w4-creative (batch d) */
+    const wave = WAVES[p.warpWave] || WAVES.sine;
+    const falloff = clamp(num(p.warpFalloff, 0), -100, 100) / 100;
+    const lineJitter = clamp(num(p.lineJitter, 0), 0, 100) / 100;
+    const dashLen = clamp(num(p.dashLength, 0), 0, 60);
+    const dashGap = clamp(num(p.dashGap, 1.5), 0.1, 60);
+    const discClip = p.clipShape === 'circle';
+    const clipR = clamp(num(p.clipRadius, 90), 5, 400);
+    const jitterSeed = Math.round(num(p.seed, 0)) + 4049;
+    const offX = num(p.centerX, 0);
+    const offY = num(p.centerY, 0);
+    /* end w4-creative (batch d) */
 
     // Budget: widen the spacing so the total line count fits, and say which control to change.
     let notice = null;
@@ -299,6 +389,15 @@
     const pens = p.fieldPens === false ? [] : resolvePens();
     const reach = Math.hypot(width, height) / 2;
     const paths = [];
+    const cx = pageCx + offX;
+    const cy = pageCy + offY;
+    // Warp strength at (x, y): 1 everywhere at falloff 0; >0 fades outward, <0 fades inward.
+    const fall = (x, y) => {
+      if (falloff === 0) return 1;
+      const r = Math.min(1, Math.hypot(x - cx, y - cy) / reach);
+      return falloff > 0 ? 1 - falloff * r : 1 + falloff * (1 - r);
+    };
+    const jit = (f, k, fieldSpacing) => (lineJitter > 0 ? (hash01(jitterSeed, f, k) - 0.5) * lineJitter * fieldSpacing : 0);
 
     for (let f = 0; f < fields; f++) {
       const angle = (baseAngle + f * angleStep) * DEG;
@@ -312,7 +411,18 @@
       const nx = -dirY;
       const ny = dirX;
       const push = (pts, closed, lineIndex) => {
-        const { runs, closed: stillClosed } = clipPolyline(pts, rect, closed);
+        let { runs, closed: stillClosed } = clipPolyline(pts, rect, closed);
+        if (discClip) {
+          const out = [];
+          let whole = true;
+          runs.forEach((r) => { const c = clipToDisc(r, pageCx, pageCy, clipR); if (!c.whole) whole = false; c.runs.forEach((q) => out.push(q)); });
+          runs = out;
+          stillClosed = stillClosed && whole && runs.length === 1;
+        }
+        if (dashLen > 0) {
+          runs = runs.flatMap((r) => dashPolyline(r, dashLen, dashGap));
+          stillClosed = false;
+        }
         runs.forEach((run) => {
           if (run.length < 2) return;
           const meta = { algorithm: 'moire', field: f, line: lineIndex };
@@ -329,14 +439,14 @@
         const count = Math.ceil(reach / fieldSpacing) + 1;
         const lineShift = phaseFrac * fieldSpacing;
         for (let k = -count; k <= count; k++) {
-          const off = k * fieldSpacing + lineShift;
+          const off = k * fieldSpacing + lineShift + jit(f, k, fieldSpacing);
           const pts = [];
           const n = Math.ceil((reach * 2) / step);
           for (let i = 0; i <= n; i++) {
             const t = -reach + i * step;
             const x = cx + dirX * t + nx * off;
             const y = cy + dirY * t + ny * off;
-            const w = warpAmp * Math.sin(TAU * warpFreq * t / 100 + phase) + noiseAt(x, y, noiseShift);
+            const w = warpAmp * fall(x, y) * wave(TAU * warpFreq * t / 100 + phase) + noiseAt(x, y, noiseShift);
             pts.push({ x: x + nx * w, y: y + ny * w });
           }
           push(pts, false, k);
@@ -348,7 +458,7 @@
         const lobes = Math.round(warpFreq);
         const lineShift = phaseFrac * fieldSpacing;
         for (let k = 0; ; k++) {
-          const radius = k * fieldSpacing + lineShift;
+          const radius = k * fieldSpacing + lineShift + jit(f, k, fieldSpacing);
           if (radius > maxR) break;
           if (radius <= 0.01) continue;
           const stepLen = clamp(Math.sqrt(8 * radius * 0.04), 1, 4);
@@ -358,7 +468,7 @@
             const th = (i / n) * TAU;
             const bx = ccx + Math.cos(th) * radius;
             const by = ccy + Math.sin(th) * radius;
-            const w = warpAmp * Math.sin(lobes * th + phase) + noiseAt(bx, by, noiseShift);
+            const w = warpAmp * fall(bx, by) * wave(lobes * th + phase) + noiseAt(bx, by, noiseShift);
             pts.push({ x: ccx + Math.cos(th) * (radius + w), y: ccy + Math.sin(th) * (radius + w) });
           }
           // Close the ring exactly so the seam has no gap or kink.

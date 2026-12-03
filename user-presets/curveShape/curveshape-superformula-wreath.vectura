@@ -1,0 +1,30 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Superformula Wreath",
+  "meta": {
+    "presetId": "curveshape-superformula-wreath",
+    "group": "Creative",
+    "system": "curveShape",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "curveShape",
+      "params": {
+        "kind": "superformula",
+        "sfM": 7,
+        "sfN1": 0.6,
+        "sfN2": 1.6,
+        "sfN3": 1.6,
+        "size": 22,
+        "ringCount": 12,
+        "ringRadius": 300,
+        "wobble": 12,
+        "wobbleScale": 5,
+        "copyJitter": 25,
+        "variationSeed": 7
+      }
+    }
+  ]
+}

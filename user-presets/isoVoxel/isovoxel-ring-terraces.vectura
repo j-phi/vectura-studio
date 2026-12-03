@@ -1,0 +1,24 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Ring Terraces",
+  "meta": {
+    "presetId": "isovoxel-ring-terraces",
+    "group": "Creative",
+    "system": "isoVoxel",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "isoVoxel",
+      "params": {
+        "clipShape": "ring",
+        "terraceStep": 2,
+        "heightJitter": 0.5,
+        "hatchJitter": 12,
+        "fill": 0.85,
+        "gridSize": 16
+      }
+    }
+  ]
+}

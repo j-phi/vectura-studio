@@ -1,0 +1,24 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Round Citadel",
+  "meta": {
+    "presetId": "isovoxel-round-citadel",
+    "group": "Creative",
+    "system": "isoVoxel",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "isoVoxel",
+      "params": {
+        "mode": "radial",
+        "clipShape": "circle",
+        "terraceStep": 2,
+        "crossHatch": "shaded",
+        "gridSize": 16,
+        "maxHeight": 10
+      }
+    }
+  ]
+}
