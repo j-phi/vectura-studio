@@ -114,6 +114,13 @@
         "params": {}
       },
       {
+        "id": "lsystem-default",
+        "name": "Default",
+        "preset_system": "lsystem",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "marbling-default",
         "name": "Default",
         "preset_system": "marbling",
@@ -1604,6 +1611,122 @@
           "damping": 0,
           "resolution": 400,
           "scale": 0.8
+        }
+      },
+      {
+        "id": "lsystem-barnsley-fern",
+        "name": "Barnsley Fern",
+        "preset_system": "lsystem",
+        "group": "Plants",
+        "params": {
+          "grammar": "fern",
+          "iterations": 5,
+          "angleJitter": 2,
+          "lengthJitter": 5,
+          "stepDecay": 1,
+          "seed": 1
+        }
+      },
+      {
+        "id": "lsystem-dragon-curve",
+        "name": "Dragon Curve",
+        "preset_system": "lsystem",
+        "group": "Recursive",
+        "params": {
+          "grammar": "dragon",
+          "iterations": 11,
+          "angleJitter": 0,
+          "lengthJitter": 0,
+          "stepDecay": 1,
+          "size": 80
+        }
+      },
+      {
+        "id": "lsystem-hilbert-curve",
+        "name": "Hilbert Curve",
+        "preset_system": "lsystem",
+        "group": "Recursive",
+        "params": {
+          "grammar": "hilbert",
+          "iterations": 5,
+          "angleJitter": 0,
+          "lengthJitter": 0,
+          "stepDecay": 1,
+          "size": 80
+        }
+      },
+      {
+        "id": "lsystem-koch-snowflake",
+        "name": "Koch Snowflake",
+        "preset_system": "lsystem",
+        "group": "Recursive",
+        "params": {
+          "grammar": "koch",
+          "iterations": 4,
+          "angleJitter": 0,
+          "lengthJitter": 0,
+          "stepDecay": 1,
+          "size": 75
+        }
+      },
+      {
+        "id": "lsystem-meadow-grass",
+        "name": "Meadow Grass",
+        "preset_system": "lsystem",
+        "group": "Plants",
+        "params": {
+          "grammar": "grass",
+          "iterations": 7,
+          "wind": 14,
+          "angleJitter": 5,
+          "stepDecay": 1,
+          "size": 95,
+          "ground": true,
+          "seed": 4
+        }
+      },
+      {
+        "id": "lsystem-shrub-hedge",
+        "name": "Shrub Hedge",
+        "preset_system": "lsystem",
+        "group": "Plants",
+        "params": {
+          "grammar": "shrub",
+          "iterations": 6,
+          "angleJitter": 10,
+          "stepDecay": 0.8,
+          "ground": true,
+          "seed": 2
+        }
+      },
+      {
+        "id": "lsystem-sierpinski-arrowhead",
+        "name": "Sierpinski Arrowhead",
+        "preset_system": "lsystem",
+        "group": "Recursive",
+        "params": {
+          "grammar": "sierpinski",
+          "iterations": 7,
+          "angleJitter": 0,
+          "lengthJitter": 0,
+          "stepDecay": 1,
+          "size": 85
+        }
+      },
+      {
+        "id": "lsystem-windswept-tree",
+        "name": "Windswept Tree",
+        "preset_system": "lsystem",
+        "group": "Plants",
+        "params": {
+          "grammar": "tree",
+          "iterations": 6,
+          "wind": 28,
+          "stepDecay": 0.82,
+          "taperPasses": 4,
+          "taper": 0.9,
+          "ground": true,
+          "seed": 5
         }
       },
       {
