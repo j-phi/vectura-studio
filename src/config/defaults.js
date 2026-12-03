@@ -1227,6 +1227,24 @@
       warpFreq: 3,
       phaseStep: 90,
       fieldPens: true,
+      /* w3-gen-e */
+      moireMode: 'curtain',
+      tunnelSlices: 14,
+      tunnelDepth: 12,
+      tunnelPerspective: 1,
+      tunnelFrame: 100,
+      tunnelHatch: 'angled',
+      tunnelSpacing: 2.2,
+      tunnelAngle: 35,
+      tunnelAngleStep: 40,
+      tunnelMisregister: 0.8,
+      tunnelVpX: 0,
+      tunnelVpY: 0,
+      tunnelWarp: 0,
+      tunnelWarpWaves: 1,
+      tunnelWarpAngle: 90,
+      tunnelSliceLines: true,
+      /* end w3-gen-e */
       noises: [
         {
           id: 'noise-1',
@@ -1896,6 +1914,35 @@
       curves: false,
     },
     /* end w3-gen-d */
+    /* w3-gen-e */
+    conformal: {
+      label: 'Conformal Grid',
+      is3d: false,
+      preset: 'conformal-default',
+      mapType: 'bipolar',
+      output: 'lines',
+      scale: 38,
+      extent: 2.4,
+      uLines: 14,
+      vLines: 16,
+      focusDensity: 0.4,
+      twist: 0.35,
+      exponent: 2,
+      rotation: 0,
+      offsetX: 0,
+      offsetY: 0,
+      clip: 'disc',
+      clipRadius: 90,
+      dashLength: 4,
+      dashFamily: 'u',
+      dashRows: 16,
+      dashCols: 24,
+      familyPens: true,
+      smoothing: 0,
+      simplify: 0,
+      curves: false,
+    },
+    /* end w3-gen-e */
     /* w2-gen-b */
     diffGrowth: {
       label: 'Differential Growth',
@@ -3604,6 +3651,7 @@
         scene3d: '#0EA5E9',
         text: '#A3E635', halftone: '#FB7185', imageWeave: '#5EEAD4', imageTrace: '#5EEAD4',
         squiggleSpiral: '#F97316', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#2DD4BF', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#F97316', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */ conformal: '#E879F9', /* w3-gen-e */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#A1A1AA',
       },
     },
@@ -3623,6 +3671,7 @@
         scene3d: '#536DFE',
         text: '#76FF03', halftone: '#FF4081', imageWeave: '#18FFFF', imageTrace: '#18FFFF',
         squiggleSpiral: '#FF6D00', waveInterference: '#00B0FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#00BFA5', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#FF6D00', waveInterference: '#00B0FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#00BFA5', /* w2-gen-d */ conformal: '#D500F9', /* w3-gen-e */
         _group: '#78909C', _pen: '#B0BEC5', _default: '#BDBDBD',
       },
     },
@@ -3642,6 +3691,7 @@
         scene3d: '#7DD3FC',
         text: '#BEF264', halftone: '#FDA4AF', imageWeave: '#A5F3FC', imageTrace: '#A5F3FC',
         squiggleSpiral: '#FDBA74', waveInterference: '#7DD3FC', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#5EEAD4', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#FDBA74', waveInterference: '#7DD3FC', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#5EEAD4', /* w2-gen-d */ conformal: '#F0ABFC', /* w3-gen-e */
         _group: '#9CA3AF', _pen: '#D1D5DB', _default: '#E5E7EB',
       },
     },
@@ -3661,6 +3711,7 @@
         scene3d: '#64748B',
         text: '#A3E635', halftone: '#F43F5E', imageWeave: '#0D9488', imageTrace: '#0D9488',
         squiggleSpiral: '#EA580C', waveInterference: '#0284C7', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#0F766E', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#EA580C', waveInterference: '#0284C7', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#0F766E', /* w2-gen-d */ conformal: '#A21CAF', /* w3-gen-e */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#78716C',
       },
     },
@@ -3680,6 +3731,7 @@
         scene3d: '#1D4ED8',
         text: '#5EEAD4', halftone: '#C084FC', imageWeave: '#67E8F9', imageTrace: '#67E8F9',
         squiggleSpiral: '#FB923C', waveInterference: '#22D3EE', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#2DD4BF', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#FB923C', waveInterference: '#22D3EE', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */ conformal: '#E879F9', /* w3-gen-e */
         _group: '#64748B', _pen: '#94A3B8', _default: '#6366F1',
       },
     },
@@ -3699,6 +3751,7 @@
         scene3d: '#60A5FA',
         text: '#FCD34D', halftone: '#F43F5E', imageWeave: '#22D3EE', imageTrace: '#22D3EE',
         squiggleSpiral: '#FDBA74', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#99F6E4', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#FDBA74', waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#99F6E4', /* w2-gen-d */ conformal: '#F5D0FE', /* w3-gen-e */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#F97316',
       },
     },
@@ -3718,6 +3771,7 @@
         scene3d: '#38BDF8',
         text: '#65A30D', halftone: '#FCD34D', imageWeave: '#5EEAD4', imageTrace: '#5EEAD4',
         squiggleSpiral: '#F59E0B', waveInterference: '#06B6D4', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#14B8A6', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#F59E0B', waveInterference: '#06B6D4', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#14B8A6', /* w2-gen-d */ conformal: '#C026D3', /* w3-gen-e */
         _group: '#6B7280', _pen: '#A1A1AA', _default: '#22C55E',
       },
     },
@@ -3737,6 +3791,7 @@
         scene3d: '#8E8E96',
         text: '#E4E4E7', halftone: '#D4D4D8', imageWeave: '#71717A', imageTrace: '#71717A',
         squiggleSpiral: '#78716C', waveInterference: '#D4D4D8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#A8A29E', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#78716C', waveInterference: '#D4D4D8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#A8A29E', /* w2-gen-d */ conformal: '#A8A29E', /* w3-gen-e */
         _group: '#6B7280', _pen: '#A1A1AA', _default: '#A1A1AA',
       },
     },
@@ -3756,6 +3811,7 @@
         scene3d: '#448AFF',
         text: '#76FF03', halftone: '#FF4081', imageWeave: '#18FFFF', imageTrace: '#18FFFF',
         squiggleSpiral: '#FF9100', waveInterference: '#40C4FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#1DE9B6', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        squiggleSpiral: '#FF9100', waveInterference: '#40C4FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#1DE9B6', /* w2-gen-d */ conformal: '#EA80FC', /* w3-gen-e */
         _group: '#78909C', _pen: '#B0BEC5', _default: '#FF6B9D',
       },
     },

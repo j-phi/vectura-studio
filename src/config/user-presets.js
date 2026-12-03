@@ -51,6 +51,13 @@
         "params": {}
       },
       {
+        "id": "conformal-default",
+        "name": "Default",
+        "preset_system": "conformal",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "curveshape-default",
         "name": "Default",
         "preset_system": "curveShape",
@@ -667,6 +674,78 @@
         "params": {
           "source": "// p5-style flower: ellipses rotated around the centre.\nconst petals = param('petals', 14, { min: 3, max: 40, step: 1, label: 'Petals' });\nconst size = param('size', 70, { min: 20, max: 120, step: 1, label: 'Size (mm)' });\n\ntranslate(width / 2, height / 2);\nfor (let i = 0; i < petals; i++) {\n  push();\n  rotate((TWO_PI / petals) * i);\n  ellipse(size / 2, 0, size, size * 0.28);\n  pop();\n}\ncircle(0, 0, 8);\n",
           "sketchParams": {}
+        }
+      },
+      {
+        "id": "conformal-bipolar-dipole",
+        "name": "Bipolar Dipole",
+        "preset_system": "conformal",
+        "group": "Fields",
+        "params": {
+          "mapType": "bipolar",
+          "output": "lines",
+          "scale": 40,
+          "extent": 2.6,
+          "uLines": 16,
+          "vLines": 20,
+          "focusDensity": 0.5,
+          "clip": "disc",
+          "clipRadius": 92
+        }
+      },
+      {
+        "id": "conformal-elliptic-dash-field",
+        "name": "Elliptic Dash Field",
+        "preset_system": "conformal",
+        "group": "Fields",
+        "params": {
+          "mapType": "elliptic",
+          "output": "dashes",
+          "scale": 52,
+          "extent": 3.2,
+          "vLines": 1,
+          "dashRows": 22,
+          "dashCols": 40,
+          "dashLength": 3.4,
+          "dashFamily": "u",
+          "focusDensity": 0.3,
+          "clip": "disc",
+          "clipRadius": 90
+        }
+      },
+      {
+        "id": "conformal-log-spiral-web",
+        "name": "Log Spiral Web",
+        "preset_system": "conformal",
+        "group": "Spirals",
+        "params": {
+          "mapType": "logPolar",
+          "output": "lines",
+          "scale": 30,
+          "extent": 3,
+          "twist": 0.45,
+          "uLines": 18,
+          "vLines": 24,
+          "focusDensity": 0.2,
+          "clip": "disc",
+          "clipRadius": 92
+        }
+      },
+      {
+        "id": "conformal-parabola-sheaf",
+        "name": "Parabola Sheaf",
+        "preset_system": "conformal",
+        "group": "Grids",
+        "params": {
+          "mapType": "power",
+          "output": "lines",
+          "scale": 9,
+          "extent": 4,
+          "exponent": 2,
+          "uLines": 22,
+          "vLines": 22,
+          "focusDensity": 0,
+          "clip": "page"
         }
       },
       {
@@ -2172,6 +2251,39 @@
               "lambda": 10
             }
           ]
+        }
+      },
+      {
+        "id": "moire-bent-tunnel",
+        "name": "Bent Tunnel",
+        "preset_system": "moire",
+        "group": "Tunnel",
+        "params": {
+          "moireMode": "tunnel",
+          "tunnelSlices": 22,
+          "tunnelDepth": 8,
+          "tunnelPerspective": 1.3,
+          "tunnelHatch": "depth",
+          "tunnelSpacing": 3,
+          "tunnelMisregister": 0.5,
+          "tunnelWarp": 70,
+          "tunnelWarpWaves": 1.5,
+          "tunnelWarpAngle": 20
+        }
+      },
+      {
+        "id": "moire-hatched-corridor",
+        "name": "Hatched Corridor",
+        "preset_system": "moire",
+        "group": "Tunnel",
+        "params": {
+          "moireMode": "tunnel",
+          "tunnelSlices": 16,
+          "tunnelDepth": 10,
+          "tunnelSpacing": 2.2,
+          "tunnelAngle": 35,
+          "tunnelAngleStep": 40,
+          "tunnelMisregister": 0.9
         }
       },
       {

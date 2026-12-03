@@ -48,6 +48,10 @@
     isoVoxel:
       'An isometric field of blocks from noise, a radial tower or nested rooms, with erosion holes and band shift. Hidden faces are cut by painter order. Each face class gets its own pen and hatch angle, or one shared screen hatch, plus a long cast shadow on the ground.',
     /* end w3-gen-d */
+    /* w3-gen-e */
+    conformal:
+      'A line grid pushed through a complex map: bipolar circles and arcs round two foci, confocal ellipses, log spirals, parabolas or inverted grids. Draw the lines or short dashes that follow the field, crowd lines toward the foci, clip to a disc and give each family its own pen.',
+    /* end w3-gen-e */
     waveInterference:
       'Circular wave sources are summed or multiplied into one field, and evenly spaced contour lines of that field are drawn as smooth interference rings. Each source has its own position, wavelength, phase and amplitude.',
     /* w3-gen-b */
@@ -100,7 +104,7 @@
       'A single parametric outline: a star with straight edges, a heart curve, or a rose curve. Place it from the Shape tool and keep editing Points, Inner Radius, Petals and Size afterward.',
     /* end w2-workflow */
     moire:
-      'Two to four fields of parallel lines or concentric circles, each warped by a wave and the Noise Rack and offset by a phase, so they interfere. Each field gets its own pen.',
+      'Two to four fields of parallel lines or concentric circles, each warped by a wave and the Noise Rack and offset by a phase, so they interfere. Each field gets its own pen. Perspective Tunnel mode instead draws frustum slices with each wall hatched in its own pen and angle, slightly misregistered.',
     /* w2-gen-a */
     truchet:
       'Fills a square, hex or triangle lattice with Truchet tiles (quarter arcs, nested arcs, diagonals, woven ribbons) and chains the strands into long continuous tracks. A placement field (random, stripes, radial, wave or the Noise Rack) picks each tile variant; tube mode draws every track as a ribbon with over-under gaps.',

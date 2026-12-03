@@ -22,6 +22,7 @@ const ALGO_TYPES = [
   /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
   /* w3-gen-b */ 'lsystem', /* end w3-gen-b */
   /* w3-gen-a */ 'reactionDiffusion', 'noiseTorus', /* end w3-gen-a */
+  'conformal', /* w3-gen-e */
 ];
 
 // type → reason. These are excluded from the per-type sweep AND accounted for
