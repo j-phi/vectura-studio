@@ -1,0 +1,33 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Impossible Cube Field",
+  "meta": {
+    "presetId": "isoVoxel-impossible-cube-field",
+    "group": "Studies",
+    "system": "isoVoxel",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "isoVoxel",
+      "params": {
+        "mode": "noise",
+        "gridSize": 12,
+        "maxHeight": 9,
+        "fill": 0.6,
+        "bandShift": 1,
+        "bandHeight": 2,
+        "erosion": 0.12,
+        "hatchMode": "shared",
+        "sharedAngle": 60,
+        "hatchSpacing": 1.3,
+        "topFill": 0,
+        "leftFill": 1,
+        "rightFill": 2,
+        "lightAzimuth": 135,
+        "lightElevation": 24
+      }
+    }
+  ]
+}

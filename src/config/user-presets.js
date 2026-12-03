@@ -107,6 +107,13 @@
         "params": {}
       },
       {
+        "id": "isovoxel-default",
+        "name": "Default",
+        "preset_system": "isoVoxel",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "lissajous-default",
         "name": "Default",
         "preset_system": "lissajous",
@@ -1707,6 +1714,82 @@
           "blackPoint": 3,
           "whitePoint": 97,
           "invert": false
+        }
+      },
+      {
+        "id": "isoVoxel-eroded-tower",
+        "name": "Eroded Tower",
+        "preset_system": "isoVoxel",
+        "group": "Studies",
+        "params": {
+          "mode": "radial",
+          "gridSize": 13,
+          "maxHeight": 16,
+          "radialFalloff": 1.5,
+          "radialNoise": 0.4,
+          "erosion": 0.3,
+          "erosionNoise": 0.6,
+          "hatchMode": "shared",
+          "sharedAngle": 50,
+          "hatchSpacing": 1.1,
+          "topFill": 0,
+          "leftFill": 1,
+          "rightFill": 2,
+          "sizePct": 95,
+          "lightAzimuth": 120,
+          "lightElevation": 18
+        }
+      },
+      {
+        "id": "isoVoxel-impossible-cube-field",
+        "name": "Impossible Cube Field",
+        "preset_system": "isoVoxel",
+        "group": "Studies",
+        "params": {
+          "mode": "noise",
+          "gridSize": 12,
+          "maxHeight": 9,
+          "fill": 0.6,
+          "bandShift": 1,
+          "bandHeight": 2,
+          "erosion": 0.12,
+          "hatchMode": "shared",
+          "sharedAngle": 60,
+          "hatchSpacing": 1.3,
+          "topFill": 0,
+          "leftFill": 1,
+          "rightFill": 2,
+          "lightAzimuth": 135,
+          "lightElevation": 24
+        }
+      },
+      {
+        "id": "isoVoxel-nested-room",
+        "name": "Nested Room",
+        "preset_system": "isoVoxel",
+        "group": "Studies",
+        "params": {
+          "mode": "nested",
+          "gridSize": 15,
+          "maxHeight": 8,
+          "ringWidth": 1,
+          "ringGap": 1,
+          "ringDrop": 1,
+          "doorway": true,
+          "doorWidth": 1,
+          "hatchMode": "perFace",
+          "topAngle": 0,
+          "leftAngle": 90,
+          "rightAngle": 35,
+          "topFill": 1,
+          "leftFill": 2,
+          "rightFill": 2,
+          "topPen": 1,
+          "leftPen": 2,
+          "rightPen": 3,
+          "shadowPen": 3,
+          "outlinePen": 1,
+          "lightElevation": 30
         }
       },
       {

@@ -1,0 +1,39 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Nested Room",
+  "meta": {
+    "presetId": "isoVoxel-nested-room",
+    "group": "Studies",
+    "system": "isoVoxel",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "isoVoxel",
+      "params": {
+        "mode": "nested",
+        "gridSize": 15,
+        "maxHeight": 8,
+        "ringWidth": 1,
+        "ringGap": 1,
+        "ringDrop": 1,
+        "doorway": true,
+        "doorWidth": 1,
+        "hatchMode": "perFace",
+        "topAngle": 0,
+        "leftAngle": 90,
+        "rightAngle": 35,
+        "topFill": 1,
+        "leftFill": 2,
+        "rightFill": 2,
+        "topPen": 1,
+        "leftPen": 2,
+        "rightPen": 3,
+        "shadowPen": 3,
+        "outlinePen": 1,
+        "lightElevation": 30
+      }
+    }
+  ]
+}
