@@ -671,6 +671,7 @@
       algoSubmenuEl.style.left = `${r.left - _ALGO_SUB_W}px`;
     };
     const _hideAlgoSub = () => {
+      if (algoSubmenuEl.dataset.startAlgo) return; // w3-start-algo: opened from the empty-sheet card; it closes itself
       _algoSubHideTimer = setTimeout(() => { algoSubmenuEl.style.display = 'none'; }, 80);
     };
     // TUX-035: the fly-out is hover-driven for a mouse only. Touch drills down inside the

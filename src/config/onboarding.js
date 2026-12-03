@@ -21,6 +21,9 @@
       pillToolLabel: '{tool}:',
       regionLabel: 'Empty sheet: choose how to start',
       pillLabel: 'How to use the current tool',
+      /* w3-start-algo */
+      algorithmPickerLabel: 'Choose an algorithm to start from',
+      /* end w3-start-algo */
     },
     // `tool` + optional `penMode` select the tool; `action` names a top-menu button id to trigger.
     actions: [
@@ -39,6 +42,13 @@
         description: 'Bring in an SVG or JSON path file',
         icon: 'import', action: 'btn-import-svg',
       },
+      /* w3-start-algo: `picker: 'algorithm'` opens the Add Layer algorithm list (#lvl-algo-submenu). */
+      {
+        id: 'algorithm', label: 'Start from algorithm',
+        description: 'Add a generator layer with its usual settings',
+        icon: 'algorithm', picker: 'algorithm',
+      },
+      /* end w3-start-algo */
     ],
     // Tools that are idle states, not a "chosen drawing tool": no pill for them.
     idleTools: ['select', 'direct', 'lasso', 'hand'],
