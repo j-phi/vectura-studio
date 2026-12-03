@@ -4211,7 +4211,7 @@
       }
 
       // Image Trace: source row + style picker/stack editor live in ui/panels/image-trace-panel.js.
-      if (def.type === 'imageTraceSource' || def.type === 'imageTraceStack') {
+      if (def.type === 'imageTraceSource' || def.type === 'imageTraceStack' || def.type === 'imageTraceRegionMap' /* w4-image-a */) {
         const mod = window.Vectura.UI && window.Vectura.UI.ImageTracePanel;
         if (mod) {
           mod.mount(def.type, { div, layer, app: this.app, ui: this });

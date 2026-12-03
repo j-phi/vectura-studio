@@ -21180,3 +21180,9 @@ body.touch-ui :is(.ink-speed-input, .ink-speed-all, .ink-speed-reset) { min-heig
 .fx-editor .fx-sculpt-row { display: flex; gap: 6px; }
 .fx-editor .fx-sculpt-row button { flex: 1; }
 /* end w4-effects */
+/* === w4-image-a: Image Trace regions === */
+.it-region-dot { display: inline-block; width: 10px; height: 10px; border: 1px solid var(--ui-border); border-radius: 50%; flex: none; }
+.it-row-region { font-size: 10px; color: var(--ui-text-2); margin-right: 6px; white-space: nowrap; }
+.it-region-swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.it-region-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: var(--ui-text-2); padding: 2px 6px; border: 1px solid var(--ui-border); background: var(--ui-panel-alt); }
+/* === w4-image-a end === */

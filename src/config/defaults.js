@@ -1729,6 +1729,15 @@
       registrationMarks: false,
       residualStack: false,
       /* end w3-image-a */
+      /* w4-image-a */
+      paperInvert: 'auto', // auto flips tone on dark or strongly coloured paper; normal never; invert always. Saved layers without it keep the old Auto-Invert box.
+      regionMode: 'off', // off | tone (3 automatic bands) | map (flat-colour picture, up to 6 regions)
+      regionMapSrc: '',
+      regionMapId: '',
+      regionMapName: '',
+      regionBand1: 35, // % ink coverage where light tones end
+      regionBand2: 65, // % ink coverage where shadow tones begin
+      /* end w4-image-a */
       smoothing: 0,
       simplify: 0,
       curves: true,

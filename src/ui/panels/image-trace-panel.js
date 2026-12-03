@@ -342,6 +342,16 @@
     return scheduler;
   };
 
+  /* w4-image-a: net paper-aware flip, so thumbnails match the drawn result */
+  const paperFlipped = (p) => {
+    const RM = Vectura.RegionMap;
+    if (!RM) return !!p.invert;
+    const S = Vectura.SETTINGS || {};
+    const m = /^#?([0-9a-f]{6})$/i.exec(String((S.paper && S.paper.color) || S.bgColor || ''));
+    const n = m ? parseInt(m[1], 16) : 0xffffff;
+    const lum = (((n >> 16) & 255) * 0.2126 + ((n >> 8) & 255) * 0.7152 + (n & 255) * 0.0722) / 255;
+    return RM.paperFlags(p, (p.paperInvert === 'auto' && !RM.paperChosen(S)) ? 1 : lum).flipped;
+  };
   const adjustments = (p) => ({
     brightness: (Number(p.brightness) || 0) / 100,
     contrast: (Number(p.contrast) || 0) / 100,
@@ -349,7 +359,7 @@
     blackPoint: clamp((Number(p.blackPoint) || 0) / 100, 0, 0.98),
     whitePoint: clamp((p.whitePoint == null ? 100 : Number(p.whitePoint)) / 100, 0.02, 1),
     blurMm: 0, // the blur is in document mm; thumbnails use their own scale
-    invert: !!p.invert,
+    invert: paperFlipped(p), // w4-image-a (was !!p.invert)
   });
 
   // Computes thumbnail polylines (in 0..1 of the thumbnail box) for one style. Pure given the inputs.
@@ -461,6 +471,61 @@
     }
   };
 
+  /* w4-image-a: region map picture row (upload, colour swatches, small labelled preview) */
+  const mountRegionMap = ({ div, layer, app, ui }) => {
+    const IS = Vectura.ImageSource;
+    const RM = Vectura.RegionMap;
+    const p = layer.params;
+    const has = Boolean(p.regionMapSrc);
+    div.classList.add('it-source', 'it-region-map');
+    div.innerHTML = `
+      <div class="it-source-row">
+        <div class="it-source-thumb">${has ? `<img src="${esc(p.regionMapSrc)}" alt="" />` : ''}</div>
+        <div class="it-source-meta">
+          <div class="it-source-name" title="${esc(p.regionMapName || '')}">${esc(has ? (p.regionMapName || 'region map') : 'No region map')}</div>
+          <div class="it-source-size" data-it-region-note>${has ? '' : 'Paint flat colours, one per area (up to 6)'}</div>
+        </div>
+        <div class="it-source-actions">
+          <button type="button" class="it-btn" data-it-region-pick>${has ? 'Replace' : 'Choose…'}</button>
+          ${has ? '<button type="button" class="it-btn" data-it-region-clear>Clear</button>' : ''}
+        </div>
+      </div>
+      <div class="it-region-swatches" data-it-region-swatches></div>
+      <input type="file" accept="image/*" data-it-region-file hidden />`;
+    const fillSwatches = () => {
+      const host = div.querySelector('[data-it-region-swatches]');
+      const note = div.querySelector('[data-it-region-note]');
+      let colors = [];
+      if (has && RM && IS && IS.store && IS.store[p.regionMapId]) colors = RM.quantize(IS.store[p.regionMapId], RM.MAX_REGIONS).colors;
+      host.innerHTML = colors.map((c, i) => `<span class="it-region-chip" data-it-region-chip="${i}"><span class="it-region-dot" style="background:${esc(c)}"></span>Region ${i + 1}</span>`).join('');
+      if (has && note) note.textContent = colors.length ? `${colors.length} region${colors.length === 1 ? '' : 's'} found. Each takes the style of the same number below.` : 'Reading the picture…';
+    };
+    fillSwatches();
+    if (has && IS && !(IS.store && IS.store[p.regionMapId])) { RM.ensureMap(p, IS, () => { if (div.isConnected) fillSwatches(); }); }
+    const file = div.querySelector('[data-it-region-file]');
+    div.querySelector('[data-it-region-pick]').onclick = () => file.click();
+    file.onchange = (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || '');
+        if (app.pushHistory) app.pushHistory();
+        p.regionMapSrc = dataUrl; p.regionMapName = f.name || 'region map';
+        p.regionMapId = IS ? IS.decode(dataUrl, () => { app.regen(); if (div.isConnected) ui.buildControls(); }) : '';
+        ui.storeLayerParams(layer); app.regen(); ui.buildControls();
+      };
+      reader.readAsDataURL(f);
+    };
+    const clear = div.querySelector('[data-it-region-clear]');
+    if (clear) clear.onclick = () => {
+      if (app.pushHistory) app.pushHistory();
+      Object.assign(p, { regionMapSrc: '', regionMapId: '', regionMapName: '' });
+      ui.storeLayerParams(layer); app.regen(); ui.buildControls();
+    };
+  };
+  /* end w4-image-a */
+
   const mountStack = ({ div, layer, app, ui }) => {
     const T = trace();
     const TS = Vectura.ToneStyles;
@@ -472,6 +537,13 @@
     const entry = stack[sel];
     const gesture = { pushed: false };
     const styles = TS.list();
+    /* w4-image-a: with regions on, entry N paints region N (up to 6) */
+    const regionOn = p.regionMode === 'tone' || p.regionMode === 'map';
+    const stackMax = regionOn ? (Vectura.RegionMap ? Vectura.RegionMap.MAX_REGIONS : 6) : T.CONFIG.maxStack;
+    const regionRep = regionOn && T.reportFor ? (T.reportFor(p) || {}).region : null;
+    const regionColors = (regionRep && regionRep.colors) || [];
+    const regionLabel = (i) => (p.regionMode === 'tone' && Vectura.RegionMap ? Vectura.RegionMap.BAND_LABELS[i] : null) || `Region ${i + 1}`;
+    /* end w4-image-a */
 
     const apply = (mutate, { rebuild = true } = {}) => {
       if (app.pushHistory) app.pushHistory();
@@ -487,7 +559,7 @@
       const maskLabel = (maskOptions.find((m) => m[0] === e.mask) || maskOptions[0])[1];
       return `<div class="it-row${i === sel ? ' is-selected' : ''}${e.visible === false ? ' is-hidden' : ''}" data-it-row="${i}">
         <button type="button" class="it-icon-btn" data-it-eye="${i}" aria-label="${e.visible === false ? 'Show' : 'Hide'} ${esc(label)}" aria-pressed="${e.visible !== false}" title="${e.visible === false ? 'Show' : 'Hide'} style">${e.visible === false ? '○' : '●'}</button>
-        <button type="button" class="it-row-main" data-it-select="${i}"><span class="it-row-name">${esc(label)}</span><span class="it-row-mask">${esc(maskLabel)}</span><span class="it-pen-dot" style="background:${esc(pen ? pen.color : 'transparent')}"></span></button>
+        <button type="button" class="it-row-main" data-it-select="${i}">${regionOn ? `<span class="it-region-dot" data-it-region-dot="${i}" style="background:${esc(regionColors[i] || 'transparent')}" title="${esc(regionLabel(i))}"></span><span class="it-row-region">${esc(regionLabel(i))}</span>` : ''}<span class="it-row-name">${esc(label)}</span><span class="it-row-mask">${esc(maskLabel)}</span><span class="it-pen-dot" style="background:${esc(pen ? pen.color : 'transparent')}"></span></button>
         <button type="button" class="it-icon-btn" data-it-up="${i}" aria-label="Move ${esc(label)} up" ${i === 0 ? 'disabled' : ''}>↑</button>
         <button type="button" class="it-icon-btn" data-it-down="${i}" aria-label="Move ${esc(label)} down" ${i === stack.length - 1 ? 'disabled' : ''}>↓</button>
         <button type="button" class="it-icon-btn" data-it-del="${i}" aria-label="Delete ${esc(label)}" ${stack.length <= 1 ? 'disabled' : ''}>✕</button>
@@ -499,9 +571,9 @@
         const st = TS.get(id);
         return `<button type="button" class="it-style${entry && entry.style === id ? ' is-active' : ''}" role="option" aria-selected="${!!(entry && entry.style === id)}" data-it-style="${esc(id)}" title="${esc(st.label)}"><canvas width="144" height="108" aria-hidden="true"></canvas><span>${esc(st.label)}</span></button>`;
       }).join('')}</div>
-      <div class="it-label">Style stack <span class="it-sub">(${stack.length} of ${T.CONFIG.maxStack})</span></div>
+      <div class="it-label">Style stack <span class="it-sub">(${stack.length} of ${stackMax})</span></div>
       <div class="it-stack-list">${stack.map(rowHtml).join('')}</div>
-      <button type="button" class="it-btn it-add" data-it-add ${stack.length >= T.CONFIG.maxStack ? 'disabled' : ''}>+ Add style</button>
+      <button type="button" class="it-btn it-add" data-it-add ${stack.length >= stackMax ? 'disabled' : ''}>+ Add style</button>
       <div class="it-entry" data-it-entry></div>
       <div class="it-readout" data-it-readout></div>`;
 
@@ -684,7 +756,7 @@
       const img = stored || T.builtinImage(IS);
       const docW = Number(app.engine && app.engine.currentProfile && app.engine.currentProfile.width) || 210;
       const pw = layerPenWidth(layer);
-      const toneKey = JSON.stringify([stored ? p.imageId : 'builtin', p.brightness, p.contrast, p.gamma, p.blackPoint, p.whitePoint, p.invert, pw, docW]);
+      const toneKey = JSON.stringify([stored ? p.imageId : 'builtin', p.brightness, p.contrast, p.gamma, p.blackPoint, p.whitePoint, p.invert, paperFlipped(p), pw, docW]);
       const sched = getScheduler();
       div.querySelectorAll('[data-it-style]').forEach((b) => {
         const id = b.dataset.itStyle; const canvas = b.querySelector('canvas');
@@ -710,6 +782,7 @@
     META, paramDefs, computeThumb,
     mount(kind, ctx) {
       if (kind === 'imageTraceSource') return mountSource(ctx);
+      if (kind === 'imageTraceRegionMap') return mountRegionMap(ctx); // w4-image-a
       return mountStack(ctx);
     },
   };

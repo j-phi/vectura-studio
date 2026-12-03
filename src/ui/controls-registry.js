@@ -1811,7 +1811,22 @@
       { id: 'whitePoint', label: 'White Point', type: 'range', min: 20, max: 100, step: 1, displayUnit: '%' },
       { id: 'blurMm', label: 'Blur', type: 'range', min: 0, max: 6, step: 0.1, displayUnit: 'mm' },
       { id: 'invert', label: 'Invert', type: 'checkbox' },
-      { id: 'autoInvert', label: 'Auto-Invert On Dark Paper', type: 'checkbox' },
+      { id: 'autoInvert', label: 'Auto-Invert On Dark Paper', type: 'checkbox', showIf: (p) => p.paperInvert === undefined }, // w4-image-a: old layers only
+      /* w4-image-a */
+      {
+        id: 'paperInvert', label: 'Paper Tone', type: 'select',
+        options: [{ value: 'auto', label: 'Auto (flip on dark paper)' }, { value: 'normal', label: 'Never flip' }, { value: 'invert', label: 'Always flip' }],
+        showIf: (p) => p.paperInvert !== undefined,
+      },
+      { type: 'section', label: 'Regions' },
+      {
+        id: 'regionMode', label: 'Paint Regions', type: 'select',
+        options: [{ value: 'off', label: 'Off (one stack)' }, { value: 'tone', label: 'Tone bands (3 regions)' }, { value: 'map', label: 'Region map picture (up to 6)' }],
+      },
+      { id: 'regionBand1', label: 'Light / Mid Edge', type: 'range', min: 2, max: 97, step: 1, displayUnit: '%', showIf: (p) => p.regionMode === 'tone' },
+      { id: 'regionBand2', label: 'Mid / Shadow Edge', type: 'range', min: 3, max: 98, step: 1, displayUnit: '%', showIf: (p) => p.regionMode === 'tone' },
+      { id: 'regionMapSrc', label: 'Region Map', type: 'imageTraceRegionMap', showIf: (p) => p.regionMode === 'map' },
+      /* end w4-image-a */
       /* w3-image-a */
       { type: 'section', label: 'Inks' },
       {
