@@ -2,7 +2,7 @@
  * Guided fill (direction field + streamlines) and pen-down serpentine hatching: core behavior plus the
  * fill-record integration (PaintBucketOps -> pattern.js dispatch).
  */
-const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
+const { loadVecturaRuntime, isCoverageRun } = require('../helpers/load-vectura-runtime');
 
 const rect = (x, y, w, h) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
 const circle = (cx, cy, r, n = 72) => Array.from({ length: n }, (_, i) => ({ x: cx + r * Math.cos((i / n) * Math.PI * 2), y: cy + r * Math.sin((i / n) * Math.PI * 2) }));
@@ -256,7 +256,10 @@ describe('Guided fill guide search cost (review fix)', () => {
     const out = GF.generate([bigRect], { spacingMm: 4, angleDeg: 0, guides: denseGuides, guideReachMm: 200, guideStrength: 1, maxLines: 400 });
     const ms = Date.now() - t0;
     expect(out.length).toBeGreaterThan(5);
-    expect(ms).toBeLessThan(1000); // ~2600 ms before the fix, ~170 ms after
+    // ~2600 ms before the fix, ~170 ms after. V8 coverage instrumentation makes this 2.5-6x slower (1123 ms
+    // seen on a hosted coverage shard), so coverage runs get a 4x budget, as in scale-tess and
+    // randomize-never-blank. The unbounded search still fails it: ~8400 ms under local coverage.
+    expect(ms).toBeLessThan(isCoverageRun() ? 4000 : 1000);
   });
 
   test('guide geometry far outside the shape is ignored and a repeated build is identical', () => {

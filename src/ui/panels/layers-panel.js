@@ -3171,7 +3171,11 @@
     }
 
     if (fxFrame) layer.fxFrame = fxFrame;
-    children.forEach((child) => this.app.engine.generate(child.id));
+    // Generate every child without the per-call display pass, then run that pass once. Each
+    // generate() otherwise ends in computeAllDisplayGeometry() over ALL layers, so expanding an
+    // N-path layer cost O(N^2) (a default 1143-path flowfield took ~40 s).
+    children.forEach((child) => this.app.engine.generate(child.id, { skipDisplay: true }));
+    if (children.length) this.app.engine.computeAllDisplayGeometry();
     if (fxFrame) {
       let u = null;
       children.forEach((c) => {
