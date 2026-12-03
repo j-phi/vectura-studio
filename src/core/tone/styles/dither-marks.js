@@ -21,6 +21,7 @@
   const cfg = () => Vectura.TONE_CONFIG || { defaultPenWidthMm: 0.3 };
   const { clamp, num } = U;
   const TAU = Math.PI * 2;
+  const DOT_MM = 0.1;
 
   const bayer = (n) => {
     if (n === 1) return [[0]];
@@ -36,7 +37,8 @@
     let out;
     let strokes = null;
     if (kind === 'dot') {
-      out = [{ x: cx, y: cy }, { x: cx, y: cy }];
+      // a pen tap: a 0.1 mm tick, so exports and drivers that drop zero-length strokes keep it
+      out = [{ x: cx - DOT_MM / 2, y: cy }, { x: cx + DOT_MM / 2, y: cy }];
     } else if (kind === 'square') {
       out = [rot(-r, -r), rot(r, -r), rot(r, r), rot(-r, r), rot(-r, -r)];
     } else if (kind === 'line') {
@@ -90,7 +92,9 @@
         const cx = ox + (i + 0.5) * cell; const cy = oy + (j + 0.5) * cell;
         const parts = glyph(kind, cx, cy, kind === 'dot' ? 0 : size, kind === 'line' || kind === 'square' ? ang : 0);
         parts.forEach((pts, n) => {
+          // a circle carries its radius: meta.kind 'circle' is a circle primitive downstream (transform, export)
           pts.meta = { algorithm: 'tone-dithermark', kind: kind === 'circle' && n === 0 ? 'circle' : kind, closed: kind === 'circle' || kind === 'square', cx, cy };
+          if (kind === 'circle') pts.meta.r = size / 2;
           paths.push(pts);
         });
         marks += 1;

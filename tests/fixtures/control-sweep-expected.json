@@ -59,7 +59,8 @@
    "range:Simplify#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
    "checkbox:Compensate Pen Coverage#0": "needs a paper type",
    "checkbox:Next layer only fills what is left#0": "needs a stacked second layer",
-   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments",
+   "select:Paper Tone#0": "Auto flips only on a chosen paper; the headless sweep has no paper, so Auto and Never flip draw the same"
   },
   "imageWeave": {
    "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
@@ -69,7 +70,10 @@
    "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
    "range:Simplify#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
    "select:Right Face Tone#0": "light azimuth 135 shades every right face already",
-   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments",
+   "range:Amplitude#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Tile mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)"
   },
   "lsystem": {
    "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)"
@@ -171,7 +175,16 @@
    "select:Tile mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)"
   },
   "scaleTess": {
-   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)"
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "range:Amplitude#0": "noise entry of the erosion field: the rack is read only when Erosion is above 0 (default 0)",
+   "range:Zoom#0": "noise entry of the erosion field: the rack is read only when Erosion is above 0 (default 0)",
+   "range:Frequency#0": "noise entry of the erosion field: the rack is read only when Erosion is above 0 (default 0)",
+   "range:Angle#0": "noise entry of the erosion field: the rack is read only when Erosion is above 0 (default 0)",
+   "range:X shift#0": "noise entry of the erosion field: the rack is read only when Erosion is above 0 (default 0)",
+   "range:Y shift#0": "noise entry of the erosion field: the rack is read only when Erosion is above 0 (default 0)",
+   "select:Noise type#0": "noise entry of the erosion field: the rack is read only when Erosion is above 0 (default 0)",
+   "select:Blend mode#0": "noise entry of the erosion field: the rack is read only when Erosion is above 0 (default 0)",
+   "select:Tile mode#0": "noise entry of the erosion field: the rack is read only when Erosion is above 0 (default 0)"
   },
   "shapePack": {
    "range:Max Count#0": "saturated: the placement budget fills before the count cap",
@@ -232,6 +245,17 @@
   "topoform": {
    "checkbox:Scene Lighting#0": "gated: hatch is off by default",
    "checkbox:Show Creases#0": "the default sphere has no creases"
+  },
+  "truchet": {
+   "range:Amplitude#0": "noise entry of the placement field: the rack is read only when Placement Field is Noise Rack (default Random)",
+   "range:Zoom#0": "noise entry of the placement field: the rack is read only when Placement Field is Noise Rack (default Random)",
+   "range:Frequency#0": "noise entry of the placement field: the rack is read only when Placement Field is Noise Rack (default Random)",
+   "range:Angle#0": "noise entry of the placement field: the rack is read only when Placement Field is Noise Rack (default Random)",
+   "range:X shift#0": "noise entry of the placement field: the rack is read only when Placement Field is Noise Rack (default Random)",
+   "range:Y shift#0": "noise entry of the placement field: the rack is read only when Placement Field is Noise Rack (default Random)",
+   "select:Noise type#0": "noise entry of the placement field: the rack is read only when Placement Field is Noise Rack (default Random)",
+   "select:Blend mode#0": "noise entry of the placement field: the rack is read only when Placement Field is Noise Rack (default Random)",
+   "select:Tile mode#0": "noise entry of the placement field: the rack is read only when Placement Field is Noise Rack (default Random)"
   },
   "wavetable": {
    "range:Line Gap#0": "saturated: total height is clamped to the frame, so Line Gap above 1 has no effect (wavetable.js) - reported, not fixed",

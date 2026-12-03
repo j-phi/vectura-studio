@@ -12,7 +12,7 @@
   - Reuses `Vectura.ContourTrace` (`boxBlur`, `traceLevels`, `removeSmallIslands`, `createClearanceIndex`). Budgets: grid cap (note names Detail) and point cap (note names Contour Count / Detail).
 - **Dither Marks** tone style (`dithermarks`, label "Dither Marks"). A pattern-filled halftone: one mark per cell on a square grid.
   - `Mark Choice`: Ordered threshold (Bayer 8x8), Error diffusion (Floyd-Steinberg, serpentine) or Tone-sized halftone (every cell above `Blank Below Tone`, mark area follows tone).
-  - `Mark`: circle, square, dot (one pen tap: a 2-point stroke with the same point twice), angled line, x, plus. `Mark Angle` turns the line and the square.
+  - `Mark`: circle, square, dot (one pen tap: a 0.1 mm tick, so the SVG export and drivers keep it), angled line, x, plus. `Mark Angle` turns the line and the square.
   - Rows plot left to right, then right to left, top to bottom. Mark size is capped at the cell size less the pen clamp, so marks never touch. `Cell Size` is raised when the mark cap is hit (note names Cell Size).
 - **Depth map control.** A `file` control type in the Image Trace style panel (`Depth Map (16-bit PNG)` with Choose, Replace and Clear). It stores the PNG as a data URL in the stack entry params (`depthPng`), so it saves with the project.
 - Four presets in `user-presets/imageTrace/`: depth-contours-relief (photo source, so it needs no map), dither-ordered-circles, dither-diffusion-dots, dither-sized-plus.
@@ -41,7 +41,7 @@ None.
 - The depth decode runs on the main thread (a 4k x 4k map takes a moment on first use; it is cached for the next regeneration).
 - Shadow contours come from the photo tone only (not from the depth map).
 - Depth contours have no Web Worker path.
-- Dot marks are 2-point strokes with equal points: a plotter driver that drops zero-length strokes will skip them. Check with your driver; the pen-tap path is the standard dot form.
+- Dot marks are 0.1 mm ticks (a zero-length stroke was dropped by the SVG export). Circle marks carry `meta.r`, so they export as circle primitives.
 - Dither: no screen angle, no hex stagger, no per-mark jitter.
 - The real depth-map workflow was checked with a synthetic 16-bit dome, not with a map from a depth-estimation tool.
 

@@ -281,6 +281,12 @@
   };
   /* end w4-creative */
 
+  /* w4-image-a: Region map picture draws nothing until the user picks a map, so Randomize keeps the
+     one-stack mode when no map is chosen (a chosen map stays). */
+  const applyImageTraceBias = (params) => {
+    if (params.regionMode === 'map' && !params.regionMapSrc && !params.regionMapId) params.regionMode = 'off';
+  };
+
   const applyAlgorithmBias = (layer, random = Math.random) => {
     if (!layer || !layer.params) return;
     switch (layer.type) {
@@ -292,6 +298,9 @@
         break;
       case 'reactionDiffusion': // w4-creative
         applyReactionDiffusionBias(layer.params);
+        break;
+      case 'imageTrace': // w4-image-a
+        applyImageTraceBias(layer.params);
         break;
       case 'shapePack':
         applyShapePackBias(layer.params, random);

@@ -224,7 +224,10 @@ describe('dithermarks', () => {
     const count = (mark) => mk(mark).length;
     const circles = mk('circle'); expect(circles.every(isClosed) && circles[0].length > 8).toBe(true);
     const squares = mk('square'); expect(squares.every((p) => isClosed(p) && p.length === 5)).toBe(true);
-    const dots = mk('dot'); expect(dots.every((p) => p.length === 2 && p[0].x === p[1].x && p[0].y === p[1].y)).toBe(true);
+    // circles are circle primitives downstream (engine transform, SVG export), so they carry their radius
+    expect(circles.every((p) => p.meta.kind === 'circle' && p.meta.r > 0 && Math.abs(Math.hypot(p[0].x - p.meta.cx, p[0].y - p.meta.cy) - p.meta.r) < 1e-9)).toBe(true);
+    // a dot is a pen tap: a 0.1 mm tick, not a zero-length stroke (the SVG export drops those)
+    const dots = mk('dot'); expect(dots.every((p) => p.length === 2 && Math.abs(Math.hypot(p[1].x - p[0].x, p[1].y - p[0].y) - 0.1) < 1e-9)).toBe(true);
     const lines = mk('line'); expect(lines.every((p) => p.length === 2)).toBe(true);
     expect(count('x')).toBe(2 * lines.length); expect(count('plus')).toBe(2 * lines.length);
     const a0 = mk('line', { markAngleDeg: 0 })[0]; expect(Math.abs(a0[1].y - a0[0].y)).toBeLessThan(1e-9);
