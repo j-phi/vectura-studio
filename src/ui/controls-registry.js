@@ -1945,6 +1945,48 @@
       { id: 's12phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: 'deg', showIf: (p) => (p.sourceCount ?? 3) >= 12 },
       { id: 's12amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 12 },
     ],
+    /* w3-gen-b */
+    lsystem: [
+      { type: 'section', label: 'Grammar' },
+      {
+        id: 'grammar', label: 'Grammar', type: 'select',
+        options: [
+          { value: 'tree', label: 'Tree' },
+          { value: 'shrub', label: 'Shrub' },
+          { value: 'grass', label: 'Grass' },
+          { value: 'fern', label: 'Fern' },
+          { value: 'dragon', label: 'Dragon Curve' },
+          { value: 'hilbert', label: 'Hilbert Curve' },
+          { value: 'koch', label: 'Koch Snowflake' },
+          { value: 'sierpinski', label: 'Sierpinski Arrowhead' },
+          { value: 'custom', label: 'Custom' },
+        ],
+      },
+      { id: 'axiom', label: 'Axiom', type: 'textarea', rows: 1, placeholder: 'F', showIf: (p) => p.grammar === 'custom' },
+      { id: 'rules', label: 'Rules', type: 'textarea', rows: 4, placeholder: 'X = 0.5: F[+X]\nX = F[-X]', showIf: (p) => p.grammar === 'custom' },
+      { id: 'iterations', label: 'Iterations', type: 'range', min: 1, max: 14, step: 1, randomMin: 4, randomMax: 7 },
+      {
+        type: 'sectionHint',
+        showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.lsystem?.noticeForParams?.(p)),
+        text: (p) => window.Vectura?.AlgorithmRegistry?.lsystem?.noticeForParams?.(p)?.message || '',
+      },
+      { type: 'section', label: 'Turtle' },
+      { id: 'angleAdjust', label: 'Angle Adjust', type: 'range', min: -40, max: 40, step: 1, displayUnit: 'deg', randomMin: -10, randomMax: 10 },
+      { id: 'angleJitter', label: 'Angle Jitter', type: 'range', min: 0, max: 60, step: 1, displayUnit: 'deg', randomMin: 0, randomMax: 15 },
+      { id: 'lengthJitter', label: 'Length Jitter', type: 'range', min: 0, max: 90, step: 1, displayUnit: '%', randomMin: 0, randomMax: 40 },
+      { id: 'stepDecay', label: 'Length Decay', type: 'range', min: 0.3, max: 1.2, step: 0.01, randomMin: 0.7, randomMax: 0.95 },
+      { id: 'wind', label: 'Wind Bend', type: 'range', min: -45, max: 45, step: 1, displayUnit: 'deg', randomMin: -20, randomMax: 20 },
+      { type: 'section', label: 'Taper' },
+      { id: 'taperPasses', label: 'Trunk Passes', type: 'range', min: 1, max: 8, step: 1, randomMin: 1, randomMax: 4 },
+      { id: 'taper', label: 'Taper by Depth', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (p.taperPasses ?? 1) > 1 },
+      { id: 'passGap', label: 'Pass Spacing', type: 'range', min: 0.1, max: 3, step: 0.05, displayUnit: 'mm', showIf: (p) => (p.taperPasses ?? 1) > 1 },
+      { type: 'section', label: 'Placement' },
+      { id: 'size', label: 'Size', type: 'range', min: 10, max: 100, step: 1, displayUnit: '%' },
+      { id: 'ground', label: 'Ground Line', type: 'checkbox', showIf: (p) => ['tree', 'shrub', 'grass', 'fern', 'custom'].includes(p.grammar) },
+      { id: 'groundExtent', label: 'Ground Width', type: 'range', min: 50, max: 200, step: 1, displayUnit: '%', showIf: (p) => p.ground === true && ['tree', 'shrub', 'grass', 'fern', 'custom'].includes(p.grammar) },
+      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+    ],
+    /* end w3-gen-b */
     /* w2-gen-b */
     diffGrowth: [
       { type: 'section', label: 'Boundary' },
@@ -3392,6 +3434,7 @@
     'smartTrace', /* w2-image-c */
     'squiggleSpiral', 'waveInterference', 'scaleTess', /* w2-gen-d */
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
+    /* w3-gen-b */ 'lsystem', /* end w3-gen-b */
     /* w2-gen-a */ 'truchet', 'aperiodic', /* end w2-gen-a */
     'curveShape', /* w2-workflow */
   ];

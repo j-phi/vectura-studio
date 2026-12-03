@@ -1,0 +1,24 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Shrub Hedge",
+  "meta": {
+    "presetId": "lsystem-shrub-hedge",
+    "group": "Plants",
+    "system": "lsystem",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "lsystem",
+      "params": {
+        "grammar": "shrub",
+        "iterations": 6,
+        "angleJitter": 10,
+        "stepDecay": 0.8,
+        "ground": true,
+        "seed": 2
+      }
+    }
+  ]
+}

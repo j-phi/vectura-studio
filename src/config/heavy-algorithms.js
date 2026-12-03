@@ -10,6 +10,7 @@
   Vectura.HEAVY_ALGORITHMS = Object.freeze([
     'scene3d', 'hyphae', 'boids', 'rasterPlane', 'imageWeave', 'topoform', 'flowfield', 'shapePack',
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
+    /* w3-gen-b */ 'lsystem', /* end w3-gen-b */
     'marbling', /* w2-gen-c */
     'scaleTess', /* w2-gen-d */
   ]);
