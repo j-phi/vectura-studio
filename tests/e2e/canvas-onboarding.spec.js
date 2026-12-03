@@ -62,3 +62,17 @@ test('goes away once a layer exists and stays away from the Start Page', async (
   });
   await expect(page.locator('#canvas-onboarding')).toBeHidden();
 });
+
+test('a tool switch hides the card at once so the next canvas gesture never lands on it', async ({ page }) => {
+  await boot(page);
+  await emptySheet(page);
+  await expect(page.locator('#canvas-onboarding .canvas-onboarding-card')).toBeVisible();
+  // No manual refresh and no waiting for the poll: the very next canvas click must reach the canvas.
+  const hit = await page.evaluate(() => {
+    window.app.ui.setActiveTool('shape-oval');
+    const c = document.getElementById('main-canvas').getBoundingClientRect();
+    const el = document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2);
+    return el && el.id;
+  });
+  expect(hit).toBe('main-canvas');
+});
