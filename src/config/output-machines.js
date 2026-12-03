@@ -70,6 +70,12 @@
       id: 'uunatek', name: 'UUNATEK 3.0', kind: 'gcode',
       blurb: 'The UUNATEK 3.0 family (GRBL / DrawCore). Same work areas and speeds as Send to Plotter. Writes a G-code file.',
     },
+    /* w3-output-b */
+    {
+      id: 'hpgl', name: 'HP-GL plotter', kind: 'hpgl',
+      blurb: 'Pen plotters that read HP-GL (HP 7475A, DXY, many cutters and vintage plotters). Writes a .plt file with PU, PD and SP commands.',
+    },
+    /* end w3-output-b */
     {
       id: 'axidraw', name: 'AxiDraw', kind: 'axidraw',
       blurb: 'Evil Mad Scientist AxiDraw. Writes an SVG plus a ready-to-run Python script for the pyaxidraw API.',
@@ -117,6 +123,22 @@
     uunatekModel('a2', 594, 420, false),
     uunatekModel('a1', 841, 594, false),
     uunatekModel('a0', 1189, 841, false),
+    /* w3-output-b */
+    {
+      id: 'hpgl-a4', typeId: 'hpgl', name: 'Generic HP-GL, A4 (297 x 210 mm)', workArea: { width: 297, height: 210 }, tested: false, penCount: 8,
+      verify: 'Set the plotter to the same paper size and send the .plt file to a scrap sheet first. HP-GL files do not set pen force or speed unless you add a speed below.',
+      defaults: { pathMode: 'optimised', ordering: 'nearest', crop: true, units: 'mm', origin: 'bottom-left', grouping: 'per-pen', files: 'single', bridgeGap: 0, closedStart: false, returnToOrigin: true, speedCmS: 0, drawFeed: 3000, travelFeed: 6000 },
+      pen: { mechanism: 'none' },
+      accel: 500, maxFeedXY: 10000, noPenHeights: true,
+    },
+    {
+      id: 'hpgl-a3', typeId: 'hpgl', name: 'Generic HP-GL, A3 (420 x 297 mm)', workArea: { width: 420, height: 297 }, tested: false, penCount: 8,
+      verify: 'Check the P1 and P2 scaling points on the plotter match the sheet: this file uses plotter units of 0.025 mm from the bottom-left corner.',
+      defaults: { pathMode: 'optimised', ordering: 'nearest', crop: true, units: 'mm', origin: 'bottom-left', grouping: 'per-pen', files: 'single', bridgeGap: 0, closedStart: false, returnToOrigin: true, speedCmS: 0, drawFeed: 3000, travelFeed: 6000 },
+      pen: { mechanism: 'none' },
+      accel: 500, maxFeedXY: 10000, noPenHeights: true,
+    },
+    /* end w3-output-b */
     {
       id: 'axidraw-v3', typeId: 'axidraw', name: 'AxiDraw V3 / SE/A4', workArea: { width: 300, height: 218 }, tested: false, modelNumber: 1,
       verify: 'Install pyaxidraw (pip install from the vendor ZIP) and run the script with the pen up and motors off first.',

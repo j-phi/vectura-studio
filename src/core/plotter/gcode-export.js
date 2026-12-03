@@ -421,6 +421,13 @@
       if (ax) ax.render(prep, base).forEach((f) => files.push(f));
       return Object.assign(prep, { files, blocked: false, blockers: [] });
     }
+    if (type === 'hpgl') { // w3-output-b
+      const hp = dep('./hpgl-export.js', 'HpglExport');
+      const r = hp ? hp.render(prep, base) : { error: 'The HP-GL module did not load.', files: [] };
+      if (r.error) return Object.assign(prep, { files, blocked: true, blockers: [r.error] });
+      r.files.forEach((f) => files.push(f));
+      return Object.assign(prep, { files, blocked: false, blockers: [] });
+    }
     const mslug = slug(model ? model.id : 'machine');
     if (o.files === 'per-pen' && prep.sections.length > 1) {
       prep.sections.forEach((s) => {

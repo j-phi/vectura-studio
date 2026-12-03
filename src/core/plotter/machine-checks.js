@@ -129,7 +129,7 @@
   const check = (model, options, extents) => {
     if (!model) return [item('model', 'error', 'No machine selected', 'Pick a machine first.', 'Go back to step 1.')];
     const o = options || {};
-    return checkTravel(model, o, extents || {}).concat(checkZ(model, o), checkFeeds(o));
+    return checkTravel(model, o, extents || {}).concat(model.noPenHeights ? [] /* w3-output-b: HP-GL has no pen heights */ : checkZ(model, o), model.noPenHeights ? [] : checkFeeds(o));
   };
 
   const summarize = (list) => ({
