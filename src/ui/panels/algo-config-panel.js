@@ -101,6 +101,32 @@
     return [...defs.slice(0, start), ...defs.slice(idx + 1), ...defs.slice(start, idx + 1)];
   }
 
+  /**
+   * Noise relevance gate (src/config/noise-relevance.js). When the layer's current settings make its algorithm
+   * skip the Noise Rack, the rack must not invite noise that does nothing:
+   *   - no noise yet: drop the rack and its "...Noise..." section header (no Add noise);
+   *   - noise already present: keep `params.noises` untouched and show a locked note in place of the rack.
+   * Undeclared types, and settings where the rule applies, return the defs unchanged.
+   */
+  function applyNoiseRelevance(defs, layer) {
+    const NR = window.Vectura && window.Vectura.NoiseRelevance;
+    if (!NR || !Array.isArray(defs) || !layer) return defs;
+    const gate = NR.evaluate(layer.type, layer.params || {});
+    if (!gate.known || gate.applies) return defs;
+    const idx = defs.findIndex((d) => d && d.type === 'noiseList' && d.source !== 'petalisDrift');
+    if (idx < 0) return defs;
+    const hasNoise = Array.isArray(layer.params && layer.params.noises) && layer.params.noises.length > 0;
+    const out = defs.slice();
+    if (hasNoise) {
+      out[idx] = { type: 'noiseLocked', text: gate.note };
+      return out;
+    }
+    out.splice(idx, 1);
+    const prev = out[idx - 1];
+    if (prev && prev.type === 'section' && /noise/i.test(String(prev.label || ''))) out.splice(idx - 1, 1);
+    return out;
+  }
+
   function buildControls() {
     // Closure-captured legacy IIFE locals — destructured fresh each call so the
     // new file matches the original body's reference set 1:1. The deps bag is
@@ -1604,9 +1630,11 @@
       }
     }
 
-    const algoDefs = isModifier ? [] : orderNoiseStackLast(this.controls[layer.type] || []);
+    const algoDefs = isModifier ? [] : applyNoiseRelevance(orderNoiseStackLast(this.controls[layer.type] || []), layer);
     const commonDefs = COMMON_CONTROLS;
-    const hasConditionalDefs = algoDefs.some((def) => typeof def.showIf === 'function');
+    // A declared noise-relevance rule depends on params, so its panel rebuilds on every change like a showIf.
+    const hasNoiseRelevanceRule = !isModifier && Boolean(window.Vectura?.NoiseRelevance?.evaluate(layer.type, layer.params).known);
+    const hasConditionalDefs = hasNoiseRelevanceRule || algoDefs.some((def) => typeof def.showIf === 'function');
     const hasNoiseConditional = WAVE_NOISE_DEFS.some((def) => typeof def.showIf === 'function');
     if (!isModifier && !algoDefs.length && !commonDefs.length) {
       renderExportOptimizationIfOpen();
@@ -2134,6 +2162,15 @@
         section.className = 'control-section';
         section.innerHTML = `<div class="control-section-title">${getDisplayLabel(def)}</div>`;
         target.appendChild(section);
+        return;
+      }
+      if (def.type === 'noiseLocked') {
+        // Noise relevance gate: the layer keeps its noise, but the current settings ignore it.
+        const note = document.createElement('div');
+        note.className = 'control-section-hint noise-locked-note';
+        note.setAttribute('role', 'note');
+        note.textContent = def.text || '';
+        target.appendChild(note);
         return;
       }
       if (def.type === 'sectionHint') {

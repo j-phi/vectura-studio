@@ -35,6 +35,7 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 
 #### Fixed
 - **Add Noise did nothing** on Cellular Mosaic, Differential Growth, Noise Torus, Truchet Tiles, Scale Tessellation and Isometric Voxel Field. The click replaced the existing noise with a throwaway list. Each rack source now resolves its own list.
+- **Noise that did nothing was offered anyway.** Cellular Mosaic reads its Noise Rack only when Size Field is Noise; Truchet Tiles only with the Noise Rack Placement Field; Moire Curtain not in Perspective Tunnel; Halftone only in Glyph Mode with a Noise Channel source. In other settings the Noise section and Add noise are hidden. Noise added earlier stays saved, and a locked note says which setting shows it again. Rules live in `src/config/noise-relevance.js`.
 - **Preset picker clicks were swallowed in Developer Mode** (45 of 45 algorithms), and a built-in preset saved over in the browser applied the bundled values, not the saved ones.
 - **Live and Generate looked dead.** Switching Live off showed a disabled Generate button with no reason. The hint "Paused until Generate" and a reason in the tooltip fix this.
 - **The Curves toggle did not redraw** on 24 algorithms until another setting changed. It now regenerates the layer.
