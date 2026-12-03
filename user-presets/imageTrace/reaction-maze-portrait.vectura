@@ -1,0 +1,38 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Reaction Maze Portrait",
+  "meta": {
+    "presetId": "imagetrace-reaction-maze-portrait",
+    "group": "Reaction",
+    "system": "imageTrace",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "imageTrace",
+      "params": {
+        "contrast": 15,
+        "blurMm": 0.6,
+        "stack": [
+          {
+            "id": "s1",
+            "style": "rdtexture",
+            "visible": true,
+            "mask": "all",
+            "maskLo": 0.3,
+            "maskHi": 1,
+            "penId": "",
+            "params": {
+              "pattern": "maze",
+              "scaleMm": 9,
+              "iterations": 2500,
+              "gain": 0.4
+            }
+          }
+        ],
+        "curves": true
+      }
+    }
+  ]
+}

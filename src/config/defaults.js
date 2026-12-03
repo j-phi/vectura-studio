@@ -1668,6 +1668,13 @@
       continuity: 'none',
       connectEnds: false,
       drawWhiteAreas: true,
+      /* w4-image-b: wave shapes, spiral layout, second perpendicular set (off: classic sine rows) */
+      waveShape: 'sine',
+      weaveLayout: 'rows',
+      crossSet: false,
+      spiralCenterX: 0.5,
+      spiralCenterY: 0.5,
+      /* end w4-image-b */
       /* w2-image-e: Engraved Ribbon (off: weaveStyle 'wave' is the classic wobble) */
       weaveStyle: 'wave',
       ribbonWidth: 95,

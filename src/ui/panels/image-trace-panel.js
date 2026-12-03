@@ -154,6 +154,19 @@
       ink2PenSlot: { label: 'Second Ink Pen (0 = same)', min: 0, max: 8, step: 1 },
     },
     /* end w3-image-b */
+    /* w4-image-b */
+    rdtexture: {
+      pattern: { label: 'Pattern', type: 'select', options: [['maze', 'Maze'], ['coral', 'Coral'], ['spots', 'Spots'], ['ridges', 'Aligned ridges']], headline: true },
+      scaleMm: { label: 'Pattern Scale', min: 1, max: 20, step: 0.1, unit: ' mm' },
+      iterations: { label: 'Iterations', min: 100, max: 8000, step: 50 },
+      gain: { label: 'Tone Strength', min: 0, max: 1, step: 0.01 },
+      level: { label: 'Contour Level', min: 0.1, max: 0.4, step: 0.005 },
+      toneCutoff: { label: 'Light Cutoff', min: 0, max: 0.5, step: 0.01 },
+      ridgeAngleDeg: { label: 'Ridge Angle', min: 0, max: 180, step: 1, unit: '°' },
+      minLengthMm: { label: 'Shortest Line', min: 0, max: 20, step: 0.1, unit: ' mm' },
+      seed: { label: 'Seed', min: 1, max: 999, step: 1 },
+    },
+    /* end w4-image-b */
   };
   /* w2-image-d */
   // Non-numeric controls (select / text) and which controls are the headline (shown) vs folded away per style.
