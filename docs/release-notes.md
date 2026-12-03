@@ -4,6 +4,13 @@
 
 The full per-version history. A human-curated summary also lives in [CHANGELOG.md](../CHANGELOG.md).
 
+### 1.5.76 - Feature punchlist wave 3
+- **Generators.** Plants & L-Systems, Isometric Voxel Field, Reaction Diffusion, Noise Torus, Conformal Grid and the Code layer (sandboxed sketches), plus a Moire Perspective Tunnel.
+- **Effects.** Line style, Ribbon, Follow path and Duplicator, and picker drawings for every effect type.
+- **Image and fills.** Image Trace ink separation (CMYK, Duotone) with registration marks, a residual style stack, and Point network, Halftone gradient, Tone Tiles, Contour Portrait and Tick Hatch styles. Fade, eight 2D fill styles, a movable fill centre, Tone from fill color and Layered flow hatch.
+- **Scene 3D, ink and paper.** Multiview and turntable sheets, a Legend and reading maps; pen-coverage compensation, opacity along stroke and gradient paper.
+- **Output, presentation and workflow.** Drying-aware scheduling, Plot Preparation, HP-GL export and experimental EBB (AxiDraw) profiles; Mockup Studio; stroke selection with Separate to new layer; Start from algorithm; Broad Nib lettering. Fixes: Text fills with Character Jitter and a 200x faster Expand layer. Details: `CHANGELOG.md`.
+
 ### 1.5.69 - One mirror per effect, Noise field, falloff rotation
 - **Mirror.** Each Mirror effect holds one mirror; add more with Effect > Mirror. Older multi-axis Mirror effects split into one effect per axis with the same drawing.
 - **Noise displace.** The noises inside it are now a "Noise field" with "Combine with another noise"; Blend shows only where it changes the result.

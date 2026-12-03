@@ -1,7 +1,7 @@
-# Wave 3 lane: fills-b (Tone from fill colour, Flow, Triangles, Honeycomb, Dashes, Layered flow hatch)
+# Wave 3 lane: fills-b (Tone from fill color, Flow, Triangles, Honeycomb, Dashes, Layered flow hatch)
 
 ## Built
-- Tone from fill colour (`Vectura.FillsB`, `src/core/fills/fills-b.js`): a Paint Bucket switch on every spacing-driven fill (hatch family, wave, dots, radial, spiral, meander, triaxial, polygonal, scribble, voronoi and the new fills). Spacing follows the shape grey: black keeps the Density spacing, grey widens it linearly up to 10x, a grey at or above 0.95 leaves the shape empty (a note names Shape grey). Implementation re-runs the normal generator with a smaller density, so existing fills need no change. With the switch off nothing runs: output is byte-identical (18 fill/shape hashes pinned in the test). There is no per-shape colour in the document yet, so the grey is a record field (`toneGrey` slider, or a `toneColor` hex on the record). Black is 0.
+- Tone from fill color (`Vectura.FillsB`, `src/core/fills/fills-b.js`): a Paint Bucket switch on every spacing-driven fill (hatch family, wave, dots, radial, spiral, meander, triaxial, polygonal, scribble, voronoi and the new fills). Spacing follows the shape grey: black keeps the Density spacing, grey widens it linearly up to 10x, a grey at or above 0.95 leaves the shape empty (a note names Shape grey). Implementation re-runs the normal generator with a smaller density, so existing fills need no change. With the switch off nothing runs: output is byte-identical (18 fill/shape hashes pinned in the test). There is no per-shape colour in the document yet, so the grey is a record field (`toneGrey` slider, or a `toneColor` hex on the record). Black is 0.
 - New shape fills in the Paint Bucket variant list: Flow lines, Triangles, Honeycomb, Dashes, Layered flow hatch.
   - Dashes: parallel rows cut into dashes. Dash length, Dash gap, Dash stagger (shifts each row by a fraction of the period). Budgeted (60 000 dashes); the note names Density.
   - Honeycomb: pointy-top hexagon lattice as zigzag rows plus short verticals, so every wall is drawn once and rows are long strokes. Angle rotates it. Cell size follows Density.
@@ -15,15 +15,15 @@ New: `src/config/fills-b.js`, `src/core/fills/fills-b.js`, `tests/unit/fills-b.t
 Shared (small, wrapped in `w3-fills-b` comments): `index.html` (2 script tags), `src/core/algorithms/pattern.js` (one dispatch hook before the w2 hook), `src/core/paint-bucket-ops.js` (record fields; Expand fill keeps a per-path `meta.penId`), `src/render/renderer.js` (retarget map), `src/ui/fill-control-surface.js` (type options, controls, `bucketOnly` filter), `src/ui/ui-fill-panel.js` (FILL_CAPS for the new types and the tone flag), `src/ui/panels/paint-bucket-panel.js` (defaults and record-to-params).
 
 ## CHANGELOG lines
-- Added Tone from fill colour to the Paint Bucket: line spacing follows each shape's grey (up to 10x wider for light shapes; very light shapes stay empty).
+- Added Tone from fill color to the Paint Bucket: line spacing follows each shape's grey (up to 10x wider for light shapes; very light shapes stay empty).
 - Added Flow lines, Triangles, Honeycomb and Dashes as Paint Bucket fills.
 - Added Layered flow hatch: up to four hatch layers that follow the local flow, each with its own tone threshold, angle offset and pen.
 
 ## README lines
-- Paint Bucket: Tone from fill colour, Flow lines, Triangles, Honeycomb, Dashes and Layered flow hatch fills.
+- Paint Bucket: Tone from fill color, Flow lines, Triangles, Honeycomb, Dashes and Layered flow hatch fills.
 
 ## Help guide text
-"Tone from fill colour: set it to On, then set Shape grey (0 is black). Lighter shapes get wider spacing, up to 10x; a very light shape stays empty. Layered flow hatch: choose Layers (1 to 4). Each layer draws only where the tone reaches its threshold. Angle offset turns the layer against the local flow. Layer pen 0 uses the fill pen; 1 and up pick that pen from the Pens list."
+"Tone from fill color: set it to On, then set Shape grey (0 is black). Lighter shapes get wider spacing, up to 10x; a very light shape stays empty. Layered flow hatch: choose Layers (1 to 4). Each layer draws only where the tone reaches its threshold. Angle offset turns the layer against the local flow. Layer pen 0 uses the fill pen; 1 and up pick that pen from the Pens list."
 
 ## Shortcuts
 None.

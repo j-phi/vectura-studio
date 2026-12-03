@@ -85,7 +85,7 @@
       const dragging = stopsEl.querySelector('input[type="color"]:focus');
       if (!dragging) {
         stopsEl.innerHTML = g.stops.map((st, i) => `<div class="paper-gradient-stop" data-stop="${i}">
-          <input type="color" value="${esc(st.color)}" aria-label="${esc(ui().STOP_LABEL || 'Stop colour')} ${i + 1}" data-stop-color="${i}" />
+          <input type="color" value="${esc(st.color)}" aria-label="${esc(ui().STOP_LABEL || 'Stop color')} ${i + 1}" data-stop-color="${i}" />
           <span class="paper-gradient-stop-pos">${Math.round(st.pos * 100)}%</span>
           <button type="button" class="paper-icon-btn" data-stop-remove="${i}" aria-label="${esc(ui().REMOVE_STOP || 'Remove stop')} ${i + 1}" title="${esc(ui().REMOVE_STOP || 'Remove stop')}">x</button>
         </div>`).join('');

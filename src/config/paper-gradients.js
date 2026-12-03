@@ -38,7 +38,7 @@
       REMOVE_STOP: 'Remove stop',
       REVERSE: 'Reverse',
       PREVIEW_NOTE: 'Preview only. Exports contain ink only.',
-      STOP_LABEL: 'Stop colour',
+      STOP_LABEL: 'Stop color',
       MIN_STOPS_MESSAGE: 'A gradient needs at least 2 stops.',
       MAX_STOPS_MESSAGE: 'A gradient holds at most 6 stops.',
     },

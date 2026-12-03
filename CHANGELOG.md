@@ -6,6 +6,52 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Feature punchlist wave 3 (v1.5.76)
+
+Twenty-three lanes landed: six new generators, four new effects, Image Trace separation and new styles, new fills, Scene 3D sheets, pen coverage, gradient paper, new device output, Mockup Studio, stroke selection and broad-nib lettering.
+
+#### Added
+- **Generators.** Plants & L-Systems: a bracketed turtle grammar with weighted stochastic rules, angle and length jitter, length decay, wind bend, tapered trunks and an optional ground line. It has Tree, Shrub, Grass, Fern, Dragon, Hilbert, Koch, Sierpinski and Custom grammars, a path budget and 8 presets.
+- **Generators.** Isometric Voxel Field: block fields from noise, radial towers or nested rooms, with erosion holes and band shift. Hidden faces are removed in painter order. Each face gets its own pen and hatch angle, or all faces share one screen hatch. A hatched cast shadow falls on the ground. 3 presets.
+- **Generators.** Reaction Diffusion: Gray-Scott coral, maze, spots and dividing cells grow from seeds inside a container. Iterations picks the moment you keep, and the output is contour lines. It runs in a Web Worker (main-thread fallback) with a work budget.
+- **Generators.** Noise Torus: a lumpy donut drawn as a stack of rings, turned in 3D with the hidden back removed (depth buffer). The Noise Rack makes the lumps. Point budget.
+- **Generators.** Conformal Grid: a line grid mapped through bipolar, elliptic, log-polar, power or inverse complex maps, drawn as lines or field-tangent dashes. Focus density, disc clip, one pen per line family and 4 presets.
+- **Generators.** Code layer: paste a p5-style or turtle sketch. It runs in a sandboxed Web Worker (no network, no page access, time limit, path and point caps). `param()` declarations become sliders, and errors show their line number.
+- **Moire Curtain.** Perspective Tunnel mode: frustum slices, four walls hatched each in its own pen and angle with slight misregistration, and a tunnel bend. 2 presets. Existing Moire files render unchanged.
+- **Effects.** Line style (squiggle, sawtooth, loop, slashes, fading dashes, offset copies, roughen) and Ribbon (a pointed, brush, swollen or custom width profile, drawn as outline, parallel lines, zigzag or hatch).
+- **Effects.** Follow path (repeat the drawing along a guide path, or bend it onto the path; the guide is a built-in shape or another layer) and Duplicator (N copies with cumulative move, turn, scale and pen steps, plus seeded variation).
+- **Effect picker.** Warp, Lens, Roughen, Image overlay, Shatter, Split, Line filter, Line style, Ribbon, Follow path and Duplicator have their own explanatory drawings. Their cards were blank before.
+- **Image Trace.** Ink separation (Black, Duotone, CMYK) with one pen per ink and optional registration marks. "Next layer only fills what is left" makes each stacked style use up the darkness it drew (Usage 5-100% per style).
+- **Image Trace.** Point network: tone-weighted points joined as Voronoi walls, a Delaunay mesh, spanning branches cut into twigs, or one tidied route, with optional loops round each point. Halftone gradient: linear or radial screen-print gradients of dots, lines or bands in one or two inks, which can follow the picture.
+- **Image Trace.** Tone Tiles (stones, triangles, recursive rectangles or tone regions, each tile hatched by its own tone, with optional outlines and a quadtree outline mode), Contour Portrait (distance-transform offset lines that break in shadow) and Tick Hatch (comma-shaped ticks along folds on staggered rows).
+- **Fills.** Fade in the Paint Bucket: density ramps from a start % to an end % along an axis you drag on the canvas, with a bias, on any fill type.
+- **Fills.** Eight 2D fill styles: Concentric, Wave (capped), Organic stipple, Rays, Scribble line, Hilbert curve, Archimedean chords and Octagram spiral. Wave (capped) limits the amplitude so lines never cross (smooth, zigzag, square and noise forms, a phase shift per line, and a "Let lines cross" override).
+- **Fills.** A movable fill centre (drag it on the canvas; it can sit outside the shape) and "Same center for all shapes", which also anchors hatch rows to one shared grid.
+- **Fills.** Tone from fill color: line spacing follows each shape's grey (up to 10x wider for light shapes; very light shapes stay empty). New Paint Bucket fills: Flow lines, Triangles, Honeycomb and Dashes. Layered flow hatch: up to four hatch layers that follow the local flow, each with its own tone threshold, angle offset and pen.
+- **Scene 3D.** Sheet: show the scene as a multiview sheet (plan, front, side, iso) or a 2 to 12 view turntable on one artboard, at one scale, with each view labelled.
+- **Scene 3D.** Legend: an optional cartouche with an ink ramp, a scale bar and the camera and light angles in single-line lettering.
+- **Scene 3D.** Reading maps cut the fill into ink bands by light, height, depth, slope, curvature, thickness or face direction. Each band gets its own pen, a dither, a density, or a two-pen blend.
+- **Ink and paper.** Pen-coverage compensation: a printable tone-strip test in Pen Studio tunes the real laid width per pen and paper, and Image Trace can space its lines for it, so dark tones stop clogging.
+- **Ink and paper.** Opacity along stroke (Linear, Middle peak, Wave) in Stroke options. The ink renderer previews it, and the SVG carries it as `data-vectura-opacity` for machine output.
+- **Ink and paper.** Gradient paper: linear or radial sheet gradients with presets, saved in the project and editable with handles and stops on the sheet. Preview only; exports stay ink-only.
+- **Output.** Drying-aware scheduling: strokes are reordered and pen-up waits inserted so no area holds more than a set number of wet strokes. It reaches Send to Plotter (G-code `G4` dwell, time estimate, plot simulation) and Device Output.
+- **Output.** Plot Preparation (File menu): join touching paths, remove duplicate paths, protect layers and export plain SVG 1.1, with a before and after table.
+- **Output.** HP-GL export in Device Output: a `.plt` file with PU, PD and SP commands in 0.025 mm units, a pen-stall limit and an optional file per ink.
+- **Output.** An EBB (EiBotBoard) driver and AxiDraw profiles in Send to Plotter, with a simulated board. They are not tested on hardware, and the profiles say so.
+- **Presentation.** Mockup Studio (View menu): show the drawing as a framed print, loose paper with curl, a stretched canvas, an acrylic panel or a book cover, over four backdrops. Set the mat and wall colours, drag a key light and export a PNG.
+- **Workflow.** Edit > Select Strokes picks single strokes inside a shape layer (click, Shift-click, drag a box). "Separate to new layer" moves the picked strokes to a new layer with the same pen, in one undo step.
+- **Workflow.** "Start from algorithm" on the empty-canvas starting card opens the Add Layer algorithm list and adds the picked layer with its usual settings (one undo removes it).
+- **Lettering.** Broad Nib mode for Text: the canvas shows each stroke as a flat nib draws it (thick across, hairline along), from the nib width and angle. It has a nib specimen, a no-rotation warning and an option to size the type in nib widths. The plot stays single-line.
+
+#### Fixed
+- **Text fills with Character Jitter** no longer drop whole letters or flood counters. The fill engine now keeps the larger loop when it cleans a self-crossing inset outline.
+- **Expand layer** generated each child with a full all-layer display pass, so the time grew with the square of the path count. It now runs the display pass once. A default Flowfield (about 1140 paths) expands in about 0.2 s instead of about 40 s.
+
+#### Tests and CI
+- A new Text layer has no character jitter at any default origin (guard test).
+- Expand runs the all-layer display pass once, not once per child (call-count test, no timing).
+- The Guided fill 1000 ms budget gets the 4x coverage multiplier, as Scale Tessellation and the Randomize sweep do.
+
 ### One mirror per effect, Noise field, falloff rotation (v1.5.69)
 
 Effects already stack, so a second stack inside an effect added nothing for Mirror and only confused Noise displace.
