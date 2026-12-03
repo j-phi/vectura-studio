@@ -551,7 +551,6 @@
     "tests/unit/css-on-tokens-and-no-transition-all.test.js": 0.048,
     "tests/unit/curve-fit-loops.test.js": 0.988,
     "tests/unit/curve-fit-quality-gate.test.js": 3.246,
-    "tests/unit/curve-shape.test.js": 2.473,
     "tests/unit/diff-growth.test.js": 5.606,
     "tests/unit/direct-select-fill-sync.test.js": 0.844,
     "tests/unit/docs-command-drift.test.js": 0.034,

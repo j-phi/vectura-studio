@@ -104,12 +104,9 @@
           { id: 'shape-line', activate: { tool: 'shape-line' } },
           { id: 'shape-polygon', activate: { tool: 'shape-polygon' } },
           /* w2-workflow */
-          { id: 'shape-star', activate: { tool: 'shape-star' } },
-          { id: 'shape-heart', activate: { tool: 'shape-heart' } },
           { id: 'shape-spiral', activate: { tool: 'shape-spiral' } },
           { id: 'shape-spirograph', activate: { tool: 'shape-spirograph' } },
           { id: 'shape-lissajous', activate: { tool: 'shape-lissajous' } },
-          { id: 'shape-rose', activate: { tool: 'shape-rose' } },
           /* end w2-workflow */
         ],
       },

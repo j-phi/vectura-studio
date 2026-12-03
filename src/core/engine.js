@@ -2386,7 +2386,17 @@
       const sourceFormatVersion = Number.isFinite(Number(state?.formatVersion))
         ? Number(state.formatVersion) : 0;
       state = migrateEngineState(state);
-      this.layers = (state.layers || []).map((data) => {
+      // A layer whose generator was removed from the app cannot be rebuilt (saved
+      // documents keep params, not geometry). Skip it and report it by name.
+      const removedTypes = window.Vectura?.REMOVED_LAYER_TYPES || {};
+      const removedLayers = [];
+      const keptLayerData = (state.layers || []).filter((data) => {
+        if (!data || !Object.prototype.hasOwnProperty.call(removedTypes, data.type)) return true;
+        removedLayers.push({ id: data.id, type: data.type, label: removedTypes[data.type], name: data.name || removedTypes[data.type] });
+        return false;
+      });
+      this.removedLayersReport = removedLayers.length ? removedLayers : null;
+      this.layers = keptLayerData.map((data) => {
         // 'compound' is a synthetic type — Layer constructor doesn't know it.
         // Build it as a 'shape' then patch the type + compound bag below.
         const ctorType = data.type === 'compound' ? 'shape' : data.type;
@@ -2498,7 +2508,9 @@
         layer.effectiveStats = null;
         return layer;
       });
-      this.activeLayerId = state.activeLayerId || (this.layers[0] ? this.layers[0].id : null);
+      this.activeLayerId = (state.activeLayerId && this.layers.some((l) => l.id === state.activeLayerId))
+        ? state.activeLayerId
+        : (this.layers[0] ? this.layers[0].id : null);
       // Scene-tree Increment F — format v1 → v2: eagerly expand any saved
       // MONOLITH scene3d layer into its canonical child tree so the tree is the
       // single UI state. Runs BEFORE the generate loop below so the new object /

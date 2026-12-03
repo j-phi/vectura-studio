@@ -33,6 +33,9 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 #### Changed
 - With Live off, the panel says "Paused until Generate", and the Generate tooltip explains when there is nothing to apply.
 
+#### Removed
+- **Curve Shape generator.** The generator, its controls, presets, Field Guide entry and the Star, Heart and Rose tools in the Shape flyout are gone. An old file with a Curve Shape layer still opens: that layer is skipped and a warning names it (`Vectura.REMOVED_LAYER_TYPES`).
+
 #### Fixed
 - **Add Noise did nothing** on Cellular Mosaic, Differential Growth, Noise Torus, Truchet Tiles, Scale Tessellation and Isometric Voxel Field. The click replaced the existing noise with a throwaway list. Each rack source now resolves its own list.
 - **Preset picker clicks were swallowed in Developer Mode** (45 of 45 algorithms), and a built-in preset saved over in the browser applied the bundled values, not the saved ones.

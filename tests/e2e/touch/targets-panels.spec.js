@@ -24,7 +24,7 @@ const ALGO_TYPES = ['attractor', 'boids', 'flowfield', 'grid', 'harmonograph', '
   'shapePack', 'spiral', 'spirograph', 'svgDistort', 'topo', 'wavetable', 'polyhedron', 'rasterPlane', 'spiralizer', 'terrain', 'topoform',
   'halftone', 'imageWeave', 'imageTrace', 'moire', 'stitch', 'squiggleSpiral', 'waveInterference', 'text',
   // Punchlist wave 3 generators.
-  'aperiodic', 'cellMosaic', 'codeSketch', 'conformal', 'curveShape', 'diffGrowth', 'isoVoxel', 'lsystem', 'marbling',
+  'aperiodic', 'cellMosaic', 'codeSketch', 'conformal', 'diffGrowth', 'isoVoxel', 'lsystem', 'marbling',
   'noiseTorus', 'radialRays', 'reactionDiffusion', 'scaleTess', 'smartTrace', 'truchet'];
 const ROOTS = ['#gm-module-menu', '#layer-add-menu', '.vtp-fontpick-pop', '.hg-preset-popover', '.lvl-ctx-menu', '.palette-menu', '[role="menu"]', '#left-pane', '#right-pane', '#bottom-pane'];
 

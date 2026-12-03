@@ -58,13 +58,6 @@
         "params": {}
       },
       {
-        "id": "curveshape-default",
-        "name": "Default",
-        "preset_system": "curveShape",
-        "group": "Classic",
-        "params": {}
-      },
-      {
         "id": "diffgrowth-default",
         "name": "Default",
         "preset_system": "diffGrowth",
@@ -885,106 +878,6 @@
           "dashCols": 30,
           "dashLength": 3,
           "clipRadius": 95
-        }
-      },
-      {
-        "id": "curveshape-gear-spiral",
-        "name": "Gear Spiral",
-        "preset_system": "curveShape",
-        "group": "Creative",
-        "params": {
-          "kind": "gear",
-          "points": 12,
-          "toothDepth": 0.22,
-          "cornerRound": 0.35,
-          "size": 95,
-          "echoCount": 16,
-          "echoEndSize": 8,
-          "echoTwist": 4,
-          "spiralPath": true
-        }
-      },
-      {
-        "id": "curveshape-heart",
-        "name": "Heart",
-        "preset_system": "curveShape",
-        "group": "Classic",
-        "params": {
-          "kind": "heart",
-          "heartWidth": 100,
-          "size": 70
-        }
-      },
-      {
-        "id": "curveshape-pentagram",
-        "name": "Pentagram",
-        "preset_system": "curveShape",
-        "group": "Classic",
-        "params": {
-          "kind": "star",
-          "points": 5,
-          "innerRatio": 0.382,
-          "size": 70
-        }
-      },
-      {
-        "id": "curveshape-rose-5-2",
-        "name": "Rose (5/2)",
-        "preset_system": "curveShape",
-        "group": "Classic",
-        "params": {
-          "kind": "rose",
-          "petals": 5,
-          "petalDenominator": 2,
-          "size": 75
-        }
-      },
-      {
-        "id": "curveshape-rose",
-        "name": "Rose (5 Petals)",
-        "preset_system": "curveShape",
-        "group": "Classic",
-        "params": {
-          "kind": "rose",
-          "petals": 5,
-          "petalDenominator": 1,
-          "size": 75
-        }
-      },
-      {
-        "id": "curveshape-star-vortex",
-        "name": "Star Vortex",
-        "preset_system": "curveShape",
-        "group": "Creative",
-        "params": {
-          "kind": "star",
-          "points": 5,
-          "innerRatio": 0.4,
-          "size": 95,
-          "echoCount": 22,
-          "echoEndSize": 6,
-          "echoTwist": 6,
-          "echoMorph": 90
-        }
-      },
-      {
-        "id": "curveshape-superformula-wreath",
-        "name": "Superformula Wreath",
-        "preset_system": "curveShape",
-        "group": "Creative",
-        "params": {
-          "kind": "superformula",
-          "sfM": 7,
-          "sfN1": 0.6,
-          "sfN2": 1.6,
-          "sfN3": 1.6,
-          "size": 22,
-          "ringCount": 12,
-          "ringRadius": 300,
-          "wobble": 12,
-          "wobbleScale": 5,
-          "copyJitter": 25,
-          "variationSeed": 7
         }
       },
       {

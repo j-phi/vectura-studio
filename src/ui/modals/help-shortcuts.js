@@ -382,7 +382,7 @@
         <p><strong>Weave</strong> has a Wave Shape menu (Sine, Triangle, Sawtooth, Square, Small Loops) and a Layout menu
         (Rows or Spiral). Spiral draws one line that winds out from the centre you set. Second Perpendicular Set adds a
         second set of rows across the first. Set Continuity to Single to join the row ends into one line.</p>
-        <p><strong>Deeper controls.</strong> Seventeen generators have more controls: Aperiodic Tiles, Curve Shape, Truchet
+        <p><strong>Deeper controls.</strong> Sixteen generators have more controls: Aperiodic Tiles, Truchet
         Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants &amp; L-Systems, Reaction Diffusion, Moire Curtain,
         Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Noise Torus, Scale Tessellation
         and Squiggle Spiral. Every new control starts at the old look, so old files draw as before. Each has two or three
@@ -390,9 +390,6 @@
         <p><strong>Aperiodic Tiles</strong> can draw much more than outlines. Turn on Star Strapwork for Islamic-style star
         patterns and set Contact Angle to change the star family. Use Clip Shape, Lens and Warp to compose a medallion or a
         distorted field. Hatch Tiles and Tile Shapes pick out one tile shape for a two-tone look.</p>
-        <p><strong>Curve Shape.</strong> Pick a motif in Shape, then build on it. Echoes draws copies that shrink, twist,
-        drift and morph; turn on One Spiral Line to draw them as one pen-down line. Ring Copies places the motif around the
-        centre. Ripple, Wobble and Copy Jitter make each copy different; change Variation Seed for a new draw.</p>
         <p><strong>Stitch.</strong> Step Layers stacks extra passes at Step + 1, Step + 2 for nested envelopes. Thread Bow
         curves the threads. Drop Threads, Density Falloff and Thread Jitter make the weave irregular.</p>
         <p><strong>Cellular Mosaic.</strong> Cell Style sets how each cell is drawn: nested contours, hatching, circles, or
@@ -478,7 +475,7 @@
       ${accordion('Paint Bucket fills, guided fill and index contours', guidedFillBody)}
       ${accordion('Live and Generate', liveBody)}
       ${accordion('New generators (Plants, Voxel, Reaction Diffusion, Conformal, Moire tunnel)', w3GeneratorsBody)}
-      ${accordion('Wave 4 generator controls (Weave, Curve Shape, Aperiodic, Mosaic, Moire and more)', w4GeneratorsBody)}
+      ${accordion('Wave 4 generator controls (Weave, Aperiodic, Mosaic, Moire and more)', w4GeneratorsBody)}
       ${accordion('Code layer', codeLayerBody)}`;
 
     /* -- Tools -- */
@@ -602,8 +599,8 @@
         <!-- w3-start-algo --><em>Start from algorithm</em> opens the Add Layer algorithm list and adds the one you pick with
         its usual settings (Escape cancels; one undo removes it).<!-- end w3-start-algo --> In the Pen group choose
         <strong>Freehand</strong> to draw: Smoothing 0 follows your hand closely, 100% uses the fewest curves, and ending a
-        stroke near its start closes the shape (turn Auto-close off to keep it open). Hold the Shape button and pick Star,
-        Heart, Spiral, Spirograph, Lissajous or Rose, then drag a box; edit the parameters in the layer controls.
+        stroke near its start closes the shape (turn Auto-close off to keep it open). Hold the Shape button and pick Spiral,
+        Spirograph or Lissajous, then drag a box; edit the parameters in the layer controls.
         <strong>File &#9656; Link File&hellip;</strong> follows an .svg or .json path file: save it in your other tool and
         Vectura updates within a second, keeping your pen, color, stroke width and position. If a save is unreadable the
         last good version stays and the chip explains. In browsers that cannot watch files, press Reload after saving.

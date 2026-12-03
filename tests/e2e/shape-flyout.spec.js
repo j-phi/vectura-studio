@@ -10,7 +10,7 @@ const boot = async (page) => {
   });
 };
 
-const shapes = ['star', 'heart', 'spiral', 'spirograph', 'lissajous', 'rose'];
+const shapes = ['spiral', 'spirograph', 'lissajous'];
 
 test('the Shape flyout opens with the new shapes after the four primitives', async ({ page }) => {
   await boot(page);
@@ -20,7 +20,7 @@ test('the Shape flyout opens with the new shapes after the four primitives', asy
   await page.mouse.down();
   await page.waitForTimeout(600);
   await expect(page.locator('.tool-submenu[data-menu="shape"]')).toHaveClass(/open/);
-  await expect(page.locator('.tool-submenu[data-menu="shape"] .tool-sub-btn')).toHaveCount(10);
+  await expect(page.locator('.tool-submenu[data-menu="shape"] .tool-sub-btn')).toHaveCount(7);
   await page.screenshot({ path: 'tmp-screens/w2-workflow/shape-flyout-open.png' });
   await page.mouse.up();
 });
@@ -41,7 +41,7 @@ test('each parametric shape is drawn by dragging a box and shows up as an editab
     col += 1;
   }
   const types = await page.evaluate(() => window.app.engine.layers.map((l) => `${l.type}:${l.params.kind || ''}`));
-  expect(types).toEqual(['curveShape:star', 'curveShape:heart', 'spiral:', 'spirograph:', 'lissajous:', 'curveShape:rose']);
+  expect(types).toEqual(['spiral:', 'spirograph:', 'lissajous:']);
   await page.evaluate(() => window.app.renderer.setSelection([], null));
   await page.screenshot({ path: 'tmp-screens/w2-workflow/shapes-all.png' });
 });
