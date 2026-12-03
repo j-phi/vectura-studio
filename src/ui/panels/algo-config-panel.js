@@ -1745,8 +1745,6 @@
     // stamped `meta.straight` / `meta.forceCurves`, which override the renderer's
     // draw-time curve smoothing — so toggling Curves must regenerate, not just
     // re-render, or it has no visible effect.
-    const curvesBakedAtGenerate = (lyr) =>
-      !!(ALGO_DEFAULTS && lyr && ALGO_DEFAULTS[lyr.type] && ALGO_DEFAULTS[lyr.type].is3d);
 
 
     const globalSection = document.createElement('div');
@@ -4501,18 +4499,11 @@
               layer.params.depthBias = 0;
             }
             this.storeLayerParams(layer);
-            // `curves` is normally a render-time flag (the renderer smooths
-            // polylines on draw), so toggling it only needs a re-render. The 3D
-            // algorithms bake curves at GENERATE time (their paths are stamped
-            // straight / forceCurves), so for those the toggle must regenerate or
-            // it does nothing. See `curveSurfacePath` in raster-plane.js.
-            if (def.id === 'curves' && !curvesBakedAtGenerate(layer)) {
-              this.app.render();
-              this.updateFormula();
-            } else {
-              this.app.regen();
-              this.updateFormula();
-            }
+            // Every toggle regenerates, `curves` included: the universal curve fit runs at GENERATE time
+            // (engine generate stamps bezier anchors on meta), so a render-only Curves toggle left the old
+            // fit on screen for every algorithm the fit had curved (lissajous, wavetable, rings, ...).
+            this.app.regen();
+            this.updateFormula();
             maybeRebuildControls();
           },
         });
@@ -4530,13 +4521,8 @@
             toggle.setChecked(next, { silent: true });
             layer.params[def.id] = next;
             this.storeLayerParams(layer);
-            if (def.id === 'curves' && !curvesBakedAtGenerate(layer)) {
-              this.app.render();
-              this.updateFormula();
-            } else {
-              this.app.regen();
-              this.updateFormula();
-            }
+            this.app.regen();
+            this.updateFormula();
             maybeRebuildControls();
           });
         }
@@ -4549,8 +4535,15 @@
           val = def.options[0].value;
           layer.params[def.id] = val;
         }
-        if (def.options?.length && !def.options.some((opt) => opt.value === val)) {
+        // A <select> hands back strings. Options may be numbers (isoVoxel pens and tones, scaleTess fanTurn), so
+        // match by string and store the option's own value: a strict compare used to snap "3" to options[0].
+        const optionFor = (v) => def.options?.find((opt) => opt.value === v)
+          || def.options?.find((opt) => String(opt.value) === String(v));
+        if (def.options?.length && !optionFor(val)) {
           val = def.options[0].value;
+          layer.params[def.id] = val;
+        } else if (def.options?.length && optionFor(val).value !== val) {
+          val = optionFor(val).value;
           layer.params[def.id] = val;
         }
         const optionsHtml = def.options
@@ -4559,7 +4552,7 @@
               `<option value="${opt.value}" ${val === opt.value ? 'selected' : ''}>${opt.label}</option>`
           )
           .join('');
-        const currentLabel = def.options.find((opt) => opt.value === val)?.label || val;
+        const currentLabel = optionFor(val)?.label || val;
         div.innerHTML = `
           <div class="flex justify-between mb-1">
             <div class="flex items-center gap-2">
@@ -4577,7 +4570,8 @@
         if (input && span) {
           input.onchange = (e) => {
             if (this.app.pushHistory) this.app.pushHistory();
-            const next = e.target.value;
+            const picked = optionFor(e.target.value);
+            const next = picked ? picked.value : e.target.value;
             // Preset control fallback: the universal gallery intercepts the
             // preset control for any algorithm with a non-empty library (see
             // renderDef), so this <select> branch is normally unreachable. Keep

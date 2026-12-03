@@ -206,7 +206,7 @@
     { value: 'side-by-side', label: 'Side by Side' },
   ];
   const PETALIS_DESIGNER_RANDOMNESS_DEFS = [
-    { key: 'seed', label: 'Seed', min: 0, max: 9999, step: 1, precision: 0 },
+    { key: 'seed', label: 'Seed', min: 0, max: 99999, step: 1, precision: 0 },
     { key: 'countJitter', label: 'Count Jitter', min: 0, max: 0.5, step: 0.01, precision: 2 },
     { key: 'sizeJitter', label: 'Size Jitter', min: 0, max: 0.5, step: 0.01, precision: 2 },
     { key: 'rotationJitter', label: 'Rotation Jitter', min: 0, max: 45, step: 1, precision: 0, unit: '°' },
@@ -857,7 +857,10 @@
       const params = layer.params || {};
       const shadings = Array.isArray(params.shadings) ? params.shadings : [];
       const shapeTarget = this.normalizePetalDesignerRingTarget(params.petalShape ?? params.petalRing, 'inner');
-      const activeTarget = shapeTarget === 'outer' ? 'outer' : 'inner';
+      // A new layer ships with an empty inner band (innerCount 0). Opening the editor on that band made every
+      // per-ring slider edit petals that do not exist, so start on the outer band when the inner one is empty.
+      const innerEmpty = Math.round(Number(params.innerCount ?? params.count ?? PETALIS_DESIGNER_DEFAULT_INNER_COUNT)) <= 0;
+      const activeTarget = shapeTarget === 'outer' || innerEmpty ? 'outer' : 'inner';
       const defaultSymmetry = this.normalizeDesignerSymmetryMode(params.designerSymmetry);
       const innerCount = Math.round(
         clamp(params.innerCount ?? params.count ?? PETALIS_DESIGNER_DEFAULT_INNER_COUNT, 0, 400)
@@ -898,7 +901,7 @@
         viewStyle: this.normalizePetalDesignerViewStyle(
           params.petalVisualizerViewStyle ?? params.petalViewStyle ?? 'overlay'
         ),
-        seed: Math.round(clamp(params.seed ?? 1, 0, 9999)),
+        seed: Math.round(clamp(params.seed ?? 1, 0, 99999)),
         countJitter: clamp(params.countJitter ?? 0.1, 0, 0.5),
         sizeJitter: clamp(params.sizeJitter ?? 0.12, 0, 0.5),
         rotationJitter: clamp(params.rotationJitter ?? 6, 0, 45),
@@ -2317,7 +2320,7 @@
       );
       this.syncPetalDesignerTransitionFromCounts(pd.state);
       pd.state.profileTransitionFeather = clamp(pd.state.profileTransitionFeather ?? 0, 0, 100);
-      pd.state.seed = Math.round(clamp(pd.state.seed ?? 1, 0, 9999));
+      pd.state.seed = Math.round(clamp(pd.state.seed ?? 1, 0, 99999));
       pd.state.countJitter = clamp(pd.state.countJitter ?? 0.1, 0, 0.5);
       pd.state.sizeJitter = clamp(pd.state.sizeJitter ?? 0.12, 0, 0.5);
       pd.state.rotationJitter = clamp(pd.state.rotationJitter ?? 6, 0, 45);
@@ -4327,7 +4330,7 @@
           800
         )
       );
-      state.seed = Math.round(clamp(state.seed ?? params.seed ?? 1, 0, 9999));
+      state.seed = Math.round(clamp(state.seed ?? params.seed ?? 1, 0, 99999));
       // Jitters default OFF (clean flower); only honoured if explicitly set.
       state.countJitter = clamp(state.countJitter ?? params.countJitter ?? 0, 0, 0.5);
       state.sizeJitter = clamp(state.sizeJitter ?? params.sizeJitter ?? 0, 0, 0.5);

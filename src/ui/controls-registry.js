@@ -2041,7 +2041,7 @@
       { id: 'size', label: 'Size', type: 'range', min: 10, max: 100, step: 1, displayUnit: '%' },
       { id: 'ground', label: 'Ground Line', type: 'checkbox', showIf: (p) => ['tree', 'shrub', 'grass', 'fern', 'custom'].includes(p.grammar) },
       { id: 'groundExtent', label: 'Ground Width', type: 'range', min: 50, max: 200, step: 1, displayUnit: '%', showIf: (p) => p.ground === true && ['tree', 'shrub', 'grass', 'fern', 'custom'].includes(p.grammar) },
-      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 99999, step: 1, randomMax: 9999 },
     ],
     /* end w3-gen-b */
     /* w2-gen-b */
@@ -2080,7 +2080,7 @@
       { id: 'repulsion', label: 'Repulsion', type: 'range', min: 0, max: 2, step: 0.01, randomMin: 0.3, randomMax: 1.2 },
       { id: 'alignment', label: 'Alignment', type: 'range', min: 0, max: 1, step: 0.01, randomMin: 0.1, randomMax: 0.7 },
       { id: 'curl', label: 'Curl Bias', type: 'range', min: -1, max: 1, step: 0.01, randomMin: -0.5, randomMax: 0.5 },
-      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 99999, step: 1, randomMax: 9999 },
       { type: 'section', label: 'Noise' },
       { id: 'noiseInfluence', label: 'Noise Influence', type: 'range', min: 0, max: 1, step: 0.01, showIf: (p) => (p.noises || []).some((n) => n.enabled !== false) },
       { type: 'noiseList', source: 'flowfield' },
@@ -2089,7 +2089,7 @@
       { type: 'section', label: 'Cells' },
       { id: 'cells', label: 'Cells', type: 'range', min: 8, max: 2500, step: 1, randomMin: 80, randomMax: 500 },
       { id: 'relax', label: 'Relaxation', type: 'range', min: 0, max: 20, step: 1, randomMin: 3, randomMax: 10 },
-      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 99999, step: 1, randomMax: 9999 },
       {
         id: 'clip', label: 'Clip To', type: 'select',
         options: [
@@ -2172,7 +2172,7 @@
       },
       { id: 'seedCount', label: 'Seed Count', type: 'range', min: 1, max: 60, step: 1, randomMin: 3, randomMax: 20, showIf: (p) => p.seedMode !== 'center' },
       { id: 'seedSize', label: 'Seed Size', type: 'range', min: 1, max: 20, step: 0.5, randomMin: 2, randomMax: 6 },
-      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 99999, step: 1, randomMax: 9999 },
     ],
     noiseTorus: [
       { type: 'section', label: 'Shape' },
@@ -2208,7 +2208,7 @@
       { type: 'section', label: 'Noise' },
       { id: 'noiseAmount', label: 'Noise Amount', type: 'range', min: 0, max: 1.5, step: 0.01, randomMin: 0.1, randomMax: 0.8 },
       { id: 'noiseScale', label: 'Default Noise Scale', type: 'range', min: 0.005, max: 0.5, step: 0.005, showIf: (p) => !(p.noises || []).some((n) => n.enabled !== false) },
-      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 99999, step: 1, randomMax: 9999 },
       { type: 'noiseList', source: 'flowfield' },
     ],
     /* end w3-gen-a */
@@ -2991,7 +2991,7 @@
       showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.codeSketch?.noticeForParams?.(p)),
       text: (p) => window.Vectura?.AlgorithmRegistry?.codeSketch?.noticeForParams?.(p)?.message || '',
     },
-    { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 9999, step: 1 },
+    { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 99999, step: 1, randomMax: 9999 },
     { id: 'timeoutMs', label: 'Time Limit', type: 'range', min: 200, max: 30000, step: 100, displayUnit: 'ms' },
     { id: 'maxPaths', label: 'Path Cap', type: 'range', min: 10, max: 50000, step: 10 },
     { id: 'maxPointsK', label: 'Point Cap', type: 'range', min: 5, max: 1000, step: 5, displayUnit: 'k' },
