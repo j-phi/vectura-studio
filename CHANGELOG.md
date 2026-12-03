@@ -18,6 +18,10 @@ Effects already stack, so a second stack inside an effect added nothing for Mirr
 #### Added
 - **Falloff rotation.** Edges, Vertical, Band and Noise falloffs have a Rotation dial (the same dial as Mirror) and a rotate handle at each end of the falloff axis on the canvas (Shift snaps 15 degrees; one undo step per drag). The falloff turns about the centre of the layer bounds and still spans the whole layer. Radial has no rotation, as a circle does not change. Rotation 0 gives the same output as before. The Wavetable dampening and Horizon falloffs do not rotate.
 
+#### Fixed
+- **Start Page theme.** With the theme on System, an OS light/dark change updates the Start Page surface and toggle at once; only the artwork recolor waits. The wave 2 artwork made the recolor long enough to delay the toggle.
+- **Tests.** The Scale Tessellation 300 ms generate budget gets the 4x coverage multiplier, as the Randomize sweep does.
+
 ### Feature punchlist wave 2 (v1.5.68)
 
 Nineteen lanes landed: new effects, generators, Image Trace styles, fills, Scene 3D passes, ink and paper tools, device output, snapshot sequences, workflow tools and lettering.
