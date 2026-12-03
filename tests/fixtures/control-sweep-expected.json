@@ -1,0 +1,244 @@
+{
+ "types": {
+  "aperiodic": {
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "checkbox:Outline (each edge once)#0": "off falls back to the outline and shows a notice",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "attractor": {
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "curveShape": {
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "range:Simplify#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "diffGrowth": {
+   "range:Boundary Size#0": "saturated: the node budget stops growth before the boundary is reached",
+   "range:Max Nodes#0": "saturated: Growth Iterations ends growth before the node cap at the default",
+   "select:Boundary#0": "saturated: the node budget stops growth before the boundary shape matters"
+  },
+  "flowfield": {
+   "range:Max Steps#0": "saturated: paths leave the bounds before 200 steps",
+   "select:Tile mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)"
+  },
+  "grid": {
+   "range:Lacunarity#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Gain#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Tile mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)"
+  },
+  "halftone": {
+   "range:Offset Direction#0": "gated: needs Offset Amount other than 0",
+   "range:Amplitude#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Zoom#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Frequency#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Angle#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:X shift#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Y shift#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "select:Noise type#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Tile mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "harmonograph": {
+   "range:Settle Cutoff#0": "gated: the default duration never settles",
+   "range:Reveal#0": "playback control of the virtual plotter, not a layer param",
+   "select:Speed#0": "playback control of the virtual plotter, not a layer param",
+   "checkbox:Show Guides#0": "overlay drawn by the renderer, not geometry",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "hyphae": {
+   "range:Growth Steps#0": "saturated: at the pinned test seed the colony stops growing before the step cap",
+   "range:Max Branches#0": "saturated: the default grows far fewer branches than the cap",
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)"
+  },
+  "imageTrace": {
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "range:Simplify#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "checkbox:Compensate Pen Coverage#0": "needs a paper type",
+   "checkbox:Next layer only fills what is left#0": "needs a stacked second layer",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "imageWeave": {
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "isoVoxel": {
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "range:Simplify#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "select:Right Face Tone#0": "light azimuth 135 shades every right face already",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "lsystem": {
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)"
+  },
+  "marbling": {
+   "select:X (mm)#0": "gesture-type picker for Add Gesture (panel state, not a layer param)"
+  },
+  "moire": {
+   "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Tile mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)"
+  },
+  "noiseTorus": {
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)"
+  },
+  "pattern": {
+   "range:Fill HatchWaveDotsContourSpiralRadialPolygonalFlow FieldVoro#0": "Pattern Designer editor state (selection, gap tolerance, filter used by the picker) or seams setting with no effect on the default tile",
+   "select:Filter#0": "Pattern Designer editor state (selection, gap tolerance, filter used by the picker) or seams setting with no effect on the default tile",
+   "select:HatchWaveDotsContourSpiralRadialPolygona#0": "Pattern Designer editor state (selection, gap tolerance, filter used by the picker) or seams setting with no effect on the default tile",
+   "select:Fill HatchWaveDotsContourSpiralRadialPolygonalFlow FieldVoro#0": "Pattern Designer editor state (selection, gap tolerance, filter used by the picker) or seams setting with no effect on the default tile",
+   "checkbox:INPUT#0": "Pattern Designer editor state (selection, gap tolerance, filter used by the picker) or seams setting with no effect on the default tile",
+   "checkbox:Remove seams at join#0": "Pattern Designer editor state (selection, gap tolerance, filter used by the picker) or seams setting with no effect on the default tile"
+  },
+  "pendula": {
+   "range:Settle Cutoff#0": "gated: the default duration never settles",
+   "range:Reveal#0": "playback control of the virtual plotter, not a layer param",
+   "select:Speed#0": "playback control of the virtual plotter, not a layer param",
+   "checkbox:Show Guides#0": "overlay drawn by the renderer, not geometry"
+  },
+  "petalisDesigner": {
+   "range:Split Feathering#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Center Curl#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Wave Freq#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Seed#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Drift Strength#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Drift Noise#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Radius Scale#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Radius Scale Curve#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Ring Spacing#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Center Density#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Center Falloff#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Drift weight#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Noise scale#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Frequency#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Octaves#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Lacunarity#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Gain#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Angle#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:X shift#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "range:Y shift#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "select:Inner Petal Count#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "select:Petal Scale (mm)#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "select:Modifier Type#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "select:Noise type#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "select:Blend mode#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "select:Tile mode#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",
+   "checkbox:Inner Petal Count#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack"
+  },
+  "phylla": {
+   "range:Field weight#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Noise scale#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Frequency#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Octaves#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Lacunarity#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Gain#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Angle#1": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:X shift#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Y shift#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "range:Simplify#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "select:Noise type#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Tile mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "polyhedron": {
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "select:Hidden Faces#0": "gated: needs Surface mode All",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "radialRays": {
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "range:Simplify#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "select:Gap Law#0": "gated: needs Gap Growth other than 0",
+   "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Tile mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "rainfall": {
+   "select:Noise Target#0": "gated: the default noise entry is disabled"
+  },
+  "rasterPlane": {
+   "range:Y shift#0": "image-source noise needs a raster",
+   "select:Map Type#0": "needs a raster source image",
+   "select:Effect mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)"
+  },
+  "rings": {
+   "range:Ring Gap#0": "saturated: rings rescale overflow back into the frame, so Ring Gap above 1 has no effect (rings.js) - reported, not fixed",
+   "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Tile mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)"
+  },
+  "scaleTess": {
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)"
+  },
+  "shapePack": {
+   "range:Max Count#0": "saturated: the placement budget fills before the count cap",
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "range:Simplify#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "select:Perspective#0": "gated: needs a perspective amount other than 0",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "smartTrace": {
+   "range:Speckle Filter#0": "needs a source image",
+   "range:Smoothing#1": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "spiral": {
+   "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "spiralizer": {
+   "range:Simplify#0": "paths are already-fitted curves, which Simplify does not refit",
+   "select:Hidden Lines#0": "gated: See-through forces hidden lines kept",
+   "checkbox:Emphasize Outline#0": "gated: Outline mode None"
+  },
+  "spirograph": {
+   "range:Width#0": "a circle uses the smaller of Width and Height; the oval shape uses both",
+   "range:Height#0": "a circle uses the smaller of Width and Height; the oval shape uses both",
+   "select:Shape#1": "gear oval at 100/100 aspect equals the circle"
+  },
+  "stitch": {
+   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "range:Simplify#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
+   "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
+  },
+  "terrain": {
+   "range:Zoom#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Frequency#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Angle#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:X shift#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "range:Y shift#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Noise type#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Tile mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)"
+  },
+  "text": {
+   "select:Specimen guide overlay#0": "view preference, not a layer param",
+   "select:Corner#0": "signature line is off by default",
+   "select:Placement#0": "signature line is off by default",
+   "select:Date line#0": "signature line is off by default",
+   "select:Thicken Mode#0": "strikethrough / underline are off by default",
+   "select:Line Style#0": "strikethrough / underline are off by default",
+   "select:Thicken Mode#1": "strikethrough / underline are off by default",
+   "select:Line Style#1": "strikethrough / underline are off by default"
+  },
+  "topo": {
+   "range:Field weight#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
+   "select:Tile mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)"
+  },
+  "topoform": {
+   "checkbox:Scene Lighting#0": "gated: hatch is off by default",
+   "checkbox:Show Creases#0": "the default sphere has no creases"
+  },
+  "wavetable": {
+   "range:Line Gap#0": "saturated: total height is clamped to the frame, so Line Gap above 1 has no effect (wavetable.js) - reported, not fixed",
+   "range:Amount#0": "gated: Edge / Vertical Noise Dampening Amount needs its Threshold above 0",
+   "range:Amount#1": "gated: Edge / Vertical Noise Dampening Amount needs its Threshold above 0",
+   "select:Thickness Progression#0": "gated: needs Extra Passes above 0",
+   "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)"
+  }
+ }
+}
