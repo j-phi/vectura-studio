@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Contour Portrait",
+  "meta": { "presetId": "imagetrace-contour-portrait", "group": "Mixed", "system": "imageTrace", "savedAt": 0 },
+  "layers": [ { "type": "imageTrace", "params": { "contrast": 10, "blurMm": 0.8, "stack": [ { "id": "s1", "style": "contourportrait", "visible": true, "mask": "all", "maskLo": 0.3, "maskHi": 1, "penId": "", "params": { "spacingMm": 1.6, "breakTone": 0.85 } } ], "curves": true } } ]
+}

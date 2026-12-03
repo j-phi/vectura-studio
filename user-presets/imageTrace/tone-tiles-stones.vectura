@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Tone Tiles Stones",
+  "meta": { "presetId": "imagetrace-tone-tiles-stones", "group": "Mixed", "system": "imageTrace", "savedAt": 0 },
+  "layers": [ { "type": "imageTrace", "params": { "contrast": 10, "blurMm": 0.8, "stack": [ { "id": "s1", "style": "tonetile", "visible": true, "mask": "all", "maskLo": 0.3, "maskHi": 1, "penId": "", "params": { "tileMode": "stones", "tileMm": 8 } } ], "curves": false } } ]
+}

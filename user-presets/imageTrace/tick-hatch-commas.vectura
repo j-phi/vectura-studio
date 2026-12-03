@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Tick Hatch Commas",
+  "meta": { "presetId": "imagetrace-tick-hatch-commas", "group": "Mixed", "system": "imageTrace", "savedAt": 0 },
+  "layers": [ { "type": "imageTrace", "params": { "contrast": 10, "blurMm": 0.8, "stack": [ { "id": "s1", "style": "tickhatch", "visible": true, "mask": "all", "maskLo": 0.3, "maskHi": 1, "penId": "", "params": { } } ], "curves": true } } ]
+}

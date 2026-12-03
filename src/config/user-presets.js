@@ -1205,6 +1205,32 @@
         }
       },
       {
+        "id": "imagetrace-contour-portrait",
+        "name": "Contour Portrait",
+        "preset_system": "imageTrace",
+        "group": "Mixed",
+        "params": {
+          "contrast": 10,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "contourportrait",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "spacingMm": 1.6,
+                "breakTone": 0.85
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
         "id": "imagetrace-contour-shadow-hatch",
         "name": "Contour With Shadow Hatch",
         "preset_system": "imageTrace",
@@ -1269,6 +1295,82 @@
             }
           ],
           "curves": true
+        }
+      },
+      {
+        "id": "imagetrace-tick-hatch-commas",
+        "name": "Tick Hatch Commas",
+        "preset_system": "imageTrace",
+        "group": "Mixed",
+        "params": {
+          "contrast": 10,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "tickhatch",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {}
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
+        "id": "imagetrace-tone-tiles-regions",
+        "name": "Tone Tiles Regions",
+        "preset_system": "imageTrace",
+        "group": "Mixed",
+        "params": {
+          "contrast": 10,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "tonetile",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "tileMode": "regions",
+                "tileMm": 12,
+                "minTileMm": 3
+              }
+            }
+          ],
+          "curves": false
+        }
+      },
+      {
+        "id": "imagetrace-tone-tiles-stones",
+        "name": "Tone Tiles Stones",
+        "preset_system": "imageTrace",
+        "group": "Mixed",
+        "params": {
+          "contrast": 10,
+          "blurMm": 0.8,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "tonetile",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "tileMode": "stones",
+                "tileMm": 8
+              }
+            }
+          ],
+          "curves": false
         }
       },
       {
