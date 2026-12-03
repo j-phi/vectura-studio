@@ -44,6 +44,13 @@
         "params": {}
       },
       {
+        "id": "codesketch-default",
+        "name": "Default",
+        "preset_system": "codeSketch",
+        "group": "Classic",
+        "params": {}
+      },
+      {
         "id": "curveshape-default",
         "name": "Default",
         "preset_system": "curveShape",
@@ -630,6 +637,36 @@
           "contourSpacing": 1.4,
           "fillet": 3,
           "seed": 4
+        }
+      },
+      {
+        "id": "codesketch-koch-snowflake",
+        "name": "Koch Snowflake",
+        "preset_system": "codeSketch",
+        "group": "Classic",
+        "params": {
+          "source": "// Koch snowflake with the turtle (recursive function).\nconst depth = param('depth', 3, { min: 0, max: 5, step: 1, label: 'Depth' });\nconst side = param('side', 120, { min: 30, max: 160, step: 1, label: 'Side (mm)' });\n\nfunction koch(len, n) {\n  if (n === 0) { forward(len); return; }\n  koch(len / 3, n - 1); left(60);\n  koch(len / 3, n - 1); right(120);\n  koch(len / 3, n - 1); left(60);\n  koch(len / 3, n - 1);\n}\n\njump(width / 2 - side / 2, height / 2 + side * 0.29);\nsetHeading(90);\nfor (let i = 0; i < 3; i++) { koch(side, depth); right(120); }\n",
+          "sketchParams": {}
+        }
+      },
+      {
+        "id": "codesketch-noise-lines",
+        "name": "Noise Lines",
+        "preset_system": "codeSketch",
+        "group": "Classic",
+        "params": {
+          "source": "// Seeded noise lines. Change the layer Seed to roll a new one.\nconst lines = param('lines', 60, { min: 5, max: 300, step: 1, label: 'Lines' });\nconst wobble = param('wobble', 6, { min: 0, max: 30, step: 0.5, label: 'Wobble (mm)' });\n\nfor (let i = 0; i < lines; i++) {\n  beginShape();\n  const y = map(i, 0, lines - 1, 10, height - 10);\n  for (let x = 10; x <= width - 10; x += 4) {\n    vertex(x, y + (noise(x * 0.02, i * 0.15) - 0.5) * wobble * 4 + random(-1, 1) * wobble * 0.1);\n  }\n  endShape();\n}\n",
+          "sketchParams": {}
+        }
+      },
+      {
+        "id": "codesketch-p5-flower",
+        "name": "p5 Flower",
+        "preset_system": "codeSketch",
+        "group": "Classic",
+        "params": {
+          "source": "// p5-style flower: ellipses rotated around the centre.\nconst petals = param('petals', 14, { min: 3, max: 40, step: 1, label: 'Petals' });\nconst size = param('size', 70, { min: 20, max: 120, step: 1, label: 'Size (mm)' });\n\ntranslate(width / 2, height / 2);\nfor (let i = 0; i < petals; i++) {\n  push();\n  rotate((TWO_PI / petals) * i);\n  ellipse(size / 2, 0, size, size * 0.28);\n  pop();\n}\ncircle(0, 0, 8);\n",
+          "sketchParams": {}
         }
       },
       {

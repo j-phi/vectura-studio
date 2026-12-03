@@ -84,6 +84,9 @@
     scaleTess: () => layerSvg(`<path d="M1 6a2.5 2.5 0 0 1 5 0M3.5 6a1 1 0 0 1 2 0M6 6a2.5 2.5 0 0 1 5 0M8.5 6a1 1 0 0 1 2 0M3.5 10a2.5 2.5 0 0 1 5 0M6 10a1 1 0 0 1 0 0"/>`), // w2-gen-d
     isoVoxel: () => layerSvg(`<path d="M6 1.5 10 3.8v4.4L6 10.5 2 8.2V3.8zM6 6 2 3.8M6 6l4-2.2M6 6v4.5"/>`), // w3-gen-d
     waveInterference: () => layerSvg(`<circle cx="4.2" cy="6" r="1.4"/><circle cx="4.2" cy="6" r="3.2"/><circle cx="7.8" cy="6" r="1.4"/><circle cx="7.8" cy="6" r="3.2"/>`),
+    /* w3-gen-c */
+    codeSketch: () => layerSvg(`<path d="M4 3 1.6 6 4 9M8 3l2.4 3L8 9M6.8 2.4 5.2 9.6"/>`),
+    /* end w3-gen-c */
     /* w2-gen-b */
     /* w3-gen-b */ lsystem: () => layerSvg(`<path d="M6 11V6.4M6 6.4L3.2 3.4M6 6.4L8.8 3.4M6 8.6L4.2 6.8M6 8.6L7.8 6.8"/>`), /* end w3-gen-b */
     diffGrowth: () => layerSvg(`<path d="M6 2.2c2 0 3.4 1.2 3.2 2.6s-1.6 1-1.2 2.4 1 2-.8 2.6-2.2-.8-3.2-.2-2.6.6-3-1S3.6 8 2.8 6.6s.4-2.6 1.6-3S5 2.2 6 2.2z"/>`),

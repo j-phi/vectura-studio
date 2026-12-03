@@ -1,0 +1,20 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "p5 Flower",
+  "meta": {
+    "presetId": "codesketch-p5-flower",
+    "group": "Classic",
+    "system": "codeSketch",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "codeSketch",
+      "params": {
+        "source": "// p5-style flower: ellipses rotated around the centre.\nconst petals = param('petals', 14, { min: 3, max: 40, step: 1, label: 'Petals' });\nconst size = param('size', 70, { min: 20, max: 120, step: 1, label: 'Size (mm)' });\n\ntranslate(width / 2, height / 2);\nfor (let i = 0; i < petals; i++) {\n  push();\n  rotate((TWO_PI / petals) * i);\n  ellipse(size / 2, 0, size, size * 0.28);\n  pop();\n}\ncircle(0, 0, 8);\n",
+        "sketchParams": {}
+      }
+    }
+  ]
+}

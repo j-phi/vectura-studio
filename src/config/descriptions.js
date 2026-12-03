@@ -54,6 +54,10 @@
     lsystem:
       'A bracketed turtle grammar that grows plants and recursive curves: tree, shrub, grass, fern, dragon, Hilbert, Koch and Sierpinski, or your own axiom and rules. Rules can have weighted alternatives. Angle Jitter, Length Decay and Wind Bend shape the growth, Taper draws thick trunks as parallel passes, and an optional ground line sits under the plant.',
     /* end w3-gen-b */
+    /* w3-gen-c */
+    codeSketch:
+      'Paste a p5-style or turtle sketch. It runs in a sandboxed Web Worker (no network, no page access) with a time limit and a path cap, and draws ordinary paths. Values declared with param() become sliders. Errors show the line number.',
+    /* end w3-gen-c */
     /* w2-gen-b */
     diffGrowth:
       'A closed loop or open line that folds like coral as it grows inside a boundary. Nodes pull on their neighbors, align into smooth curves and push away from nearby nodes; long edges split so the line keeps lengthening. Curl Bias twists the folds and a Noise Rack stack makes some regions grow faster. Draws one smooth curve.',
