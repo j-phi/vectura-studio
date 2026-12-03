@@ -30,11 +30,11 @@ describe('Effects registry', () => {
 
   test('registers every effect type in menu order', () => {
     ['ripple', 'jitter', 'twist', 'taper', 'clip', 'mirror', 'noise', 'vortex', 'polarwrap', 'dashchop', 'shatter', 'split', 'warp', 'lens',
-      'roughen', 'linefilter', 'imageoverlay'].forEach((t) => {
+      'roughen', 'linefilter', 'imageoverlay', 'linestyle', 'ribbon'].forEach((t) => {
       expect(E.get(t)).toBeTruthy();
       expect(typeof E.get(t).apply).toBe('function');
     });
-    expect(E.types()).toHaveLength(17);
+    expect(E.types()).toHaveLength(19);
     expect(E.get('nope')).toBeNull();
   });
 
