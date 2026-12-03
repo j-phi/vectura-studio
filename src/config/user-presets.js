@@ -1576,6 +1576,60 @@
         }
       },
       {
+        "id": "imagetrace-tone-band-regions",
+        "name": "Tone Band Regions",
+        "preset_system": "imageTrace",
+        "group": "Mixed",
+        "params": {
+          "regionMode": "tone",
+          "regionBand1": 35,
+          "regionBand2": 65,
+          "blurMm": 1.2,
+          "stack": [
+            {
+              "id": "s1",
+              "style": "waves",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "spacingMm": 3.2,
+                "amplitudeMm": 1.2
+              }
+            },
+            {
+              "id": "s2",
+              "style": "hatch",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "angleDeg": 45,
+                "spacingMm": 1.6
+              }
+            },
+            {
+              "id": "s3",
+              "style": "crosshatch",
+              "visible": true,
+              "mask": "all",
+              "maskLo": 0.3,
+              "maskHi": 1,
+              "penId": "",
+              "params": {
+                "angleDeg": 45,
+                "spacingMm": 0.9
+              }
+            }
+          ],
+          "curves": true
+        }
+      },
+      {
         "id": "imagetrace-tone-tiles-regions",
         "name": "Tone Tiles Regions",
         "preset_system": "imageTrace",
