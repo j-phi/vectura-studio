@@ -164,6 +164,22 @@
     { id: 'fillPenDownOutline',          label: 'Outline',           type: 'select', optionsFn: () => Vectura.FILLS_GUIDED_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'penDownOutline' },
     { id: 'fillPenDownInset',            label: 'Inset',             type: 'range',  min: 0,    max: 10,  step: 0.1,  distance: true, capKey: 'penDownInset' },
     /* end w2-fills */
+    /* w3-fills-a: fade fill, 2D styles, capped wave, shared centre (option lists in src/config/fills-w3a.js) */
+    { id: 'fillFadeOn',                  label: 'Fade',              type: 'select', optionsFn: () => Vectura.FILLS_W3A_CONFIG?.ON_OFF_OPTIONS || [], showAlways: true, bucketOnly: true, rerender: true },
+    { id: 'fillFadeStart',               label: 'Fade start',        type: 'range',  min: 0,    max: 100, step: 1,    unit: '%', showAlways: true, bucketOnly: true, visibleFn: (g) => g('fillFadeOn') === 'on' },
+    { id: 'fillFadeEnd',                 label: 'Fade end',          type: 'range',  min: 0,    max: 100, step: 1,    unit: '%', showAlways: true, bucketOnly: true, visibleFn: (g) => g('fillFadeOn') === 'on' },
+    { id: 'fillFadeBias',                label: 'Fade bias',         type: 'range',  min: -1,   max: 1,   step: 0.05, showAlways: true, bucketOnly: true, visibleFn: (g) => g('fillFadeOn') === 'on' },
+    { id: 'fillSameCentre',              label: 'Same centre for all shapes', type: 'select', optionsFn: () => Vectura.FILLS_W3A_CONFIG?.ON_OFF_OPTIONS || [], showAlways: true, bucketOnly: true, visibleFn: (g) => !!Vectura.FillsW3A && Vectura.FillsW3A.usesCenter({ fillType: g('fillMode'), sameCentre: 'on' }) },
+    { id: 'fillShapeSeed',               label: 'Seed',              type: 'range',  min: 0,    max: 999, step: 1,    capKey: 'shapeSeed' },
+    { id: 'fillStippleBias',             label: 'Centre bias',       type: 'range',  min: 0,    max: 1,   step: 0.01, capKey: 'stippleBias' },
+    { id: 'fillStarPoints',              label: 'Star points',       type: 'range',  min: 5,    max: 24,  step: 1,    capKey: 'starPoints' },
+    { id: 'fillStarStep',                label: 'Star step',         type: 'range',  min: 2,    max: 11,  step: 1,    capKey: 'starStep' },
+    { id: 'fillStarTwist',               label: 'Twist',             type: 'range',  min: -20,  max: 20,  step: 0.5,  capKey: 'starTwist' },
+    { id: 'fillChordStep',               label: 'Chord skip',        type: 'range',  min: 2,    max: 40,  step: 1,    capKey: 'chordStep' },
+    { id: 'fillWaveForm',                label: 'Waveform',          type: 'select', optionsFn: () => Vectura.FILLS_W3A_CONFIG?.WAVE_FORM_OPTIONS || [], capKey: 'waveForm' },
+    { id: 'fillWavePhase',               label: 'Phase per line',    type: 'range',  min: 0,    max: 180, step: 1,    capKey: 'wavePhase' },
+    { id: 'fillWaveCross',               label: 'Let lines cross',   type: 'select', optionsFn: () => Vectura.FILLS_W3A_CONFIG?.ON_OFF_OPTIONS || [], capKey: 'waveCross' },
+    /* end w3-fills-a */
   ];
 
   // ── doc-unit helpers ────────────────────────────────────────────────────
@@ -271,7 +287,7 @@
       controlsEl,
       params,
       typeKey = 'fillMode',
-      fillTypeOptions = (opts.typeKey || 'fillMode') === 'fillMode' ? FILL_TYPE_OPTIONS.concat([GUIDED_OPTION]) : FILL_TYPE_OPTIONS,
+      fillTypeOptions = (opts.typeKey || 'fillMode') === 'fillMode' ? FILL_TYPE_OPTIONS.concat([GUIDED_OPTION], /* w3-fills-a */ (Vectura.FILLS_W3A_CONFIG?.TYPE_OPTIONS || []) /* end w3-fills-a */) : FILL_TYPE_OPTIONS,
       exclude = [],
       idPrefix = 'pb',
       icons = (Vectura.Icons && Vectura.Icons.paintBucket) || {},
@@ -349,6 +365,10 @@
       const html = VARIANT_CONTROLS
         .filter((ctrl) => {
           if (excludeSet.has(ctrl.id)) return false;
+          /* w3-fills-a: bucket-only rows and rows that depend on other params */
+          if (ctrl.bucketOnly && typeKey !== 'fillMode') return false;
+          if (ctrl.visibleFn && !ctrl.visibleFn(get)) return false;
+          /* end w3-fills-a */
           if (ctrl.showAlways) return true;
           return ctrl.capKey && caps[ctrl.capKey];
         })
@@ -416,6 +436,9 @@
         onEdit();
         set(ctrl.id, sel.value);
         onChange(true);
+        /* w3-fills-a: rows whose visibility depends on this select */
+        if (ctrl.rerender) { renderControls(); return; }
+        /* end w3-fills-a */
         // Dot shape governs whether the Dot Rotation row is meaningful.
         if (ctrl.id === 'fillDotShape') {
           const dotShapeIsCircle = sel.value === 'circle';

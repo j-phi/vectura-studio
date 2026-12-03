@@ -4839,6 +4839,12 @@
     const prev = _compositeNonzero;
     _compositeNonzero = (fill && fill.windingRule === 'nonzero');
     try {
+      /* w3-fills-a: fade fill, 2D styles, shared lattice (wraps the generator; `_w3skip` re-enters it) */
+      const w3a = window.Vectura.FillsW3A;
+      if (w3a && w3a.handles(fill)) {
+        return w3a.run(fill, generatePatternFillPaths, { getFillRegions, insetPolygon, polyArea, clipPolylineToComposite });
+      }
+      /* end w3-fills-a */
       /* w2-fills */
       const ext = window.Vectura.FillsExt;
       if (ext && ext.handles(fill)) {

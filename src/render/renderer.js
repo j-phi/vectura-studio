@@ -7487,6 +7487,12 @@
       }
 
       if (this.activeTool === 'fill' || this.activeTool === 'fill-erase' || patternToolOnNonPatternLayer) {
+        /* w3-fills-a: grab a centre / fade-axis handle before anything else pours */
+        if (this.activeTool === 'fill' && window.Vectura?.FillHandles?.begin?.(this, world, e)) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        /* end w3-fills-a */
         if (!this._isWorldInsidePaper(world)) {
           if (e.cancelable) e.preventDefault();
           return;
@@ -8207,6 +8213,9 @@
         if (this.touchArbiter.gestureActive) return;
         if (this._touchDeferred) this._maybeFlushTouchDeferred(e);
       }
+      /* w3-fills-a: dragging a fill centre / fade-axis handle */
+      if (window.Vectura?.FillHandles?.dragging && window.Vectura.FillHandles.move(this, e)) return;
+      /* end w3-fills-a */
       // Type-tool press-drag → live selection (M4). Only while the primary button
       // is held and a drag was armed on down().
       if (this.activeTool === 'type' && this._typeDrag && (e.buttons === undefined || (e.buttons & 1))) {
@@ -8959,6 +8968,9 @@
       // TUX-022: touch / pen fill. The lift pours into the last previewed region. A cancel never
       // pours; the pending record and the preview are always cleared.
       if (this._touchDragPourId === e.pointerId || e.type === 'pointercancel') this._touchDragPourId = null;
+      /* w3-fills-a */
+      if (window.Vectura?.FillHandles?.dragging && window.Vectura.FillHandles.end(this, e)) { this._releaseActivePointer?.(e); return; }
+      /* end w3-fills-a */
       const fillPend = this._fillPendingPour;
       if (fillPend && e.pointerId === fillPend.pointerId && this.isDeferredFillPointer(e)) {
         this._commitFillPending(fillPend, e.type !== 'pointercancel');
@@ -11432,6 +11444,9 @@
     // sees exactly which fills will be rewritten by the next panel change.
     // Drawn only while the fill tool is active and the batch is non-empty.
     drawActiveBatchOutline() {
+      /* w3-fills-a: centre and fade-axis handles of the active batch */
+      window.Vectura?.FillHandles?.draw?.(this);
+      /* end w3-fills-a */
       if (this.activeTool !== 'fill' && this.activeTool !== 'fill-erase') return;
       const refs = this.lastPaintedFillRefs;
       if (!Array.isArray(refs) || !refs.length) return;
