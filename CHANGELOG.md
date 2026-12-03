@@ -6,6 +6,22 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### One mirror per effect, Noise field, falloff rotation (v1.5.69)
+
+Effects already stack, so a second stack inside an effect added nothing for Mirror and only confused Noise displace.
+
+#### Changed
+- **One mirror per Mirror effect.** The Mirror effect editor no longer has a Mirror stack or an "Add mirror" button. To add another mirror, choose Effect > Mirror again. A Mirror effect with several axes (an older file, the clipboard, a move between layers) splits into one Mirror effect per axis, in the same order, with the same drawing. An axis that was hidden or locked gives a hidden or locked effect. Old Mirror groups (files before format v3) keep their own axis list.
+- **Expand with several Mirror effects** joins paths at each mirror in turn. Line + Line gives the same result as before; Line + Radial can join one more pair at a spoke (the same ink, one pen lift fewer).
+- **Noise displace: Noise field.** The noises inside Noise displace are combined into one field before the drawing moves, so the section is now called "Noise field" and the button "Combine with another noise". Blend is hidden on a noise when no enabled noise comes before it (it has no effect there), and comes back when it matters. Saved blend values are kept. Algorithm noise stacks are unchanged.
+
+#### Added
+- **Falloff rotation.** Edges, Vertical, Band and Noise falloffs have a Rotation dial (the same dial as Mirror) and a rotate handle at each end of the falloff axis on the canvas (Shift snaps 15 degrees; one undo step per drag). The falloff turns about the centre of the layer bounds and still spans the whole layer. Radial has no rotation, as a circle does not change. Rotation 0 gives the same output as before. The Wavetable dampening and Horizon falloffs do not rotate.
+
+#### Fixed
+- **Start Page theme.** With the theme on System, an OS light/dark change updates the Start Page surface and toggle at once; only the artwork recolor waits. The wave 2 artwork made the recolor long enough to delay the toggle.
+- **Tests.** The Scale Tessellation 300 ms generate budget gets the 4x coverage multiplier, as the Randomize sweep does.
+
 ### Feature punchlist wave 2 (v1.5.68)
 
 Nineteen lanes landed: new effects, generators, Image Trace styles, fills, Scene 3D passes, ink and paper tools, device output, snapshot sequences, workflow tools and lettering.

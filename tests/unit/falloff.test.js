@@ -171,4 +171,101 @@ describe('Vectura.Falloff', () => {
       }
     });
   });
+  describe('rotation (falloff rotation)', () => {
+    const sq = { bbox: { minX: 0, minY: 0, w: 100, h: 100 }, anchor: { x: 50, y: 50 }, R: 50 };
+    const base = { enabled: true, amount: 100, threshold: 40, feather: 0, invert: false };
+    const grid = [];
+    for (let y = 0; y <= 50; y += 5) for (let x = 0; x <= 100; x += 5) grid.push({ x, y });
+
+    test('rotation 0 or absent is byte-identical for every mode', () => {
+      const fs = [
+        { ...base, mode: 'edges', side: 'both', feather: 20 },
+        { ...base, mode: 'vertical', side: 'top', feather: 20 },
+        { ...base, mode: 'band', axis: 'y', feather: 20 },
+        { ...base, mode: 'band', axis: 'x' },
+        { ...base, mode: 'noise', scale: 0.05, seed: 3, feather: 30 },
+        { ...base, mode: 'radial', from: 10, to: 80 },
+      ];
+      fs.forEach((f) => grid.forEach((pt) => {
+        const w0 = F.weight(f, pt, ctx);
+        expect(F.weight({ ...f, rotation: 0 }, pt, ctx)).toBe(w0);
+        expect(F.weight({ ...f, rotation: 360 }, pt, ctx)).toBe(w0);
+      }));
+    });
+
+    test('vertical rotated 90 is a horizontal gradient (top becomes right)', () => {
+      const v = { ...base, mode: 'vertical', side: 'top', rotation: 90 };
+      const e = { ...base, mode: 'edges', side: 'right' };
+      grid.forEach((pt) => {
+        expect(F.weight(v, pt, sq)).toBeCloseTo(F.weight(e, pt, sq), 9);
+      });
+      // and it does not depend on y any more
+      expect(F.weight(v, { x: 90, y: 5 }, sq)).toBeCloseTo(F.weight(v, { x: 90, y: 95 }, sq), 9);
+      expect(F.weight(v, { x: 90, y: 50 }, sq)).toBe(0);
+      expect(F.weight(v, { x: 10, y: 50 }, sq)).toBe(1);
+    });
+
+    test('vertical rotated 90 on a wide box spans the full width', () => {
+      const v = { ...base, mode: 'vertical', side: 'top', rotation: 90, threshold: 50 };
+      expect(F.weight(v, { x: 99, y: 25 }, ctx)).toBe(0);
+      expect(F.weight(v, { x: 51, y: 25 }, ctx)).toBe(0);
+      expect(F.weight(v, { x: 49, y: 25 }, ctx)).toBe(1);
+    });
+
+    test('band rotated 90 swaps its axis; 180 leaves a symmetric band unchanged', () => {
+      const bx = { ...base, mode: 'band', axis: 'x', rotation: 90 };
+      const by = { ...base, mode: 'band', axis: 'y' };
+      grid.forEach((pt) => expect(F.weight(bx, pt, sq)).toBeCloseTo(F.weight(by, pt, sq), 9));
+      const b0 = { ...base, mode: 'band', axis: 'x', threshold: 42 };
+      grid.forEach((pt) => expect(F.weight({ ...b0, rotation: 180 }, pt, sq)).toBeCloseTo(F.weight(b0, pt, sq), 9));
+    });
+
+    test('band at 45 degrees follows the diagonal through the centre', () => {
+      const b = { ...base, mode: 'band', axis: 'x', rotation: 45, threshold: 20 };
+      // the band axis is the (1,1)/sqrt2 line; its centre line is the anti-diagonal through (50,50)
+      expect(F.weight(b, { x: 30, y: 70 }, sq)).toBe(0);
+      expect(F.weight(b, { x: 70, y: 30 }, sq)).toBe(0);
+      expect(F.weight(b, { x: 20, y: 20 }, sq)).toBe(1);
+    });
+
+    test('edges pivot about the bbox centre: the centre line is unmoved', () => {
+      const e = { ...base, mode: 'edges', side: 'both', threshold: 30, rotation: 30 };
+      expect(F.weight(e, { x: 50, y: 50 }, sq)).toBe(1);
+      // (5, 50) sits in the unrotated left zone, but outside the rotated one (its frame x is 5 + 45 * cos30 from the edge)
+      expect(F.weight({ ...e, rotation: 0 }, { x: 5, y: 50 }, sq)).toBe(0);
+      expect(F.weight(e, { x: 5, y: 50 }, sq)).toBe(1);
+      // the same point mirrored through the centre behaves the same (frame is symmetric about the centre)
+      expect(F.weight(e, { x: 95, y: 50 }, sq)).toBe(1);
+      // and a point on the rotated edge band is dampened
+      expect(F.weight(e, { x: 50 - 62 * Math.cos(Math.PI / 6), y: 50 - 62 * Math.sin(Math.PI / 6) }, sq)).toBe(0);
+    });
+
+    test('noise rotates its domain about the bbox centre', () => {
+      const n = { ...base, mode: 'noise', scale: 0.05, seed: 2, feather: 30, threshold: 50 };
+      const c0 = { x: 50, y: 50 };
+      const rot = { ...n, rotation: 90 };
+      let differs = 0;
+      grid.forEach((pt) => {
+        // rotating the point by -90 about the centre (clockwise-positive) reproduces the unrotated lookup
+        const q = { x: c0.x + (pt.y - c0.y), y: c0.y - (pt.x - c0.x) };
+        expect(F.weight(rot, pt, sq)).toBeCloseTo(F.weight(n, q, sq), 9);
+        if (F.weight(rot, pt, sq) !== F.weight(n, pt, sq)) differs += 1;
+      });
+      expect(differs).toBeGreaterThan(5);
+    });
+
+    test('radial ignores rotation (a circle about the anchor)', () => {
+      const r = { ...base, mode: 'radial', from: 10, to: 80 };
+      grid.forEach((pt) => expect(F.weight({ ...r, rotation: 33 }, pt, ctx)).toBe(F.weight(r, pt, ctx)));
+      expect(F.isRotatable('radial')).toBe(false);
+      ['edges', 'vertical', 'band', 'noise'].forEach((m) => expect(F.isRotatable(m)).toBe(true));
+    });
+
+    test('create keeps a rotation only for rotatable modes and omits zero', () => {
+      expect(F.create('band', { rotation: 45 }).rotation).toBe(45);
+      expect('rotation' in F.create('band', { rotation: 0 })).toBe(false);
+      expect('rotation' in F.create('edges')).toBe(false);
+      expect('rotation' in F.create('radial', { rotation: 45 })).toBe(false);
+    });
+  });
 });

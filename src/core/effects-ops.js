@@ -121,6 +121,11 @@
     return list.map(reId);
   };
   const snapshot = (list) => clone(list);
+  // A Mirror effect holds one mirror; a multi-axis one (old clipboard, old file) splits into one per axis.
+  const splitMirrors = (list) => {
+    const reg = registry();
+    return reg && typeof reg.splitMirrorEffects === 'function' ? reg.splitMirrorEffects(list) : list;
+  };
 
   // ---- owners ----------------------------------------------------------------
   const getOwner = (engine, id) => {
@@ -214,7 +219,7 @@
     let placed = effect;
     if (copy) [placed] = cloneEffects([effect]);
     else src.effects.splice(i, 1);
-    dstList.splice(slot, 0, placed);
+    dstList.splice(slot, 0, ...splitMirrors([placed]));
     revealOwner(dst);
     return { moved: true, copied: !!copy, effectId: placed.id, from: { ownerId: fromOwner, index: i }, to: { ownerId: toOwner, index: slot } };
   };
@@ -227,7 +232,7 @@
     const moving = listOf(src);
     if (!moving.length) return { count: 0, replaced: 0 };
     const count = moving.length;
-    const incoming = copy ? cloneEffects(moving) : moving.slice();
+    const incoming = splitMirrors(copy ? cloneEffects(moving) : moving.slice());
     const dstList = listOf(dst);
     let replaced = 0;
     if (replace) { replaced = dstList.length; dst.effects = incoming; } else dstList.push(...incoming);
@@ -324,7 +329,7 @@
     const result = { replaced: 0, pasted: 0, owners: [], pastedIds: [] };
     if (!clip || !Array.isArray(clip.effects) || !clip.effects.length) return result;
     for (const owner of uniqueOwners(engine, ownerIds)) {
-      const incoming = cloneEffects(clip.effects);
+      const incoming = splitMirrors(cloneEffects(clip.effects));
       if (clip.kind === 'list') {
         result.replaced += listOf(owner).length;
         owner.effects = incoming;

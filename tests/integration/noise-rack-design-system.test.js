@@ -135,7 +135,7 @@ describe('Noise rack: Mirror design system (F2)', () => {
   });
 
   describe('Rack inside Noise displace', () => {
-    test('same frame and vocabulary; Frequency/Octaves and Lacunarity/Gain pair up; unified stack name', async () => {
+    test('same frame and vocabulary; Frequency/Octaves and Lacunarity/Gain pair up; framed as one Noise field', async () => {
       const id = await boot('lissajous');
       app.ui.effects.run('add', { ownerIds: [id], type: 'noise' });
       await wait();
@@ -144,7 +144,7 @@ describe('Noise rack: Mirror design system (F2)', () => {
       app.ui.effects.select(id, eid);
       await wait();
       const r = doc.querySelector('#left-section-effects .fx-noise-rack .noise-list');
-      expect(r.querySelector('.vx-stack-lbl').textContent).toMatch(/Noise stack/i);
+      expect(r.querySelector('.vx-stack-lbl').textContent).toMatch(/Noise field/i);
       expect(r.querySelector('.noise-add').classList.contains('vx-stack-add')).toBe(true);
       const groups = Array.from(r.querySelectorAll('.vx-paired')).map((p) => Array.from(p.querySelectorAll('.control-label')).map((e) => e.textContent.trim()).join('|'));
       expect(groups).toEqual(expect.arrayContaining(['Amplitude|Zoom', 'Frequency|Octaves', 'Lacunarity|Gain', 'X shift|Y shift']));

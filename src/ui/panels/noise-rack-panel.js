@@ -1722,7 +1722,9 @@
           getNoiseDefault,
           resetNoise,
           createNoise,
-          label: 'Noise stack', // one name for every rack (the stack is called Noise stack everywhere)
+          label: opts.label || 'Noise stack', // algorithm racks: one name everywhere; Noise displace passes "Noise field"
+          addLabel: opts.addLabel,
+          effectiveBlendOnly: !!opts.effectiveBlendOnly,
           containerClass: 'noise-list fx-noise-list',
           compact,
         });
@@ -1774,7 +1776,7 @@
       });
       this.applyRandomizationBias(layer);
     },
-    _buildNoiseRack(target, { layer, noiseDefs, noiseBase, noiseTemplates, noises, assignNoiseStack, getNoiseDefault, resetNoise, createNoise, label, containerClass, compact }) {
+    _buildNoiseRack(target, { layer, noiseDefs, noiseBase, noiseTemplates, noises, assignNoiseStack, getNoiseDefault, resetNoise, createNoise, label, containerClass, compact, addLabel, effectiveBlendOnly }) {
       // NOTE: the attachValueEditor option was removed with the UI.AngleDial
       // migration — the dial's inline degree input replaced the last
       // chip/hidden-input editor in this rack.
@@ -1798,7 +1800,7 @@
       const addBtn = document.createElement('button');
       addBtn.type = 'button';
       addBtn.className = 'noise-add mp-stack-add vx-stack-add';
-      addBtn.innerHTML = '<svg aria-hidden="true"><use href="#mp-ic-plus"/></svg> Add noise';
+      addBtn.innerHTML = '<svg aria-hidden="true"><use href="#mp-ic-plus"/></svg> ' + (addLabel || 'Add noise');
       addBtn.onclick = () => {
         if (this.app.pushHistory) this.app.pushHistory();
         const nextNoise = createNoise(noises.length);
@@ -2670,12 +2672,19 @@
       // eye, trash), same as the Mirror axes and the effect rows. Noise layers have no lock (there is no saved
       // key for it), so that button is dropped. Legacy hooks (noise-header, noise-grip, noise-actions,
       // noise-delete, noise-card-summary, noise-title, noise-card-head) stay as extra classes.
+      // Noise displace builds one field: the first enabled noise's blend is ignored (combineBlend), so Blend
+      // is hidden there (and with a single noise). Display only; the saved blend value is never touched.
+      const blendIsNoOp = (idx) => {
+        if (!effectiveBlendOnly) return false;
+        if (noises.length < 2) return true;
+        return !noises.slice(0, idx).some((n) => n && n.enabled !== false);
+      };
       const buildNoiseRow = (noise, idx, compactOpen, bodyId, open) => {
         const typeDef = noiseDefs.find((d) => d.key === 'type');
         const blendDef = noiseDefs.find((d) => d.key === 'blend');
         const optLabel = (d, v) => ((d && d.options && d.options.find((o) => o.value === v)) || {}).label || v || '';
         const fmtNum = (v) => (Number.isFinite(v) ? String(Math.round(v * 1000) / 1000) : '');
-        const blendTxt = noise.blend && noise.blend !== 'add' ? optLabel(blendDef, noise.blend) : '';
+        const blendTxt = !blendIsNoOp(idx) && noise.blend && noise.blend !== 'add' ? optLabel(blendDef, noise.blend) : '';
         const summary = [optLabel(typeDef, noise.type), blendTxt, fmtNum(noise.amplitude)].filter(Boolean).join(' · ');
         const name = noise.type === 'imageSource' ? 'Image' : ('Noise ' + String(idx + 1).padStart(2, '0'));
         const tpl = document.createElement('div');
@@ -2895,7 +2904,7 @@
           controls.appendChild(buildImageEffectsList(noise));
         } else {
           controls.appendChild(tools);
-          layoutDefs(noiseDefs.filter((d) => !d.showIf || d.showIf(noise)), {
+          layoutDefs(noiseDefs.filter((d) => (!d.showIf || d.showIf(noise)) && !(d.key === 'blend' && blendIsNoOp(idx))), {
             type: () => controls.appendChild(buildNoiseImageBlock(noise, idx)),
             imageInvertOpacity: () => controls.appendChild(buildImageEffectsList(noise)),
           });

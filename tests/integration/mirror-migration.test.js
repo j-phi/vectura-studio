@@ -210,12 +210,12 @@ describe('Mirror container migration (parity P1)', () => {
     expect(m2.effects.map((e) => e.type)).toEqual(['mirror']);
   });
 
-  test('a chain merges into the outer effect (outer axes first) and keeps the inner group', () => {
+  test('a chain merges into one-axis effects on the outer group (outer axes first) and keeps the inner group', () => {
     const c = corpus.find((x) => x.name === 'chain-3-deep');
     const migrated = open(c.state);
     const m1 = migrated.layers.find((l) => l.id === 'm1');
-    expect(m1.effects).toHaveLength(1);
-    expect(m1.effects[0].params.mirrors.map((m) => m.angle)).toEqual([90, 0, 45]);
+    expect(m1.effects.map((e) => e.params.mirrors.length)).toEqual([1, 1, 1]);
+    expect(m1.effects.map((e) => e.params.mirrors[0].angle)).toEqual([90, 0, 45]);
     ['m2', 'm3'].forEach((id) => {
       const g = migrated.layers.find((l) => l.id === id);
       expect([g.isGroup, g.groupType, g.effects.length, g.modifier]).toEqual([true, 'group', 0, null]);

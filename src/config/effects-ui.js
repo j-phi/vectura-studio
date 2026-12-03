@@ -321,6 +321,13 @@
       },
     },
 
+    // The rack inside Noise displace builds ONE noise field (all noises sampled together, combined by blend),
+    // so it is framed as a field, not as a stack of effects.
+    noiseField: {
+      header: 'Noise field',
+      add: 'Combine with another noise',
+    },
+
     // Nouns for plural(): word -> [singular, plural].
     nouns: {
       layer: ['layer', 'layers'],

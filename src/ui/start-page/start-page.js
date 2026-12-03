@@ -751,6 +751,9 @@
       if (themeObs) { themeObs.disconnect(); themeObs = null; }
       if (!on || typeof G.MutationObserver !== 'function') return;
       themeObs = new G.MutationObserver(() => {
+        // The surface scheme and toggle label are cheap: apply them at once. Only the art recolor is debounced, because
+        // it queues heavy renders that can hold the main thread for hundreds of ms and must not delay the toggle.
+        syncTheme();
         clearTimeout(recolorTimer);
         recolorTimer = setTimeout(() => { syncTheme(); recolor(); }, 30);
       });

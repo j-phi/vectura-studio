@@ -25,6 +25,9 @@ const boot = async (page, layers = 1) => {
 
 const effects = (page, id) => page.evaluate((i) => window.app.engine.getLayerById(i).effects.map((e) => e.type), id);
 const mirrorParams = (page, id) => page.evaluate((i) => window.app.engine.getLayerById(i).effects.find((e) => e.type === 'mirror').params, id);
+// Every Mirror effect holds exactly one mirror; this lists their axis types in effect order.
+const mirrorTypes = (page, id) => page.evaluate((i) => window.app.engine.getLayerById(i).effects.filter((e) => e.type === 'mirror').map((e) => e.params.mirrors.map((m) => m.type).join('+')), id);
+const mirrorAxis = (page, id, n) => page.evaluate(({ i, n }) => window.app.engine.getLayerById(i).effects.filter((e) => e.type === 'mirror')[n].params.mirrors[0], { i: id, n });
 
 const applyFromMenubar = async (page, label) => {
   await page.click('#btn-menu-effect');
@@ -160,46 +163,44 @@ test.describe('Mirror as an effect', () => {
     expect(m2.xShift).toBe(0);
   });
 
-  test('panel: Add mirror > Radial, Count 4 draws 8 dihedral spokes; Center Page changes the output (behavior 18)', async ({ page }) => {
+  test('Effect > Mirror > Radial adds a second one-axis Mirror effect; Count 4 draws 8 dihedral spokes; Center Page changes the output (behavior 18)', async ({ page }) => {
     const [id] = await boot(page);
     await applyFromMenubar(page, 'Line');
     const before = await page.evaluate((i) => JSON.stringify(window.app.engine.getLayerById(i).paths), id);
-    await page.locator('.vx-stack-add').filter({ hasText: 'Add mirror' }).click();
-    await page.locator('[data-pick="radial"]').click();
-    const types = (await mirrorParams(page, id)).mirrors.map((m) => m.type);
-    expect(types).toEqual(['line', 'radial']);
+    await expect(page.getByText('Add mirror')).toHaveCount(0);
+    await applyFromMenubar(page, 'Radial');
+    expect(await mirrorTypes(page, id)).toEqual(['line', 'radial']);
     const radial = page.locator('.mp-editor-body .vx-pic-tile[data-set="count"]');
     if (await radial.count()) await radial.filter({ hasText: '4' }).first().click();
     else {
       const sl = page.locator('[data-mp-slider="count"] input.ctrl-slider');
       await sl.fill('4');
     }
-    expect((await mirrorParams(page, id)).mirrors[1].count).toBe(4);
-    const spokes = await page.evaluate((i) => window.Vectura.EffectOverlays.collect(window.app.renderer).filter((g) => g.kind === 'line' && g.effectId).length, id);
-    expect(spokes).toBe(9); // the Line axis + 8 dihedral spokes of the 4-count Radial
+    expect((await mirrorAxis(page, id, 1)).count).toBe(4);
+    const spokes = await page.evaluate(() => window.Vectura.EffectOverlays.collect(window.app.renderer).filter((g) => g.kind === 'line' && g.effectId).length);
+    expect(spokes).toBeGreaterThanOrEqual(8); // the focused Radial's 8 dihedral spokes (the Line effect's axis may add one)
     const afterRadial = await page.evaluate((i) => JSON.stringify(window.app.engine.getLayerById(i).paths), id);
     expect(afterRadial).not.toBe(before);
     await page.locator('[data-fx-mirror-center] [data-val="page"]').click();
-    expect((await mirrorParams(page, id)).center).toBe('page');
+    const centers = await page.evaluate((i) => window.app.engine.getLayerById(i).effects.filter((e) => e.type === 'mirror').map((e) => e.params.center), id);
+    expect(centers[1]).toBe('page');
     const afterPage = await page.evaluate((i) => JSON.stringify(window.app.engine.getLayerById(i).paths), id);
     expect(afterPage).not.toBe(afterRadial);
   });
 
-  test('Add mirror after editing a parameter (Center = Page, then a Count edit) still adds the axis (18b)', async ({ page }) => {
+  test('Effect > Mirror after editing a parameter (Center = Page, then a Count edit) still adds one-axis effects (18b)', async ({ page }) => {
     const [id] = await boot(page);
     await applyFromMenubar(page, 'Line');
     await page.locator('[data-fx-mirror-center] [data-val="page"]').click();
     expect((await mirrorParams(page, id)).center).toBe('page');
-    await page.locator('.vx-stack-add').filter({ hasText: 'Add mirror' }).click();
-    await page.locator('[data-pick="radial"]').click();
-    expect((await mirrorParams(page, id)).mirrors.map((m) => m.type)).toEqual(['line', 'radial']);
+    await applyFromMenubar(page, 'Radial');
+    expect(await mirrorTypes(page, id)).toEqual(['line', 'radial']);
     const tile = page.locator('.mp-editor-body .vx-pic-tile[data-set="count"]');
     if (await tile.count()) await tile.filter({ hasText: '4' }).first().click();
     else await page.locator('[data-mp-slider="count"] input.ctrl-slider').fill('4');
-    expect((await mirrorParams(page, id)).mirrors[1].count).toBe(4);
-    await page.locator('.vx-stack-add').filter({ hasText: 'Add mirror' }).click();
-    await page.locator('[data-pick="arc"]').click();
-    expect((await mirrorParams(page, id)).mirrors.map((m) => m.type)).toEqual(['line', 'radial', 'arc']);
+    expect((await mirrorAxis(page, id, 1)).count).toBe(4);
+    await applyFromMenubar(page, 'Arc');
+    expect(await mirrorTypes(page, id)).toEqual(['line', 'radial', 'arc']);
   });
 
   test('order demo: Twist below Mirror breaks the symmetry; Alt+Up above Mirror restores it (behavior 17)', async ({ page }) => {

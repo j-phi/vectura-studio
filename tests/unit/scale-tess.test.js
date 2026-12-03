@@ -1,4 +1,4 @@
-const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
+const { loadVecturaRuntime, isCoverageRun } = require('../helpers/load-vectura-runtime');
 const { pathSignature } = require('../helpers/path-signature');
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -125,7 +125,9 @@ describe('scaleTess generator', () => {
     gen();
     const t0 = Date.now();
     gen();
-    expect(Date.now() - t0).toBeLessThan(300);
+    // V8 coverage instrumentation makes generators 3-5x slower (401 ms seen on a coverage shard), so the coverage
+    // shards get a 4x budget, as in randomize-never-blank; uninstrumented runs keep 300 ms.
+    expect(Date.now() - t0).toBeLessThan(isCoverageRun() ? 1200 : 300);
   });
 
   test('grid occlusion output is unchanged (golden signatures)', () => {

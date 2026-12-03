@@ -166,7 +166,7 @@
       body: `
         <p class="modal-text">
           Mirrors copy and transform your layer's paths in real time. Choose a type that matches the kind of
-          symmetry you want — you can stack multiple mirrors together for compound effects.
+          symmetry you want. Each Mirror effect holds one mirror. For compound effects, choose Effect &gt; Mirror again to add more.
         </p>
         <div class="modal-section">
           <div class="modal-ill-label">Line</div>

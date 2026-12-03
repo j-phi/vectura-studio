@@ -2619,7 +2619,8 @@
       };
       const effect = E && E.create ? E.create('mirror', { params }) : { type: 'mirror', enabled: true, params };
       effect.enabled = first.enabled !== false;
-      return effect;
+      // One mirror per effect: a merged chain becomes one Mirror effect per axis, in axis order.
+      return E && E.splitMirrorEffects ? E.splitMirrorEffects([effect]) : [effect];
     }
 
     _mirrorMergeable(layer) {
@@ -2643,7 +2644,7 @@
       layer.modifier = null;
       layer.legacyMirror = false;
       if (effect) {
-        layer.effects = (layer.effects || []).concat([effect]);
+        layer.effects = (layer.effects || []).concat(Array.isArray(effect) ? effect : [effect]);
         layer.effectsEnabled = true;
       }
     }

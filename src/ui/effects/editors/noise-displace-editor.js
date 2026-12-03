@@ -14,7 +14,8 @@
   const UI = (Vectura.UI = Vectura.UI || {});
 
   const COPY = {
-    stack: 'Noise stack',
+    stack: (Vectura.EFFECTS_UI && Vectura.EFFECTS_UI.noiseField && Vectura.EFFECTS_UI.noiseField.header) || 'Noise field',
+    add: (Vectura.EFFECTS_UI && Vectura.EFFECTS_UI.noiseField && Vectura.EFFECTS_UI.noiseField.add) || 'Combine with another noise',
     limit: 'Limit extremes',
     limitHint: 'Softly caps the largest displacements so peaks do not tear the line.',
   };
@@ -39,7 +40,7 @@
       const effect = ctx.effect;
       let rack = null;
       if (owner && effect && ui && typeof ui.mountEffectNoiseRack === 'function') {
-        rack = ui.mountEffectNoiseRack(owner, rackHost, effect, { cmds: ui.effects, label: COPY.stack });
+        rack = ui.mountEffectNoiseRack(owner, rackHost, effect, { cmds: ui.effects, label: COPY.stack, addLabel: COPY.add, effectiveBlendOnly: true });
         if (ctx.locked && rack && rack.el) { rack.el.setAttribute('inert', ''); rack.el.classList.add('is-locked'); }
       }
 

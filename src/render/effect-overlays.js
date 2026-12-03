@@ -265,8 +265,9 @@
   };
 
   // Envelope falloff guides. `handles.apply` returns { falloff: { id, set } }.
-  const falloffGuides = (f, ctx) => {
-    const b = bboxOf(ctx);
+  // bOverride: the box to lay the guides out in (a rotated falloff passes its frame box; see falloffGuides).
+  const falloffGuidesIn = (f, ctx, bOverride) => {
+    const b = bOverride || bboxOf(ctx);
     const a = anchorOf(ctx);
     const R = radiusOf(ctx);
     const out = [];
@@ -394,6 +395,75 @@
       return out;
     }
     return out;
+  };
+
+  // Falloff rotation. The guides are laid out unrotated in the falloff's own frame (the bbox's projection for
+  // edges / vertical / band, the bbox itself for noise), then turned about the bbox centre. Handle drags map the
+  // pointer back into the frame first. Plus the rotate handles (the Mirror line rotate handle: the shared
+  // `icon: 'rotate'`, one at each end of the gradient axis where it meets the page, Shift snaps 15 degrees).
+  const rotPt = (c, co, si, p) => ({ x: c.x + (p.x - c.x) * co - (p.y - c.y) * si, y: c.y + (p.x - c.x) * si + (p.y - c.y) * co });
+  const normDeg = (d) => ((d % 360) + 360) % 360;
+  const BASE_DEG = { edges: 0, vertical: 90, noise: 0 };
+  const falloffGuides = (f, ctx) => {
+    const F = Vectura.Falloff;
+    if (!F || typeof F.isRotatable !== 'function' || !F.isRotatable(f.mode)) return falloffGuidesIn(f, ctx);
+    const rot = F.rotationOf(f);
+    const real = bboxOf(ctx);
+    const c = { x: real.cx, y: real.cy };
+    let guides;
+    if (!rot) {
+      guides = falloffGuidesIn(f, ctx);
+    } else {
+      const a = rot * DEG;
+      const co = Math.cos(a);
+      const si = Math.sin(a);
+      const fwd = (p) => rotPt(c, co, si, p);
+      const inv = (p) => rotPt(c, co, -si, p);
+      let vb = real;
+      if (f.mode !== 'noise') {
+        const fr = F.rotatedFrame({ minX: real.minX, minY: real.minY, w: real.w, h: real.h }, rot);
+        vb = { minX: fr.minX, minY: fr.minY, w: fr.w, h: fr.h, maxX: fr.minX + fr.w, maxY: fr.minY + fr.h, cx: fr.cx, cy: fr.cy };
+      }
+      guides = falloffGuidesIn(f, ctx, vb).map((g) => {
+        const o = { ...g };
+        if (g.kind === 'line') { o.a = fwd(g.a); o.b = fwd(g.b); }
+        if (g.kind === 'poly') o.pts = g.pts.map(fwd);
+        if (g.kind === 'ring') o.c = fwd(g.c);
+        if (g.shade) {
+          const [lo, hi] = g.shade;
+          const px0 = vb.w * 0.04;
+          const py0 = vb.h * 0.04;
+          const quad = g.vertical
+            ? [{ x: lo, y: vb.minY - py0 }, { x: hi, y: vb.minY - py0 }, { x: hi, y: vb.maxY + py0 }, { x: lo, y: vb.maxY + py0 }]
+            : [{ x: vb.minX - px0, y: lo }, { x: vb.maxX + px0, y: lo }, { x: vb.maxX + px0, y: hi }, { x: vb.minX - px0, y: hi }];
+          o.shadeQuad = quad.map(fwd);
+        }
+        if (g.handles) o.handles = g.handles.map((h) => ({ ...h, at: fwd(h.at), apply: (pt, cx2, eff) => h.apply(inv(pt), cx2, eff) }));
+        return o;
+      });
+    }
+    // Rotate handles on the gradient axis (angle of the axis at rotation 0, plus the rotation).
+    const base = f.mode === 'band' ? (f.axis === 'y' ? 90 : 0) : (BASE_DEG[f.mode] || 0);
+    const px = num(ctx.px, 1);
+    const half = Math.hypot(real.w, real.h) * 0.6 + 10 * px;
+    const dirDeg = base + rot;
+    const t = { x: Math.cos(dirDeg * DEG), y: Math.sin(dirDeg * DEG) };
+    const id = f.id;
+    const rEnd = pageReach(ctx, c, t, half, 10 * px);
+    const rStart = pageReach(ctx, c, { x: -t.x, y: -t.y }, half, 10 * px);
+    const mkRot = (hid, at, set) => ({
+      id: `${id}:${hid}`, at, cursor: 'crosshair', icon: 'rotate',
+      apply: (pt) => ({ falloff: { id, set: { rotation: normDeg(snap15(set(pt))) } } }),
+    });
+    guides.push({
+      kind: 'line', a: { x: c.x - t.x * half, y: c.y - t.y * half }, b: { x: c.x + t.x * half, y: c.y + t.y * half },
+      falloff: true, faint: true, label: `${fmt(normDeg(rot))}°`, labelAt: 0.97,
+      handles: [
+        mkRot('rot', { x: c.x + t.x * rEnd, y: c.y + t.y * rEnd }, (pt) => Math.atan2(pt.y - c.y, pt.x - c.x) / DEG - base),
+        mkRot('rot2', { x: c.x - t.x * rStart, y: c.y - t.y * rStart }, (pt) => Math.atan2(c.y - pt.y, c.x - pt.x) / DEG - base),
+      ],
+    });
+    return guides;
   };
 
   // The effect's own guides plus its enabled falloff guides, in effect space.
@@ -546,9 +616,9 @@
         // A shaded dampened zone between two positions on the guide's axis.
         const b = bboxOf(t.ctx);
         const [lo, hi] = g.shade;
-        const quad = g.vertical
+        const quad = g.shadeQuad || (g.vertical
           ? [{ x: lo, y: b.minY - b.h * 0.04 }, { x: hi, y: b.minY - b.h * 0.04 }, { x: hi, y: b.maxY + b.h * 0.04 }, { x: lo, y: b.maxY + b.h * 0.04 }]
-          : [{ x: b.minX - b.w * 0.04, y: lo }, { x: b.maxX + b.w * 0.04, y: lo }, { x: b.maxX + b.w * 0.04, y: hi }, { x: b.minX - b.w * 0.04, y: hi }];
+          : [{ x: b.minX - b.w * 0.04, y: lo }, { x: b.maxX + b.w * 0.04, y: lo }, { x: b.maxX + b.w * 0.04, y: hi }, { x: b.minX - b.w * 0.04, y: hi }]);
         const q = quad.map((p) => frame.toDoc(p));
         c.globalAlpha = 0.055; c.fillStyle = color;
         c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))); c.closePath(); c.fill();
@@ -661,7 +731,10 @@
     if (change.falloff) {
       const fo = (effect.envelope && effect.envelope.falloffs || []).find((f) => f.id === change.falloff.id);
       if (fo) {
-        Object.keys(change.falloff.set).forEach((k) => { fo[k] = k === 'scale' ? Math.round(change.falloff.set[k] * 10000) / 10000 : Math.round(change.falloff.set[k]); });
+        Object.keys(change.falloff.set).forEach((k) => {
+          const v = change.falloff.set[k];
+          fo[k] = k === 'scale' ? Math.round(v * 10000) / 10000 : (k === 'rotation' ? Math.round(v * 100) / 100 : Math.round(v));
+        });
         if (fo.mode === 'radial' && fo.to < fo.from) fo.to = fo.from;
       }
     }

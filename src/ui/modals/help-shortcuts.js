@@ -524,10 +524,11 @@
         or group and open the <strong>Effects</strong> tab next to <strong>Algorithm</strong> (or use the <strong>Effect</strong>
         menu): add <em>Ripple</em>, <em>Noise displace</em>, <em>Jitter</em>, <em>Twist</em>, <em>Taper</em>, <em>Clip</em>,
         <em>Vortex</em>, <em>Polar wrap</em>, <em>Dash chop</em>, <em>Shatter</em>, <em>Split</em>, <em>Warp</em>, <em>Lens</em>, <em>Roughen</em>, <em>Line filter</em>, <em>Image overlay</em> or <em>Mirror</em>. Effects run from the top of the list to the bottom, so order matters; for example, effects above a
-        Mirror are mirrored and effects below it may not be.</p>
+        Mirror are mirrored and effects below it may not be. Each Mirror effect holds one mirror. To add another, choose Effect &gt; Mirror again.</p>
         <p>Each card has an <strong>eye</strong> to compare with and without it, a <strong>lock</strong>, a menu, and its own
         controls. Ripple, Noise displace, Jitter, Twist and Taper also have <strong>Strength</strong> and a <strong>Falloff</strong>
-        (Edges, Vertical, Radial, Band or Noise) that you can shape with handles on the canvas. The effect on a
+        (Edges, Vertical, Radial, Band or Noise) that you can shape with handles on the canvas. Every Falloff except Radial
+        has a <strong>Rotation</strong> dial, and a rotate handle on the canvas (Shift snaps 15 degrees). The effect on a
         <strong>group</strong> applies to everything inside it. Effects are saved with the file, stay when you switch
         algorithm or apply a preset, and export to SVG.</p>
         <p>The Layers panel shows an <strong>fx</strong> badge and an Effects row for any layer with effects.
