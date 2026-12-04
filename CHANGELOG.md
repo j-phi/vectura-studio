@@ -47,6 +47,7 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 - **The Petal Designer opened on the empty inner band** of a new layer, so its petal-shape sliders did nothing. It now opens on the populated band.
 - **Randomize blanked Truchet Tiles and Reaction Diffusion** on some draws. Randomize keeps its old seed range.
 - **Follow path (Repeat) could not choose a guide layer.** A click on the Guide layer list rebuilt it, so the dropdown closed before a layer could be picked. The list now stays in place and keeps the choice.
+- **A dark fade covered controls in the middle of the left pane on touch** (for example the Radius and Rings fields of a Marbling gesture card). The "more below" scroll cue sat 72 px above the pane bottom, on top of the scroll padding. It now sits on the bottom edge.
 
 #### Tests and CI
 - Control sweep over every algorithm panel (45 types in jsdom, 1,095 controls in a browser run): each control must change params and output, or be listed with a reason in `tests/fixtures/control-sweep-expected.json`.
