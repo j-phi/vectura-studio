@@ -91,17 +91,26 @@
       if (guideRow && guideRow.nextSibling) host.insertBefore(wrap, guideRow.nextSibling); else host.appendChild(wrap);
       host.appendChild(notice);
 
+      // Build the picker once and update it in place. Rebuilding it on every host click destroyed the
+      // <select> while its dropdown was open, so a layer could never be chosen with the mouse.
+      wrap.innerHTML = `<div class="mp-ctrl-lbl vx-field-lbl">${esc(COPY.guideLayer)}</div>`
+        + `<select class="fx-guide-select" data-act="guide-layer" aria-label="${esc(COPY.guideLayer)}"></select>`;
+      const sel = wrap.querySelector('select');
+      sel.onchange = () => ctx.commit((pr) => { pr.guideLayerId = sel.value; }, { gestureKey: `${ctx.ownerId}:${ctx.effectId}:guide` });
+      let optSig = null;
       const renderPicker = () => {
         const p = ctx.liveParams();
         wrap.hidden = p.guide !== 'layer';
         const list = guideCandidates(ctx.ownerId);
         const cur = p.guideLayerId || '';
-        const opts = [`<option value=""${cur ? '' : ' selected'}>${esc(list.length ? COPY.pick : COPY.noLayers)}</option>`]
-          .concat(list.map((l) => `<option value="${esc(l.id)}"${l.id === cur ? ' selected' : ''}>${esc(l.name || l.id)}</option>`));
-        wrap.innerHTML = `<div class="mp-ctrl-lbl vx-field-lbl">${esc(COPY.guideLayer)}</div>`
-          + `<select class="fx-guide-select" data-act="guide-layer" aria-label="${esc(COPY.guideLayer)}">${opts.join('')}</select>`;
-        const sel = wrap.querySelector('select');
-        sel.onchange = () => ctx.commit((pr) => { pr.guideLayerId = sel.value; }, { gestureKey: `${ctx.ownerId}:${ctx.effectId}:guide` });
+        const sig = JSON.stringify([list.length ? COPY.pick : COPY.noLayers].concat(list.map((l) => [l.id, l.name || l.id])));
+        if (sig !== optSig) {
+          optSig = sig;
+          sel.innerHTML = [`<option value="">${esc(list.length ? COPY.pick : COPY.noLayers)}</option>`]
+            .concat(list.map((l) => `<option value="${esc(l.id)}">${esc(l.name || l.id)}</option>`)).join('');
+        }
+        const want = list.some((l) => l.id === cur) ? cur : '';
+        if (sel.value !== want) sel.value = want;
       };
       const showNotice = () => {
         const E = Vectura.Effects;
@@ -115,9 +124,10 @@
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(() => { renderPicker(); showNotice(); }));
         setTimeout(showNotice, 300);
       };
-      host.addEventListener('input', later);
-      host.addEventListener('change', (e) => { if (!(e.target && e.target.matches && e.target.matches('.fx-guide-select'))) later(); else showNotice(); });
-      host.addEventListener('click', later);
+      const fromPicker = (e) => !!(e && e.target && wrap.contains(e.target));
+      host.addEventListener('input', (e) => { if (!fromPicker(e)) later(); });
+      host.addEventListener('change', (e) => { if (!fromPicker(e)) later(); else showNotice(); });
+      host.addEventListener('click', (e) => { if (!fromPicker(e)) later(); });
       renderPicker();
       showNotice();
       return {
