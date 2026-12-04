@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Stretch Dash Spiral",
+  "meta": {
+    "presetId": "conformal-stretch-dash-spiral",
+    "group": "Geometric",
+    "system": "conformal",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "conformal",
+      "params": {
+        "mapType": "logPolar",
+        "output": "dashes",
+        "dashScale": "stretch",
+        "dashJitter": 35,
+        "dashRows": 22,
+        "dashCols": 30,
+        "dashLength": 3,
+        "clipRadius": 95
+      }
+    }
+  ]
+}

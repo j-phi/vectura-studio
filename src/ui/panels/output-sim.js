@@ -62,7 +62,7 @@
       cumTravel[i + 1] = cumTravel[i] + (cols.kind[i] === PEst.KIND.TRAVEL ? L : 0);
     }
 
-    const state = { t: 0, speed: 1, playing: false, raf: 0, last: 0, destroyed: false, cachedPaths: 0, cacheKey: '' };
+    const state = { heat: null, heatOn: false, heatBusy: false, t: 0, speed: 1, playing: false, raf: 0, last: 0, destroyed: false, cachedPaths: 0, cacheKey: '' };
 
     // ---- DOM ----
     const q = {};
@@ -70,6 +70,9 @@
     const playBtn = h('button', { type: 'button', class: 'stp-btn is-primary ops-play', id: 'ops-play', 'aria-label': 'Play', text: 'Play' });
     const restartBtn = h('button', { type: 'button', class: 'stp-btn ops-restart', id: 'ops-restart', text: 'Restart' });
     const speedBtns = SPEEDS.map((s) => h('button', { type: 'button', class: 'stp-btn ops-speed', id: `ops-speed-${s}`, dataset: { speed: String(s) }, 'aria-pressed': s === 1 ? 'true' : 'false', text: `${s}x` }));
+    /* w4-heatmap */
+    const heatBtn = h('button', { type: 'button', class: 'stp-btn ops-heat-toggle', id: 'ops-heat', 'aria-pressed': 'false', title: 'Show how many passes hit each region. View only; never exported.', text: 'Ink heat map' });
+    /* end w4-heatmap */
     const scrub = h('input', { type: 'range', class: 'ops-scrub', id: 'ops-scrub', min: '0', max: String(SCRUB_MAX), step: '1', value: '0', 'aria-label': 'Timeline position' });
     const canvas = h('canvas', { class: 'ops-canvas', role: 'img', 'aria-label': 'Plot simulation: the pen route drawn over the paper' });
     const canvasWrap = h('div', { class: 'ops-canvas-wrap' }, canvas, h('strong', { class: 'ops-title', text: 'Plot simulation' }));
@@ -88,7 +91,8 @@
       h('span', {}, h('i', { class: 'ops-key is-draw' }), 'Drawing'),
       h('span', {}, h('i', { class: 'ops-key is-travel' }), 'Pen-up travel'),
       h('span', {}, h('i', { class: 'ops-key is-pen' }), 'Pen down / up'),
-      tl.waitSeconds > 0 ? h('span', {}, h('i', { class: 'ops-key is-wait' }), 'Drying wait') : null); // w3-output-a
+      tl.waitSeconds > 0 ? h('span', {}, h('i', { class: 'ops-key is-wait' }), 'Drying wait') : null, // w3-output-a
+      h('span', { class: 'ops-heat-legend', id: 'ops-heat-legend', hidden: true }, h('i', { class: 'ops-key is-heat' }), h('span', { id: 'ops-heat-legend-text', text: '' }))); // w4-heatmap
     const tracks = h('div', { class: 'ops-tracks' },
       h('div', { class: 'ops-trackrow' }, h('span', { class: 'ops-tracklbl', text: 'Actions' }), h('div', { class: 'ops-trackbox' }, actionsTrack, playheadA)),
       h('div', { class: 'ops-trackrow' }, h('span', { class: 'ops-tracklbl', text: 'Pens' }), h('div', { class: 'ops-trackbox' }, pensTrack, playheadP)),
@@ -99,7 +103,7 @@
     const el = h('div', { class: 'ops-root', id: 'ops-root', role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Plot simulation', tabindex: '-1' },
       canvasWrap,
       readouts,
-      h('div', { class: 'ops-transport' }, playBtn, restartBtn, h('div', { class: 'ops-speeds', role: 'group', 'aria-label': 'Playback speed' }, speedBtns), closeBtn),
+      h('div', { class: 'ops-transport' }, playBtn, restartBtn, h('div', { class: 'ops-speeds', role: 'group', 'aria-label': 'Playback speed' }, speedBtns), heatBtn /* w4-heatmap */, closeBtn),
       scrub,
       tracks,
       note);
@@ -255,6 +259,13 @@
       }
       if (cctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cache, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
       else for (let i = 0; i < k; i += 1) drawRange(ctx, tl.paths[i].segT0, tl.paths[i].seg1, null);
+      /* w4-heatmap: grey-to-purple build-up over the drawn ink; never exported */
+      if (state.heatOn && state.heat && state.heat.ok && UI.InkHeatmapView && UI.InkHeatmapView.paint) {
+        ctx.save(); ctx.transform(sc, 0, 0, sc, ox, oy);
+        UI.InkHeatmapView.paint(ctx, state.heat);
+        ctx.restore();
+      }
+      /* end w4-heatmap */
       // the path in progress (or the return move after the last path)
       const pos = st.pos;
       if (pos.seg >= 0) {
@@ -304,6 +315,33 @@
         });
       });
     };
+
+    /* w4-heatmap */
+    const setHeat = (on) => {
+      const IH = Vectura.InkHeatmap;
+      state.heatOn = Boolean(on) && Boolean(IH);
+      heatBtn.setAttribute('aria-pressed', String(state.heatOn));
+      const lg = legend.querySelector('#ops-heat-legend');
+      if (lg) lg.hidden = !state.heatOn;
+      if (state.heatOn && !state.heat && !state.heatBusy && IH) {
+        state.heatBusy = true;
+        const paths = IH.fromJob(job).map((p) => ({ points: p.points.map((pt) => map(pt)), width: p.width }));
+        IH.computeAsync({ paths }).then((heat) => {
+          state.heatBusy = false;
+          if (state.destroyed) return;
+          state.heat = heat;
+          const txt = legend.querySelector('#ops-heat-legend-text');
+          const L = UI.InkHeatmapView && UI.InkHeatmapView.legend ? UI.InkHeatmapView.legend(heat && heat.max) : null;
+          const T = Vectura.INK_HEATMAP_TEXT || {};
+          if (txt) txt.textContent = heat && heat.ok ? (L ? `${L.low} to ${L.high}` : 'Ink build-up') : String(T.TOO_MANY || 'Too many line segments for the heat map. Lower the Density or Resolution slider.').replace('{n}', heat && heat.segments != null ? heat.segments : '');
+          render();
+        });
+      }
+      render();
+      return state.heatOn;
+    };
+    heatBtn.addEventListener('click', () => setHeat(!state.heatOn));
+    /* end w4-heatmap */
 
     // ---- control ----
     const seek = (sec) => { state.t = Math.min(Math.max(0, isNum(sec) ? sec : 0), total); render(); return state.t; };
@@ -369,6 +407,7 @@
 
     const api = {
       el, timeline: tl, total, play, pause, toggle, seek, advance, setSpeed, close, destroy,
+      setHeat, heatmap: () => state.heat, /* w4-heatmap */
       redraw: () => { state.cachedPaths = -1; drawTracks(); render(); },
       getState: () => Object.assign({ total }, state, stats(state.t)),
     };

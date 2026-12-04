@@ -1,0 +1,23 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Circuit Board",
+  "meta": {
+    "presetId": "truchet-circuit-board",
+    "group": "Studies",
+    "system": "truchet",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "truchet",
+      "params": {
+        "tileSet": "nested",
+        "arcLines": 2,
+        "lineGap": 12,
+        "arcStyle": "circuit",
+        "minTrackLength": 30
+      }
+    }
+  ]
+}

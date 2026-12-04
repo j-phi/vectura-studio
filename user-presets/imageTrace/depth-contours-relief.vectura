@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Depth Contours Relief",
+  "meta": { "presetId": "imagetrace-depth-contours-relief", "group": "Contour", "system": "imageTrace", "savedAt": 0 },
+  "layers": [ { "type": "imageTrace", "params": { "contrast": 10, "blurMm": 0.8, "stack": [ { "id": "s1", "style": "depthportrait", "visible": true, "mask": "all", "maskLo": 0.3, "maskHi": 1, "penId": "", "params": { "source": "photo", "levels": 16, "seaLevel": 0.12, "shadowLines": 3, "indexEvery": 5, "indexPenSlot": 2, "coastPenSlot": 2 } } ], "curves": false } } ]
+}

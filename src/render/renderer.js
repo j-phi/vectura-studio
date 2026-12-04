@@ -6535,6 +6535,7 @@
         }
       }
       if (this.lightsOff) this._drawLightsOff(paperInk, prof);
+      /* w4-heatmap */ if (this.inkHeatmap && window.Vectura.UI && window.Vectura.UI.InkHeatmapView) window.Vectura.UI.InkHeatmapView.draw(this, this.ctx, prof); /* end w4-heatmap */
       if (paperInk && paperInk.penTraits && window.Vectura.InkRenderer) window.Vectura.InkRenderer.endFrame(this._paperTileReady());
       this._inkFramePlan = null;
 
@@ -10698,6 +10699,10 @@
 
     // Layer Effects canvas handles (src/render/effect-overlays.js).
     _effectOverlayDown(world, e) {
+      /* w4-effects: Sculpt gesture mode takes the drag first (src/ui/effects/sculpt-mode.js) */
+      const SM = window.Vectura.SculptMode;
+      if (SM && SM.active && SM.down(this, world, e)) { this.effectOverlayDrag = true; this.setCanvasCursor('crosshair'); return true; }
+      /* end w4-effects */
       const EO = window.Vectura.EffectOverlays;
       if (!EO || !EO.hitTest) return false;
       const handle = EO.hitTest(this, world, e && e.pointerType);
@@ -10709,6 +10714,10 @@
     }
 
     _effectOverlayHover(world, e) {
+      /* w4-effects */
+      const SM = window.Vectura.SculptMode;
+      if (SM && SM.active && !this.effectOverlayDrag) { SM.hover(this, world); this.setCanvasCursor('crosshair'); return true; }
+      /* end w4-effects */
       const EO = window.Vectura.EffectOverlays;
       if (!EO || !EO.hitTest || this.effectOverlayDrag) return false;
       const handle = EO.hitTest(this, world, e && e.pointerType);

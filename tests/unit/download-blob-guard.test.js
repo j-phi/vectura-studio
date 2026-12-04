@@ -16,7 +16,8 @@ const SRC = path.join(ROOT, 'src');
 const HELPER = 'src/ui/download-blob.js';
 // "file:line" entries for a revoke that is NOT a download (e.g. image previews), each with a reason.
 const ALLOW = {
-  'src/core/algorithms/reaction-diffusion.js:314': 'revokes the Worker script URL once the Gray-Scott worker ends; not a download',
+  'src/core/algorithms/reaction-diffusion.js:419': 'revokes the Worker script URL once the Gray-Scott worker ends; not a download',
+  'src/core/ink-heatmap.js:123': 'revokes the Worker script URL once the ink heatmap worker ends; not a download',
 };
 
 const walk = (dir, out = []) => {

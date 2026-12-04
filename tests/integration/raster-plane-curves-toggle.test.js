@@ -91,7 +91,9 @@ describe('Raster-Plane — Curves toggle regenerates geometry', () => {
     expect(layer.paths.some((p) => p.meta && p.meta.forceCurves)).toBe(false);
   });
 
-  test('a 2D algorithm keeps the cheap draw-time path (Curves does not regen)', () => {
+  // Contract changed in the w4 control audit: the universal curve fit now runs in engine.generate (bezier
+  // anchors on meta), so a render-only toggle left the old fit on screen. Every algorithm regenerates.
+  test('a 2D algorithm regenerates too (the curve fit is made at generate time)', () => {
     app.engine.addLayer('flowfield');
     app.ui.renderLayers();
     app.ui.buildControls();
@@ -106,6 +108,6 @@ describe('Raster-Plane — Curves toggle regenerates geometry', () => {
     cb.dispatchEvent(new window.Event('change'));
 
     expect(app.engine.getActiveLayer().params.curves).toBe(true);
-    expect(regenCount).toBe(0); // draw-time flag → render only, no regen
+    expect(regenCount).toBe(1);
   });
 });

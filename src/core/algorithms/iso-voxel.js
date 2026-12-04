@@ -155,6 +155,12 @@
     const erosionNoise = clamp(num(p.erosionNoise, 0.5), 0, 1);
     const bandHeight = Math.round(clamp(num(p.bandHeight, 3), 1, 12));
     const bandShift = Math.round(clamp(num(p.bandShift, 0), -4, 4));
+    // w4-creative: footprint clip shape, terraces, seeded per-column height jitter, hatch jitter, cross-hatch.
+    const clipShape = ['square', 'circle', 'diamond', 'cross', 'ring'].includes(p.clipShape) ? p.clipShape : 'square';
+    const terraceStep = Math.round(clamp(num(p.terraceStep, 1), 1, 8));
+    const heightJitter = clamp(num(p.heightJitter, 0), 0, 1);
+    const hatchJitter = clamp(num(p.hatchJitter, 0), 0, 45);
+    const crossHatch = ['off', 'shaded', 'all'].includes(p.crossHatch) ? p.crossHatch : 'off';
 
     // Noise: the shared Noise Rack stack, or a plain hashed value noise when the rack is unavailable.
     const NoiseRack = Vectura.NoiseRack;
@@ -216,6 +222,19 @@
                 if (Math.abs(x - c) >= Math.abs(y - c) && along > 0 && across <= doorWidth / 2) h = 0;
               }
             }
+          }
+          if (h > 0 && terraceStep > 1) h = Math.min(maxH, Math.ceil(h / terraceStep) * terraceStep);
+          if (h > 0 && heightJitter > 0) h = Math.max(1, Math.round(h * (1 - heightJitter * hash3(x, y, 97, seed))));
+          if (clipShape !== 'square') {
+            const ax = Math.abs(x - c);
+            const ay = Math.abs(y - c);
+            const half = size / 2;
+            const rr = Math.hypot(x - c, y - c);
+            const inside = clipShape === 'circle' ? rr <= half
+              : clipShape === 'diamond' ? ax + ay <= half
+                : clipShape === 'cross' ? Math.min(ax, ay) <= size / 6
+                  : rr <= half && rr >= half * 0.5;
+            if (!inside) h = 0;
           }
           hmap[y * size + x] = clamp(h, 0, maxH);
         }
@@ -382,7 +401,8 @@
 
     // Path budget: raise spacing (never an empty result) and name the slider.
     const cellMm = S;
-    const estLines = (sp) => faces.reduce((s, f) => s + (f.fill ? (cellMm * 1.2) / (sp * TONE_EVERY[f.fill]) : 0), 0) + faces.length * 0.9;
+    const crossOf = (f) => f.fill > 0 && (crossHatch === 'all' || (crossHatch === 'shaded' && f.fill === 3));
+    const estLines = (sp) => faces.reduce((s, f) => s + (f.fill ? ((cellMm * 1.2) / (sp * TONE_EVERY[f.fill])) * (crossOf(f) ? 2 : 1) : 0), 0) + faces.length * 0.9;
     let spacing = spacing0;
     const est0 = estLines(spacing);
     if (est0 > MAX_PATHS) {
@@ -432,8 +452,8 @@
       const poly = makePoly(facePoly(f));
       const own = voxels[f.vi];
       const occluders = gather(poly.minX, poly.minY, poly.maxX, poly.maxY, (v) => v.sum > own.sum);
-      if (f.fill) {
-        const ang = angleOf[f.cls] * DEG;
+      const hatchAt = (angDeg, extraMeta) => {
+        const ang = angDeg * DEG;
         const dx = Math.cos(ang);
         const dy = Math.sin(ang);
         const nx = -dy;
@@ -458,8 +478,14 @@
             const cut = clipS(lx, ly, dx, dy, occluders[o], -BIG, BIG, 0.02);
             if (cut) pieces = subtractInterval(pieces, cut[0], cut[1]);
           }
-          pieces.forEach(([a, b]) => emit(lx, ly, dx, dy, a, b, { kind: 'hatch', face: f.cls, shaded: f.shaded }, penIds[f.cls]));
+          pieces.forEach(([a, b]) => emit(lx, ly, dx, dy, a, b, { kind: 'hatch', face: f.cls, shaded: f.shaded, ...extraMeta }, penIds[f.cls]));
         }
+      };
+      if (f.fill) {
+        const clsIdx = f.cls === 'top' ? 0 : f.cls === 'left' ? 1 : 2;
+        const jit = hatchJitter > 0 ? hatchJitter * (hash3(f.x, f.y, f.z * 3 + clsIdx, seed + 31) * 2 - 1) : 0;
+        hatchAt(angleOf[f.cls] + jit, null);
+        if (crossOf(f)) hatchAt(angleOf[f.cls] + jit + 90, { cross: true });
       }
       // Edges (outline): collect once, drop edges flush between two same-class faces.
       if (p.outline !== false) {

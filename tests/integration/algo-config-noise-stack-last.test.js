@@ -32,6 +32,8 @@ describe('Noise Stack renders last among algorithm controls', () => {
   const root = () => document.getElementById('dynamic-controls');
   const build = (type) => {
     app.engine.addLayer(type);
+    // Gated types (src/config/noise-relevance.js) render the stack only where noise applies: switch it on.
+    Object.assign(app.engine.getActiveLayer().params, window.Vectura.NoiseRelevance.activateParams(type));
     app.ui.renderLayers();
     app.ui.buildControls();
   };

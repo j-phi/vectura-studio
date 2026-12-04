@@ -58,9 +58,9 @@
     id: 's1', style: 'hatch', visible: true, mask: 'all', maskLo: 0.3, maskHi: 1, penId: '', params: {},
   }];
 
-  const normalizeStack = (raw) => {
+  const normalizeStack = (raw, limit = CONFIG.maxStack /* w4-image-a: regions allow up to 6 entries */) => {
     const list = Array.isArray(raw) ? raw : [];
-    const out = list.filter((e) => e && typeof e === 'object').slice(0, CONFIG.maxStack).map((e, i) => ({
+    const out = list.filter((e) => e && typeof e === 'object').slice(0, limit).map((e, i) => ({
       id: String(e.id || `s${i + 1}`),
       style: String(e.style || 'hatch'),
       visible: e.visible !== false,
@@ -147,6 +147,10 @@
   const buildTone = (img, imageKey, rect, p) => {
     const S = Vectura.SETTINGS || {};
     const paperColor = (S.paper && S.paper.color) || S.bgColor;
+    /* w4-image-a: paper-aware inversion (paperInvert auto / normal / invert); a missing key keeps the old checkbox */
+    // w4-image-a: Auto only reacts to a paper the user chose; the dark-theme document background is not a paper
+    const paperLum = (Vectura.RegionMap && p.paperInvert === 'auto' && !Vectura.RegionMap.paperChosen(S)) ? 1 : luminanceOfColor(paperColor);
+    const pf = Vectura.RegionMap ? Vectura.RegionMap.paperFlags(p, paperLum) : { invert: !!p.invert, autoInvert: !!p.autoInvert };
     const adj = {
       brightness: finite(p.brightness, 0) / 100,
       contrast: finite(p.contrast, 0) / 100,
@@ -154,9 +158,9 @@
       blackPoint: clamp(finite(p.blackPoint, 0) / 100, 0, 0.98),
       whitePoint: clamp(finite(p.whitePoint, 100) / 100, 0.02, 1),
       blurMm: Math.max(0, finite(p.blurMm, 0)),
-      invert: !!p.invert,
-      autoInvert: !!p.autoInvert,
-      paperLuminance: luminanceOfColor(paperColor),
+      invert: pf.invert,
+      autoInvert: pf.autoInvert,
+      paperLuminance: paperLum, // w4-image-a
     };
     const cell = Math.max(0.25, Math.max(rect.w, rect.h) / 600);
     const key = JSON.stringify([imageKey, img.width, img.height, rect.w, rect.h, cell, adj]);
@@ -269,7 +273,12 @@
       const tone = buildTone(img, imageKey, rect, p);
       const pens = resolvePens(bounds);
 
-      const stack = normalizeStack(Array.isArray(p.stack) ? p.stack : defaultStack());
+      /* w4-image-a: painted regions (tone bands or a flat-colour map); each region = the stack entry of the same index */
+      const RM = Vectura.RegionMap;
+      const regionOn = Boolean(RM && p.regionMode && p.regionMode !== 'off');
+      if (regionOn && p.regionMode === 'map' && p.regionMapSrc) RM.ensureMap(p, IS, () => { try { Vectura.appInstance && Vectura.appInstance.regen && Vectura.appInstance.regen(); } catch (e) { /* ignore */ } });
+      const regionCtx = regionOn ? RM.build(p, rect, tone, IS) : null;
+      const stack = normalizeStack(Array.isArray(p.stack) ? p.stack : defaultStack(), regionOn ? RM.MAX_REGIONS : CONFIG.maxStack);
       const report = { inkMm: 0, entries: [], messages: [], pathCount: 0 };
       const all = [];
       let budgetLeft = CONFIG.maxPaths;
@@ -294,6 +303,16 @@
           report.messages.push({ control: 'Ink separation', message: `${IX.MODES[sepMode].label} uses ${inkPasses.length} inks but the document has ${docPens.length} pen${docPens.length === 1 ? '' : 's'}: add pens in the Pens tab so each ink gets its own.` });
         }
       }
+      if (regionCtx) {
+        report.region = { mode: regionCtx.mode, count: regionCtx.count, colors: regionCtx.colors, pending: !!regionCtx.pending };
+        if (regionCtx.mode === 'map' && !regionCtx.count) {
+          report.messages.push({ control: 'Region map', message: p.regionMapSrc ? 'The region map picture is still loading.' : 'Choose a Region Map picture (flat colours, up to six) or switch Regions to Tone bands.' });
+        }
+        if (regionCtx.count > stack.length) {
+          report.messages.push({ control: 'Styles', message: `The map has ${regionCtx.count} regions but only ${stack.length} style${stack.length === 1 ? '' : 's'}: add styles so every region is drawn.` });
+        }
+      }
+      /* end w4-image-a */
       stack.forEach((entry) => {
         report.entries.push({ id: entry.id, style: entry.style, inkMm: 0, notes: [], visible: entry.visible, penWidthMm: roleWidthMm(entry, pens.widthOf(entry.penId)) /* w2-ink-a */, usage: entry.usage });
       });
@@ -303,6 +322,7 @@
         stack.forEach((entry0, idx) => {
           const info = report.entries[idx];
           if (!entry0.visible) return;
+          if (regionCtx && idx >= regionCtx.count) return; // w4-image-a: no region for this entry
           let entry = entry0;
           if (ink && ink.angleDeg) {
             const st = Vectura.ToneStyles.get(entry.style);
@@ -325,12 +345,21 @@
             info.coverageEffMm = compCtx.effMm;
           }
           /* end w3-ink-a */
-          const { paths, notes } = generateEntry(work, entry, penWidthMm, rng, ink ? ink.tone : tone, compCtx);
+          let { paths, notes } = generateEntry(work, entry, penWidthMm, rng, ink ? ink.tone : tone, compCtx);
+          /* w4-image-a: clip this style to its own region */
+          if (regionCtx) {
+            const inRegion = (x, y) => regionCtx.at(x, y) === idx;
+            const clipped = [];
+            for (const path of paths) if (path.length > 1) clipped.push(...clipPathToMask(path, inRegion, CONFIG.maskStepMm));
+            paths = clipped;
+          }
+          /* end w4-image-a */
           notes.forEach((n) => { info.notes.push(n); report.messages.push({ ...n, entry: idx }); });
           const penId = ink ? (ink.pen ? ink.pen.id : null) : (pens.has(entry.penId) ? entry.penId : null);
           for (const path of paths) {
             if (budgetLeft <= 0) break;
             path.meta = { ...(path.meta || {}), algorithm: 'imageTrace', style: entry.style, stackIndex: idx };
+            if (regionCtx) path.meta.region = idx; // w4-image-a
             if (ink) path.meta.ink = ink.id;
             if (penId) path.meta.penId = penId;
             /* w2-ink-a: a stroke that names an ink role gets that role's pen (strokes keep the role, so a palette

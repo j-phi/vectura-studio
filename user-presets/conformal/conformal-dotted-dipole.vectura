@@ -1,0 +1,23 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Dotted Dipole",
+  "meta": {
+    "presetId": "conformal-dotted-dipole",
+    "group": "Geometric",
+    "system": "conformal",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "conformal",
+      "params": {
+        "mapType": "bipolar",
+        "lineStyle": "dotted",
+        "lineDashLength": 1.6,
+        "uLines": 18,
+        "vLines": 20
+      }
+    }
+  ]
+}

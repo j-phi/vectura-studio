@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Spiral Loops",
+  "meta": {
+    "presetId": "imageweave-spiral-loops",
+    "group": "Shapes",
+    "system": "imageWeave",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "imageWeave",
+      "params": {
+        "weaveLayout": "spiral",
+        "waveShape": "loops",
+        "lineCount": 70,
+        "amplitude": 1.1,
+        "frequency": 3200,
+        "detail": 70,
+        "continuity": "none",
+        "contrast": 6
+      }
+    }
+  ]
+}

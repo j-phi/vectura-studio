@@ -99,10 +99,6 @@
     radialRays:
       'Hairline spokes in staggered, dashed rings around a tiltable hole. Wavy rays can fan into an arch, the outer edge can be ragged by the Noise Rack, and several annuli can be stacked with offsets.',
     /* end w2-gen-c */
-    /* w2-workflow */
-    curveShape:
-      'A single parametric outline: a star with straight edges, a heart curve, or a rose curve. Place it from the Shape tool and keep editing Points, Inner Radius, Petals and Size afterward.',
-    /* end w2-workflow */
     moire:
       'Two to four fields of parallel lines or concentric circles, each warped by a wave and the Noise Rack and offset by a phase, so they interfere. Each field gets its own pen. Perspective Tunnel mode instead draws frustum slices with each wall hatched in its own pen and angle, slightly misregistered.',
     /* w2-gen-a */
@@ -132,4 +128,10 @@
     rasterPlane:
       'Samples a height source — a built-in relief, a preloaded noise image, an imported picture, or a canvas you paint by hand — and projects it as line relief, deformed mesh, raster topography, or extruded bars.',
   };
+  /* w4-creative: About text for a generator that gained the most range. */
+  Object.assign(window.Vectura.DESCRIPTIONS, {
+    aperiodic:
+      'Tilings that never repeat: Penrose rhombs (P3), Penrose kites and darts (P2) and Ammann-Beenker, grown by deflation. Draw each tile as an outline (every shared edge plots once), connected arc tracks, inset rings, Hankin star strapwork, centre spokes, vertex dots or hatching. Clip the patch to a circle or polygon, bend it with Lens and Warp, and scatter or drop tiles with a seed.',
+  });
+  /* end w4-creative */
 })();

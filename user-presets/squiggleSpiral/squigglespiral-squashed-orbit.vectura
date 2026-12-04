@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Squashed Orbit",
+  "meta": {
+    "presetId": "squigglespiral-squashed-orbit",
+    "group": "Creative",
+    "system": "squiggleSpiral",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "squiggleSpiral",
+      "params": {
+        "spiralAspect": 0.55,
+        "spiralRotation": 30,
+        "squiggleWave": "saw",
+        "amplitudeSource": "radial",
+        "invert": true,
+        "spacing": 3.5,
+        "maxAmplitude": 1.4,
+        "frequency": 3
+      }
+    }
+  ]
+}

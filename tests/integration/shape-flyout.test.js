@@ -1,7 +1,7 @@
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
 /**
- * Parametric shapes (star, heart, spiral, spirograph, Lissajous, rose) sit in the Shape flyout next to
+ * Parametric shapes (spiral, spirograph, Lissajous) sit in the Shape flyout next to
  * rect/oval/polygon/line, are placed with the algorithm-draw gesture, and stay editable as layers.
  */
 describe('parametric shapes in the Shape flyout', () => {
@@ -35,19 +35,16 @@ describe('parametric shapes in the Shape flyout', () => {
     return app.engine.layers[app.engine.layers.length - 1];
   };
 
-  test('the flyout lists rect, oval, line, polygon, then the six parametric shapes', () => {
+  test('the flyout lists rect, oval, line, polygon, then the three parametric shapes', () => {
     const subs = Array.from(document.querySelectorAll('.tool-sub-btn[data-shape]')).map((b) => b.dataset.shape);
-    expect(subs).toEqual(['rect', 'oval', 'line', 'polygon', 'star', 'heart', 'spiral', 'spirograph', 'lissajous', 'rose']);
+    expect(subs).toEqual(['rect', 'oval', 'line', 'polygon', 'spiral', 'spirograph', 'lissajous']);
   });
 
   test.each([
-    ['shape-star', 'curveShape', { kind: 'star' }],
-    ['shape-heart', 'curveShape', { kind: 'heart' }],
-    ['shape-rose', 'curveShape', { kind: 'rose' }],
-    ['shape-spiral', 'spiral', {}],
+    ['shape-spiral', 'spiral', { loops: 5 }],
     ['shape-spirograph', 'spirograph', {}],
     ['shape-lissajous', 'lissajous', {}],
-  ])('%s places a %s layer sized to the drag box, with its kind', (tool, algo, params) => {
+  ])('%s places a %s layer sized to the drag box, with its parameters', (tool, algo, params) => {
     const layer = place(tool);
     expect(layer.type).toBe(algo);
     Object.entries(params).forEach(([k, v]) => expect(layer.params[k]).toBe(v));
@@ -56,25 +53,29 @@ describe('parametric shapes in the Shape flyout', () => {
   });
 
   test('a placed shape stays editable: changing a parameter regenerates it', () => {
-    const layer = place('shape-star');
-    const before = JSON.stringify(layer.paths[0]);
-    layer.params.points = 9;
+    const layer = place('shape-spiral');
+    const before = JSON.stringify(layer.paths);
+    layer.params.loops = 9;
     app.engine.generate(layer.id);
-    expect(layer.paths[0].length).toBe(9 * 2 + 1);
-    expect(JSON.stringify(layer.paths[0])).not.toBe(before);
+    expect(JSON.stringify(layer.paths)).not.toBe(before);
   });
 
-  test('placing a heart does not leak its kind into the next plain Curve Shape layer', () => {
-    place('shape-heart');
-    expect(window.Vectura.ALGO_DEFAULTS.curveShape.kind).toBe('star');
-    const id = app.engine.addLayer('curveShape');
-    expect(app.engine.layers.find((l) => l.id === id).params.kind).toBe('star');
+  test('placing a spiral shape does not leak its loops into the next plain Spiral layer', () => {
+    const plain = window.Vectura.ALGO_DEFAULTS.spiral.loops;
+    expect(plain).not.toBe(5);
+    place('shape-spiral');
+    expect(window.Vectura.ALGO_DEFAULTS.spiral.loops).toBe(plain);
   });
 
-  test('Curve Shape controls and menu entry exist, with the noise-free control set', () => {
-    const ids = app.ui.controls.curveShape.map((d) => d.id).filter(Boolean);
-    ['kind', 'points', 'innerRatio', 'heartWidth', 'petals', 'petalDenominator', 'size'].forEach((id) => expect(ids).toContain(id));
+  test('the removed Curve Shape generator has no menu entry, controls or shape tools', () => {
+    expect(app.ui.controls.curveShape).toBeUndefined();
     const items = Array.from(document.getElementById('lvl-algo-submenu').querySelectorAll('.lvl-algo-sub-item'));
-    expect(items.map((i) => i.dataset.algoType)).toContain('curveShape');
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.map((i) => i.dataset.algoType)).not.toContain('curveShape');
+    expect(items.map((i) => (i.textContent || '').trim())).not.toContain('Curve Shape');
+    ['shape-star', 'shape-heart', 'shape-rose'].forEach((tool) => {
+      expect(document.querySelector(`[data-tool="${tool}"]`)).toBeNull();
+      expect(window.Vectura.UI.ShapeFlyout.byTool(tool)).toBeNull();
+    });
   });
 });

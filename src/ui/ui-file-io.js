@@ -422,6 +422,15 @@
       const opened = typeof name === 'string' ? name.replace(/\.vectura$/i, '').trim() : '';
       this.app.documentName = opened || null;
       if (!quiet) toast('Project loaded', 'success');
+      // Layers whose generator was removed from the app were skipped by importState.
+      const removed = this.app.engine && this.app.engine.removedLayersReport;
+      if (removed && removed.length) {
+        const kinds = Array.from(new Set(removed.map((r) => r.label)));
+        toast(removed.length === 1
+          ? `Skipped 1 layer ("${removed[0].name}"): the ${kinds[0]} generator was removed.`
+          : `Skipped ${removed.length} layers: the ${kinds.join(', ')} generator${kinds.length > 1 ? 's were' : ' was'} removed.`,
+        'warning', 7000, 'canvas-bottom');
+      }
       // Layer Effects: tell the user what the v2 -> v3 Mirror container migration did (spec 3.6.4).
       const migrated = this.app.engine && this.app.engine.migrationReport;
       if (migrated && (migrated.converted || migrated.kept)) {

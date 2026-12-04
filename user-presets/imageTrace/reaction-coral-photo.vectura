@@ -1,0 +1,38 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Reaction Coral Photo",
+  "meta": {
+    "presetId": "imagetrace-reaction-coral-photo",
+    "group": "Reaction",
+    "system": "imageTrace",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "imageTrace",
+      "params": {
+        "contrast": 15,
+        "blurMm": 0.6,
+        "stack": [
+          {
+            "id": "s1",
+            "style": "rdtexture",
+            "visible": true,
+            "mask": "all",
+            "maskLo": 0.3,
+            "maskHi": 1,
+            "penId": "",
+            "params": {
+              "pattern": "coral",
+              "scaleMm": 9.5,
+              "iterations": 2200,
+              "gain": 0.35
+            }
+          }
+        ],
+        "curves": true
+      }
+    }
+  ]
+}

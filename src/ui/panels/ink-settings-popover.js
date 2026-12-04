@@ -486,6 +486,70 @@
     return `${Math.round(Number(v) * 1000) / 10}%`;
   };
 
+  /* w4-output-b: per-pen plot speed section (share of the machine maximum, real mm/s beside each) */
+  const speedLabels = () => (Vectura.PEN_SPEED && Vectura.PEN_SPEED.labels) || {};
+  const speedRowHtml = (pen, key, label, info) => {
+    const SP = Vectura.PenSpeed;
+    const pct = SP ? SP.sanitizePct(pen[key]) : null;
+    const globalFeed = key === 'drawSpeedPct' ? info.drawFeed : info.travelFeed;
+    const feed = pct !== null ? SP.feedFromPct(pct, info.maxFeed) : globalFeed;
+    const globalPct = SP ? SP.pctFromFeed(globalFeed, info.maxFeed) : null;
+    const mms = SP ? SP.mmPerSec(feed) : 0;
+    return `<div class="ink-row ink-speed-row${pct !== null ? ' changed' : ''}">
+      <label class="ink-row-label" for="ink-${key}">${esc(label)}</label>
+      <input type="number" id="ink-${key}" class="ink-speed-input" data-key="${key}" min="1" max="100" step="1" inputmode="decimal" value="${pct !== null ? pct : ''}" placeholder="${esc(globalPct !== null ? `${Math.round(globalPct)}` : (speedLabels().global || 'global'))}" aria-label="${esc(label)} speed, percent of maximum">
+      <span class="ink-speed-unit">%</span>
+      <span class="ink-speed-mms" data-for="${key}">${esc(`${mms >= 10 ? Math.round(mms) : Math.round(mms * 10) / 10} mm/s`)}</span>
+    </div>`;
+  };
+  const speedHtml = (pen) => {
+    const SP = Vectura.PenSpeed;
+    if (!SP) return '';
+    const lb = speedLabels();
+    const info = SP.referenceInfo();
+    const note = `${lb.note || ''} ${(lb.noteMax || '').replace('{max}', Math.round(info.maxFeed)).replace('{maxMmS}', Math.round(info.maxFeed / 6) / 10)}`.trim();
+    return `<div class="ink-speed" data-w4="output-b">
+      <div class="ink-row ink-speed-head"><span class="ink-row-label">${esc(lb.title || 'Plot speed')}</span></div>
+      ${speedRowHtml(pen, 'drawSpeedPct', lb.draw || 'Drawing', info)}
+      ${speedRowHtml(pen, 'travelSpeedPct', lb.travel || 'Moving', info)}
+      <div class="ink-actions ink-speed-actions">
+        <button type="button" class="ink-speed-all"${SP.hasCustom(pen) ? '' : ' disabled'}>${esc(lb.useAll || 'Use on all pens')}</button>
+        <button type="button" class="ink-speed-reset"${SP.hasCustom(pen) ? '' : ' disabled'}>${esc(lb.useGlobal || 'Use global speeds')}</button>
+      </div>
+      <p class="ink-note">${esc(note)}</p>
+    </div>`;
+  };
+  const bindSpeed = (el, app, rebuild) => {
+    const SP = Vectura.PenSpeed;
+    if (!SP) return;
+    el.querySelectorAll('.ink-speed-input').forEach((input) => {
+      input.addEventListener('change', () => {
+        const key = input.dataset.key;
+        const v = SP.sanitizePct(input.value);
+        commit(app, penById(state.penId), (draft) => { if (v === null) delete draft[key]; else draft[key] = v; });
+        rebuild();
+      });
+    });
+    const all = el.querySelector('.ink-speed-all');
+    if (all) all.addEventListener('click', (e) => {
+      e.preventDefault();
+      const live = penById(state.penId);
+      if (!live) return;
+      if (app.pushHistory) app.pushHistory();
+      SP.applyToAll(settings().pens || [], { drawSpeedPct: live.drawSpeedPct, travelSpeedPct: live.travelSpeedPct });
+      if (app.ui && app.ui.renderPens) app.ui.renderPens();
+      if (app.render) app.render();
+      rebuild();
+    });
+    const reset = el.querySelector('.ink-speed-reset');
+    if (reset) reset.addEventListener('click', (e) => {
+      e.preventDefault();
+      commit(app, penById(state.penId), (draft) => { delete draft.drawSpeedPct; delete draft.travelSpeedPct; });
+      rebuild();
+    });
+  };
+  /* end w4-output-b */
+
   const openInkSettings = (opts = {}) => {
     const LB = L();
     const m = mount(opts, 'ink', 'ink-pop-settings', LB.INK_TITLE || 'Ink');
@@ -540,6 +604,7 @@
               <span class="ink-slider-value">${esc(fmt(v, sd.fmt))}</span>
             </div>`;
           }).join('')}
+          ${speedHtml(pen)}
           <div class="ink-actions">
             <button type="button" class="ink-save-lib">${esc(LB.SAVE_TO_LIBRARY || 'Save to My pens')}</button>
             <button type="button" class="ink-export-pen">${esc(LB.EXPORT_PEN || 'Export this pen')}</button>
@@ -617,6 +682,7 @@
           if (row && live && PM) row.classList.toggle('has-overrides', PM.hasInk(live));
         });
       });
+      bindSpeed(el, app, () => { build(); position(); }); // w4-output-b
       const reset = el.querySelector('.ink-reset');
       if (reset) reset.addEventListener('click', (e) => {
         e.preventDefault();

@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Flow Petal Rings",
+  "meta": { "presetId": "imagetrace-flow-petal-rings", "group": "Mixed", "system": "imageTrace", "savedAt": 0 },
+  "layers": [ { "type": "imageTrace", "params": { "contrast": 10, "blurMm": 0.8, "stack": [ { "id": "s1", "style": "flow", "visible": true, "mask": "all", "maskLo": 0.05, "maskHi": 1, "penId": "", "params": { "flowMode": "petals", "petalCount": 7, "petalDepth": 0.35, "edgeBlend": 0.4, "turnLimitDeg": 45, "gapPens": 3, "seedMode": "center" } } ], "curves": true } } ]
+}

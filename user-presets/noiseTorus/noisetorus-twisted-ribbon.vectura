@@ -1,0 +1,25 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Twisted Ribbon",
+  "meta": {
+    "presetId": "noisetorus-twisted-ribbon",
+    "group": "Creative",
+    "system": "noiseTorus",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "noiseTorus",
+      "params": {
+        "tubeAspect": 0.3,
+        "twist": 3,
+        "ringDirection": "parallel",
+        "ringCount": 36,
+        "noiseAmount": 0.1,
+        "minorRadius": 26,
+        "rotX": 58
+      }
+    }
+  ]
+}

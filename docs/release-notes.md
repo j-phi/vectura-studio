@@ -4,6 +4,13 @@
 
 The full per-version history. A human-curated summary also lives in [CHANGELOG.md](../CHANGELOG.md).
 
+### 1.5.77 - Feature punchlist wave 4
+- **Effects.** Kaleidoscope and Sculpt brushes.
+- **Image.** Image Trace painted regions, Paper Tone, Reaction texture, Depth Contours, Dither Marks, Flow direction fields and Superformula Marks; Weave wave shapes and spiral.
+- **Generators.** Deeper controls (155 new controls, 39 presets) on 17 generators; Scene 3D shared hatch.
+- **Output and presentation.** Resumable plots, Dry run, Plot log, per-pen speed, Alignment Test Sheet, ink build-up heat map, Gallery as editable copies, Generator Field Guide, nib-sized blackletter faces.
+- **Fixes.** Add Noise on six algorithms, preset picker in Developer Mode, Curves toggle redraw, numeric selects, seed range, Petal Designer band, Randomize on Truchet and Reaction Diffusion, a clearer Live and Generate hint.
+
 ### 1.5.76 - Feature punchlist wave 3
 - **Generators.** Plants & L-Systems, Isometric Voxel Field, Reaction Diffusion, Noise Torus, Conformal Grid and the Code layer (sandboxed sketches), plus a Moire Perspective Tunnel.
 - **Effects.** Line style, Ribbon, Follow path and Duplicator, and picker drawings for every effect type.

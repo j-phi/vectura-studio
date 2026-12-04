@@ -1,0 +1,23 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Fisheye Hatch",
+  "meta": {
+    "presetId": "aperiodic-fisheye-hatch",
+    "group": "Studies",
+    "system": "aperiodic",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "aperiodic",
+      "params": {
+        "tiling": "penroseP3",
+        "tileScale": 16,
+        "lens": -70,
+        "hatchMode": "large",
+        "hatchSpacing": 1.5
+      }
+    }
+  ]
+}

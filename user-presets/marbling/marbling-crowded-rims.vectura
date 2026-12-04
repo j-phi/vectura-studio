@@ -1,0 +1,22 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Crowded Rims",
+  "meta": {
+    "presetId": "marbling-crowded-rims",
+    "group": "Organic",
+    "system": "marbling",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "marbling",
+      "params": {
+        "ringBias": 2.2,
+        "dropWobble": 12,
+        "wobbleLobes": 7,
+        "artRotation": 20
+      }
+    }
+  ]
+}

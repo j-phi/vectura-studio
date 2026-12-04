@@ -67,6 +67,43 @@
     }
     const du = 1.0; const dv = 0.5; const F = args.feed; const K = args.kill;
     const iters = args.iterations;
+    // Optional (w4-creative): per-cell feed / kill maps and anisotropic diffusion. Without them the
+    // original loop below runs unchanged.
+    const fMap = args.feedMap || null; const kMap = args.killMap || null;
+    const an = Number(args.aniso) || 0;
+    if (fMap || kMap || an) {
+      const ang = ((Number(args.anisoAngle) || 0) * Math.PI) / 180;
+      const c2 = Math.cos(2 * ang); const s2 = Math.sin(2 * ang);
+      // Neighbour weights still sum to 1; the axis pair gets more, the cross pair less.
+      const wh = 0.2 * (1 + an * c2); const wv = 0.2 * (1 - an * c2);
+      const wd = 0.05 * (1 + an * s2); const wa = 0.05 * (1 - an * s2);
+      for (let it = 0; it < iters; it++) {
+        for (let y = 1; y < gh - 1; y++) {
+          const row = y * gw;
+          for (let x = 1; x < gw - 1; x++) {
+            const i = row + x;
+            if (!mask[i]) { u2[i] = u[i]; v2[i] = v[i]; continue; }
+            const uc = u[i]; const vc = v[i];
+            const a = mask[i - 1] ? i - 1 : i; const b = mask[i + 1] ? i + 1 : i;
+            const c = mask[i - gw] ? i - gw : i; const d = mask[i + gw] ? i + gw : i;
+            const e = mask[i - gw - 1] ? i - gw - 1 : i; const f = mask[i - gw + 1] ? i - gw + 1 : i;
+            const g = mask[i + gw - 1] ? i + gw - 1 : i; const h = mask[i + gw + 1] ? i + gw + 1 : i;
+            const lu = wh * (u[a] + u[b]) + wv * (u[c] + u[d]) + wd * (u[e] + u[h]) + wa * (u[f] + u[g]) - uc;
+            const lv = wh * (v[a] + v[b]) + wv * (v[c] + v[d]) + wd * (v[e] + v[h]) + wa * (v[f] + v[g]) - vc;
+            const Fi = fMap ? fMap[i] : F; const Ki = kMap ? kMap[i] : K;
+            const uvv = uc * vc * vc;
+            let nu = uc + du * lu - uvv + Fi * (1 - uc);
+            let nv = vc + dv * lv + uvv - (Ki + Fi) * vc;
+            if (nu < 0) nu = 0; else if (nu > 1) nu = 1;
+            if (nv < 0) nv = 0; else if (nv > 1) nv = 1;
+            u2[i] = nu; v2[i] = nv;
+          }
+        }
+        let t = u; u = u2; u2 = t;
+        t = v; v = v2; v2 = t;
+      }
+      return v;
+    }
     for (let it = 0; it < iters; it++) {
       for (let y = 1; y < gh - 1; y++) {
         const row = y * gw;
@@ -104,12 +141,20 @@
       resolution: clamp(Math.round(finite(p.resolution, 160)), 30, MAX_RESOLUTION),
       iterations: clamp(Math.round(finite(p.iterations, 5000)), 0, MAX_ITERATIONS),
       level: clamp(finite(p.level, 0.22), 0.05, 0.6),
-      container: ['circle', 'rectangle', 'margin'].includes(p.container) ? p.container : 'circle',
+      container: ['circle', 'rectangle', 'margin', 'hexagon', 'ring'].includes(p.container) ? p.container : 'circle',
       containerSize: clamp(finite(p.containerSize, 90), 20, 100),
-      seedMode: ['center', 'scatter', 'ring'].includes(p.seedMode) ? p.seedMode : 'scatter',
+      seedMode: ['center', 'scatter', 'ring', 'line', 'grid'].includes(p.seedMode) ? p.seedMode : 'scatter',
       seedCount: clamp(Math.round(finite(p.seedCount, 8)), 1, 60),
       seedSize: clamp(finite(p.seedSize, 3), 1, 20),
       seed: Math.round(finite(p.seed, 1)),
+      // w4-creative: each default reproduces the previous growth exactly.
+      gradient: ['none', 'linear', 'radial'].includes(p.gradient) ? p.gradient : 'none',
+      gradientTo: PATTERNS[p.gradientTo] ? p.gradientTo : 'maze',
+      gradientAngle: finite(p.gradientAngle, 90),
+      anisotropy: clamp(finite(p.anisotropy, 0), 0, 0.6),
+      anisoAngle: finite(p.anisoAngle, 0),
+      contourLevels: clamp(Math.round(finite(p.contourLevels, 1)), 1, 6),
+      levelSpread: clamp(finite(p.levelSpread, 0.1), 0.02, 0.3),
     };
   };
 
@@ -120,10 +165,45 @@
     const cx = m + dW / 2; const cy = m + dH / 2;
     const k = cfg.containerSize / 100;
     let w; let h;
-    if (cfg.container === 'circle') { w = h = Math.min(dW, dH) * k; }
+    const round = ['circle', 'hexagon', 'ring'].includes(cfg.container);
+    if (round) { w = h = Math.min(dW, dH) * k; }
     else if (cfg.container === 'rectangle') { w = dW * k; h = dH * k; }
     else { w = dW; h = dH; }
-    return { cx, cy, x0: cx - w / 2, y0: cy - h / 2, w, h, circle: cfg.container === 'circle' };
+    return {
+      cx, cy, x0: cx - w / 2, y0: cy - h / 2, w, h,
+      circle: cfg.container === 'circle' || cfg.container === 'ring',
+      hexagon: cfg.container === 'hexagon',
+      hole: cfg.container === 'ring' ? RING_HOLE : 0,
+    };
+  };
+
+  const RING_HOLE = 0.45; // inner radius of the Ring container, as a fraction of the outer radius
+  const HEX_NORMALS = [0, 1, 2, 3, 4, 5].map((k) => [Math.cos((k * Math.PI) / 3), Math.sin((k * Math.PI) / 3)]);
+  const HEX_APOTHEM = Math.sqrt(3) / 2;
+
+  // Feed / Kill per grid cell for the Gradient option: the pattern blends from Pattern to Gradient To.
+  const buildFeedKillMaps = (cfg, setup) => {
+    if (cfg.gradient === 'none') return null;
+    const to = PATTERNS[cfg.gradientTo];
+    const { gw, gh } = setup;
+    const feedMap = new Float32Array(gw * gh);
+    const killMap = new Float32Array(gw * gh);
+    const cx = gw / 2; const cy = gh / 2;
+    const a = (cfg.gradientAngle * Math.PI) / 180;
+    const dx = Math.cos(a); const dy = Math.sin(a);
+    const halfProj = Math.max(1e-6, (Math.abs(dx) * gw + Math.abs(dy) * gh) / 2);
+    const R = Math.max(1e-6, Math.min(gw, gh) / 2);
+    for (let y = 0; y < gh; y++) {
+      for (let x = 0; x < gw; x++) {
+        const px = x + 0.5 - cx; const py = y + 0.5 - cy;
+        const t = cfg.gradient === 'radial'
+          ? clamp(Math.hypot(px, py) / R, 0, 1)
+          : clamp(0.5 + (px * dx + py * dy) / (2 * halfProj), 0, 1);
+        feedMap[y * gw + x] = cfg.feed + (to.feed - cfg.feed) * t;
+        killMap[y * gw + x] = cfg.kill + (to.kill - cfg.kill) * t;
+      }
+    }
+    return { feedMap, killMap };
   };
 
   // Grid + mask + seed blobs for a configuration. Pure and deterministic.
@@ -143,6 +223,11 @@
         if (box.circle) {
           const dx = (x + 0.5 - cxg) / rx; const dy = (y + 0.5 - cyg) / ry;
           if (dx * dx + dy * dy > 1) continue;
+          if (box.hole && dx * dx + dy * dy < box.hole * box.hole) continue;
+        } else if (box.hexagon) {
+          // Pointy-top hexagon inscribed in the container circle (apothem = cos 30 deg).
+          const dx = (x + 0.5 - cxg) / rx; const dy = (y + 0.5 - cyg) / ry;
+          if (HEX_NORMALS.some(([nx, ny]) => dx * nx + dy * ny > HEX_APOTHEM)) continue;
         } else if (Math.abs(x + 0.5 - cxg) > rx || Math.abs(y + 0.5 - cyg) > ry) continue;
         mask[y * gw + x] = 1;
       }
@@ -151,6 +236,23 @@
     const seeds = [];
     const sr = cfg.seedSize;
     if (cfg.seedMode === 'center') seeds.push([cxg, cyg, sr]);
+    else if (cfg.seedMode === 'line') {
+      // Seed Count horizontal lines of overlapping blobs, evenly spaced over the container height.
+      const span = rx * 0.9;
+      const step = Math.max(1, sr);
+      for (let l = 0; l < cfg.seedCount; l++) {
+        const ly = cyg + ((l + 0.5) / cfg.seedCount - 0.5) * ry * 1.6;
+        for (let sx = -span; sx <= span; sx += step) seeds.push([cxg + sx, ly, sr]);
+      }
+    } else if (cfg.seedMode === 'grid') {
+      // A square lattice of about Seed Count blobs across the container.
+      const side = Math.max(1, Math.round(Math.sqrt(cfg.seedCount)));
+      for (let gy = 0; gy < side; gy++) {
+        for (let gx = 0; gx < side; gx++) {
+          seeds.push([cxg + ((gx + 0.5) / side - 0.5) * rx * 1.6, cyg + ((gy + 0.5) / side - 0.5) * ry * 1.6, sr]);
+        }
+      }
+    }
     else if (cfg.seedMode === 'ring') {
       const rr = Math.max(0, Math.min(rx, ry) * 0.55);
       for (let i = 0; i < cfg.seedCount; i++) {
@@ -293,7 +395,10 @@
     bounds && bounds.width, bounds && bounds.height, bounds && bounds.m,
     cfg.container, cfg.containerSize, cfg.resolution, cfg.feed, cfg.kill, cfg.iterations,
     cfg.seedMode, cfg.seedCount, cfg.seedSize, cfg.seed,
+    ...(cfg.gradient !== 'none' ? [cfg.gradient, cfg.gradientTo, cfg.gradientAngle] : []),
+    ...(cfg.anisotropy ? [cfg.anisotropy, cfg.anisoAngle] : []),
   ]);
+  const levelKey = (key, cfg) => JSON.stringify([key, cfg.level, cfg.contourLevels, cfg.levelSpread]);
   const remember = (key, field) => {
     fieldCache.set(key, field);
     if (fieldCache.size > 6) fieldCache.delete(fieldCache.keys().next().value);
@@ -327,6 +432,12 @@
 
   const toPaths = (field, setup, cfg, p) => {
     let paths = contours(field, setup.gw, setup.gh, cfg.level, setup.cell, setup.ox, setup.oy);
+    // Contour Levels: extra iso-lines above Level, Level Spread apart (nested bands like a topo map).
+    for (let j = 1; j < cfg.contourLevels; j++) {
+      const lv = cfg.level + j * cfg.levelSpread;
+      if (lv >= 0.97) break;
+      paths = paths.concat(contours(field, setup.gw, setup.gh, lv, setup.cell, setup.ox, setup.oy));
+    }
     if (paths.length > MAX_PATHS) paths = paths.sort((a, b) => b.length - a.length).slice(0, MAX_PATHS);
     paths.forEach((path) => {
       path.meta = { ...(path.meta || {}), algorithm: 'reactionDiffusion', ...(p.curves === true ? {} : { straight: true }) };
@@ -334,9 +445,18 @@
     return paths;
   };
 
-  const simulate = (cfg, setup, iterations) => runGrayScott({
-    gw: setup.gw, gh: setup.gh, mask: setup.mask, seeds: setup.seeds, rngSeed: cfg.seed, feed: cfg.feed, kill: cfg.kill, iterations,
-  });
+  // runGrayScott arguments. The optional maps / anisotropy keys are present only when in use.
+  const simArgs = (cfg, setup, iterations) => {
+    const args = {
+      gw: setup.gw, gh: setup.gh, mask: setup.mask, seeds: setup.seeds, rngSeed: cfg.seed, feed: cfg.feed, kill: cfg.kill, iterations,
+    };
+    const maps = buildFeedKillMaps(cfg, setup);
+    if (maps) { args.feedMap = maps.feedMap; args.killMap = maps.killMap; }
+    if (cfg.anisotropy) { args.aniso = cfg.anisotropy; args.anisoAngle = cfg.anisoAngle; }
+    return args;
+  };
+
+  const simulate = (cfg, setup, iterations) => runGrayScott(simArgs(cfg, setup, iterations));
 
   function boundsFromApp() {
     const V = window.Vectura || {};
@@ -363,9 +483,7 @@
           isPending = true;
           if (!pendingKeys.has(key)) {
             pendingKeys.add(key);
-            runInWorker({
-              gw: setup.gw, gh: setup.gh, mask: setup.mask, seeds: setup.seeds, rngSeed: cfg.seed, feed: cfg.feed, kill: cfg.kill, iterations: info.iterations,
-            }).then(
+            runInWorker(simArgs(cfg, setup, info.iterations)).then(
               (v) => remember(key, v),
               () => remember(key, simulate(cfg, setup, info.iterations)), // main-thread fallback
             ).then(() => { pendingKeys.delete(key); regenerateLayers(); });
@@ -377,13 +495,13 @@
         }
       }
       const paths = toPaths(field, setup, cfg, p);
-      noticeCache.set(JSON.stringify([key, cfg.level]), buildNotice(cfg, info, paths.length, isPending));
+      noticeCache.set(levelKey(key, cfg), buildNotice(cfg, info, paths.length, isPending));
       if (noticeCache.size > 32) noticeCache.delete(noticeCache.keys().next().value);
       return paths;
     },
     noticeForParams: (p, bounds) => {
       const cfg = normalize(p || {});
-      return noticeCache.get(JSON.stringify([simKey(cfg, bounds || boundsFromApp()), cfg.level])) || null;
+      return noticeCache.get(levelKey(simKey(cfg, bounds || boundsFromApp()), cfg)) || null;
     },
     PATTERNS,
     MAX_WORK,

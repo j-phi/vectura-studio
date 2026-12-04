@@ -273,6 +273,20 @@
     }
   };
 
+  /* w4-creative: Dividing Cells only survives from scattered seeds. From one centre seed or the new
+     Lines layout the spots die out and the layer is blank, so Randomize scatters the seeds instead. */
+  const applyReactionDiffusionBias = (params) => {
+    const usesCells = params.pattern === 'cells' || ((params.gradient || 'none') !== 'none' && params.gradientTo === 'cells');
+    if (usesCells && (params.seedMode === 'center' || params.seedMode === 'line')) params.seedMode = 'random';
+  };
+  /* end w4-creative */
+
+  /* w4-image-a: Region map picture draws nothing until the user picks a map, so Randomize keeps the
+     one-stack mode when no map is chosen (a chosen map stays). */
+  const applyImageTraceBias = (params) => {
+    if (params.regionMode === 'map' && !params.regionMapSrc && !params.regionMapId) params.regionMode = 'off';
+  };
+
   const applyAlgorithmBias = (layer, random = Math.random) => {
     if (!layer || !layer.params) return;
     switch (layer.type) {
@@ -281,6 +295,12 @@
         break;
       case 'polyhedron':
         applyPolyhedronBias(layer.params);
+        break;
+      case 'reactionDiffusion': // w4-creative
+        applyReactionDiffusionBias(layer.params);
+        break;
+      case 'imageTrace': // w4-image-a
+        applyImageTraceBias(layer.params);
         break;
       case 'shapePack':
         applyShapePackBias(layer.params, random);

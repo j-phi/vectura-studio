@@ -1,0 +1,27 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Airfoil Flow",
+  "meta": {
+    "presetId": "conformal-airfoil-flow",
+    "group": "Geometric",
+    "system": "conformal",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "conformal",
+      "params": {
+        "mapType": "joukowski",
+        "airfoilCamber": 0.15,
+        "airfoilThickness": 0.12,
+        "scale": 42,
+        "extent": 3,
+        "uLines": 20,
+        "vLines": 24,
+        "focusDensity": 0,
+        "clip": "page"
+      }
+    }
+  ]
+}

@@ -6,6 +6,62 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Feature punchlist wave 4 (v1.5.77)
+
+Eleven feature lanes and four fix lanes landed: two new effects, Image Trace regions and five new styles, an ink heat map, resumable plots, per-pen speed, a Gallery and Field Guide, nib-sized blackletter faces, a shared Scene 3D hatch, deeper controls on 17 generators, and a control audit.
+
+#### Added
+- **Effects.** Kaleidoscope (mirror, rotate or pinwheel wedge symmetry with welded seams, a "Squeeze it all in" mode and a draggable wedge outline) and Sculpt (push, pull, pinch and swirl brushes stored as replayable strokes, with a canvas gesture mode; Esc leaves it).
+- **Image Trace.** Painted regions: split the picture into three tone bands or a flat-colour map (up to six regions) and draw each region in its own style, pen and settings, clipped to the region.
+- **Image Trace.** Paper Tone (Auto, Never flip, Always flip): a dark or coloured sheet flips the tone mapping so light ink draws the bright parts. Thumbnails match.
+- **Image Trace.** Reaction texture: a Turing pattern (maze, coral, spots or aligned ridges) that thickens in the dark parts of the photo and thins in the light parts. It runs in a Web Worker.
+- **Image Trace.** Depth Contours: closed relief contours from a 16-bit PNG depth map (read at full precision) or photo brightness, with photo relief, relief limit, sea level, coastline, island filter, shadow contours and a second pen for every Nth contour and the coastline.
+- **Image Trace.** Dither Marks: ordered, error-diffusion or tone-sized halftone with one mark per cell (circle, square, dot, angled line, x, plus), plotted row by row.
+- **Image Trace.** Flow gets a Direction Field menu (Image edges, Flowing noise, Circles, Rays, Straight, Waves, Petal rings) and Bend Along Edges. Superformula Marks: flower, star and blob marks sized by tone.
+- **Weave.** Wave shapes (sine, triangle, sawtooth, square, small loops), a spiral layout with a movable centre and an optional second perpendicular set. Default output is unchanged.
+- **Generators.** Deeper controls on 17 generators (155 new controls in all): Aperiodic Tiles (Star Strapwork, clips, lens, warp), Curve Shape (six motifs and a repeat engine with echoes, ring copies, ripple, wobble and one-spiral-line mode), Truchet Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants & L-Systems, Reaction Diffusion, Moire Curtain, Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Noise Torus, Scale Tessellation and Squiggle Spiral. Every new control defaults to the old look (guard test), and 39 new presets ship with them.
+- **Scene 3D.** Shared hatch fill law: faces and cast shadow use one screen-space hatch line set. Each face class keeps every Nth line, with an optional angle offset or pen per class. Off by default.
+- **Output.** Resumable plots: a stop remembers the path and the distance along it; Send to Plotter continues from that path or an earlier one and backs up a set distance so no gap is left.
+- **Output.** Dry run (trace the artwork rectangle pen-up, then home) and a Plot log with outcome, progress, time, path count, draw length, a note and Open as plotted (last 200 in local storage).
+- **Output.** Per-pen plot speed: a drawing speed and a moving speed as a share of the machine maximum, with real mm/s, "Use on all pens". It feeds the time estimate, the simulation, Send to Plotter and Device Output G-code. Old documents keep the global speeds.
+- **Output.** File > Alignment Test Sheet: marks at the corners, side midpoints and centre, a title and an optional border.
+- **Output.** Ink build-up heat map: grey for one pass to purple for six or more, from View > Ink Build-up Heat Map and the Ink heat map toggle in the plot simulation. View only; never exported.
+- **Presentation.** Gallery (View menu): finished projects open as editable copies tied to their generator. The copy is unsaved and never overwrites the original.
+- **Presentation.** Generator Field Guide (View menu): a searchable page of every generator and layer effect with a preview, a plain blurb, a Stable, Beta or Experimental badge and an Add layer button.
+- **Lettering.** Three nib-sized single-stroke faces (Textura, Blackletter, Rotunda) drawn in nib widths for Broad Nib mode: capitals seven nib widths tall, thick stems, diamonds and hairlines from the nib.
+
+#### Changed
+- With Live off, the panel says "Paused until Generate", and the Generate tooltip explains when there is nothing to apply.
+
+#### Removed
+- **Curve Shape generator.** The generator, its controls, presets, Field Guide entry and the Star, Heart and Rose tools in the Shape flyout are gone. An old file with a Curve Shape layer still opens: that layer is skipped and a warning names it (`Vectura.REMOVED_LAYER_TYPES`).
+
+#### Fixed
+- **Add Noise did nothing** on Cellular Mosaic, Differential Growth, Noise Torus, Truchet Tiles, Scale Tessellation and Isometric Voxel Field. The click replaced the existing noise with a throwaway list. Each rack source now resolves its own list.
+- **Noise that did nothing was offered anyway.** Cellular Mosaic reads its Noise Rack only when Size Field is Noise; Truchet Tiles only with the Noise Rack Placement Field; Moire Curtain not in Perspective Tunnel; Halftone only in Glyph Mode with a Noise Channel source. In other settings the Noise section and Add noise are hidden. Noise added earlier stays saved, and a locked note says which setting shows it again. Rules live in `src/config/noise-relevance.js`.
+- **Preset picker clicks were swallowed in Developer Mode** (45 of 45 algorithms), and a built-in preset saved over in the browser applied the bundled values, not the saved ones.
+- **Live and Generate looked dead.** Switching Live off showed a disabled Generate button with no reason. The hint "Paused until Generate" and a reason in the tooltip fix this.
+- **The Curves toggle did not redraw** on 24 algorithms until another setting changed. It now regenerates the layer.
+- **Numeric selects snapped back.** Isometric Voxel Field pen and face-tone choices, and the Scale Tessellation Fan Turn, returned to the first option.
+- **Seed sliders stopped at 9999** while new layers use seeds up to 99999. The Petal Designer no longer clamps the seed on the first edit.
+- **The Petal Designer opened on the empty inner band** of a new layer, so its petal-shape sliders did nothing. It now opens on the populated band.
+- **Randomize blanked Truchet Tiles and Reaction Diffusion** on some draws. Randomize keeps its old seed range.
+
+#### Tests and CI
+- Control sweep over every algorithm panel (45 types in jsdom, 1,095 controls in a browser run): each control must change params and output, or be listed with a reason in `tests/fixtures/control-sweep-expected.json`.
+- Default-output guard for the 17 deepened generators: 79 geometry signatures (factory Default and bundled presets) must not change.
+
+#### Known gaps
+- **Controls.** Wavetable Line Gap and Rings Ring Gap do nothing above 1.0 (clamped to the frame). With Live off, SVG export and Save write the old on-canvas drawing. The preset list overflows on short windows. Eight algorithms show "Custom" on a new layer. Cellular Mosaic noise only changes the output when Size Field is Noise. Hankin straps on Penrose P2 leave a few loose ends.
+- **Output.** Not tested on hardware. A resumed plot can trip the soft limit on the final move home when the work origin sits exactly at machine zero. Resume is lost after a browser reload (the log and Open still work). Per-pen speed is not written to AxiDraw, NextDraw or HP-GL files.
+- **Image Trace.** Region edges are stepped to the map grid. The depth PNG is stored in the layer params (big projects). Depth contours have no worker. Aligned ridges are a seeding trick, not a true anisotropic reaction.
+- **Effects.** Weld removes only segments that match end to end. Sculpt runs on the main thread inside a work budget.
+- **Presentation and lettering.** The gallery list is fixed in config. Blackletter faces are tuned for a 40 degree nib; picking a face does not switch Broad Nib on.
+- **Scene 3D.** The shared hatch ignores faces shadowed by another object, and class edges are fixed.
+- **Heat map.** It counts passes, not drying time or the laid pen width.
+- **Deferred (low priority).** Seed sweeps and contact sheets, soft cloth drape, spin art, sketch and paint, 3D-printer pen-holder export, paint supply simulation and AR preview.
+- Lane notes: `docs/punchlist-w4/`. Hardening ideas: PRH-183 to PRH-193.
+
 ### Feature punchlist wave 3 (v1.5.76)
 
 Twenty-three lanes landed: six new generators, four new effects, Image Trace separation and new styles, new fills, Scene 3D sheets, pen coverage, gradient paper, new device output, Mockup Studio, stroke selection and broad-nib lettering.

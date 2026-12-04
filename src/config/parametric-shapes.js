@@ -12,12 +12,9 @@
   const Vectura = G.Vectura = G.Vectura || {};
 
   Vectura.PARAMETRIC_SHAPES = [
-    { id: 'star', label: 'Star', algo: 'curveShape', params: { kind: 'star' } },
-    { id: 'heart', label: 'Heart', algo: 'curveShape', params: { kind: 'heart' } },
     { id: 'spiral', label: 'Spiral', algo: 'spiral', params: { loops: 5, noiseAmp: 0, noises: [] } },
     { id: 'spirograph', label: 'Spirograph', algo: 'spirograph', params: { mainShape: 'oval', gearTeeth: 37, penOffset: 70, rollMode: 'inside', curveResolution: 1000 } },
     { id: 'lissajous', label: 'Lissajous', algo: 'lissajous', params: { freqX: 3, freqY: 2, phase: 1.57, damping: 0, resolution: 400, closeLines: true } },
-    { id: 'rose', label: 'Rose', algo: 'curveShape', params: { kind: 'rose' } },
   ];
 })();
 /* end w2-workflow */

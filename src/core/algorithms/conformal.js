@@ -10,6 +10,8 @@
  *   logPolar - rays and rings, or log spirals when Twist is not zero, z = exp((1 + i k) w).
  *   power    - a square grid mapped by z = w^n (n = 2 gives confocal parabolas).
  *   inverse  - a square grid mapped by z = 1 / w (two families of tangent circles).
+ *   joukowski - a polar grid about an offset circle mapped by z = w + 1 / w (airfoil streamlines; w4-creative).
+ *   sine     - a square grid mapped by z = sin(w) (confocal ellipses and hyperbolas in a strip; w4-creative).
  */
 (() => {
   const Vectura = (window.Vectura = window.Vectura || {});
@@ -76,9 +78,73 @@
         return d < 1e-6 ? null : { x: u / d, y: -v / d };
       },
     },
+    /* w4-creative (batch d) */
+    joukowski: {
+      // w = c0 + R0 e^(u + i v), with R0 = |1 - c0| so the u = 0 circle passes through w = 1 (the trailing-edge cusp).
+      uRange: (e) => [0, Math.max(0.2, e * 0.45)],
+      vRange: () => [0, TAU],
+      vClosed: true,
+      f: (u, v, q) => {
+        const c0x = -q.airfoilThickness;
+        const c0y = q.airfoilCamber;
+        const R0 = Math.hypot(1 - c0x, c0y);
+        const r = R0 * Math.exp(u);
+        const wx = c0x + r * Math.cos(v);
+        const wy = c0y + r * Math.sin(v);
+        const d = wx * wx + wy * wy;
+        if (d < 1e-9) return null;
+        return { x: wx + wx / d, y: -(wy - wy / d) };
+      },
+    },
+    sine: {
+      uRange: (e) => [-e, e],
+      vRange: (e) => [-e, e],
+      vClosed: false,
+      f: (u, v) => ({ x: Math.sin(u) * Math.cosh(v), y: Math.cos(u) * Math.sinh(v) }),
+    },
+    /* end w4-creative (batch d) */
   };
 
   const mapFor = (p) => MAPS[p.mapType] || MAPS.bipolar;
+
+  // w4-creative (batch d): stable seeded value in [0, 1) for (seed, a).
+  const hash01 = (seed, a) => {
+    let h = (Math.imul((seed | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((a | 0) + 0x27d4eb2f, 0xc2b2ae35)) >>> 0;
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+    h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0;
+    return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+  };
+  // w4-creative (batch d): cut a polyline into pieces of `dash` mm separated by `gap` mm (arc length).
+  const dashPolyline = (pts, dash, gap) => {
+    const out = [];
+    let on = true;
+    let left = dash;
+    let cur = null;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const segLen = Math.hypot(b.x - a.x, b.y - a.y);
+      if (segLen < 1e-12) continue;
+      let t = 0;
+      while (segLen - t > 1e-9) {
+        const step = Math.min(left, segLen - t);
+        if (on) {
+          const q0 = { x: a.x + ((b.x - a.x) * t) / segLen, y: a.y + ((b.y - a.y) * t) / segLen };
+          const q1 = { x: a.x + ((b.x - a.x) * (t + step)) / segLen, y: a.y + ((b.y - a.y) * (t + step)) / segLen };
+          if (!cur) { cur = [q0]; out.push(cur); }
+          cur.push(q1);
+        }
+        t += step;
+        left -= step;
+        if (left <= 1e-9) {
+          on = !on;
+          left = on ? dash : gap;
+          cur = null;
+        }
+      }
+    }
+    return out.filter((d) => d.length >= 2);
+  };
 
   // Parameter values for one family. Law > 0 crowds the values toward the ends of the range (the foci for bipolar).
   const familyValues = (count, lo, hi, closed, law) => {
@@ -190,6 +256,14 @@
     dashRows: Math.round(clamp(num(p.dashRows, 16), 1, 120)),
     dashCols: Math.round(clamp(num(p.dashCols, 24), 1, 160)),
     familyPens: p.familyPens !== false,
+    /* w4-creative (batch d) */
+    lineStyle: p.lineStyle === 'dashed' || p.lineStyle === 'dotted' ? p.lineStyle : 'solid',
+    lineDashLength: clamp(num(p.lineDashLength, 3), 0.5, 40),
+    dashJitter: clamp(num(p.dashJitter, 0), 0, 100) / 100,
+    dashScale: p.dashScale === 'stretch' ? 'stretch' : 'fixed',
+    airfoilCamber: clamp(num(p.airfoilCamber, 0.1), -0.5, 0.5),
+    airfoilThickness: clamp(num(p.airfoilThickness, 0.12), 0, 0.45),
+    seed: Math.round(num(p.seed, 0)),
   });
 
   // Number of lines or dashes a parameter set asks for (also read by the panel hint).
@@ -242,6 +316,12 @@
         runs.forEach((r) => clipToDisc(r, width / 2, height / 2, rr).forEach((s) => out.push(s)));
         runs = out;
       }
+      if (q.output === 'lines' && q.lineStyle !== 'solid') {
+        // w4-creative (batch d): dashed (dash, half-dash gap) or dotted (0.3 mm dots every Dash Length).
+        const dash = q.lineStyle === 'dotted' ? 0.3 : q.lineDashLength;
+        const gap = q.lineStyle === 'dotted' ? q.lineDashLength : q.lineDashLength * 0.5;
+        runs = runs.flatMap((r) => dashPolyline(r, dash, gap));
+      }
       const penId = pens.length > 1 ? pens[family % pens.length].id : null;
       runs.forEach((run) => {
         if (run.length < 2) return;
@@ -287,8 +367,30 @@
       const uVals = familyValues(dashRows, uLo, uHi, false, q.focusDensity);
       const vVals = map.vClosed ? familyValues(dashCols, vLo, vHi, true, 0) : familyValues(dashCols, vLo, vHi, false, 0);
       const half = q.dashLength / 2;
-      const emitDash = (u, v, family, index) => {
+      // w4-creative (batch d): seeded lattice jitter and stretch-scaled dash length.
+      const cellU = (uHi - uLo) / Math.max(1, dashRows);
+      const cellV = (vHi - vLo) / Math.max(1, dashCols);
+      const stretchAt = (u, v, family) => {
         const h = 1e-4;
+        const a = family === 0 ? place(map.f(u, v - h, q)) : place(map.f(u - h, v, q));
+        const b = family === 0 ? place(map.f(u, v + h, q)) : place(map.f(u + h, v, q));
+        return a && b ? Math.hypot(b.x - a.x, b.y - a.y) / (2 * h) : 0;
+      };
+      const refStretch = q.dashScale === 'stretch'
+        ? Math.max(1e-9, stretchAt((uLo + uHi) / 2, (vLo + vHi) / 2, q.dashFamily === 'v' ? 1 : 0) || 1)
+        : 1;
+      let serial = 0;
+      const emitDash = (u0, v0, family, index) => {
+        const h = 1e-4;
+        let u = u0;
+        let v = v0;
+        let spin = 0;
+        if (q.dashJitter > 0) {
+          serial += 1;
+          u += (hash01(q.seed + 101, serial) - 0.5) * q.dashJitter * cellU;
+          v += (hash01(q.seed + 211, serial) - 0.5) * q.dashJitter * cellV;
+          spin = (hash01(q.seed + 307, serial) - 0.5) * q.dashJitter * (Math.PI / 3);
+        }
         const c = place(map.f(u, v, q));
         if (!c) return;
         const a = family === 0 ? place(map.f(u, v - h, q)) : place(map.f(u - h, v, q));
@@ -298,9 +400,15 @@
         const dy = b.y - a.y;
         const len = Math.hypot(dx, dy);
         if (len < 1e-12) return;
-        const ux = dx / len;
-        const uy = dy / len;
-        push([{ x: c.x - ux * half, y: c.y - uy * half }, { x: c.x + ux * half, y: c.y + uy * half }], family, index);
+        let ux = dx / len;
+        let uy = dy / len;
+        if (spin !== 0) {
+          const cs = Math.cos(spin);
+          const sn = Math.sin(spin);
+          [ux, uy] = [ux * cs - uy * sn, ux * sn + uy * cs];
+        }
+        const hl = q.dashScale === 'stretch' ? half * clamp(len / (2 * h) / refStretch, 0.15, 6) : half;
+        push([{ x: c.x - ux * hl, y: c.y - uy * hl }, { x: c.x + ux * hl, y: c.y + uy * hl }], family, index);
       };
       // dashFamily picks which family the dashes follow: u = along rings (tangent to v-sweep), v = along arcs.
       const follow = q.dashFamily === 'v' ? 1 : 0;

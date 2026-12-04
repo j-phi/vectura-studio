@@ -143,12 +143,54 @@
       host.appendChild(el('div', 'vs3-note s3p-note', 'Each fill line is cut where the map crosses a band edge. Band 1 is the lightest ink, the last band is the darkest.'));
     };
 
+    /* w4-scene3d: shared-screen hatch fill law */
+    const renderSharedHatch = () => {
+      const SH = S3().SharedHatch;
+      if (!SH) return;
+      heading('Shared hatch');
+      const cur = params().sharedHatch || {};
+      toggle(host, 'Shared hatch', cur.enabled === true, (on) => edit('sharedHatch', (s) => ({ ...s, enabled: Boolean(on) })));
+      if (cur.enabled !== true) return;
+      const spec = SH.normalize(cur);
+      comps.push(UI.Slider(field(host, 'Angle'), {
+        value: spec.angle, min: -180, max: 180, step: 1, defaultValue: 45, ariaLabel: 'Shared hatch angle',
+        onCommit: (v) => edit('sharedHatch', (s) => ({ ...s, angle: Number(v) })),
+      }));
+      comps.push(UI.Slider(field(host, 'Spacing'), {
+        value: spec.spacing, min: SH.SPACING_MIN, max: SH.SPACING_MAX, step: 0.1, defaultValue: 2, ariaLabel: 'Shared hatch spacing',
+        onCommit: (v) => edit('sharedHatch', (s) => ({ ...s, spacing: Number(v) })),
+      }));
+      const everyOptions = [{ value: '0', label: 'No lines' }, { value: '1', label: 'Every line' }]
+        .concat(Array.from({ length: SH.EVERY_MAX - 1 }, (_, i) => ({ value: String(i + 2), label: `Every ${i + 2}${i === 0 ? 'nd' : i === 1 ? 'rd' : 'th'} line` })));
+      const setClass = (id, patch) => edit('sharedHatch', (s) => ({ ...s, classes: { ...(s.classes || {}), [id]: { ...((s.classes || {})[id] || {}), ...patch } } }));
+      SH.CLASSES.forEach((c) => {
+        const cs = spec.classes[c.id];
+        comps.push(UI.Select(field(host, c.label), {
+          options: everyOptions, value: String(cs.every), ariaLabel: `Shared hatch ${c.id} density`,
+          onChange: (v) => setClass(c.id, { every: Number(v) }),
+        }));
+        comps.push(UI.Slider(field(host, `${c.label} angle`), {
+          value: cs.angle, min: -90, max: 90, step: 1, defaultValue: 0, ariaLabel: `Shared hatch ${c.id} angle offset`,
+          onCommit: (v) => setClass(c.id, { angle: Number(v) }),
+        }));
+        comps.push(UI.Select(field(host, `${c.label} pen`), {
+          options: penOptions('As scene'), value: cs.pen || '', ariaLabel: `Shared hatch ${c.id} ink`,
+          onChange: (v) => setClass(c.id, { pen: v || null }),
+        }));
+      });
+      host.appendChild(el('div', 'vs3-note s3p-note', 'One hatch line set covers every face and the cast shadow. Each class keeps every Nth line, so darker faces and shadow get more ink. An angle offset moves a class off the shared family.'));
+      const n = layer._w4SharedNotice;
+      if (n) host.appendChild(el('div', 'vs3-note s3p-note', n));
+    };
+    /* end w4-scene3d */
+
     function render() {
       destroyComps();
       host.textContent = '';
       renderSheet();
       renderLegend();
       renderReadMap();
+      renderSharedHatch(); // w4-scene3d
     }
 
     render();

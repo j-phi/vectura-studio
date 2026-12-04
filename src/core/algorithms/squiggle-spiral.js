@@ -36,9 +36,43 @@
     const minAmp = clamp(finite(p.minAmplitude, 0), 0, maxAmp);
     const cx = m + (dW * clamp(finite(p.centerX, 50), 0, 100)) / 100;
     const cy = m + (dH * clamp(finite(p.centerY, 50), 0, 100)) / 100;
+    // w4-creative: shape family, aspect and rotation of the base spiral.
+    const shape = ['circle', 'square', 'rose'].includes(p.spiralShape) ? p.spiralShape : 'circle';
+    const aspect = clamp(finite(p.spiralAspect, 1), 0.2, 1);
+    const rotation = (finite(p.spiralRotation, 0) * Math.PI) / 180;
+    const lobes = clamp(Math.round(finite(p.roseLobes, 5)), 2, 16);
+    const roseDepth = clamp(finite(p.roseDepth, 0.25), 0, 0.6);
+    const extent = clamp(finite(p.spiralExtent, 100), 5, 100) / 100;
+    const wobble = clamp(finite(p.wobble, 0), 0, 10);
+    const plain = shape === 'circle' && aspect === 1;
+    // Radius factor of the base outline at polar angle t (1 = circle).
+    const shapeFactor = (t) => {
+      if (shape === 'square') return 1 / Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t)));
+      if (shape === 'rose') return 1 + roseDepth * Math.cos(lobes * t);
+      return 1;
+    };
+    // Unit-radius outline -> page offset (shape, aspect squash, rotation).
+    const cr = Math.cos(rotation);
+    const sr = Math.sin(rotation);
+    const outline = (t, rr) => {
+      const f = rr * shapeFactor(t);
+      const ux = Math.cos(t) * f;
+      const uy = Math.sin(t) * f * aspect;
+      return [ux * cr - uy * sr, ux * sr + uy * cr];
+    };
     // The spiral stops where the nearest page edge (less the squiggle) would be crossed.
-    const edge = Math.min(cx - m, m + dW - cx, cy - m, m + dH - cy);
-    const maxR = Math.max(startRadius + spacing, edge - maxAmp);
+    let edge = Math.min(cx - m, m + dW - cx, cy - m, m + dH - cy);
+    if (!plain || rotation !== 0) {
+      // Largest unit outline reach toward each page side.
+      let ex0 = 0; let ex1 = 0; let ey0 = 0; let ey1 = 0;
+      for (let i = 0; i < 720; i++) {
+        const [ox, oy] = outline((i / 720) * TAU, 1);
+        ex0 = Math.max(ex0, -ox); ex1 = Math.max(ex1, ox); ey0 = Math.max(ey0, -oy); ey1 = Math.max(ey1, oy);
+      }
+      edge = Math.min((cx - m) / Math.max(1e-6, ex0), (m + dW - cx) / Math.max(1e-6, ex1), (cy - m) / Math.max(1e-6, ey0), (m + dH - cy) / Math.max(1e-6, ey1));
+    }
+    let maxR = Math.max(startRadius + spacing, edge - maxAmp - wobble);
+    if (extent < 1) maxR = Math.max(startRadius + spacing, startRadius + (maxR - startRadius) * extent);
     const turns = (maxR - startRadius) / spacing;
     const k = spacing / TAU; // dr/dtheta
     const thetaMax = turns * TAU;
@@ -75,7 +109,7 @@
     const wavelength = squiggles ? 10 / freq : 0;
     const ds = squiggles ? wavelength / detail : Math.max(1, (length / MAX_POINTS) * 1.02);
     return {
-      cx, cy, spacing, startRadius, maxAmp, minAmp, maxR, turns, k, thetaMax, length,
+      cx, cy, spacing, startRadius, maxAmp, minAmp, maxR, turns, k, thetaMax, length, plain, outline, wobble, rotation,
       freq, detail, wavelength, ds, notice, m, dW, dH, estimatedPoints: Math.ceil(length / ds),
     };
   };
@@ -94,7 +128,24 @@
       const IS = Vectura.ImageSource;
       const source = ['image', 'radial', 'noise'].includes(p.amplitudeSource) ? p.amplitudeSource : 'image';
       const pl = plan(p, bounds);
-      const { cx, cy, k, startRadius, thetaMax, maxAmp, minAmp, ds, wavelength } = pl;
+      const { cx, cy, k, startRadius, thetaMax, maxAmp, minAmp, ds, wavelength, plain, outline, wobble, rotation } = pl;
+      const wave = ['sine', 'triangle', 'square', 'saw'].includes(p.squiggleWave) ? p.squiggleWave : 'sine';
+      // Squiggle waveform of the running phase, in -1..1.
+      const waveAt = (ph) => {
+        if (wave === 'triangle') return (2 / Math.PI) * Math.asin(Math.sin(ph));
+        if (wave === 'square') return clamp(Math.sin(ph) * 3, -1, 1);
+        if (wave === 'saw') { const u = ph / TAU; return (u - Math.floor(u)) * 2 - 1; }
+        return Math.sin(ph);
+      };
+      const wobbleSeed = finite(p.noiseSeed, 0) * 11.3 + 5.1;
+      const general = !plain || rotation !== 0 || wobble > 0;
+      // Base spiral point at angle t (general shapes; the plain circle keeps the closed form below).
+      const basePos = (t) => {
+        let rr = startRadius + k * t;
+        if (wobble > 0 && noise && noise.noise2D) rr += wobble * noise.noise2D(Math.cos(t) * 0.9 + wobbleSeed, Math.sin(t) * 0.9 + rr * 0.04);
+        const [ox, oy] = outline(t, rr);
+        return [cx + ox, cy + oy];
+      };
 
       // Tone sampler: returns coverage 0..1 (1 = darkest = biggest squiggle) at a page point.
       let coverageAt;
@@ -139,23 +190,33 @@
         const r = startRadius + k * t;
         const c = Math.cos(t);
         const s = Math.sin(t);
-        const bx = cx + c * r;
-        const by = cy + s * r;
+        let bx = cx + c * r;
+        let by = cy + s * r;
+        let tx = k * c - r * s;
+        let ty = k * s + r * c;
+        let speed = Math.hypot(k, r) || 1; // |d(position)/d(theta)| of the base spiral
+        if (general) {
+          const h = 1e-4;
+          const b0 = basePos(t);
+          const b1 = basePos(t + h);
+          bx = b0[0];
+          by = b0[1];
+          tx = (b1[0] - b0[0]) / h;
+          ty = (b1[1] - b0[1]) / h;
+          speed = Math.hypot(tx, ty) || 1;
+        }
         let x = bx;
         let y = by;
         if (maxAmp > 0) {
-          const tx = k * c - r * s;
-          const ty = k * s + r * c;
           const tl = Math.hypot(tx, ty) || 1;
           const cov = clamp(coverageAt(bx, by), 0, 1);
           const amp = minAmp + (maxAmp - minAmp) * cov;
-          const off = amp * Math.sin(phase);
+          const off = amp * (wave === 'sine' ? Math.sin(phase) : waveAt(phase));
           x = bx + (ty / tl) * off;
           y = by - (tx / tl) * off;
         }
         path.push({ x, y });
         if (last) break;
-        const speed = Math.hypot(k, r) || 1; // |d(position)/d(theta)| of the base spiral
         const dTheta = Math.min(ds / speed, maxDTheta);
         theta += dTheta;
         if (wavelength > 0) phase += (TAU * dTheta * speed) / wavelength;

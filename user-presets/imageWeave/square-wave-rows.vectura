@@ -1,0 +1,24 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Square Wave Rows",
+  "meta": {
+    "presetId": "imageweave-square-wave-rows",
+    "group": "Shapes",
+    "system": "imageWeave",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "imageWeave",
+      "params": {
+        "waveShape": "square",
+        "lineCount": 110,
+        "amplitude": 1.3,
+        "frequency": 1800,
+        "detail": 80,
+        "continuity": "single"
+      }
+    }
+  ]
+}

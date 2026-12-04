@@ -2386,7 +2386,17 @@
       const sourceFormatVersion = Number.isFinite(Number(state?.formatVersion))
         ? Number(state.formatVersion) : 0;
       state = migrateEngineState(state);
-      this.layers = (state.layers || []).map((data) => {
+      // A layer whose generator was removed from the app cannot be rebuilt (saved
+      // documents keep params, not geometry). Skip it and report it by name.
+      const removedTypes = window.Vectura?.REMOVED_LAYER_TYPES || {};
+      const removedLayers = [];
+      const keptLayerData = (state.layers || []).filter((data) => {
+        if (!data || !Object.prototype.hasOwnProperty.call(removedTypes, data.type)) return true;
+        removedLayers.push({ id: data.id, type: data.type, label: removedTypes[data.type], name: data.name || removedTypes[data.type] });
+        return false;
+      });
+      this.removedLayersReport = removedLayers.length ? removedLayers : null;
+      this.layers = keptLayerData.map((data) => {
         // 'compound' is a synthetic type — Layer constructor doesn't know it.
         // Build it as a 'shape' then patch the type + compound bag below.
         const ctorType = data.type === 'compound' ? 'shape' : data.type;
@@ -2498,7 +2508,9 @@
         layer.effectiveStats = null;
         return layer;
       });
-      this.activeLayerId = state.activeLayerId || (this.layers[0] ? this.layers[0].id : null);
+      this.activeLayerId = (state.activeLayerId && this.layers.some((l) => l.id === state.activeLayerId))
+        ? state.activeLayerId
+        : (this.layers[0] ? this.layers[0].id : null);
       // Scene-tree Increment F — format v1 → v2: eagerly expand any saved
       // MONOLITH scene3d layer into its canonical child tree so the tree is the
       // single UI state. Runs BEFORE the generate loop below so the new object /
@@ -4541,19 +4553,20 @@
     // The normalized w3 features of a scene group, or null when it has none (every existing scene).
     _w3Spec(group) {
       const p = group && group.params;
-      if (!p || (p.sheet === undefined && p.legend === undefined && p.readMap === undefined)) return null;
+      if (!p || (p.sheet === undefined && p.legend === undefined && p.readMap === undefined && p.sharedHatch === undefined)) return null; // w4-scene3d: sharedHatch
       const S3 = window.Vectura?.Scene3D;
       if (!S3) return null;
       const sheet = S3.Sheet ? S3.Sheet.normalizeSheet(p.sheet) : null;
       const legend = S3.Sheet ? S3.Sheet.normalizeLegend(p.legend) : null;
       const read = S3.ReadingMap ? S3.ReadingMap.normalize(p.readMap) : null;
-      return sheet || legend || read ? { sheet, legend, read } : null;
+      const shared = S3.SharedHatch ? S3.SharedHatch.normalize(p.sharedHatch) : null; // w4-scene3d
+      return sheet || legend || read || shared ? { sheet, legend, read, shared } : null;
     }
 
     _w3Strip(assembled) {
       if (!assembled || typeof assembled !== 'object') return assembled;
       const out = { ...assembled };
-      delete out.sheet; delete out.legend; delete out.readMap;
+      delete out.sheet; delete out.legend; delete out.readMap; delete out.sharedHatch; // w4-scene3d
       return out;
     }
 
@@ -4584,11 +4597,31 @@
       try { return S3.ReadingMap.apply(paths, field, spec, S3.Passes.familyOf, S3.Passes.isOccluded); } catch (err) { console.error('[Engine] Reading map failed:', err); return paths; }
     }
 
+    /* w4-scene3d: the shared-screen hatch fill law (Scene3D.SharedHatch). Face tone comes from the reading map's Light field. */
+    _w4SharedHatch(group, paths, assembled, bounds, spec, opts = {}) {
+      const S3 = window.Vectura?.Scene3D;
+      if (!spec || !S3?.SharedHatch || !S3.ReadingMap || !S3.Passes) return paths;
+      const draft = Boolean(opts.draft);
+      const ck = opts.key ? `${opts.key}|light|${draft ? 'd' : 'f'}` : null;
+      let field = ck && group._w3Field && group._w3Field.key === ck ? group._w3Field.field : null;
+      if (!field) {
+        try { field = S3.ReadingMap.buildField(assembled, bounds, 'light', { draft }); } catch (err) { field = null; }
+        if (ck) group._w3Field = { key: ck, field };
+      }
+      try {
+        const res = S3.SharedHatch.apply(paths, field, spec, { familyOf: S3.Passes.familyOf, isOccluded: S3.Passes.isOccluded }, bounds);
+        group._w4SharedNotice = res.notice || null;
+        return res.paths;
+      } catch (err) { console.error('[Engine] Shared hatch failed:', err); return paths; }
+    }
+    /* end w4-scene3d */
+
     // The finished single-view ink: reading map, then the legend. The same array when neither is on.
     _w3Finish(group, paths, assembled, bounds, opts = {}) {
       const w3 = this._w3Spec(group);
       if (!w3) return paths;
       let out = paths;
+      if (w3.shared) out = this._w4SharedHatch(group, out, assembled, bounds, w3.shared, opts); // w4-scene3d
       if (w3.read) out = this._w3ReadMap(group, out, assembled, bounds, w3.read, opts);
       if (w3.legend && !w3.sheet) {
         const S3 = window.Vectura.Scene3D;
@@ -4672,6 +4705,7 @@
             const finished = this._applySceneCurveFinish(raw, va, objectLayers, group);
             const divided = this._applyObjectDivisions(finished, objectLayers);
             let ink = passList ? this._assembleScenePasses(group, passList, divided, va, bounds, null) : divided;
+            if (w3.shared) ink = this._w4SharedHatch(group, ink, va, bounds, w3.shared, { draft: tier !== 'full' }); // w4-scene3d
             if (w3.read) ink = this._w3ReadMap(group, ink, va, bounds, w3.read, { draft: tier !== 'full' });
             const pic = cell.picture;
             const box = Sheet.bboxOf(ink, isBackdrop);

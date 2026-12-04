@@ -441,6 +441,34 @@
     },
     /* end w3-effect-icons */
     /* end w3-effect-icons wave 3 */
+    /* w4-effect-icons: wave 4 types (kaleidoscope, sculpt) */
+    // Kaleidoscope: faint wedge seams round a centre, one motif mirrored into every wedge.
+    kaleidoscope: () => {
+      const cx = 32; const cy = 20; const n = 6;
+      let seams = ''; let out = '';
+      for (let i = 0; i < n; i += 1) {
+        const a = (i / n) * Math.PI * 2;
+        seams += `M${f(cx)} ${f(cy)}L${f(cx + 18 * Math.cos(a))} ${f(cy + 18 * Math.sin(a))}`;
+        const mid = a + Math.PI / n; const flip = i % 2 ? -1 : 1;
+        const pt = (r, da) => [cx + r * Math.cos(mid + flip * da), cy + r * Math.sin(mid + flip * da)];
+        out += bold(P([pt(4, -0.3), pt(11, 0.22), pt(16, -0.12)]));
+      }
+      return S(faint(seams) + out);
+    },
+    // Sculpt: parallel lines pushed aside by a brush ring, with the drag arrow.
+    sculpt: () => {
+      const range = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
+      let out = '';
+      [9, 15, 21, 27, 33].forEach((y0) => {
+        out += bold(P(range(64, (t) => {
+          const x = 6 + 52 * t; const d = Math.exp(-(((x - 32) / 8) ** 2)) * Math.exp(-(((y0 - 21) / 10) ** 2));
+          return [x + 4 * d, y0 - 7 * d];
+        })));
+      });
+      return S(out + '<circle cx="32" cy="21" r="9" stroke-dasharray="1.6 1.4" stroke-width="0.8" opacity=".7"/>'
+        + faint('M22 33L40 11M40 11l-4.5 .8M40 11l-.6 4.5'));
+    },
+    /* end w4-effect-icons */
   };
 
   function sample(type, subtype) {

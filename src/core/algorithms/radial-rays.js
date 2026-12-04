@@ -24,6 +24,14 @@
   const num = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
+  // w4-creative (batch d): stable seeded value in [0, 1) for (seed, a, b), independent of draw order.
+  const hash01 = (seed, a, b) => {
+    let h = (Math.imul((seed | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(a | 0, 0xc2b2ae35) ^ Math.imul((b | 0) + 0x27d4eb2f, 0x165667b1)) >>> 0;
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+    h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0;
+    return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+  };
+
   const ringSpokes = (p, k) => {
     const base = Math.round(clamp(num(p.spokeCount, 72), 3, 720));
     const step = Math.round(clamp(num(p.spokeStep, 0), -60, 120));
@@ -104,6 +112,16 @@
     const haloLength = clamp(num(p.haloLength, 14), 1, 120);
     const haloJitter = clamp(num(p.haloJitter, 60), 0, 100) / 100;
     const haloDensity = clamp(num(p.haloDensity, 100), 20, 400) / 100;
+    /* w4-creative (batch d) */
+    const lengthJitter = clamp(num(p.lengthJitter, 0), 0, 100) / 100;
+    const angleJitter = clamp(num(p.angleJitter, 0), 0, 100) / 100;
+    const rayDropout = clamp(num(p.rayDropout, 0), 0, 95) / 100;
+    const wedge = p.rayShape === 'wedge';
+    const wedgeWidth = clamp(num(p.wedgeWidth, 1.5), 0.1, 30);
+    const lobeCount = Math.round(clamp(num(p.lobeCount, 0), 0, 36));
+    const lobeDepth = clamp(num(p.lobeDepth, 50), 0, 100) / 100;
+    const rseed = Math.round(num(p.seed, 0));
+    /* end w4-creative (batch d) */
 
     // Budget: skip rays by a fixed stride (never an empty result) and name the control to lower.
     let notice = null;
@@ -167,10 +185,14 @@
         const a0 = arch ? archCenter - sweep / 2 : 0;
         const total = arch ? Math.ceil(sweep / pitch) + 2 : count;
         for (let i = arch ? -1 : 0; i < total; i++) {
-          const deg = a0 + (i + off) * pitch;
+          let deg = a0 + (i + off) * pitch;
           if (arch && (deg < a0 - 1e-9 || deg > a0 + sweep + 1e-9)) continue;
           const spokeIndex = i + (arch ? 1 : 0);
           if (stride > 1 && spokeIndex % stride !== 0) continue;
+          // w4-creative (batch d): seeded dropout and angular jitter, keyed on (instance, ring, spoke).
+          const rayKey = (inst * 64 + k) * 7919;
+          if (rayDropout > 0 && hash01(rseed + 11, rayKey, spokeIndex) < rayDropout) continue;
+          if (angleJitter > 0) deg += (hash01(rseed + 23, rayKey, spokeIndex) - 0.5) * angleJitter * pitch;
           const th = (deg + instRot) * DEG;
           const er = { x: Math.sin(th), y: -Math.cos(th) };
           const et = { x: Math.cos(th), y: Math.sin(th) };
@@ -179,6 +201,9 @@
           if (isHalo) {
             b = a + haloLength * scale * (1 - haloJitter * rng.nextFloat());
           }
+          // w4-creative (batch d): lobed length envelope and seeded length jitter (both only shorten).
+          if (lobeCount > 0) b = a + (b - a) * (1 - lobeDepth * (0.5 - 0.5 * Math.cos(lobeCount * deg * DEG)));
+          if (lengthJitter > 0) b = a + (b - a) * (1 - lengthJitter * hash01(rseed + 37, rayKey, spokeIndex));
           const modulate = isHalo || k >= rings - noiseRings;
           if (modulate && rack) {
             const probe = toPage(er.x * b, er.y * b, cx, cy);
@@ -192,6 +217,17 @@
             const t1 = (d + 1) * cell - (dashGap * cell) / 2;
             if (t1 - t0 < 1e-4) continue;
             const wavy = waveAmp > 0;
+            if (wedge && !wavy) {
+              // w4-creative (batch d): closed spike, base across the ray at t0, tip at t1.
+              const rb = a + (b - a) * t0;
+              const rt = a + (b - a) * t1;
+              const h = (wedgeWidth * scale) / 2;
+              const q0 = toPage(er.x * rb - et.x * h, er.y * rb - et.y * h, cx, cy);
+              const tri = [q0, toPage(er.x * rt, er.y * rt, cx, cy), toPage(er.x * rb + et.x * h, er.y * rb + et.y * h, cx, cy), { x: q0.x, y: q0.y }];
+              tri.meta = { algorithm: 'radialRays', kind: isHalo ? 'halo' : 'ray', ring: isHalo ? rings + haloIndex : k, instance: inst, closed: true, straight: true };
+              paths.push(tri);
+              continue;
+            }
             const samples = wavy ? clamp(Math.max(Math.ceil(((b - a) * (t1 - t0)) / 0.8), Math.ceil(waveCycles * (t1 - t0) * 24)), 6, 96) : 1;
             const pts = [];
             for (let s = 0; s <= samples; s++) {
