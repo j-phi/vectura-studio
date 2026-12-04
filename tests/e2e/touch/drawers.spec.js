@@ -2,6 +2,9 @@ const { test, expect } = require('@playwright/test');
 const { PROJECTS } = require('./viewports');
 const touch = require('../helpers/touch');
 
+// Shell measurements on an empty sheet: hide the empty-sheet onboarding card (see helpers/touch.js).
+test.beforeEach(async ({ page }) => { await touch.hideCanvasOnboarding(page); });
+
 // TUX-010 pane controls + TUX-011 dismiss and slivers. Finger-only: every action is touch.tap.
 // Coordinates come from page.viewportSize(), never innerWidth. Branch on the body layout class, not
 // on the project name. Block C (desktop parity) is the only block that uses a mouse, on purpose.
