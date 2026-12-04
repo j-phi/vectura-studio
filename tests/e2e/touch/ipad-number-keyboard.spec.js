@@ -111,7 +111,7 @@ test.describe('ipad-number-keyboard: a number field keeps focus when the keyboar
       if (!card) document.querySelector('[data-w2gc="add-gesture"]').click();
     });
     await page.waitForTimeout(300);
-    const original = await markField(page, '[data-w2gc="marbling-gestures"] input.w2gc-num');
+    const original = await markField(page, '[data-w2gc="marbling-gestures"] .w2gc-card input.slider-val');
     expect(original, 'a visible gesture field exists').not.toBeNull();
     const r = await tapOpenKeyboardAndType(page, testInfo, '37');
     expectKept(r, 'Marbling gesture field', original);
