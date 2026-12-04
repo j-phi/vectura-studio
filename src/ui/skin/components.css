@@ -12109,15 +12109,7 @@ body.touch-ui .pen-pick-studio { min-height: var(--touch-target-min); }
 
 /* Touch: every new control is a finger tall (≥ 44 px), the popovers are sheets. */
 @media (pointer: coarse) {
-  /* The touch pen card (TUX-041) orders the line-1 controls itself. */
-  [data-ui-skin] .pen-item .pen-line { display: contents; }
-  [data-ui-skin] .pen-item .pen-row-c { order: 8; flex: 1 1 100%; padding: 0 0 4px; gap: 4px; }
-  [data-ui-skin] .pen-item :is(.pen-model-chip, .pen-size, .pen-ink-btn) {
-    min-height: var(--touch-target-min); height: var(--touch-target-min); font-size: var(--font-size-xs);
-  }
-  [data-ui-skin] .pen-item .pen-ink-btn { min-width: var(--touch-target-min); width: var(--touch-target-min); }
-  [data-ui-skin] .pen-item .pen-model-chip { flex: 1 1 0; min-width: var(--touch-target-min); max-width: none; }
-  [data-ui-skin] .pen-item .pen-size { flex: 1 1 0; min-width: calc(2 * var(--touch-target-min)); max-width: none; }
+  /* Pen card rows (.pen-row-c included): see the pen-menu-ipad block at the end of this file. */
   .ink-pop :is(.ink-pop-close, .ink-model-btn, .ink-size, .ink-reset, .ink-pop-search, .ink-model-row) {
     min-height: var(--touch-target-min);
   }
@@ -14514,57 +14506,7 @@ html.kb-open .export-settings-scroll {
     width: calc(6ch + 2 * var(--spacing-sm, 8px)); min-width: calc(6ch + 2 * var(--spacing-sm, 8px));
   }
 
-  /* Pens rows: two finger-tall lines. Line 1 = [grip][name][remove], line 2 = [swatch][weight]
-   * [value]. The two flex groups dissolve (display: contents) and order places the items; the
-   * ::after forces the line break. The round .pen-icon is hidden (the swatch carries the colour). */
-  [data-ui-skin] .pen-item {
-    flex-wrap: wrap; align-items: center; gap: 0; padding: 0 var(--spacing-sm, 8px); flex-shrink: 0;
-  }
-  [data-ui-skin] .pen-item::after { content: ''; flex: 0 0 100%; height: 0; order: 3; }
-  [data-ui-skin] .pen-item :is(.pen-row-a, .pen-row-b) { display: contents; }
-  [data-ui-skin] .pen-item .pen-icon { display: none; }
-  [data-ui-skin] .pen-item .pen-grip {
-    order: 1; flex: 0 0 var(--touch-target-min); width: var(--touch-target-min);
-    height: var(--touch-target-min); place-content: center; margin: 0;
-  }
-  [data-ui-skin] .pen-item .pen-name-input {
-    order: 2; flex: 1 1 0; min-width: 0; width: auto; min-height: var(--touch-target-min);
-  }
-  [data-ui-skin] .pen-item .pen-remove {
-    order: 3; position: relative; margin: 13px; flex: 0 0 18px;
-  }
-  [data-ui-skin] .pen-item .pen-remove::before {
-    content: ""; position: absolute; inset: -14px;
-  }
-  [data-ui-skin] .pen-item .pen-swatch {
-    order: 4; position: relative; flex: 0 0 var(--touch-target-min);
-    width: var(--touch-target-min); height: var(--touch-target-min);
-    margin: 0; border: 0; border-radius: 0; overflow: visible;
-  }
-  /* The native colour input IS the visible swatch (a 22 px circle in the 44 px box). It was opacity 0 over a painted ::before,
-   * which the touch audit counts as a ghost target. */
-  [data-ui-skin] .pen-item .pen-swatch::before { content: none; }
-  [data-ui-skin] .pen-item .pen-swatch .pen-color {
-    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 1; cursor: pointer;
-    padding: 0; border: 0; background: transparent; -webkit-appearance: none; appearance: none;
-  }
-  [data-ui-skin] .pen-item .pen-swatch .pen-color::-webkit-color-swatch-wrapper { padding: 11px; }
-  [data-ui-skin] .pen-item .pen-swatch .pen-color::-webkit-color-swatch { border: 1px solid var(--ui-border-hi); border-radius: 50%; }
-  [data-ui-skin] .pen-item .pen-swatch .pen-color::-moz-color-swatch { border: 1px solid var(--ui-border-hi); border-radius: 50%; }
-  [data-ui-skin] .pen-item .pen-width { order: 5; flex: 1 1 0; min-width: var(--touch-target-min); width: auto; margin: 0 var(--spacing-sm, 8px); }
-  [data-ui-skin] .pen-item .pen-width-value {
-    order: 6; flex: 0 0 auto; width: calc(6ch + 2 * var(--spacing-sm, 8px)); min-width: 0;
-    min-height: var(--touch-target-min); padding: 0 var(--spacing-sm, 8px);
-  }
-  /* One shared row background: the name input and value chip drop their own fill (the skin gives
-   * inputs a lighter panel colour that read as a patchwork) and keep a hairline underline. */
-  [data-ui-skin] .pen-item :is(.pen-name-input, .pen-width-value) {
-    background: transparent; border: 0; border-bottom: 1px solid var(--ui-border); border-radius: 0;
-  }
-  /* WebKit draws native number spinners that eat the chip's digits; touch has no use for them. */
-  [data-ui-skin] .pen-item .pen-width-value { -webkit-appearance: textfield; appearance: textfield; -moz-appearance: textfield; }
-  [data-ui-skin] .pen-item .pen-width-value::-webkit-inner-spin-button,
-  [data-ui-skin] .pen-item .pen-width-value::-webkit-outer-spin-button { -webkit-appearance: none; appearance: none; margin: 0; display: none; }
+  /* Pens rows: see the pen-menu-ipad block at the end of this file. */
 }
 /* === END TUX-041 === */
 
@@ -16863,19 +16805,7 @@ body.touch-ui #right-pane :is(.info-btn, .sw-toggle, input[type="checkbox"]:not(
   width: var(--touch-target-min); height: var(--touch-target-min); transform: translate(-50%, -50%);
 }
 body.touch-ui #right-pane :is(.flex, .control-label, .ctrl-row):has(> :is(.sw-toggle, .info-btn, input[type="checkbox"])) { min-height: var(--touch-target-min); }
-/* A docked iPad pane (200 px) makes a pen card 153 px wide (129 px of content): swatch, value and remove take it all and squeeze the
- * weight slider to 14 px. Under 150 px of content the slider moves to its own row. Wider cards (187 px of content and up) keep one row. */
-body.touch-ui #right-pane .pen-item { container-type: inline-size; container-name: pen-item; }
-@container pen-item (max-width: 150px) {
-  body.touch-ui #right-pane .pen-item .pen-row-b { flex-wrap: wrap; }
-  body.touch-ui #right-pane .pen-item .pen-width { order: 7; flex: 1 1 100%; margin: 0; }
-}
-/* TUX-042 (batch G): in the 200 px pane the grip (44) and remove (44) leave the name 41 px, and 16 px text needs about 90.
- * Narrow cards give the name its own full line above [grip][remove]. */
-@container pen-item (max-width: 150px) {
-  body.touch-ui #right-pane [data-ui-skin] .pen-item .pen-name-input,
-  body.touch-ui #right-pane .pen-item .pen-name-input { order: 0; flex: 1 1 100%; }
-}
+/* Pen card narrow-pane layout: see the pen-menu-ipad block at the end of this file. */
 /* The plotter heads, the plot-range row and the motion rack head seat an info dot (44 px ::before, 14 px past its edge) beside a 44 px
  * button or slider: 16 px keeps their hit areas apart. */
 body.touch-ui #left-pane :is(.harmonograph-plotter-head, .harmonograph-plotter-row) { gap: 18px; }
@@ -21275,3 +21205,172 @@ body.touch-ui .mp-root .mp-change-cta.is-icon, body.touch-ui .vx-root .vx-change
 }
 .noise-type-control .fx-type-change svg { width: 16px; height: 16px; }
 /* panel-chrome end */
+/* pen-menu-ipad */
+/* === Pens section (Pen / Paper tab): parameter-panel controls, finger-sized on touch ===
+ * The pen card reuses the parameter panel's pieces: .ctrl-inp name field, .slider-row >
+ * .sld-fx-wrap > .ctrl-slider with a .slider-val chip, select-style pickers and bordered icon
+ * buttons. --pen-ctl is the control height: 26 px on desktop, 44 px on touch.
+ * Card layout:  1 [grip][drag icon][name][remove]   2 [colour][weight slider][value]
+ *               3 [pen model][size][ink settings]
+ * A touch card in a pane under 240 px (the docked iPad panes) regroups the same controls into
+ * 4 lines: [grip][name] / [colour][value] [remove] / [slider] / [model][ink] (+ size line).
+ * The ids and pen-* hook classes are unchanged. Replaces the TUX-041/TUX-042 pen-row ordering. */
+#pens-section-body { container: pens-body / inline-size; --pen-ctl: 26px; --pen-gap: var(--spacing-sm, 8px); }
+body.touch-ui #pens-section-body { --pen-ctl: var(--touch-target-min); }
+@media (pointer: coarse) { #pens-section-body { --pen-ctl: var(--touch-target-min); } }
+
+/* Toolbar: palette picker (select look, full width) + Add + more. */
+#pens-section-body .pens-toolbar {
+  position: relative; display: flex; align-items: center; gap: var(--spacing-xs, 4px);
+  margin-bottom: var(--pen-gap);
+}
+#pens-section-body .pens-toolbar-palette { flex: 1 1 auto; min-width: 0; }
+#pens-section-body .pens-toolbar-actions { flex: none; display: flex; align-items: center; gap: var(--spacing-xs, 4px); }
+#pens-section-body .pens-toolbar .palette-select { position: static; width: 100%; }
+[data-ui-skin] #pens-section-body #palette-toggle {
+  position: relative; display: block; width: 100%; height: var(--pen-ctl); min-height: var(--pen-ctl);
+  padding: 0 28px 0 var(--spacing-sm, 8px); box-sizing: border-box; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: var(--ui-ctrl); color: var(--ui-text); border: 1px solid var(--ui-border); border-radius: var(--radius-sm);
+  font-family: var(--font-ui); font-size: var(--font-size-sm); letter-spacing: 0; text-transform: none;
+}
+[data-ui-skin] #pens-section-body #palette-toggle::after {
+  content: ''; position: absolute; right: 8px; top: 50%; width: 12px; height: 12px; transform: translateY(-50%);
+  background-color: var(--ui-muted); -webkit-mask: var(--chevron-svg) center / contain no-repeat; mask: var(--chevron-svg) center / contain no-repeat;
+  pointer-events: none;
+}
+[data-ui-skin] #pens-section-body #palette-toggle:hover { border-color: var(--ui-border-hi); }
+[data-ui-skin] #pens-section-body #palette-toggle:hover::after { background-color: var(--ui-accent); }
+[data-ui-skin] #pens-section-body #palette-toggle:focus-visible { outline: none; border-color: var(--ui-accent); box-shadow: 0 0 0 3px var(--ui-accent-2); }
+/* The palette list spans the toolbar (it was a fixed 220 px that ran past a narrow pane). */
+[data-ui-skin] #pens-section-body .palette-menu { left: 0; right: 0; width: auto; z-index: 40; }
+[data-ui-skin] #pens-section-body :is(.palette-option, .palette-search) { font-size: var(--font-size-sm); }
+body.touch-ui #pens-section-body .palette-option { min-height: var(--touch-target-min); box-sizing: border-box; }
+[data-ui-skin] #pens-section-body #btn-add-pen {
+  height: var(--pen-ctl); min-height: var(--pen-ctl); min-width: var(--pen-ctl); padding: 0 10px; box-sizing: border-box;
+  white-space: nowrap; font-size: var(--font-size-sm);
+}
+[data-ui-skin] #pens-section-body #btn-pens-menu {
+  width: var(--pen-ctl); height: var(--pen-ctl); min-width: var(--pen-ctl); min-height: var(--pen-ctl);
+  border-radius: var(--radius-sm); font-size: 14px; box-sizing: border-box;
+}
+
+/* Card list and card. */
+[data-ui-skin] #pen-list { padding: 0; gap: var(--pen-gap); }
+[data-ui-skin] #pen-list .pen-item {
+  display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; flex-shrink: 0;
+  gap: var(--spacing-xs, 4px); margin: 0; padding: var(--spacing-xs, 4px) var(--spacing-sm, 8px);
+  min-height: 0; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: var(--radius-sm);
+}
+[data-ui-skin] #pen-list .pen-item::after { content: none; }
+[data-ui-skin] #pen-list .pen-item > :is(.pen-row-a, .pen-row-b, .pen-row-c) {
+  display: flex; align-items: center; justify-content: flex-start; flex: none; flex-wrap: nowrap;
+  gap: var(--pen-gap); width: 100%; min-width: 0; padding: 0; overflow: visible;
+}
+[data-ui-skin] #pen-list .pen-item .pen-grip {
+  flex: 0 0 auto; width: 16px; height: var(--pen-ctl); margin: 0; padding: 0; place-content: center;
+  background: transparent; border: 0;
+}
+[data-ui-skin] #pen-list .pen-item .pen-icon { flex: 0 0 22px; width: 22px; height: 22px; cursor: grab; }
+[data-ui-skin] #pen-list .pen-item .pen-name-input {
+  flex: 1 1 auto; min-width: 0; width: auto; height: var(--pen-ctl); min-height: var(--pen-ctl); box-sizing: border-box;
+}
+/* Icon buttons (remove, ink): the parameter panel's bordered square. */
+[data-ui-skin] #pen-list .pen-item :is(.pen-remove, .pen-ink-btn) {
+  position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--pen-ctl); height: var(--pen-ctl); min-width: var(--pen-ctl); min-height: var(--pen-ctl); margin: 0; padding: 0;
+  box-sizing: border-box; background: transparent; color: var(--ui-muted);
+  border: 1px solid var(--ui-border); border-radius: var(--radius-sm); font-size: 12px; cursor: pointer;
+}
+[data-ui-skin] #pen-list .pen-item .pen-remove::before { content: none; }
+[data-ui-skin] #pen-list .pen-item :is(.pen-remove, .pen-ink-btn):hover { color: var(--ui-accent); border-color: var(--ui-accent); }
+[data-ui-skin] #pen-list .pen-item :is(.pen-remove, .pen-ink-btn):focus-visible { outline: none; border-color: var(--ui-accent); box-shadow: 0 0 0 3px var(--ui-accent-2); }
+[data-ui-skin] #pen-list .pen-item .pen-ink-btn svg { width: 14px; height: 14px; }
+/* Colour: the native input is the visible 22 px circle, centred in a --pen-ctl box. */
+[data-ui-skin] #pen-list .pen-item .pen-swatch {
+  position: relative; flex: 0 0 var(--pen-ctl); width: var(--pen-ctl); height: var(--pen-ctl);
+  margin: 0; border: 0; border-radius: 0; overflow: visible; background: transparent;
+}
+[data-ui-skin] #pen-list .pen-item .pen-swatch::before { content: none; }
+[data-ui-skin] #pen-list .pen-item .pen-swatch .pen-color {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 1; cursor: pointer;
+  padding: 0; border: 0; background: transparent; -webkit-appearance: none; appearance: none;
+}
+[data-ui-skin] #pen-list .pen-item .pen-swatch .pen-color::-webkit-color-swatch-wrapper { padding: calc((var(--pen-ctl) - 22px) / 2); }
+[data-ui-skin] #pen-list .pen-item .pen-swatch .pen-color::-webkit-color-swatch { border: 1px solid var(--ui-border-hi); border-radius: 50%; }
+[data-ui-skin] #pen-list .pen-item .pen-swatch .pen-color::-moz-color-swatch { border: 1px solid var(--ui-border-hi); border-radius: 50%; }
+/* Weight: the parameter panel's slider row. */
+[data-ui-skin] #pen-list .pen-item .pen-slider-row { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; gap: var(--pen-gap); }
+[data-ui-skin] #pen-list .pen-item .pen-slider-row > .sld-fx-wrap { flex: 1 1 auto; min-width: var(--pen-ctl); height: var(--pen-ctl); }
+[data-ui-skin] #pen-list .pen-item .pen-width { width: 100%; margin: 0; }
+[data-ui-skin] #pen-list .pen-item .pen-width-value {
+  flex: 0 0 auto; width: calc(5ch + 2 * var(--spacing-sm, 8px)); min-width: 0; max-width: none;
+  height: var(--pen-ctl); min-height: var(--pen-ctl); margin: 0; padding: 0 var(--spacing-sm, 8px); box-sizing: border-box;
+  -webkit-appearance: textfield; appearance: textfield; -moz-appearance: textfield;
+}
+[data-ui-skin] #pen-list .pen-item .pen-width-value::-webkit-inner-spin-button,
+[data-ui-skin] #pen-list .pen-item .pen-width-value::-webkit-outer-spin-button { -webkit-appearance: none; appearance: none; margin: 0; display: none; }
+/* Pen model + size: select-style pickers. */
+[data-ui-skin] #pen-list .pen-item .pen-model-chip {
+  position: relative; flex: 1 1 0; min-width: 0; max-width: none; height: var(--pen-ctl); min-height: var(--pen-ctl);
+  padding: 0 24px 0 var(--spacing-sm, 8px); box-sizing: border-box; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: var(--ui-ctrl); color: var(--ui-text); border: 1px solid var(--ui-border); border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+}
+[data-ui-skin] #pen-list .pen-item .pen-model-chip.is-plain { color: var(--ui-text-2); }
+[data-ui-skin] #pen-list .pen-item .pen-model-chip::after {
+  content: ''; position: absolute; right: 6px; top: 50%; width: 12px; height: 12px; transform: translateY(-50%);
+  background-color: var(--ui-muted); -webkit-mask: var(--chevron-svg) center / contain no-repeat; mask: var(--chevron-svg) center / contain no-repeat;
+  pointer-events: none;
+}
+[data-ui-skin] #pen-list .pen-item .pen-model-chip:hover { border-color: var(--ui-border-hi); }
+[data-ui-skin] #pen-list .pen-item .pen-model-chip:focus-visible { outline: none; border-color: var(--ui-accent); box-shadow: 0 0 0 3px var(--ui-accent-2); }
+[data-ui-skin] #pen-list .pen-item .pen-size {
+  flex: 1 1 0; min-width: 0; max-width: none; height: var(--pen-ctl); min-height: var(--pen-ctl); box-sizing: border-box;
+  padding: 0 var(--spacing-sm, 8px); background: var(--ui-ctrl); color: var(--ui-text);
+  border: 1px solid var(--ui-border); border-radius: var(--radius-sm); font-size: var(--font-size-sm);
+}
+[data-ui-skin] #pen-list .pen-item .pen-size[hidden] { display: none; }
+[data-ui-skin] #pen-list .pen-item .pen-ink-btn { margin-left: 0; }
+
+/* Touch: the drag icon stays hidden (as before: the colour swatch shows the colour), the grip is a
+ * full finger, and the value chip is a boxed field like the parameter panel's touch chips. */
+body.touch-ui #pen-list .pen-item .pen-icon { display: none; }
+body.touch-ui #pen-list .pen-item .pen-grip { width: var(--touch-target-min); }
+body.touch-ui #pen-list .pen-item .pen-width-value { width: calc(4ch + 2 * var(--spacing-sm, 8px)); background: var(--ui-ctrl); border: 1px solid var(--ui-border); border-radius: var(--radius-sm); }
+/* Narrow touch card: dissolve the three rows and place the controls in 4 lines. */
+/* Under 240 px the one-line [grip][name][remove] leaves the name under ~100 px, too short for 16 px text (TUX-042). */
+@container pens-body (max-width: 239px) {
+  body.touch-ui #pens-section-body .pens-toolbar { flex-wrap: wrap; row-gap: var(--spacing-xs, 4px); }
+  body.touch-ui #pens-section-body .pens-toolbar-palette { flex: 1 1 100%; }
+  body.touch-ui #pens-section-body .pens-toolbar-actions { flex: 1 1 100%; }
+  body.touch-ui #pens-section-body .pens-toolbar-actions #btn-add-pen { flex: 1 1 auto; }
+  body.touch-ui #pen-list .pen-item {
+    flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--spacing-xs, 4px);
+    padding-inline: var(--spacing-xs, 4px);
+  }
+  body.touch-ui #pen-list .pen-item > :is(.pen-row-a, .pen-row-b),
+  body.touch-ui #pen-list .pen-item .pen-slider-row { display: contents; }
+  body.touch-ui #pen-list .pen-item .pen-grip { order: 1; }
+  /* Slim inline padding keeps ~93 px of text room in the 161 px docked pane (TUX-042 value-chip clip check). */
+  body.touch-ui #pen-list .pen-item .pen-name-input { order: 2; flex: 1 1 calc(100% - var(--touch-target-min) - var(--spacing-xs, 4px)); padding-inline: var(--spacing-xs, 4px); }
+  body.touch-ui #pen-list .pen-item .pen-swatch { order: 3; }
+  body.touch-ui #pen-list .pen-item .pen-width-value { order: 4; }
+  body.touch-ui #pen-list .pen-item .pen-remove { order: 5; margin-left: auto; }
+  body.touch-ui #pen-list .pen-item .pen-slider-row > .sld-fx-wrap { order: 6; flex: 1 1 100%; }
+  body.touch-ui #pen-list .pen-item > .pen-row-c { order: 7; flex: 1 1 100%; flex-wrap: wrap; gap: var(--spacing-xs, 4px); }
+  body.touch-ui #pen-list .pen-item .pen-row-c .pen-size { order: 3; flex: 1 1 100%; }
+}
+/* Desktop: with Paper expanded on a short window the Pens section was squeezed to its header (the pen list
+ * flexed to 0 px inside an overflow:hidden section). Keep room for about two pen cards and let the section
+ * scroll when Paper, Ink set and Pens do not all fit. (Touch already stacks the tab at natural height.) */
+body:not(.touch-ui) #pens-section { overflow-y: auto; }
+body:not(.touch-ui) #pens-global-section:not(.collapsed) { min-height: 240px; flex-shrink: 0; }
+/* Paper bar (Save as custom, Texture, My papers ⋯): in the docked iPad landscape pane the three buttons did not fit one line and
+ * the ⋯ button was pushed past the pane edge (an 18 px sliver). On touch the bar wraps, so every button keeps a full finger. */
+body.touch-ui #right-pane .paper-custom-bar { flex-wrap: wrap; }
+body.touch-ui #right-pane .paper-custom-bar > .paper-texture-btn { flex: 1 1 auto; }
+/* Ink sheet (opened from a pen's ink button): row labels and readouts at the parameter panel's text size on touch. */
+body.touch-ui .ink-pop :is(.ink-row-label, .ink-slider-value, .ink-speed-unit, .ink-speed-mms, .ink-note) { font-size: var(--font-size-sm); }
+/* end pen-menu-ipad */

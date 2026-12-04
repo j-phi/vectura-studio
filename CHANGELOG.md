@@ -39,6 +39,7 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 - Per-parameter reset arrows keep a clear gap after the label on every row type. On touch the arrow covered the last letters of the label.
 - Noise cards: Reset and Randomize moved into the card header, left of the eye and the trash.
 - The Change button (noise cards) and Change type button (effect and mirror cards) are now icon buttons with the Lucide shelving-unit icon, in the same colours, named "Change noise type", "Change effect type" and "Change mirror type".
+- **Pens panel.** Pen cards use the parameter panel's controls (name field, filled weight slider with a value chip, select-style model and palette pickers, bordered icon buttons) in three tidy rows. On touch every control is a visible 44 px target, and the docked iPad landscape pane regroups the card instead of overflowing. Desktop: the pen name and drag icon are visible again, and the pen list stays reachable when Paper is open on a short window.
 
 #### Removed
 - **Curve Shape generator.** The generator, its controls, presets, Field Guide entry and the Star, Heart and Rose tools in the Shape flyout are gone. An old file with a Curve Shape layer still opens: that layer is skipped and a warning names it (`Vectura.REMOVED_LAYER_TYPES`).
