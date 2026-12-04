@@ -32,6 +32,10 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 
 #### Changed
 - With Live off, the panel says "Paused until Generate", and the Generate tooltip explains when there is nothing to apply.
+- **Live** is now the standard on/off pill switch used by the parameter rows. On touch it was drawn as a circle with a sliding knob. Click, tap, Space or the word "Live" switches it.
+- Per-parameter reset arrows keep a clear gap after the label on every row type. On touch the arrow covered the last letters of the label.
+- Noise cards: Reset and Randomize moved into the card header, left of the eye and the trash.
+- The Change button (noise cards) and Change type button (effect and mirror cards) are now icon buttons with the Lucide shelving-unit icon, in the same colours, named "Change noise type", "Change effect type" and "Change mirror type".
 
 #### Removed
 - **Curve Shape generator.** The generator, its controls, presets, Field Guide entry and the Star, Heart and Rose tools in the Shape flyout are gone. An old file with a Curve Shape layer still opens: that layer is skipped and a warning names it (`Vectura.REMOVED_LAYER_TYPES`).

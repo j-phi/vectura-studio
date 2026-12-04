@@ -320,7 +320,7 @@
     const liveBody = `
       <div class="help-prose" id="help-live" data-help-section="live">
         <p>Heavy algorithms (Scene 3D, Hyphae, Boids, Raster Plane, Image Weave, Topoform, Flowfield, Shape Pack) have a
-        <strong>Live</strong> switch at the top of their controls. Turn it off to batch several edits; the layer shows
+        <strong>Live</strong> on/off switch at the top of their controls. Turn it off to batch several edits; the layer shows
         <em>Pending changes</em> until you press <strong>Generate</strong> or the <kbd>G</kbd> key. Turning Live back on
         draws once. With Live off and nothing queued, the panel says <em>Paused until Generate</em>.</p>
         <p>A small arrow beside a control that has moved off its default resets just that control (one undo step);
