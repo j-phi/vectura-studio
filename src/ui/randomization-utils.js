@@ -47,12 +47,18 @@
   // field (hatch/min) or leave it flat, which blanks the layer (deep-audit F16).
   const TOPO_FIRST_LAYER_BLENDS = ['add', 'subtract'];
   const TOPO_FIRST_LAYER_MIN_WEIGHT = 0.4;
+  const TOPO_SHAPE_ONLY_TYPES = ['polygon'];
+  // How far above the Gray-Scott saddle-node line a custom Kill may sit and still grow (measured).
+  const RD_KILL_MARGIN = 0.004;
 
   const guardTopoBaseNoise = (noises) => {
     if (!Array.isArray(noises)) return;
     const base = noises.find((n) => n && n.enabled !== false);
     if (!base) return;
     if (!TOPO_FIRST_LAYER_BLENDS.includes(base.blend)) base.blend = 'add';
+    // Polygon is a two-level shape mask (inside +1, outside -1). As the base field it has one edge at
+    // most, and at a small Noise Scale the whole page sits inside it: a flat field, a blank layer.
+    if (TOPO_SHAPE_ONLY_TYPES.includes(base.type)) base.type = 'simplex';
     if (!Number.isFinite(base.amplitude) || Math.abs(base.amplitude) < TOPO_FIRST_LAYER_MIN_WEIGHT) {
       base.amplitude = base.amplitude < 0 ? -TOPO_FIRST_LAYER_MIN_WEIGHT : TOPO_FIRST_LAYER_MIN_WEIGHT;
     }
@@ -278,8 +284,55 @@
   const applyReactionDiffusionBias = (params) => {
     const usesCells = params.pattern === 'cells' || ((params.gradient || 'none') !== 'none' && params.gradientTo === 'cells');
     if (usesCells && (params.seedMode === 'center' || params.seedMode === 'line')) params.seedMode = 'random';
+    // Custom Feed / Kill: above the Gray-Scott saddle-node line (kill = sqrt(feed) / 2 - feed) the V
+    // chemical cannot sustain itself and every seed dies, so the layer is blank. Spots still survive a
+    // little above the line, so keep Kill at most RD_KILL_MARGIN over it.
+    if (params.pattern === 'custom' && Number.isFinite(params.feed) && Number.isFinite(params.kill)) {
+      const limit = Math.sqrt(Math.max(0, params.feed)) / 2 - params.feed + RD_KILL_MARGIN;
+      if (params.kill > limit) params.kill = Math.max(0.04, Math.floor(limit / 0.0005) * 0.0005);
+    }
+    // Line seeds: Seed Count rows of blobs across the container height. When the rows overlap, the whole
+    // container starts saturated with V, U is used up everywhere and the pattern dies (blank). Keep the
+    // rows apart: row gap (about 0.8 x Resolution / Seed Count cells) over two blob diameters.
+    if (params.seedMode === 'line' && Number.isFinite(params.seedCount)) {
+      const res = Number.isFinite(params.resolution) ? params.resolution : 120;
+      const size = Number.isFinite(params.seedSize) ? params.seedSize : 3;
+      const maxRows = Math.max(1, Math.floor((res * 0.8) / (size * 2.6 * 1.25)));
+      if (params.seedCount > maxRows) params.seedCount = maxRows;
+    }
   };
   /* end w4-creative */
+
+  // Marbling Tray Clip and Conformal Disc clip are circles fixed at the page centre; the art offset
+  // moves the figure, not the clip. An offset larger than the clip radius moves the whole figure out
+  // of the circle (blank layer), so Randomize keeps the offset within half the radius.
+  const keepOffsetInDisc = (params, xKey, yKey, radius) => {
+    if (!Number.isFinite(radius) || radius <= 0) return;
+    const ox = Number.isFinite(params[xKey]) ? params[xKey] : 0;
+    const oy = Number.isFinite(params[yKey]) ? params[yKey] : 0;
+    const len = Math.hypot(ox, oy);
+    const max = radius * 0.5;
+    if (len <= max) return;
+    const k = max / len;
+    params[xKey] = Math.round(ox * k);
+    params[yKey] = Math.round(oy * k);
+  };
+  const applyMarblingBias = (params) => {
+    if (params.trayShape === 'circle') keepOffsetInDisc(params, 'artOffsetX', 'artOffsetY', Number(params.trayRadius));
+  };
+  // Spiralizer marker fill runs the pattern-fill generator once per glyph. Thousands of glyphs at a
+  // high Fill Density made millions of points (Density 38.6, 46 lines: 3.8 M points, 24 s). With a fill
+  // on, Randomize keeps the glyph count and the per-glyph density near the defaults.
+  const SPIRALIZER_FILLABLE = ['dots', 'squares', 'triangles'];
+  const applySpiralizerBias = (params) => {
+    if (!SPIRALIZER_FILLABLE.includes(params.renderStyle) || (params.markerFill || 'none') === 'none') return;
+    if (Number.isFinite(params.fillDensity)) params.fillDensity = Math.min(params.fillDensity, 2);
+    if (Number.isFinite(params.lineCount)) params.lineCount = Math.min(params.lineCount, 40);
+    if (Number.isFinite(params.dotSpacing)) params.dotSpacing = Math.max(params.dotSpacing, 14);
+  };
+  const applyConformalBias = (params) => {
+    if (params.clip !== 'page') keepOffsetInDisc(params, 'offsetX', 'offsetY', Number(params.clipRadius));
+  };
 
   /* w4-image-a: Region map picture draws nothing until the user picks a map, so Randomize keeps the
      one-stack mode when no map is chosen (a chosen map stays). */
@@ -298,6 +351,15 @@
         break;
       case 'reactionDiffusion': // w4-creative
         applyReactionDiffusionBias(layer.params);
+        break;
+      case 'marbling':
+        applyMarblingBias(layer.params);
+        break;
+      case 'conformal':
+        applyConformalBias(layer.params);
+        break;
+      case 'spiralizer':
+        applySpiralizerBias(layer.params);
         break;
       case 'imageTrace': // w4-image-a
         applyImageTraceBias(layer.params);

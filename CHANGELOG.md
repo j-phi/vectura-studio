@@ -45,6 +45,8 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 - **Curve Shape generator.** The generator, its controls, presets, Field Guide entry and the Star, Heart and Rose tools in the Shape flyout are gone. An old file with a Curve Shape layer still opens: that layer is skipped and a warning names it (`Vectura.REMOVED_LAYER_TYPES`).
 
 #### Fixed
+- **Hyphae could draw nothing.** A branch that left the margin lost its last segment, so a source on the edge kept a single point (about 1 seed in 3,000). The exit segment is now kept and cut at the margin, and branches no longer sprout outside it. Hyphae output changes slightly.
+- **Randomize could give a blank or very slow drawing** on Topo, Reaction Diffusion, Marbling, Conformal and Spiralizer. Those settings are now kept in a range that draws.
 - **Add Noise did nothing** on Cellular Mosaic, Differential Growth, Noise Torus, Truchet Tiles, Scale Tessellation and Isometric Voxel Field. The click replaced the existing noise with a throwaway list. Each rack source now resolves its own list.
 - **Noise that did nothing was offered anyway.** Cellular Mosaic reads its Noise Rack only when Size Field is Noise; Truchet Tiles only with the Noise Rack Placement Field; Moire Curtain not in Perspective Tunnel; Halftone only in Glyph Mode with a Noise Channel source. In other settings the Noise section and Add noise are hidden. Noise added earlier stays saved, and a locked note says which setting shows it again. Rules live in `src/config/noise-relevance.js`.
 - **Preset picker clicks were swallowed in Developer Mode** (45 of 45 algorithms), and a built-in preset saved over in the browser applied the bundled values, not the saved ones.
