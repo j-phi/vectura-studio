@@ -14,6 +14,7 @@
 const crypto = require('crypto');
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 const LR = require('../helpers/light-realism');
+const { goldenValues } = require('../helpers/golden-values');
 const DEG = Math.PI / 180;
 const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const LIGHTS = {
@@ -96,31 +97,14 @@ const profileOf = (V, rig, cell = 0.25, rimFrac = 0.85) => {
 
 
 
-// Recorded on Node 24 x64 (the CI and golden-values runtime, .nvmrc); Node 22 rounds some math differently.
-const LEGACY_HASH = {
- "etfKang/hatch": "f452dcb1eaa8:55",
- "defectSplit/hatch": "88a1e6ef5a66:91",
- "mezzoRegion/hatch": "aa1be0f01757:179",
- "mezzoRegion/crosshatch": "5ca4ad8dc975:353",
- "creviceAO/hatch": "4c93a479f968:88",
- "contactBloom/hatch": "097c9880cd00:83",
- "transReserveMono/hatch": "0070e4357f82:349",
- "jitterOverdraw/hatch": "129cb7eed3f0:102",
- "mergeLadder/hatch": "de2be5cdda9a:60",
- "originSpiral/hatch": "a2ecdbffe3b9:116",
- "shearClear/hatch": "65256c5fe4b0:39",
- "phaseBlue/hatch": "3442b1d479e8:42",
- "dutyConst/hatch": "8dbcfc15c1a7:225",
- "dutyConst/crosshatch": "528e7a63f75b:435",
- "endShorten/hatch": "4e616d536c00:37",
- "turingStripe/hatch": "a53c99c7c76d:90",
- "voronoiWeb/hatch": "6f9b7f37d498:324",
- "mazeFill/hatch": "ebe33b8cc964:902",
- "diffGrowth/hatch": "77327510ffe3:1",
- "spaceColonise/hatch": "71acf2c44bac:69",
- "fiboQuasi/hatch": "86e48f954c4a:47",
- "hachureSlope/hatch": "41c965d38280:43"
-};
+// Legacy hashes, recorded on Node 24 (the CI and golden-values runtime, .nvmrc; Node 22 rounds some math differently).
+// Stored per CPU architecture in tests/baselines/golden-values/scene3d-mono-laws-v2.json: V8 Math rounds the last ULP
+// differently on arm64 and x64, so a full-precision hash holds on one architecture only (see tests/helpers/golden-values.js).
+const golden = goldenValues('scene3d-mono-laws-v2');
+const LEGACY_KEYS = ['etfKang/hatch', 'defectSplit/hatch', 'mezzoRegion/hatch', 'mezzoRegion/crosshatch', 'creviceAO/hatch', 'contactBloom/hatch',
+  'transReserveMono/hatch', 'jitterOverdraw/hatch', 'mergeLadder/hatch', 'originSpiral/hatch', 'shearClear/hatch', 'phaseBlue/hatch', 'dutyConst/hatch',
+  'dutyConst/crosshatch', 'endShorten/hatch', 'turingStripe/hatch', 'voronoiWeb/hatch', 'mazeFill/hatch', 'diffGrowth/hatch', 'spaceColonise/hatch',
+  'fiboQuasi/hatch', 'hachureSlope/hatch'];
 
 const PICKER = ['dutyConst', 'endShorten', 'mezzoRegion', 'etfKang', 'turingStripe', 'voronoiWeb', 'mazeFill'];
 const hashOf = (runs) => crypto.createHash('sha256').update(JSON.stringify(runs.map((r) => r.map((p) => [p.x, p.y, p.z])))).digest('hex').slice(0, 12) + ':' + runs.length;
@@ -250,11 +234,11 @@ describe('SurfaceFillMono tone model v2 (U8)', () => {
   });
 
   describe('legacy stays byte-identical', () => {
-    it.each(Object.keys(LEGACY_HASH))('%s', (key) => {
+    it.each(LEGACY_KEYS)('%s', (key) => {
       const [law, mapper] = key.split('/');
       const rig = makeRig(V, { model: 'legacy', light: 'upperRight', radius: 14 }); rig.o.algo = law; rig.o.mapper = mapper;
       Mono.emit(rig.o);
-      expect(hashOf(rig.runs)).toBe(LEGACY_HASH[key]);
+      golden.expect(key, hashOf(rig.runs));
     });
     it('toneModel "legacy" (explicit) equals absent', () => {
       const a = makeRig(V, { model: 'legacy', radius: 14 }); a.o.algo = 'mezzoRegion'; Mono.emit(a.o);
