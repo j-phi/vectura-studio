@@ -35,6 +35,10 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 - **Marbling gesture cards match the rest of the panel.** Number fields are sliders with a value box, Rake and Comb Direction and Swirl Twist use the angle dial, and move up, move down and delete are icon buttons (44 px on touch). Values and saved files are unchanged.
 - **Every angle uses the dial.** Plants & L-Systems, Wave Interference, Cellular Mosaic, Differential Growth, Reaction Diffusion and Noise Torus angles, Lissajous Phase, Rings Knot Size and V-Mark Spread, Shape Pack Rotation Step and the fill Poly Rotation Step and L-System Angle Variance now use the dial. Degree values show `°` (not `deg`). Lissajous Phase shows degrees but still stores radians.
 - **Multi-turn dials.** A rotation wider than one turn (Halftone Offset Amount, Marbling Swirl Twist, ±720°) is a compass dial that keeps whole turns as you drag round it.
+- **Live** is now the standard on/off pill switch used by the parameter rows. On touch it was drawn as a circle with a sliding knob. Click, tap, Space or the word "Live" switches it.
+- Per-parameter reset arrows keep a clear gap after the label on every row type. On touch the arrow covered the last letters of the label.
+- Noise cards: Reset and Randomize moved into the card header, left of the eye and the trash.
+- The Change button (noise cards) and Change type button (effect and mirror cards) are now icon buttons with the Lucide shelving-unit icon, in the same colours, named "Change noise type", "Change effect type" and "Change mirror type".
 
 #### Removed
 - **Curve Shape generator.** The generator, its controls, presets, Field Guide entry and the Star, Heart and Rose tools in the Shape flyout are gone. An old file with a Curve Shape layer still opens: that layer is skipped and a warning names it (`Vectura.REMOVED_LAYER_TYPES`).
