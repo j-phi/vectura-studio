@@ -2,8 +2,11 @@ const { evidenceDir, shoot } = require('../helpers/evidence');
 const fs = require('fs');
 const { test, expect } = require('@playwright/test');
 const { PROJECTS } = require('./viewports');
-const { tap, canvasShare, hitArea, engineSupports } = require('../helpers/touch');
+const { tap, canvasShare, hitArea, engineSupports, hideCanvasOnboarding } = require('../helpers/touch');
 const auditCore = require('../helpers/target-audit-core');
+
+// Shell measurements on an empty sheet: hide the empty-sheet onboarding card (see helpers/touch.js).
+test.beforeEach(async ({ page }) => { await hideCanvasOnboarding(page); });
 
 // TUX-007: iPhone landscape keeps a usable canvas, scale stays positive, selection draws.
 const EVIDENCE = evidenceDir('TUX-007');

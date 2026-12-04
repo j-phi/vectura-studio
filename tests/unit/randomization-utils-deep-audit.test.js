@@ -106,4 +106,60 @@ describe('Randomize helper (deep-audit)', () => {
       expect(Math.abs(noises[0].amplitude)).toBeGreaterThanOrEqual(0.4);
     }
   });
+
+  test('topo: a Polygon base noise (a two-level mask, flat at small scale) becomes Simplex', () => {
+    const noises = [{ id: 'n1', enabled: true, type: 'polygon', blend: 'add', amplitude: 1 }, { id: 'n2', enabled: true, type: 'polygon', blend: 'add', amplitude: 1 }];
+    randomizeLayerParams({
+      layer: { type: 'topo', params: {} },
+      controls: { topo: [{ type: 'noiseList' }] },
+      commonControls: [],
+      topoNoiseDefs: [],
+      ensureTopoNoises: () => noises,
+      random: makeRandom(5),
+    });
+    expect(noises[0].type).toBe('simplex');
+    expect(noises[1].type).toBe('polygon'); // only the base layer must carry a field
+  });
+
+  test('reactionDiffusion: custom Kill stays under the Gray-Scott growth line, line seeds do not overlap', () => {
+    const dead = { pattern: 'custom', feed: 0.0645, kill: 0.07 };
+    applyAlgorithmBias({ type: 'reactionDiffusion', params: dead }, makeRandom(1));
+    expect(dead.kill).toBeLessThanOrEqual(Math.sqrt(0.0645) / 2 - 0.0645 + 0.004 + 1e-9);
+    const alive = { pattern: 'custom', feed: 0.02, kill: 0.05 };
+    applyAlgorithmBias({ type: 'reactionDiffusion', params: alive }, makeRandom(1));
+    expect(alive.kill).toBe(0.05);
+    const named = { pattern: 'maze', feed: 0.0645, kill: 0.07 };
+    applyAlgorithmBias({ type: 'reactionDiffusion', params: named }, makeRandom(1));
+    expect(named.kill).toBe(0.07); // a named pattern ignores Feed / Kill
+    const lines = { pattern: 'maze', seedMode: 'line', seedCount: 10, seedSize: 5, resolution: 115 };
+    applyAlgorithmBias({ type: 'reactionDiffusion', params: lines }, makeRandom(1));
+    expect(lines.seedCount).toBeLessThanOrEqual(7);
+    expect(lines.seedCount).toBeGreaterThanOrEqual(1);
+  });
+
+  test('marbling / conformal: the art offset stays inside the centred clip circle', () => {
+    const m = { trayShape: 'circle', trayRadius: 32, artOffsetX: -108, artOffsetY: -80 };
+    applyAlgorithmBias({ type: 'marbling', params: m }, makeRandom(1));
+    expect(Math.hypot(m.artOffsetX, m.artOffsetY)).toBeLessThanOrEqual(16.5);
+    const free = { trayShape: 'none', trayRadius: 32, artOffsetX: -108, artOffsetY: -80 };
+    applyAlgorithmBias({ type: 'marbling', params: free }, makeRandom(1));
+    expect(free.artOffsetX).toBe(-108);
+    const c = { clip: 'disc', clipRadius: 51, offsetX: -101, offsetY: -16 };
+    applyAlgorithmBias({ type: 'conformal', params: c }, makeRandom(1));
+    expect(Math.hypot(c.offsetX, c.offsetY)).toBeLessThanOrEqual(26);
+    const page = { clip: 'page', clipRadius: 51, offsetX: -101, offsetY: -16 };
+    applyAlgorithmBias({ type: 'conformal', params: page }, makeRandom(1));
+    expect(page.offsetX).toBe(-101);
+  });
+
+  test('spiralizer: a filled marker style keeps glyph count and fill density near the defaults', () => {
+    const p = { renderStyle: 'triangles', markerFill: 'wave', fillDensity: 38.6, lineCount: 46, dotSpacing: 3 };
+    applyAlgorithmBias({ type: 'spiralizer', params: p }, makeRandom(1));
+    expect(p.fillDensity).toBeLessThanOrEqual(2);
+    expect(p.lineCount).toBeLessThanOrEqual(40);
+    expect(p.dotSpacing).toBeGreaterThanOrEqual(14);
+    const lines = { renderStyle: 'line', markerFill: 'wave', fillDensity: 38.6, lineCount: 46, dotSpacing: 3 };
+    applyAlgorithmBias({ type: 'spiralizer', params: lines }, makeRandom(1));
+    expect(lines.fillDensity).toBe(38.6);
+  });
 });

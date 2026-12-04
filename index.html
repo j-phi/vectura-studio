@@ -1124,8 +1124,9 @@
               <span class="global-section-toggle" aria-hidden="true"></span>
             </button>
             <div id="pens-section-body" class="global-section-body">
-              <div class="flex items-center justify-between mb-2">
-                <div class="flex items-center gap-2">
+              <!-- pen-menu-ipad: palette picker (full-width select look) + Add + ⋯ in one toolbar row. -->
+              <div class="pens-toolbar">
+                <div class="pens-toolbar-palette">
                   <div class="palette-select relative">
                     <button id="palette-toggle" class="palette-toggle" type="button" aria-label="Select palette"
                       title="Select palette">
@@ -1137,11 +1138,9 @@
                     </div>
                   </div>
                 </div>
-                <div class="flex items-center gap-1">
-                <button id="btn-add-pen"
-                  class="text-[11px] border border-vectura-border px-2 py-1 hover:bg-vectura-border text-vectura-accent transition-colors"
-                  type="button" title="Add pen">
-                  + ADD
+                <div class="pens-toolbar-actions">
+                <button id="btn-add-pen" type="button" title="Add pen" aria-label="Add pen">
+                  + Add
                 </button>
                 <!-- Pen files + My pens: Export pens / Import pens… / My pens… -->
                 <button id="btn-pens-menu" class="pens-more-btn" type="button" aria-haspopup="menu"

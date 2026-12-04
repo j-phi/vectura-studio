@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { loadSurfaceLockRuntime } = require('../helpers/surface-lock-scene');
 const FIX = require('../fixtures/scene3d-shadow-anatomy');
+const { goldenValues } = require('../helpers/golden-values');
 
 // SCENE3D_SURFACE_LOCK is the single table for the surface-lock bakers' tuning constants (contract: no module
 // carries its own literal). Part 1 pins every baker's output to a fingerprint captured BEFORE the constants moved
@@ -8,28 +9,20 @@ const FIX = require('../fixtures/scene3d-shadow-anatomy');
 // key changes the bake, which a module-local literal would ignore.
 
 const SLOW = 120000;
-const FINGERPRINTS = {
-  // Ladder prints re-pinned after FX-L (shared level-change vertex, true bounds radius) and O3 (sepBarFrac, no minSepFrac);
-  // ladderHatch re-pinned again after FX-R (relabel hysteresis and staggered cut fronts).
-  ladderHatch: 'e631390b04d6f059a49bb7f5f4cf7f741963d111',
-  ladderStipple: '575f5b4b3315e4818f78478dba5f00510d5572de',
-  ladderContour: '9b11ca1c20822af6865da8937e76d77b433bb60f',
-  // Mezzo print re-pinned after FX-M (the mezzo MarkSet changed on purpose), then after FX-P (p0 x 1.2, level cap 4,
-  // MIN_MARK_PEN 4 moved into config; FX-P's own print 1d8c9527... was taken with the stale config MIN_MARK_PEN 2 override).
-  mezzo: '20a79de04dd47c7238a047c60346c1908bfee1ea',
-  // FX-J4: re-pinned deliberately - the ground hatch now bakes BASE_SUBDIV x finer and frameShadow re-quantises the stride.
-  shadow: '6bbd150dd2a1197856a1749d02f73d46ec19e777',
-  visibility: 'ef33ad42952a971e66bf301834cf228875c5bcd6',
-  // Added by the config clean-up (cfg2): pinned against the pre-move modules (laws constants, shadow SPACING_FLOOR).
-  // Re-pinned by W3-B: meta gains toneScaleFree and joinTouching, and the dash bands are emitted in order along the ruling.
-  // Re-pinned by FX-J1: the dutyConst MarkSet gains runCapRank and meta.capKey 'ruling' (BAKE_VERSION 4); geometry unchanged.
-  lawsDutyConst: '96ef981cef9c7eaf08ffe18897d6a47468013c16',
-  // Re-pinned by FX-J4: the ground hatch bakes SHADOW.BASE_SUBDIV (3) x finer and frameShadow thins from it.
-  frameShadow: 'e59d97e8f01f245244fc649947565ba85d69b4ec',
-  // Added by W3-B: the faceted baker's constants moved into the FACETED namespace (output byte-identical to the module-local values).
-  facetedBox: '6f1ac4b47d5e2f6519d58ef4ff0baa70d0e26b5f',
-  facetedCross: 'eb49bcd4f2b45329cac6098fd7457f47c8b662a8',
-};
+// Fingerprints, per CPU architecture, in tests/baselines/golden-values/scene3d-surface-lock-config.json. The sha1 covers full-precision
+// floats and V8 Math rounds the last ULP differently on arm64 and x64, so one value holds on one architecture only (see
+// tests/helpers/golden-values.js). Re-pin history:
+// Ladder prints re-pinned after FX-L (shared level-change vertex, true bounds radius) and O3 (sepBarFrac, no minSepFrac);
+// ladderHatch re-pinned again after FX-R (relabel hysteresis and staggered cut fronts).
+// Mezzo print re-pinned after FX-M (the mezzo MarkSet changed on purpose), then after FX-P (p0 x 1.2, level cap 4,
+// MIN_MARK_PEN 4 moved into config; FX-P's own print 1d8c9527... was taken with the stale config MIN_MARK_PEN 2 override).
+// FX-J4: re-pinned deliberately - the ground hatch now bakes BASE_SUBDIV x finer and frameShadow re-quantises the stride.
+// Added by the config clean-up (cfg2): pinned against the pre-move modules (laws constants, shadow SPACING_FLOOR).
+// Re-pinned by W3-B: meta gains toneScaleFree and joinTouching, and the dash bands are emitted in order along the ruling.
+// Re-pinned by FX-J1: the dutyConst MarkSet gains runCapRank and meta.capKey 'ruling' (BAKE_VERSION 4); geometry unchanged.
+// Re-pinned by FX-J4: the ground hatch bakes SHADOW.BASE_SUBDIV (3) x finer and frameShadow thins from it.
+// Added by W3-B: the faceted baker's constants moved into the FACETED namespace (output byte-identical to the module-local values).
+const golden = goldenValues('scene3d-surface-lock-config');
 
 const canon = (v) => {
   if (ArrayBuffer.isView(v)) return `${v.constructor.name}:${Buffer.from(v.buffer, v.byteOffset, v.byteLength).toString('hex')}`;
@@ -94,7 +87,7 @@ describe('SCENE3D_SURFACE_LOCK consolidation', () => {
 
   it.each(Object.keys(bakers))('%s output is byte-identical to the pre-consolidation fingerprint', (name) => {
     const got = fp(bakers[name]());
-    expect(got).toBe(FINGERPRINTS[name]);
+    golden.expect(name, got);
   }, SLOW);
 
   it.each([

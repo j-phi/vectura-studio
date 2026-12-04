@@ -349,33 +349,44 @@
 
     pens.forEach((pen) => {
       const el = document.createElement('div');
-      el.className = 'pen-item flex items-center justify-between bg-vectura-bg border border-vectura-border p-2 mb-2';
+      // pen-menu-ipad: three explicit rows built from the parameter panel's
+      // shared pieces (.ctrl-inp name field, .slider-row > .sld-fx-wrap >
+      // .ctrl-slider + .slider-val chip, .ctrl-sel size select):
+      //   1. [grip][drag/arm icon][name][remove]
+      //   2. [colour][weight slider][weight value]
+      //   3. [pen model][size][ink settings]
+      // The pen-* hook classes are unchanged (bindings and tests use them).
+      el.className = 'pen-item pen-card';
       el.dataset.penId = pen.id;
       el.innerHTML = `
-        <div class="pen-line">
-        <div class="pen-row-a flex items-center gap-2 flex-1 overflow-hidden">
-          <button class="pen-grip" type="button" aria-label="Reorder pen">
+        <div class="pen-line pen-row-a">
+          <button class="pen-grip" type="button" aria-label="Reorder pen" title="Drag to reorder">
             <span class="dot"></span><span class="dot"></span>
             <span class="dot"></span><span class="dot"></span>
             <span class="dot"></span><span class="dot"></span>
           </button>
-          <div class="pen-icon"></div>
+          <div class="pen-icon" title="Drag onto a layer to assign this pen"></div>
           <input
             type="text"
-            class="pen-name-input w-full bg-transparent text-xs text-vectura-text focus:outline-none"
+            class="pen-name-input ctrl-inp"
             value="${escapeHtml(pen.name)}"
+            aria-label="Pen name"
           />
+          <button class="pen-remove" type="button" aria-label="Remove pen" title="Remove pen">✕</button>
         </div>
-        <div class="pen-row-b flex items-center gap-2">
-          <div class="pen-swatch relative w-4 h-4 overflow-hidden rounded-full border border-vectura-border">
+        <div class="pen-row-b">
+          <div class="pen-swatch">
             <input type="color" class="pen-color" value="${pen.color}" aria-label="Pen color">
           </div>
-          <input type="range" min="0.05" max="2" step="0.05" value="${pen.width}" class="pen-width">
-          <input type="number" min="0.05" max="2" step="0.05" value="${pen.width}"
-            class="pen-width-value w-10 bg-transparent text-[10px] text-vectura-muted text-right focus:outline-none"
-            inputmode="decimal" aria-label="Pen stroke weight (mm)">
-          <button class="pen-remove" type="button" aria-label="Remove pen">✕</button>
-        </div>
+          <div class="slider-row pen-slider-row">
+            <div class="sld-fx-wrap">
+              <input type="range" min="0.05" max="2" step="0.05" value="${pen.width}" class="pen-width ctrl-slider"
+                aria-label="Pen stroke weight">
+            </div>
+            <input type="number" min="0.05" max="2" step="0.05" value="${pen.width}"
+              class="pen-width-value slider-val"
+              inputmode="decimal" aria-label="Pen stroke weight (mm)">
+          </div>
         </div>
         <div class="pen-row-c">
           <button class="pen-model-chip" type="button" aria-haspopup="dialog"></button>
@@ -401,6 +412,16 @@
         icon.style.setProperty('--pen-width', pen.width);
         // The coarse-pointer swatch (TUX-041) draws the colour from this variable.
         if (swatch) swatch.style.setProperty('--pen-color', pen.color);
+        // The weight slider paints its filled part from --fill, like the
+        // parameter panel's sliders (UI.Slider sets it on the input and its wrap).
+        const range = el.querySelector('.pen-width');
+        if (range) {
+          const lo = Number(range.min) || 0;
+          const hi = Number(range.max) || 1;
+          const pct = `${Math.max(0, Math.min(100, ((Number(pen.width) - lo) / ((hi - lo) || 1)) * 100))}%`;
+          range.style.setProperty('--fill', pct);
+          if (range.parentElement) range.parentElement.style.setProperty('--fill', pct);
+        }
       };
       applyIcon();
 

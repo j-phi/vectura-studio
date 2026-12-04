@@ -30,7 +30,7 @@
 
   const COPY = {
     editing: 'Editing',
-    changeType: 'Change type',
+    changeType: 'Change effect type',
     step: 'Step 1 / 2',
     pickerTitle: 'Choose an effect',
     resetNote: 'Types in the same group keep the settings they share. Switching to another group resets the settings to defaults; Undo brings them back.',
@@ -90,6 +90,8 @@
     : '');
 
   /* ---------- seed row (Jitter bespoke editor and the envelope share it) ---------- */
+  // Lucide shelving-unit (src/ui/icons.js): the icon-only "Change effect type" button, as on the noise cards.
+  const changeTypeIcon = () => ((Vectura.Icons && Vectura.Icons.misc && Vectura.Icons.misc.shelvingUnit) ? Vectura.Icons.misc.shelvingUnit(16) : '<svg><use href="#mp-ic-pick"/></svg>');
   const diceSvg = () => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.5"/><g fill="currentColor" stroke="none"><circle cx="5.5" cy="5.5" r="1"/><circle cx="10.5" cy="10.5" r="1"/><circle cx="8" cy="8" r="1"/></g></svg>';
   const seedRowHtml = () => `<div class="fx-seed-row" data-fx-seed>${UI.PairedSlider.fieldHtml({ param: 'env:seed', label: COPY.seed, min: 0, max: 9999, step: 1 })}`
     + `<button type="button" class="mp-icon-btn vx-icon-btn fx-seed-dice" data-act="seed-random" title="${esc(COPY.randomize)}" aria-label="${esc(COPY.randomize)}">${diceSvg()}</button></div>`;
@@ -363,7 +365,7 @@
       hdr.className = `mp-editor-hdr vx-editor-hdr${locked ? ' is-locked' : ' is-clickable'}`;
       hdr.innerHTML = `<div class="mp-editor-hdr-left vx-editor-hdr-left"><span class="mp-step-tag vx-step-tag">${esc(COPY.editing)}</span>`
         + `<span class="mp-type-chip vx-type-chip" data-fx-editing-name><span class="mp-chip-dot vx-chip-dot"></span>${esc(name)}</span></div>`
-        + `<button type="button" class="mp-change-cta vx-change-cta" data-act="change-type"${locked ? ' disabled' : ''}><svg><use href="#mp-ic-pick"/></svg> ${esc(COPY.changeType)}</button>`;
+        + `<button type="button" class="mp-change-cta vx-change-cta is-icon" data-act="change-type" aria-label="${esc(COPY.changeType)}" title="${esc(COPY.changeType)}"${locked ? ' disabled' : ''}>${changeTypeIcon()}</button>`;
       if (!locked) {
         const open = (e) => { if (e) e.stopPropagation(); picker = true; render(); };
         hdr.querySelector('[data-act="change-type"]').addEventListener('click', open);

@@ -32,11 +32,21 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 
 #### Changed
 - With Live off, the panel says "Paused until Generate", and the Generate tooltip explains when there is nothing to apply.
+- **Marbling gesture cards match the rest of the panel.** Number fields are sliders with a value box, Rake and Comb Direction and Swirl Twist use the angle dial, and move up, move down and delete are icon buttons (44 px on touch). Values and saved files are unchanged.
+- **Every angle uses the dial.** Plants & L-Systems, Wave Interference, Cellular Mosaic, Differential Growth, Reaction Diffusion and Noise Torus angles, Lissajous Phase, Rings Knot Size and V-Mark Spread, Shape Pack Rotation Step and the fill Poly Rotation Step and L-System Angle Variance now use the dial. Degree values show `°` (not `deg`). Lissajous Phase shows degrees but still stores radians.
+- **Multi-turn dials.** A rotation wider than one turn (Halftone Offset Amount, Marbling Swirl Twist, ±720°) is a compass dial that keeps whole turns as you drag round it.
+- **Live** is now the standard on/off pill switch used by the parameter rows. On touch it was drawn as a circle with a sliding knob. Click, tap, Space or the word "Live" switches it.
+- Per-parameter reset arrows keep a clear gap after the label on every row type. On touch the arrow covered the last letters of the label.
+- Noise cards: Reset and Randomize moved into the card header, left of the eye and the trash.
+- The Change button (noise cards) and Change type button (effect and mirror cards) are now icon buttons with the Lucide shelving-unit icon, in the same colours, named "Change noise type", "Change effect type" and "Change mirror type".
+- **Pens panel.** Pen cards use the parameter panel's controls (name field, filled weight slider with a value chip, select-style model and palette pickers, bordered icon buttons) in three tidy rows. On touch every control is a visible 44 px target, and the docked iPad landscape pane regroups the card instead of overflowing. Desktop: the pen name and drag icon are visible again, and the pen list stays reachable when Paper is open on a short window.
 
 #### Removed
 - **Curve Shape generator.** The generator, its controls, presets, Field Guide entry and the Star, Heart and Rose tools in the Shape flyout are gone. An old file with a Curve Shape layer still opens: that layer is skipped and a warning names it (`Vectura.REMOVED_LAYER_TYPES`).
 
 #### Fixed
+- **Hyphae could draw nothing.** A branch that left the margin lost its last segment, so a source on the edge kept a single point (about 1 seed in 3,000). The exit segment is now kept and cut at the margin, and branches no longer sprout outside it. Hyphae output changes slightly.
+- **Randomize could give a blank or very slow drawing** on Topo, Reaction Diffusion, Marbling, Conformal and Spiralizer. Those settings are now kept in a range that draws.
 - **Add Noise did nothing** on Cellular Mosaic, Differential Growth, Noise Torus, Truchet Tiles, Scale Tessellation and Isometric Voxel Field. The click replaced the existing noise with a throwaway list. Each rack source now resolves its own list.
 - **Noise that did nothing was offered anyway.** Cellular Mosaic reads its Noise Rack only when Size Field is Noise; Truchet Tiles only with the Noise Rack Placement Field; Moire Curtain not in Perspective Tunnel; Halftone only in Glyph Mode with a Noise Channel source. In other settings the Noise section and Add noise are hidden. Noise added earlier stays saved, and a locked note says which setting shows it again. Rules live in `src/config/noise-relevance.js`.
 - **Preset picker clicks were swallowed in Developer Mode** (45 of 45 algorithms), and a built-in preset saved over in the browser applied the bundled values, not the saved ones.
@@ -46,10 +56,14 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 - **Seed sliders stopped at 9999** while new layers use seeds up to 99999. The Petal Designer no longer clamps the seed on the first edit.
 - **The Petal Designer opened on the empty inner band** of a new layer, so its petal-shape sliders did nothing. It now opens on the populated band.
 - **Randomize blanked Truchet Tiles and Reaction Diffusion** on some draws. Randomize keeps its old seed range.
+- **Follow path (Repeat) could not choose a guide layer.** A click on the Guide layer list rebuilt it, so the dropdown closed before a layer could be picked. The list now stays in place and keeps the choice.
+- **A dark fade covered controls in the middle of the left pane on touch** (for example the Radius and Rings fields of a Marbling gesture card). The "more below" scroll cue sat 72 px above the pane bottom, on top of the scroll padding. It now sits on the bottom edge.
+- **iPad number fields closed the keyboard at once.** When the keyboard made the window shorter, an iPad in landscape switched to the phone layout. The panel closed and the field lost focus. The layout now keeps its pre-keyboard height while a field has focus.
 
 #### Tests and CI
 - Control sweep over every algorithm panel (45 types in jsdom, 1,095 controls in a browser run): each control must change params and output, or be listed with a reason in `tests/fixtures/control-sweep-expected.json`.
 - Default-output guard for the 17 deepened generators: 79 geometry signatures (factory Default and bundled presets) must not change.
+- Control-consistency guard: every angle parameter in the registry and in every rendered panel must use the shared dial, degree units must be `°`, and no panel may use a raw number box or bare slider. Exemptions have reasons in `tests/fixtures/control-consistency-exemptions.json`.
 
 #### Known gaps
 - **Controls.** Wavetable Line Gap and Rings Ring Gap do nothing above 1.0 (clamped to the frame). With Live off, SVG export and Save write the old on-canvas drawing. The preset list overflows on short windows. Eight algorithms show "Custom" on a new layer. Cellular Mosaic noise only changes the output when Size Field is Noise. Hankin straps on Penrose P2 leave a few loose ends.

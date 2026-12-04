@@ -22,6 +22,9 @@
     layer:    () => layerSvg(`<rect x="1.5" y="3" width="9" height="7.5" rx=".8"/><line x1="3.5" y1="1.5" x2="8.5" y2="1.5"/>`),
     grpPlus:  () => layerSvg(`<path d="M1 4C1 3 1.7 2.5 2.5 2.5H4.5l1 1.5h4C10.3 4 11 4.7 11 5.5V9c0 .8-.7 1.5-1.5 1.5h-7C1.7 10.5 1 9.8 1 9V4z"/><line x1="6" y1="6" x2="6" y2="9"/><line x1="4.5" y1="7.5" x2="7.5" y2="7.5"/>`),
     caret:    () => layerSvg(`<path d="M4.5 3l3 3-3 3"/>`),
+    // control-consistency: reorder glyphs for card lists (Lucide chevron-up / chevron-down at 12 px).
+    chevronUp:   () => layerSvg(`<path d="M3 7.5l3-3 3 3"/>`),
+    chevronDown: () => layerSvg(`<path d="M3 4.5l3 3 3-3"/>`),
     // TUX-012 touch row affordances: reorder grip (2x3 dots) and the ⋯ more button (3 dots).
     grip:     () => layerSvg(`<g fill="currentColor" stroke="none"><circle cx="4.2" cy="2.8" r=".9"/><circle cx="7.8" cy="2.8" r=".9"/><circle cx="4.2" cy="6" r=".9"/><circle cx="7.8" cy="6" r=".9"/><circle cx="4.2" cy="9.2" r=".9"/><circle cx="7.8" cy="9.2" r=".9"/></g>`),
     more:     () => layerSvg(`<g fill="currentColor" stroke="none"><circle cx="2.5" cy="6" r="1"/><circle cx="6" cy="6" r="1"/><circle cx="9.5" cy="6" r="1"/></g>`),
@@ -143,6 +146,8 @@
   };
 
   const misc = {
+    // Lucide shelving-unit (ISC licence, lucide.dev). The "Change type" control on noise and effect cards.
+    shelvingUnit: (size = 16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-icon="shelving-unit"><path d="M12 12V9a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/><path d="M16 20v-3a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v3"/><path d="M20 22V2"/><path d="M4 12h16"/><path d="M4 20h16"/><path d="M4 2v20"/><path d="M4 4h16"/></svg>`,
     ring: () => `<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5.5"/><circle cx="6.5" cy="6.5" r="3.4"/><circle cx="6.5" cy="6.5" r="1.4"/></svg>`,
   };
 

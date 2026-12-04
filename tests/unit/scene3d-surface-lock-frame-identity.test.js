@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { loadSurfaceLockRuntime, buildSurfaceLockScene } = require('../helpers/surface-lock-scene');
+const { goldenValues } = require('../helpers/golden-values');
 
 // Byte-identity witness for the Level S per-pose frame (U1). The sha256 of the FULL-PRECISION output (points and meta, no
 // rounding) of 30 rotation poses plus every deterministic SL.stats counter are pinned from the tree before the speed-ups
@@ -19,13 +20,12 @@ const hashPaths = (h, paths, ids) => {
   h.update(json.replace(UUID, (u) => { if (!ids.has(u)) ids.set(u, `id${ids.size}`); return ids.get(u); }));
 };
 
-const PINS = {
-  // Re-pinned after U5 (V2_DUTY_SEP 1.0, V2_SCRIB_KEY 0.92 -- an intended Duty Cycle v2 look change; bake v6). Evidence: with the two
-  // constants set back to 1.08 / 1.0 the previous pin (sha 39735090...) reproduced exactly, so U5 is the only cause of the change.
-  dutyCycleSphere: {"sha":"2e7f5e70a59540091e6a5c79ce99cf4dcbc6b4b294627f467f17084a3db4addd","counters":{"sceneFrames":29,"frames":29,"sceneFallbacks":0,"bakeMisses":0,"toneEvals":14458,"verticesIn":1114528,"verticesOut":100418,"runsIn":557264,"runsOut":15852,"culledFacing":552076,"culledGrazing":43313,"culledTone":318510,"culledOccluded":62,"toneRemapPow":0}},
-  defaultSphere: {"sha":"e2eadcb05c81ae93720d2b681707c881da6be824a4017a8e53fbcf0afaded82b","counters":{"sceneFrames":29,"frames":29,"sceneFallbacks":0,"bakeMisses":0,"toneEvals":21639,"verticesIn":1698936,"verticesOut":124066,"runsIn":27028,"runsOut":2879,"culledFacing":845741,"culledGrazing":65732,"culledTone":666545,"culledOccluded":62,"toneRemapPow":0}},
-  twoObjects: {"sha":"967294a47b8fde0911f6665be61acab8c080a55ccb75e2e346393077af0cb457","counters":{"sceneFrames":29,"frames":58,"sceneFallbacks":0,"bakeMisses":0,"toneEvals":36023,"verticesIn":2950344,"verticesOut":227869,"runsIn":68962,"runsOut":6372,"culledFacing":1478637,"culledGrazing":72924,"culledTone":1174363,"culledOccluded":47112,"toneRemapPow":0}},
-};
+// Pins (sha + counters), per CPU architecture, in tests/baselines/golden-values/scene3d-surface-lock-frame-identity.json. The sha256 covers
+// full-precision floats and V8 Math rounds the last ULP differently on arm64 and x64, so one sha holds on one architecture only (the
+// counters are the same on both; see tests/helpers/golden-values.js).
+// Re-pinned after U5 (V2_DUTY_SEP 1.0, V2_SCRIB_KEY 0.92 -- an intended Duty Cycle v2 look change; bake v6). Evidence: with the two
+// constants set back to 1.08 / 1.0 the previous pin (sha 39735090...) reproduced exactly, so U5 is the only cause of the change.
+const golden = goldenValues('scene3d-surface-lock-frame-identity');
 
 describe('SurfaceLock sceneFrame byte-identity witness (U1)', () => {
   let rt; let V; let SL;
@@ -54,8 +54,7 @@ describe('SurfaceLock sceneFrame byte-identity witness (U1)', () => {
     it(`${name}: 30-pose output hash and stats counters are pinned`, () => {
       const got = CASES[name]();
       if (process.env.PIN_PRINT) console.log(`PIN ${name} ${JSON.stringify(got)}`); // eslint-disable-line no-console
-      expect(PINS[name]).toBeTruthy();
-      expect({ sha: got.sha, counters: got.counters }).toEqual(PINS[name]);
+      golden.expect(name, { sha: got.sha, counters: got.counters });
     }, 120000);
   });
 
@@ -75,10 +74,11 @@ describe('SurfaceLock sceneFrame byte-identity witness (U1)', () => {
     try {
       SL.blockSkip.marginRad = -0.6; // skips blocks whose normals still turn up to 0.6 rad toward the camera
       const bad = run({ kind: 'sphere', style: { toneLaw: 'dutyConst' } });
-      expect(bad.sha).not.toBe(PINS.dutyCycleSphere.sha);
       SL.blockSkip.marginRad = was.marginRad; SL.blockSkip.enabled = false;
       const off = run({ kind: 'sphere', style: { toneLaw: 'dutyConst' } });
-      expect(off.sha).toBe(PINS.dutyCycleSphere.sha);
+      // off reproduces the pin (sha and counters), so bad !== off means bad moved off the pin.
+      golden.expect('dutyCycleSphere', { sha: off.sha, counters: off.counters });
+      expect(bad.sha).not.toBe(off.sha);
       expect(off.projected).toBe(off.counters.verticesIn);
     } finally { Object.assign(SL.blockSkip, was); }
   }, 120000);

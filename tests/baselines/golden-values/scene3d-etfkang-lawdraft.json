@@ -1,0 +1,16 @@
+{
+  "arm64": {
+    "sphere/hatch/etfKang/settled": {
+      "hash": "b60a01af",
+      "paths": 197,
+      "pts": 11896
+    }
+  },
+  "x64": {
+    "sphere/hatch/etfKang/settled": {
+      "hash": "c742534c",
+      "paths": 197,
+      "pts": 11896
+    }
+  }
+}

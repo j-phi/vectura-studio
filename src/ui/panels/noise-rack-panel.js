@@ -1972,6 +1972,8 @@
         return control;
       };
 
+      // Lucide shelving-unit: the "change type" glyph shared with the effect cards (src/ui/icons.js).
+      const CHANGE_TYPE_ICON = () => ((window.Vectura.Icons && window.Vectura.Icons.misc && window.Vectura.Icons.misc.shelvingUnit) ? window.Vectura.Icons.misc.shelvingUnit(16) : 'Change');
       const buildSelectControl = (noise, def, idx) => {
         const control = document.createElement('div');
         control.className = 'noise-control';
@@ -2003,10 +2005,10 @@
                 ${infoBtn}
               </div>
             </div>
-            <button type="button" class="fx-type-trigger" data-noise-type-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="${rackLabel(def)}: ${currentLabel}. Change">
+            <button type="button" class="fx-type-trigger" data-noise-type-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="${rackLabel(def)}: ${currentLabel}. Change noise type" title="Change noise type">
               <span class="fx-type-thumb">${UI.NoiseTypeThumbs.thumbSvg(value)}</span>
               <span class="fx-type-meta"><span class="fx-type-name">${currentLabel}</span><span class="fx-type-desc">${descs[value] || ''}</span></span>
-              <span class="fx-type-change" aria-hidden="true">Change</span>
+              <span class="fx-type-change" aria-hidden="true">${CHANGE_TYPE_ICON()}</span>
             </button>
             <select class="sr-only fx-type-select" tabindex="-1" aria-hidden="true" data-noise-type-select>
               ${optionsHtml}
@@ -2780,7 +2782,7 @@
         grip.addEventListener('keyup', (e) => { if (isKeyToggle(e)) { e.preventDefault(); e.stopPropagation(); } });
         grip.addEventListener('click', (e) => { e.stopPropagation(); });
         headerRow.addEventListener('click', (e) => {
-          if (e.target.closest('.noise-grip')) return;
+          if (e.target.closest('.noise-grip, .noise-reset, .noise-rand')) return;
           const act = e.target.closest('[data-act]');
           if (act && headerRow.contains(act)) {
             e.stopPropagation();
@@ -2822,8 +2824,8 @@
         });
         card.appendChild(headerRow);
 
+        // Reset and Randomize sit in the row header, left of the eye and the trash (order: reset, random, eye, trash).
         const tools = document.createElement('div');
-        tools.className = 'noise-tools';
         tools.innerHTML = `
           <button type="button" class="noise-reset mp-icon-btn vx-icon-btn" title="Reset this noise layer to its defaults" aria-label="Reset noise layer">${RESET_SVG}</button>
           <button type="button" class="noise-rand mp-icon-btn vx-icon-btn" title="Surprise me — roll random values for this noise layer." aria-label="Randomize noise layer">${DICE_SVG}</button>
@@ -2879,6 +2881,11 @@
             this.buildControls();
             this.updateFormula();
           };
+        }
+        if (noise.type !== 'imageSource') {
+          const actions = headerRow.querySelector('.noise-actions');
+          const eye = actions && actions.querySelector('[data-act="toggle"]');
+          if (actions) [resetBtn, randBtn].filter(Boolean).forEach((btn) => actions.insertBefore(btn, eye || actions.firstChild));
         }
 
         const controls = document.createElement('div');
@@ -2936,7 +2943,6 @@
           ].map((key) => noiseDefs.find((d) => d.key === key)).filter(Boolean));
           controls.appendChild(buildImageEffectsList(noise));
         } else {
-          controls.appendChild(tools);
           layoutDefs(noiseDefs.filter((d) => (!d.showIf || d.showIf(noise)) && !(d.key === 'blend' && blendIsNoOp(idx))), {
             type: () => controls.appendChild(buildNoiseImageBlock(noise, idx)),
             imageInvertOpacity: () => controls.appendChild(buildImageEffectsList(noise)),

@@ -67,10 +67,38 @@
   function touchDialValue(start, dx, mode, min, max) {
     const v = Math.round(start + dx * TOUCH_DIAL_DEG_PER_PX);
     if (mode === 'range') return Math.max(min, Math.min(max, v));
+    // control-consistency: a multi-turn domain (e.g. a +-720 twist) keeps counting past a full turn.
+    if (Number.isFinite(min) && Number.isFinite(max) && max - min > 360) return Math.max(min, Math.min(max, v));
     if (Number.isFinite(min) && Number.isFinite(max) && max - min < 360) return wrapToDomain(v, min, max);
     // A signed full-circle domain (-180..180) folds into [min, min + 360); 0..360 folds exactly as before.
     const lo = Number.isFinite(min) && min < 0 ? min : 0;
     return ((((v - lo) % 360) + 360) % 360) + lo;
+  }
+
+  // control-consistency: a multi-turn domain (span > 360, e.g. a +-720 twist). The pointer gives a bearing in
+  // 0..359; the value takes the 360-degree twin of that bearing nearest the current value, so dragging round
+  // the dial counts on through whole turns instead of snapping back into the first turn.
+  function nearestTurn(bearing, current, min, max) {
+    const cur = Number.isFinite(current) ? current : 0;
+    const k = Math.round((cur - bearing) / 360);
+    return clampNum(bearing + k * 360, min, max);
+  }
+
+  // control-consistency: THE rule for which parameters get the dial, shared by the algorithm panel, the card
+  // controls and the Marbling gesture editor. `angle` defs and degree `range` defs ('°' unit or a "(°)" label)
+  // get a dial: a compass for full-circle and multi-turn spans, the Mirror-style range gauge for spans of 180
+  // or less. `cfg` is the display config ({ min, max }); it defaults to the def's display or stored bounds.
+  // Returns 'compass' | 'range' | null (null = a plain slider).
+  function modeForDef(def, cfg) {
+    if (!def || def.noDial) return null;
+    const isDeg = def.type === 'range' && (def.displayUnit === '\u00b0' || /\(\u00b0\)\s*$/.test(def.label || ''));
+    if (def.type !== 'angle' && !isDeg) return null;
+    const min = cfg && cfg.min !== undefined ? cfg.min : (def.displayMin !== undefined ? def.displayMin : def.min);
+    const max = cfg && cfg.max !== undefined ? cfg.max : (def.displayMax !== undefined ? def.displayMax : def.max);
+    const span = max - min;
+    if (def.dialMode === 'range') return span <= 180 ? 'range' : null;
+    if (def.type === 'angle' || span >= 360) return 'compass';
+    return span <= 180 ? 'range' : null;
   }
 
   function dialRangeMeta(dial) {
@@ -225,6 +253,7 @@
           if (off) v = ((v - off) % 360 + 360) % 360;
           const cm = compassMeta(dial);
           if (cm.max - cm.min < 360) v = wrapToDomain(v, cm.min, cm.max); // 0..180: the far side saturates to the nearest edge
+          else if (cm.max - cm.min > 360) v = nearestTurn(v, +slider.value, cm.min, cm.max); // multi-turn: keep whole turns
           else if (cm.min < 0 && v > cm.max) v -= 360; // signed domain: 270 deg reads as -90
         }
         if (+slider.value === v) return;
@@ -400,8 +429,8 @@
   }
 
   UI.DialSlider = {
-    html, faceHtml, bind, sync, mount,
-    pointToAngleDeg, wrapToDomain, touchDialValue, TOUCH_DIAL_DEG_PER_PX,
+    html, faceHtml, bind, sync, mount, modeForDef,
+    pointToAngleDeg, wrapToDomain, touchDialValue, nearestTurn, TOUCH_DIAL_DEG_PER_PX,
     dialRangeMeta, rangePinAngle, rangeValueFromCompass, fireDialBlip,
   };
 })();

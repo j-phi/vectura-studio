@@ -2078,16 +2078,12 @@
     // old AngleDial was; the half-circle gauge ('range') is an explicit opt-in (`def.dialMode: 'range'`) or a
     // degree-valued `range` def (a width or elevation, which never had a compass to match). Spans wider than a
     // full turn (e.g. +-720 spin amounts) stay plain sliders.
+    // control-consistency: the rule itself lives in UI.DialSlider.modeForDef so the gesture editor and the
+    // registry guard (tests/unit/control-consistency-registry.test.js) share it. Spans wider than a full turn
+    // (a +-720 twist or spin) are multi-turn compass dials that keep whole turns.
     const dialModeFor = (def) => {
-      if (!def || def.noDial || !UI.DialSlider) return null;
-      const isDeg = def.type === 'range' && (def.displayUnit === '°' || /\(°\)\s*$/.test(def.label || ''));
-      if (def.type !== 'angle' && !isDeg) return null;
-      const { min, max } = getDisplayConfig(def);
-      const span = max - min;
-      if (span > 360) return null;
-      if (def.dialMode === 'range') return span <= 180 ? 'range' : null;
-      if (def.type === 'angle' || span === 360) return 'compass';
-      return span <= 180 ? 'range' : null;
+      if (!def || def.noDial || !UI.DialSlider || !UI.DialSlider.modeForDef) return null;
+      return UI.DialSlider.modeForDef(def, getDisplayConfig(def));
     };
 
     // layer-effects W5 (POL): a card control (Pendulum, Petalis shading) keeps its own label row (with the (i)
@@ -2721,9 +2717,10 @@
               this.buildControls();
             },
             pushHistory: () => { if (this.app.pushHistory) this.app.pushHistory(); },
-            live: () => {
+            // preview=true for a drag step (light regen), false for the commit.
+            live: (preview) => {
               this.storeLayerParams(layer);
-              this.app.regen();
+              this.app.regen(preview ? { preview: true } : undefined);
             },
           });
         }
@@ -5045,6 +5042,8 @@
       const result = renderDefBase(def, targetEl);
       if (def && def.type !== 'section' && def.type !== 'sectionHint') {
         const added = Array.from(target.children).slice(before);
+        // control-consistency: name the row after its param so audits and tests can find it (UI-only marker).
+        if (def.id) added.forEach((el) => { if (el.dataset && !el.dataset.controlId) el.dataset.controlId = def.id; });
         if (added.length) markModified(def, added);
       }
       return result;

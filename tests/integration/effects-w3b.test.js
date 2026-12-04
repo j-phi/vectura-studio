@@ -131,4 +131,33 @@ describe('Wave 3 effects B: Follow path, Duplicator', () => {
     expect(values).toContain(other);
     expect(values).not.toContain(id);
   });
+  test('Follow path guide-layer picker survives a click and commits the chosen layer', async () => {
+    const other = engine.addShapeLayer('Pick me', wave());
+    const id = engine.addShapeLayer('W3B choose', wave());
+    select(id);
+    cmds.run('add', { ownerIds: [id], type: 'followpath' });
+    const e = engine.getLayerById(id).effects.slice(-1)[0];
+    cmds.editParams(id, e.id, (p) => { p.guide = 'layer'; }, { preview: false });
+    cmds.select(id, e.id);
+    app.ui.buildControls();
+    doc.getElementById('fx-tab-effects').click();
+    await wait();
+    const pick = () => doc.querySelector('#left-section-effects .fx-guide-select');
+    const sel = pick();
+    expect(sel).toBeTruthy();
+    // A mouse click opens the native dropdown: the picker must not be rebuilt under it.
+    sel.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true }));
+    sel.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+    await wait(40);
+    expect(pick()).toBe(sel);
+    // Choosing fires input then change on the same element; the choice reaches the params and the picker keeps it.
+    sel.value = other;
+    sel.dispatchEvent(new win.Event('input', { bubbles: true }));
+    expect(pick()).toBe(sel);
+    sel.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await wait();
+    const fx = engine.getLayerById(id).effects.find((x) => x.id === e.id);
+    expect(fx.params.guideLayerId).toBe(other);
+    expect(pick().value).toBe(other);
+  });
 });
