@@ -32,6 +32,7 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 
 #### Changed
 - With Live off, the panel says "Paused until Generate", and the Generate tooltip explains when there is nothing to apply.
+- **Pens panel.** Pen cards use the parameter panel's controls (name field, filled weight slider with a value chip, select-style model and palette pickers, bordered icon buttons) in three tidy rows. On touch every control is a visible 44 px target, and the docked iPad landscape pane regroups the card instead of overflowing. Desktop: the pen name and drag icon are visible again, and the pen list stays reachable when Paper is open on a short window.
 
 #### Removed
 - **Curve Shape generator.** The generator, its controls, presets, Field Guide entry and the Star, Heart and Rose tools in the Shape flyout are gone. An old file with a Curve Shape layer still opens: that layer is skipped and a warning names it (`Vectura.REMOVED_LAYER_TYPES`).
