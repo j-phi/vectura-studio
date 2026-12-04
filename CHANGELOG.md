@@ -32,6 +32,9 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 
 #### Changed
 - With Live off, the panel says "Paused until Generate", and the Generate tooltip explains when there is nothing to apply.
+- **Marbling gesture cards match the rest of the panel.** Number fields are sliders with a value box, Rake and Comb Direction and Swirl Twist use the angle dial, and move up, move down and delete are icon buttons (44 px on touch). Values and saved files are unchanged.
+- **Every angle uses the dial.** Plants & L-Systems, Wave Interference, Cellular Mosaic, Differential Growth, Reaction Diffusion and Noise Torus angles, Lissajous Phase, Rings Knot Size and V-Mark Spread, Shape Pack Rotation Step and the fill Poly Rotation Step and L-System Angle Variance now use the dial. Degree values show `°` (not `deg`). Lissajous Phase shows degrees but still stores radians.
+- **Multi-turn dials.** A rotation wider than one turn (Halftone Offset Amount, Marbling Swirl Twist, ±720°) is a compass dial that keeps whole turns as you drag round it.
 
 #### Removed
 - **Curve Shape generator.** The generator, its controls, presets, Field Guide entry and the Star, Heart and Rose tools in the Shape flyout are gone. An old file with a Curve Shape layer still opens: that layer is skipped and a warning names it (`Vectura.REMOVED_LAYER_TYPES`).
@@ -50,6 +53,7 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 #### Tests and CI
 - Control sweep over every algorithm panel (45 types in jsdom, 1,095 controls in a browser run): each control must change params and output, or be listed with a reason in `tests/fixtures/control-sweep-expected.json`.
 - Default-output guard for the 17 deepened generators: 79 geometry signatures (factory Default and bundled presets) must not change.
+- Control-consistency guard: every angle parameter in the registry and in every rendered panel must use the shared dial, degree units must be `°`, and no panel may use a raw number box or bare slider. Exemptions have reasons in `tests/fixtures/control-consistency-exemptions.json`.
 
 #### Known gaps
 - **Controls.** Wavetable Line Gap and Rings Ring Gap do nothing above 1.0 (clamped to the frame). With Live off, SVG export and Save write the old on-canvas drawing. The preset list overflows on short windows. Eight algorithms show "Custom" on a new layer. Cellular Mosaic noise only changes the output when Size Field is Noise. Hankin straps on Penrose P2 leave a few loose ends.

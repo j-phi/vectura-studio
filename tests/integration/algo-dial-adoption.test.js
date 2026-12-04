@@ -75,8 +75,23 @@ describe('algorithm panels adopt DialSlider', () => {
     expect(DialSlider.touchDialValue(0, -10, 'compass')).toBe(355);
   });
 
-  test('a +-720 spin amount stays a plain slider (a dial cannot show it)', async () => {
+  // control-consistency: a +-720 spin amount is a multi-turn compass dial. The slider spans the full range and
+  // a drag round the dial keeps whole turns (it used to stay a plain slider because a dial wrapped at 360).
+  test('a +-720 spin amount is a multi-turn compass dial that keeps whole turns', async () => {
     await setup('halftone');
-    expect(dialFor('dotSpinAmount')).toBeNull();
+    const dial = dialFor('dotSpinAmount');
+    expect(dial).toBeTruthy();
+    expect(dial.getAttribute('aria-valuemin')).toBe('-720');
+    expect(dial.getAttribute('aria-valuemax')).toBe('720');
+    expect(dial.dataset.dialMode || 'compass').toBe('compass');
+    const { DialSlider } = window.Vectura.UI;
+    expect(DialSlider.modeForDef({ type: 'range', min: -720, max: 720, displayUnit: '°' })).toBe('compass');
+    // Bearing 30 near a current value of 400 is 390 (second turn), not 30; near -350 it is -330.
+    expect(DialSlider.nearestTurn(30, 400, -720, 720)).toBe(390);
+    expect(DialSlider.nearestTurn(30, -350, -720, 720)).toBe(-330);
+    expect(DialSlider.nearestTurn(350, 715, -720, 720)).toBe(710);
+    expect(DialSlider.nearestTurn(10, 715, -720, 720)).toBe(720); // clamped at the end of the span
+    // Touch fine drag counts on past a full turn instead of wrapping.
+    expect(DialSlider.touchDialValue(350, 40, 'compass', -720, 720)).toBe(370);
   });
 });

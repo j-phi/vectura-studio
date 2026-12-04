@@ -29,7 +29,7 @@
         fields: [
           { key: 'x', label: 'X', min: -200, max: 200, step: 1, unit: 'mm' },
           { key: 'y', label: 'Y', min: -150, max: 150, step: 1, unit: 'mm' },
-          { key: 'angle', label: 'Direction', min: -180, max: 180, step: 1, unit: 'deg' },
+          { key: 'angle', label: 'Direction', min: -180, max: 180, step: 1, unit: '\u00b0' },
           { key: 'alpha', label: 'Pull', min: -200, max: 200, step: 1, unit: 'mm' },
           { key: 'lambda', label: 'Falloff', min: 0.5, max: 80, step: 0.5, unit: 'mm' },
         ],
@@ -41,7 +41,7 @@
         fields: [
           { key: 'x', label: 'X', min: -200, max: 200, step: 1, unit: 'mm' },
           { key: 'y', label: 'Y', min: -150, max: 150, step: 1, unit: 'mm' },
-          { key: 'angle', label: 'Direction', min: -180, max: 180, step: 1, unit: 'deg' },
+          { key: 'angle', label: 'Direction', min: -180, max: 180, step: 1, unit: '\u00b0' },
           { key: 'alpha', label: 'Pull', min: -200, max: 200, step: 1, unit: 'mm' },
           { key: 'spacing', label: 'Tine Spacing', min: 2, max: 60, step: 0.5, unit: 'mm' },
           { key: 'tines', label: 'Tines', min: 1, max: 24, step: 1, unit: '' },
@@ -54,7 +54,7 @@
         fields: [
           { key: 'x', label: 'X', min: -200, max: 200, step: 1, unit: 'mm' },
           { key: 'y', label: 'Y', min: -150, max: 150, step: 1, unit: 'mm' },
-          { key: 'angle', label: 'Twist', min: -720, max: 720, step: 5, unit: 'deg' },
+          { key: 'angle', label: 'Twist', min: -720, max: 720, step: 5, unit: '\u00b0' },
           { key: 'radius', label: 'Radius', min: 5, max: 200, step: 1, unit: 'mm' },
         ],
       },

@@ -372,6 +372,7 @@
         min: -45,
         max: 45,
         step: 0.5,
+        displayUnit: '°',
         showIf: (p) => isActive(p) && !!caps(p).polyRotationStep,
         infoKey: `${descKeyPrefix}.polyRotationStep`,
       },
@@ -550,7 +551,7 @@
       // B6 L-System
       { id: lsysPresetParam, label: 'Preset', type: 'select', options: [{ value: 'coral', label: 'Coral' }, { value: 'lichen', label: 'Lichen' }, { value: 'plant', label: 'Plant' }, { value: 'dendritic', label: 'Dendritic' }, { value: 'algae', label: 'Algae' }], showIf: (p) => isActive(p) && !!caps(p).lsysPreset, infoKey: `${descKeyPrefix}.lsysPreset` },
       { id: lsysIterationsParam, label: 'Iterations', type: 'range', min: 1, max: 6, step: 1, showIf: (p) => isActive(p) && !!caps(p).lsysIterations, infoKey: `${descKeyPrefix}.lsysIterations` },
-      { id: lsysAngleVarianceParam, label: 'Angle Variance', type: 'range', min: 0, max: 30, step: 0.5, showIf: (p) => isActive(p) && !!caps(p).lsysAngleVariance, infoKey: `${descKeyPrefix}.lsysAngleVariance` },
+      { id: lsysAngleVarianceParam, label: 'Angle Variance', type: 'range', min: 0, max: 30, step: 0.5, displayUnit: '°', showIf: (p) => isActive(p) && !!caps(p).lsysAngleVariance, infoKey: `${descKeyPrefix}.lsysAngleVariance` },
       { id: lsysSeedParam, label: 'Seed', type: 'range', min: 0, max: 999, step: 1, showIf: (p) => isActive(p) && !!caps(p).lsysSeed, infoKey: `${descKeyPrefix}.lsysSeed` },
       { id: lsysScaleParam, label: 'Scale', type: 'range', min: 0.2, max: 5, step: 0.05, showIf: (p) => isActive(p) && !!caps(p).lsysScale, infoKey: `${descKeyPrefix}.lsysScale` },
       // B7 Halftone

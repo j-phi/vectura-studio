@@ -1,4 +1,7 @@
-/* w2-gen-c: Marbling gesture list editor (add, edit numbers, reorder, delete, undo last). */
+/* w2-gen-c: Marbling gesture list editor (add, edit fields, reorder, delete, undo last). */
+/* control-consistency: every gesture field is a shared panel control. Numbers are UI.Slider rows (slider + value
+ * box), angles are UI.DialSlider rows (the same dial as every other angle), and the card actions are the shared
+ * vx-icon-btn glyph buttons. Values, keys and the gesture list format are unchanged. */
 (() => {
   const G = typeof window !== 'undefined' ? window : globalThis;
   const Vectura = (G.Vectura = G.Vectura || {});
@@ -11,9 +14,65 @@
     if (text !== undefined) el.textContent = text;
     return el;
   };
-  const BTN = 'border border-vectura-border px-2 hover:bg-vectura-border text-vectura-accent transition-colors';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // The algorithm panel's own select and action-button classes (algo-config-panel.js select / actionButton).
+  const SELECT_CLS = 'w-full bg-vectura-bg border border-vectura-border p-2 text-xs focus:outline-none focus:border-vectura-accent';
+  const ACTION_CLS = 'text-xs border border-vectura-border px-2 py-2 hover:bg-vectura-border text-vectura-accent transition-colors';
 
-  // hooks: { commit() rebuilds the panel after structural edits, live() regenerates in place,
+  const ICONS = {
+    up: () => (Vectura.Icons?.layer?.chevronUp ? Vectura.Icons.layer.chevronUp() : ''),
+    down: () => (Vectura.Icons?.layer?.chevronDown ? Vectura.Icons.layer.chevronDown() : ''),
+    del: () => (Vectura.Icons?.layer?.trash ? Vectura.Icons.layer.trash() : ''),
+  };
+
+  const clampTo = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const roundTo = (v, step) => {
+    if (!(step > 0)) return v;
+    const dec = (String(step).split('.')[1] || '').length;
+    return Number((Math.round(v / step) * step).toFixed(dec));
+  };
+
+  // One gesture field as a standard panel control row. `onLive(v)` previews a drag step; `onCommit(v)` lands it.
+  const mountField = (card, index, field, value, defaultValue, { onLive, onCommit }) => {
+    const unit = field.unit || '';
+    const fieldDef = { type: 'range', min: field.min, max: field.max, step: field.step, displayUnit: unit };
+    const dialMode = UI.DialSlider && UI.DialSlider.modeForDef ? UI.DialSlider.modeForDef(fieldDef) : null;
+    const row = mk('div', 'w2gc-field');
+    row.setAttribute('data-field', field.key);
+    if (dialMode) {
+      row.classList.add('algo-dial');
+      const slot = mk('div', 'vx-root');
+      row.appendChild(slot);
+      card.appendChild(row);
+      const param = `gesture-${index}-${field.key}`;
+      UI.DialSlider.mount(slot, {
+        param, label: field.label, ariaLabel: `${field.label} (gesture ${index + 1})`,
+        value, min: field.min, max: field.max, step: field.step,
+        fmt: field.step >= 1 ? 'deg' : undefined, mode: dialMode, defaultValue,
+        onChange: (v) => onLive(v),
+        onCommit: (v) => onCommit(v),
+      });
+      // The DialSlider row prints the label beside the slider; keep the panel's .control-label class on it.
+      const lbl = slot.querySelector('.vx-field-lbl');
+      if (lbl && !lbl.querySelector('.control-label')) lbl.innerHTML = `<span class="control-label">${esc(field.label)}</span>`;
+      return row;
+    }
+    row.innerHTML = `<div class="flex items-center gap-2 mb-1"><label class="control-label mb-0">${esc(field.label)}</label></div>`;
+    card.appendChild(row);
+    const precision = (String(field.step).split('.')[1] || '').length;
+    UI.Slider(row, {
+      value, min: field.min, max: field.max, step: field.step, precision,
+      ariaLabel: `${field.label} (gesture ${index + 1})`,
+      defaultValue,
+      format: (v) => `${Number(v).toFixed(precision)}${unit}`,
+      parse: (text) => parseFloat(String(text).replace(unit, '')),
+      onChange: (v) => onLive(v),
+      onCommit: (v) => onCommit(v),
+    });
+    return row;
+  };
+
+  // hooks: { commit() rebuilds the panel after structural edits, live(preview) regenerates in place,
   // pushHistory() snapshots for undo }.
   W2GenC.mountMarblingGestures = (target, layer, hooks) => {
     const M = Vectura.MarblingMath;
@@ -30,88 +89,89 @@
 
     const root = mk('div', 'w2gc-gestures mb-4');
     root.setAttribute('data-w2gc', 'marbling-gestures');
-    const head = mk('div', 'text-[10px] text-vectura-muted mb-2', `${list.length} of ${cfg.maxGestures} gestures, replayed in order.`);
-    root.appendChild(head);
+    root.appendChild(mk('div', 'control-section-hint', `${list.length} of ${cfg.maxGestures} gestures, replayed in order.`));
 
     if (!list.length) root.appendChild(mk('div', 'control-section-hint', 'No gestures yet. Add a drop to put ink on the tray.'));
 
     list.forEach((op, index) => {
       const spec = cfg.gestures[op.type];
       if (!spec) return;
-      const card = mk('div', 'w2gc-card border border-vectura-border mb-2 p-2');
+      const card = mk('div', 'w2gc-card vx-root');
       card.setAttribute('data-gesture-index', String(index));
-      const bar = mk('div', 'flex items-center justify-between mb-1');
-      bar.appendChild(mk('span', 'text-xs text-vectura-accent', `${index + 1}. ${spec.label}`));
-      const btns = mk('div', 'flex gap-1');
-      const addBtn = (label, aria, onClick, disabled) => {
-        const b = mk('button', `${BTN} w2gc-btn text-xs`, label);
+      const bar = mk('div', 'w2gc-card-head');
+      bar.appendChild(mk('span', 'w2gc-card-title', `${index + 1}. ${spec.label}`));
+      const btns = mk('div', 'w2gc-card-actions');
+      const addBtn = (act, icon, aria, onClick, disabled, danger) => {
+        const b = mk('button', `vx-icon-btn w2gc-btn${danger ? ' vx-icon-danger' : ''}`);
         b.type = 'button';
+        b.innerHTML = icon;
+        b.title = aria;
         b.setAttribute('aria-label', aria);
-        if (disabled) { b.disabled = true; b.style.opacity = '0.4'; }
+        b.setAttribute('data-gesture-act', act);
+        if (disabled) b.disabled = true;
         b.onclick = onClick;
         btns.appendChild(b);
       };
-      addBtn('↑', `Move gesture ${index + 1} up`, () => setList(M.moveGesture(list, index, -1)), index === 0);
-      addBtn('↓', `Move gesture ${index + 1} down`, () => setList(M.moveGesture(list, index, 1)), index === list.length - 1);
-      addBtn('×', `Delete gesture ${index + 1}`, () => setList(M.removeAt(list, index)));
+      addBtn('up', ICONS.up(), `Move gesture ${index + 1} up`, () => setList(M.moveGesture(list, index, -1)), index === 0);
+      addBtn('down', ICONS.down(), `Move gesture ${index + 1} down`, () => setList(M.moveGesture(list, index, 1)), index === list.length - 1);
+      addBtn('delete', ICONS.del(), `Delete gesture ${index + 1}`, () => setList(M.removeAt(list, index)), false, true);
       bar.appendChild(btns);
       card.appendChild(bar);
 
-      const grid = mk('div', 'grid grid-cols-2 gap-x-2 gap-y-1');
       spec.fields.forEach((field) => {
-        const cell = mk('label', 'flex flex-col text-[10px] text-vectura-muted');
-        cell.appendChild(mk('span', '', field.unit ? `${field.label} (${field.unit})` : field.label));
-        const input = document.createElement('input');
-        input.type = 'number';
-        input.min = String(field.min);
-        input.max = String(field.max);
-        input.step = String(field.step);
-        input.value = String(op[field.key] ?? spec.defaults[field.key]);
-        input.setAttribute('data-field', field.key);
-        input.className = 'w2gc-num bg-vectura-bg border border-vectura-border p-1 text-xs text-vectura-text focus:outline-none focus:border-vectura-accent';
+        // One history entry per drag or edit session: the first live step (or a bare commit) pushes it.
         let pushed = false;
-        input.addEventListener('focus', () => { pushed = false; });
-        input.addEventListener('input', () => {
-          const v = Number(input.value);
-          if (!Number.isFinite(v)) return;
-          if (!pushed) { hooks.pushHistory(); pushed = true; }
-          op[field.key] = Math.max(field.min, Math.min(field.max, v));
-          hooks.live();
+        const write = (v) => {
+          if (!Number.isFinite(v)) return false;
+          op[field.key] = clampTo(roundTo(v, field.step), field.min, field.max);
+          return true;
+        };
+        mountField(card, index, field, op[field.key] ?? spec.defaults[field.key], spec.defaults[field.key], {
+          onLive: (v) => {
+            if (!pushed) { hooks.pushHistory(); pushed = true; }
+            if (write(v)) hooks.live(true);
+          },
+          onCommit: (v) => {
+            if (!pushed) hooks.pushHistory();
+            pushed = false;
+            if (write(v)) hooks.live(false);
+          },
         });
-        cell.appendChild(input);
-        grid.appendChild(cell);
       });
-      card.appendChild(grid);
       root.appendChild(card);
     });
 
-    const actions = mk('div', 'flex items-center gap-2 mt-2');
+    const addRow = mk('div', 'w2gc-add mb-2');
+    addRow.innerHTML = '<div class="flex items-center gap-2 mb-1"><label class="control-label mb-0">Add Gesture</label></div>';
+    const actions = mk('div', 'w2gc-add-row');
     const select = document.createElement('select');
-    select.className = 'w2gc-type flex-1 bg-vectura-bg border border-vectura-border p-1 text-xs focus:outline-none focus:border-vectura-accent';
+    select.className = `w2gc-type ${SELECT_CLS}`;
     select.setAttribute('data-w2gc', 'gesture-type');
+    select.setAttribute('aria-label', 'Gesture type');
     cfg.gestureOrder.forEach((type) => {
       const o = document.createElement('option');
       o.value = type;
       o.textContent = cfg.gestures[type].label;
       select.appendChild(o);
     });
-    const hint = mk('div', 'text-[10px] text-vectura-muted mt-1', cfg.gestures[select.value].hint);
+    const hint = mk('div', 'control-section-hint mt-1', cfg.gestures[select.value].hint);
     select.onchange = () => { hint.textContent = cfg.gestures[select.value].hint; };
-    const add = mk('button', `${BTN} w2gc-action text-xs`, 'Add Gesture');
+    const add = mk('button', `${ACTION_CLS} w2gc-action`, 'Add');
     add.type = 'button';
     add.setAttribute('data-w2gc', 'add-gesture');
+    add.setAttribute('aria-label', 'Add gesture');
     add.disabled = list.length >= cfg.maxGestures;
     add.onclick = () => setList(M.addGesture(list, select.value));
     actions.appendChild(select);
     actions.appendChild(add);
-    root.appendChild(actions);
-    root.appendChild(hint);
+    addRow.appendChild(actions);
+    addRow.appendChild(hint);
+    root.appendChild(addRow);
 
-    const undo = mk('button', `${BTN} w2gc-action w-full text-xs mt-2`, 'Undo Last Gesture');
+    const undo = mk('button', `${ACTION_CLS} w2gc-action w-full`, 'Undo Last Gesture');
     undo.type = 'button';
     undo.setAttribute('data-w2gc', 'undo-gesture');
     undo.disabled = !list.length;
-    if (!list.length) undo.style.opacity = '0.4';
     undo.onclick = () => setList(M.undoLast(list));
     root.appendChild(undo);
 

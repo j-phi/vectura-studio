@@ -21227,3 +21227,32 @@ body.touch-ui :is(.ink-speed-input, .ink-speed-all, .ink-speed-reset) { min-heig
   border-radius: 6px;
   padding: 0.45rem 0.6rem;
 }
+
+/* control-consistency */
+/* Marbling gesture cards (src/ui/panels/w2-gen-c-panels.js): the card frame matches the Noise rack card, the
+ * fields are the shared slider and dial rows, and the reorder/delete actions are the shared vx-icon-btn glyphs.
+ * Desktop buttons keep the 28 px .w2gc-btn floor; touch gets the 44 px target (rule in w3-touchfix above). */
+.w2gc-gestures .w2gc-card {
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 8px;
+  background: var(--ui-workspace);
+  gap: 8px;
+}
+.w2gc-gestures .w2gc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.w2gc-gestures .w2gc-card-title {
+  font-size: 11px; font-weight: 600; color: var(--ui-text);
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.w2gc-gestures .w2gc-card-actions { display: flex; gap: 2px; flex: none; }
+.w2gc-gestures .w2gc-card .vx-icon-btn:disabled { opacity: 0.35; cursor: default; background: none; }
+.w2gc-gestures .w2gc-field { min-width: 0; }
+.w2gc-gestures .w2gc-add-row { display: flex; align-items: stretch; gap: 8px; }
+.w2gc-gestures .w2gc-add-row select { flex: 1 1 auto; min-width: 0; }
+.w2gc-gestures .w2gc-action:disabled { opacity: 0.4; cursor: default; }
+body.touch-ui .w2gc-gestures .w2gc-card .vx-icon-btn {
+  width: var(--touch-target-min); height: var(--touch-target-min);
+  min-width: var(--touch-target-min); min-height: var(--touch-target-min);
+}
+/* end control-consistency */
