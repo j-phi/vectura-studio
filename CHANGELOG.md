@@ -49,6 +49,7 @@ Eleven feature lanes and four fix lanes landed: two new effects, Image Trace reg
 - **Seed sliders stopped at 9999** while new layers use seeds up to 99999. The Petal Designer no longer clamps the seed on the first edit.
 - **The Petal Designer opened on the empty inner band** of a new layer, so its petal-shape sliders did nothing. It now opens on the populated band.
 - **Randomize blanked Truchet Tiles and Reaction Diffusion** on some draws. Randomize keeps its old seed range.
+- **A dark fade covered controls in the middle of the left pane on touch** (for example the Radius and Rings fields of a Marbling gesture card). The "more below" scroll cue sat 72 px above the pane bottom, on top of the scroll padding. It now sits on the bottom edge.
 
 #### Tests and CI
 - Control sweep over every algorithm panel (45 types in jsdom, 1,095 controls in a browser run): each control must change params and output, or be listed with a reason in `tests/fixtures/control-sweep-expected.json`.

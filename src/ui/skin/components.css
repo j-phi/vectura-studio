@@ -16984,6 +16984,17 @@ body.touch-ui :is(#left-panel-content, .right-tab-panel, .bottom-pane-body, .too
 body.touch-ui :is(#left-panel-content, .right-tab-panel, .bottom-pane-body, .tool-drawer-body)[data-scroll-cue~="below"]::after { opacity: 1; }
 /* === END TUX-041 Q22 === */
 
+/* gesture-card-fade
+ * A sticky bottom: 0 resolves against the scroller's content box, so it sits above the bottom padding. The left pane has
+ * 72 px of scroll room on coarse pointers (and --kb-inset while the keyboard is open). That floated the "more below" fade
+ * 72 px up the pane, over live controls (Marbling gesture cards, noise and effect cards). Offset the fade by the same
+ * padding so it hugs the visible bottom edge. */
+@media (pointer: coarse) {
+  body.touch-ui #left-panel-content::after { bottom: -72px; }
+}
+html.kb-open body.touch-ui #left-panel-content::after { bottom: calc(-1 * var(--kb-inset, 0px)); }
+/* === END gesture-card-fade === */
+
 /* === TUX-041 slice B5: Scene3D, Petal Designer, Pattern designer ===
  * Every target on these three surfaces is at least --touch-target-min in both axes on coarse pointers. Boxes grow for real where the
  * layout can take it; the small visuals (info dots, switches) keep their size and take a centred ::before inside a 44 px row.
