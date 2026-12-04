@@ -1,0 +1,26 @@
+{
+  "arm64": {
+    "facetedBox": "6f1ac4b47d5e2f6519d58ef4ff0baa70d0e26b5f",
+    "facetedCross": "eb49bcd4f2b45329cac6098fd7457f47c8b662a8",
+    "frameShadow": "5addafcf671b789ee95d31ee7797c7e2fc99075d",
+    "ladderContour": "94b0c9110797cdedc223b240d65b384620c8e338",
+    "ladderHatch": "b2cc8bb214a8d3af2e6fbac50ee8826f13bd5b8d",
+    "ladderStipple": "575f5b4b3315e4818f78478dba5f00510d5572de",
+    "lawsDutyConst": "b12b667b3c653555334d2d886e22bc1f7cffc6ca",
+    "mezzo": "8ec9b93fdfe63818e699176f15fe2d8e389f96d4",
+    "shadow": "6bbd150dd2a1197856a1749d02f73d46ec19e777",
+    "visibility": "897bce0ed762a6ee75669e8e55947d73c45b4355"
+  },
+  "x64": {
+    "facetedBox": "6f1ac4b47d5e2f6519d58ef4ff0baa70d0e26b5f",
+    "facetedCross": "eb49bcd4f2b45329cac6098fd7457f47c8b662a8",
+    "frameShadow": "e59d97e8f01f245244fc649947565ba85d69b4ec",
+    "ladderContour": "9b11ca1c20822af6865da8937e76d77b433bb60f",
+    "ladderHatch": "e631390b04d6f059a49bb7f5f4cf7f741963d111",
+    "ladderStipple": "575f5b4b3315e4818f78478dba5f00510d5572de",
+    "lawsDutyConst": "96ef981cef9c7eaf08ffe18897d6a47468013c16",
+    "mezzo": "20a79de04dd47c7238a047c60346c1908bfee1ea",
+    "shadow": "6bbd150dd2a1197856a1749d02f73d46ec19e777",
+    "visibility": "ef33ad42952a971e66bf301834cf228875c5bcd6"
+  }
+}
