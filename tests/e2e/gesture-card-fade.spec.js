@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 // gesture-card-fade: on touch, the left pane's "more below" scroll cue (a sticky ::after gradient) floated 72 px above the
 // pane bottom, because sticky bottom: 0 resolves against the content box and the pane has 72 px of bottom scroll room.
-// It faded the Radius and Rings inputs of a Marbling gesture card that sat in plain view. The bottom inputs of a card that
+// It faded the Radius and Rings value boxes of a Marbling gesture card that sat in plain view. The bottom inputs of a card that
 // is fully inside the visible pane must be unmasked: no opacity or mask on the chain, and the scroll-cue pseudo-elements
 // change no pixel over them.
 
@@ -22,13 +22,13 @@ test('Marbling gesture card bottom inputs are not faded by the pane scroll cue',
   });
   const card = page.locator('#left-panel-content .w2gc-card').first();
   await expect(card).toBeVisible();
-  const inputs = card.locator('input.w2gc-num');
+  const inputs = card.locator('.w2gc-field input.slider-val');
   await expect(inputs).toHaveCount(4);
 
   // Put the card's last row 40 px above the pane's visible bottom: fully on screen, clear of a 28 px edge fade.
   await page.evaluate(() => {
     const sc = document.getElementById('left-panel-content');
-    const nums = document.querySelectorAll('#left-panel-content .w2gc-card')[0].querySelectorAll('input.w2gc-num');
+    const nums = document.querySelectorAll('#left-panel-content .w2gc-card')[0].querySelectorAll('.w2gc-field input.slider-val');
     const last = nums[nums.length - 1];
     sc.scrollTop += last.getBoundingClientRect().bottom - (sc.getBoundingClientRect().bottom - 40);
   });
@@ -36,7 +36,7 @@ test('Marbling gesture card bottom inputs are not faded by the pane scroll cue',
   await page.waitForTimeout(300); // the cue fades in over 120 ms
 
   const chain = await page.evaluate(() => {
-    const nums = [...document.querySelectorAll('#left-panel-content .w2gc-card')[0].querySelectorAll('input.w2gc-num')];
+    const nums = [...document.querySelectorAll('#left-panel-content .w2gc-card')[0].querySelectorAll('.w2gc-field input.slider-val')];
     const bad = [];
     nums.slice(2).forEach((el) => {
       for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
@@ -51,7 +51,7 @@ test('Marbling gesture card bottom inputs are not faded by the pane scroll cue',
 
   // Radius and Rings: the same pixels with and without the scroll-cue pseudo-elements.
   const bottomRow = await page.evaluate(() => {
-    const nums = document.querySelectorAll('#left-panel-content .w2gc-card')[0].querySelectorAll('input.w2gc-num');
+    const nums = document.querySelectorAll('#left-panel-content .w2gc-card')[0].querySelectorAll('.w2gc-field input.slider-val');
     const a = nums[2].getBoundingClientRect();
     const b = nums[3].getBoundingClientRect();
     const sc = document.getElementById('left-panel-content').getBoundingClientRect();

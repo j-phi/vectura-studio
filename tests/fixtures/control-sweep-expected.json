@@ -74,7 +74,8 @@
    "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)"
   },
   "marbling": {
-   "select:X (mm)#0": "gesture-type picker for Add Gesture (panel state, not a layer param)"
+   "select:Gesture type#0": "gesture-type picker for Add Gesture (panel state, not a layer param)",
+   "range:Y (gesture 4)#0": "the default Comb drags along 90 deg (vertical), so moving it along its own drag line changes nothing"
   },
   "moire": {
    "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
