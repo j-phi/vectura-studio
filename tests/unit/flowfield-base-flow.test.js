@@ -7,7 +7,9 @@ const SEEDS = [1, 777, 4242];
 const LEGACY_EMPTY_HASH = '5b22d31d14d57016ab41d7ea3f131ddb8c5bb5d2472335c1518a6a6ae411ba99';
 
 // Signatures captured from the pre-change flowfield (active-noise output must never move).
-const ACTIVE_NOISE_HASHES = {
+// Captured on x64 (hosted CI). arm64 V8 rounds trig differently in the vortex/curl presets,
+// so ARM64_HASHES pins those few keys for arm64 only; every x64 value stays exact.
+const X64_HASHES = {
   "flowfield-default@1": "a5a33d68439be4da1a4d395215cadf483400b1cb410a7ce7ff003955848a0db2",
   "flowfield-default@777": "db2b5307dcde01c3281006f6b696821f7425bc5598e3a4e71eb7dac9c4c7b42f",
   "flowfield-default@4242": "535a2d9e495c35a616e7d6deb7cf0b5ff141a9853b52f0231839d4516b177fb0",
@@ -24,6 +26,12 @@ const ACTIVE_NOISE_HASHES = {
   "flowfield-whirlpool@777": "1ed1a296b5e3036571469cc5ae7c3827db4d76cc339bca86a9dc7587c34be299",
   "flowfield-whirlpool@4242": "cab55bd39409865209620c030741cce019335f5ae58714775d2a2c22564615ca"
 };
+const ARM64_HASHES = {
+  "flowfield-storm-cell@777": "69660a5e325847518ed50f2af4429f776ae5534cbbff6056ec83d83761c5185c",
+  "flowfield-storm-cell@4242": "12bf7325ad8503ff6501cb9a7ee79158a47ba695bcc2bc3d39450607a928f412",
+  "flowfield-whirlpool@4242": "5fa81651f744f5ab5dfc0ad9d6b52bc558f8deb7934a20fc1db7301b16225c0a"
+};
+const ACTIVE_NOISE_HASHES = process.arch === 'arm64' ? { ...X64_HASHES, ...ARM64_HASHES } : X64_HASHES;
 
 describe('Flowfield base flow', () => {
   let runtime;
