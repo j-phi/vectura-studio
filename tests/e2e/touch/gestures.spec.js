@@ -4,6 +4,10 @@ const { test, expect } = require('@playwright/test');
 const touch = require('../helpers/touch');
 const clock = require('../helpers/app-clock');
 
+// The empty-sheet onboarding card hides on a poll timer (and the page clock is often controlled here),
+// so it can still cover the canvas centre right after a fixture adds its layer. Hide it (see helpers/touch.js).
+test.beforeEach(async ({ page }) => { await touch.hideCanvasOnboarding(page); });
+
 // TUX-017 — two fingers always pan and zoom, with every tool.
 // Finger-only input through the touch helpers (CDP in Chromium, synthetic events in WebKit).
 // Runs in the 8 primary projects. In iPhone landscape the canvas is only 44 px high until the
