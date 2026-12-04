@@ -161,4 +161,35 @@ describe('LayoutClassifier.apply', () => {
     dom.window.matchMedia = undefined;
     expect(C.readInput()).toEqual({ width: 1000, height: 800, coarsePointer: false });
   });
+
+  // ipad-number-keyboard: a keyboard that shrinks an iPad landscape window must not flip it to phone
+  // while a field has focus (the drawer closed and the field blurred, so the keyboard closed again).
+  test('a focused field holds the pre-keyboard height; blur or rotation releases it', () => {
+    const input = doc.createElement('input');
+    input.type = 'text';
+    doc.body.appendChild(input);
+    setEnv(1210, 834, true);
+    expect(C.apply(doc)).toBe('touch-wide');
+    input.focus();
+    setEnv(1210, 434, true); // keyboard open
+    expect(C.apply(doc)).toBe('touch-wide');
+    expect(C.isHoldingForKeyboard()).toBe(true);
+    expect(doc.body.classList.contains('phone-short')).toBe(false);
+    input.blur(); // focus gone, window still short: classify the real height
+    expect(C.apply(doc)).toBe('phone');
+    expect(C.isHoldingForKeyboard()).toBe(false);
+    setEnv(1210, 834, true);
+    expect(C.apply(doc)).toBe('touch-wide');
+    // A width change is a rotation, never a keyboard.
+    input.focus();
+    setEnv(834, 400, true);
+    expect(C.apply(doc)).toBe('phone');
+    // A fine pointer never holds.
+    setEnv(1210, 834, false);
+    C.apply(doc);
+    setEnv(1210, 434, false);
+    expect(C.isHoldingForKeyboard()).toBe(false);
+    C.apply(doc);
+    expect(C.isHoldingForKeyboard()).toBe(false);
+  });
 });
