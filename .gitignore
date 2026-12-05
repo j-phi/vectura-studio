@@ -78,3 +78,20 @@ docs/3d-audit/fill-audit/after/*/manifest.*.jsonl
 
 # Cloudflare build output (npm run build)
 /dist/
+
+# CLAUDE.md is a local-only file for Claude AI usage; never committed
+CLAUDE.md
+.worktrees/
+vectura-worktrees/
+design-explorations/
+graphify-out/
+playwright-report/
+playwright-json/
+tmp-measure/
+tmp-screens/
+test-results/
+.impeccable/
+_def.png
+_def.svg
+.claude/
+.x_test

@@ -8,7 +8,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Non-Negotiable Work Discipline
 
-- **No user-visible change is "done" until observed in the running app.** Passing tests are not visual verification (harness-clean ≠ app-clean) — screenshot or interact with the real app and check the actual result before reporting completion. If you genuinely cannot verify (e.g., no browser available), lead your report with "NOT visually verified" instead of claiming it works.
+- **Proof of done for user-visible changes.** A visual fix is done only when the report includes:
+  1. Before and after screenshots of the same view, from the running app, at the version the user serves (state the version badge you saw).
+  2. Zoomed crops of the exact spot the user reported, plus one other affected example.
+  3. A pixel or path diff showing that the before and after images differ. If they do not differ, the fix is not done.
+  If you cannot match the user's environment (cache, port, version), start the report with "NOT verified in your browser" and say what differs.
+- When the user reports a visual bug, also add an automated check (visual baseline or geometry assertion) that fails on the bug, so the same class cannot come back unseen.
 - When the user sends a numbered/multi-item feedback list, track every item as an explicit checklist and account for each one in the final report — silently dropping items from multi-part lists is a recurring failure mode.
 - Testing rules live in [Testing & Pre-Commit Validation](#testing--pre-commit-validation-redgreenrefactor) below — RGR for every change; CI (`ci-ok`) is the full gate.
 
