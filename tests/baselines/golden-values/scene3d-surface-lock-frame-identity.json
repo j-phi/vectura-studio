@@ -1,0 +1,120 @@
+{
+  "arm64": {
+    "defaultSphere": {
+      "sha": "f752081d32f5b8f88dd7eefac9eeb6da8810a305cb185abd6da6307d98509a50",
+      "counters": {
+        "sceneFrames": 29,
+        "frames": 29,
+        "sceneFallbacks": 0,
+        "bakeMisses": 0,
+        "toneEvals": 21639,
+        "verticesIn": 1698936,
+        "verticesOut": 124066,
+        "runsIn": 27028,
+        "runsOut": 2879,
+        "culledFacing": 845741,
+        "culledGrazing": 65732,
+        "culledTone": 666545,
+        "culledOccluded": 62,
+        "toneRemapPow": 0
+      }
+    },
+    "dutyCycleSphere": {
+      "sha": "3fa51bef4b8cfd14fce4dd77ee1fa0b6451300f6d5f9ae91d829f4a4a8d6960b",
+      "counters": {
+        "sceneFrames": 29,
+        "frames": 29,
+        "sceneFallbacks": 0,
+        "bakeMisses": 0,
+        "toneEvals": 14458,
+        "verticesIn": 1114528,
+        "verticesOut": 100418,
+        "runsIn": 557264,
+        "runsOut": 15852,
+        "culledFacing": 552076,
+        "culledGrazing": 43313,
+        "culledTone": 318510,
+        "culledOccluded": 62,
+        "toneRemapPow": 0
+      }
+    },
+    "twoObjects": {
+      "sha": "77dbe203e72f39f026f003c98984b650d7d25814542fc50adaa2c662435cea86",
+      "counters": {
+        "sceneFrames": 29,
+        "frames": 58,
+        "sceneFallbacks": 0,
+        "bakeMisses": 0,
+        "toneEvals": 36023,
+        "verticesIn": 2950344,
+        "verticesOut": 227869,
+        "runsIn": 68962,
+        "runsOut": 6372,
+        "culledFacing": 1478637,
+        "culledGrazing": 72924,
+        "culledTone": 1174363,
+        "culledOccluded": 47112,
+        "toneRemapPow": 0
+      }
+    }
+  },
+  "x64": {
+    "defaultSphere": {
+      "sha": "e2eadcb05c81ae93720d2b681707c881da6be824a4017a8e53fbcf0afaded82b",
+      "counters": {
+        "sceneFrames": 29,
+        "frames": 29,
+        "sceneFallbacks": 0,
+        "bakeMisses": 0,
+        "toneEvals": 21639,
+        "verticesIn": 1698936,
+        "verticesOut": 124066,
+        "runsIn": 27028,
+        "runsOut": 2879,
+        "culledFacing": 845741,
+        "culledGrazing": 65732,
+        "culledTone": 666545,
+        "culledOccluded": 62,
+        "toneRemapPow": 0
+      }
+    },
+    "dutyCycleSphere": {
+      "sha": "2e7f5e70a59540091e6a5c79ce99cf4dcbc6b4b294627f467f17084a3db4addd",
+      "counters": {
+        "sceneFrames": 29,
+        "frames": 29,
+        "sceneFallbacks": 0,
+        "bakeMisses": 0,
+        "toneEvals": 14458,
+        "verticesIn": 1114528,
+        "verticesOut": 100418,
+        "runsIn": 557264,
+        "runsOut": 15852,
+        "culledFacing": 552076,
+        "culledGrazing": 43313,
+        "culledTone": 318510,
+        "culledOccluded": 62,
+        "toneRemapPow": 0
+      }
+    },
+    "twoObjects": {
+      "sha": "967294a47b8fde0911f6665be61acab8c080a55ccb75e2e346393077af0cb457",
+      "counters": {
+        "sceneFrames": 29,
+        "frames": 58,
+        "sceneFallbacks": 0,
+        "bakeMisses": 0,
+        "toneEvals": 36023,
+        "verticesIn": 2950344,
+        "verticesOut": 227869,
+        "runsIn": 68962,
+        "runsOut": 6372,
+        "culledFacing": 1478637,
+        "culledGrazing": 72924,
+        "culledTone": 1174363,
+        "culledOccluded": 47112,
+        "toneRemapPow": 0
+      }
+    }
+  }
+}

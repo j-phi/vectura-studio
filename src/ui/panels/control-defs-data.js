@@ -1515,7 +1515,7 @@
     { value: 'side-by-side', label: 'Side by Side' },
   ];
   const PETALIS_DESIGNER_RANDOMNESS_DEFS = [
-    { key: 'seed', label: 'Seed', min: 0, max: 9999, step: 1, precision: 0 },
+    { key: 'seed', label: 'Seed', min: 0, max: 99999, step: 1, precision: 0 },
     { key: 'countJitter', label: 'Count Jitter', min: 0, max: 0.5, step: 0.01, precision: 2 },
     { key: 'sizeJitter', label: 'Size Jitter', min: 0, max: 0.5, step: 0.01, precision: 2 },
     { key: 'rotationJitter', label: 'Rotation Jitter', min: 0, max: 45, step: 1, precision: 0, unit: '°' },

@@ -16,7 +16,7 @@ const BASE_HASHES = {
   "attractorLorenzDt02": "581ad11cbe1f9ae9edadcc7bd55953be5b9dba31737a20058624dac0ecb0866e",
   "flowfieldDefault": "6d2c5fd558f7b1027a3bf5e9c7b7aff83ca8426da942c1fd5766eaf0ab9ae8fb",
   "flowfieldMinSteps": "21bf189067b1642c9680ece5822b918c370023781f805c72abda1f07710fc09b",
-  "hyphae": "1dc596529c0311fe0566fbcca88c0950b3f4db4440a17a92c7113941aebad9c8",
+  "hyphae": "d984608da643e8bcbb9f287ba8e84dc3db83f9dd850c0786236e52cf67bbfcfa",
   "spirograph": "29da2ec11f921d2dfa6916fb78b36074c8167afa2086e7e7f1f5f3498cac1406",
   "harmoLine": "8e45dc3e1ce2a83c53d839ceb187a9fd97786188d7be405258071ecd41930f2b",
   "harmoDashed": "eadd5792e99149365c861f3790e4de48883c0c01bddd6e231bae8496b75251b8",

@@ -7,6 +7,9 @@ const clock = require('../helpers/app-clock');
 const { openPane, addLayer } = require('./target-audit-states');
 const core = require('../helpers/target-audit-core');
 
+// The canvas taps need the bare canvas on an empty sheet: hide the onboarding card (see helpers/touch.js).
+test.beforeEach(async ({ page }) => { await touch.hideCanvasOnboarding(page); });
+
 // TUX-045: modifier tasks (Multi-select, Constrain, Duplicate, Pan) as one-shot latches with a double-tap lock.
 const EVIDENCE = evidenceDir('TUX-045');
 const TASKS = ['multi-select', 'constrain', 'duplicate', 'pan'];

@@ -439,8 +439,33 @@
       noise.imageEffects = noise.imageEffects.map((effect, idx) => mergeEffect(effect, idx));
     },
 
+    // The rack source a layer's panel declares: its `noiseList` control's `source`, else the same
+    // type-based default the algorithm panel uses (algo-config-panel `noiseList` branch). Null when the
+    // layer has no Source noise stack.
+    declaredNoiseRackSource(layer) {
+      if (!layer) return null;
+      const defs = ((this.controls || UI.CONTROL_DEFS || {})[layer.type]) || [];
+      const def = Array.isArray(defs) ? defs.find((d) => d && d.type === 'noiseList' && d.source !== 'petalisDrift') : null;
+      if (!def) return null;
+      if (def.source) return def.source;
+      const OWN = ['spiral', 'rings', 'topo', 'flowfield', 'svgDistort', 'grid', 'phylla'];
+      return OWN.includes(layer.type) ? layer.type : 'wavetable';
+    },
+
+    // Every ensure<Source>Noises guard falls through here for a layer that is not that source's native
+    // type. An algorithm that declares the source on its `noiseList` (cellMosaic, diffGrowth, noiseTorus
+    // -> flowfield; truchet, scaleTess, isoVoxel -> wavetable) gets its LIVE params.noises array, as is:
+    // no legacy-row synthesis (the legacy keys belong to the native algorithm). Anything else gets [].
+    // Returning a fresh [] for a declared layer broke "Add noise": the click wrote to a throwaway array.
+    declaredRackNoises(layer, source) {
+      if (this.declaredNoiseRackSource(layer) !== source) return [];
+      if (!Array.isArray(layer.params.noises)) layer.params.noises = [];
+      return layer.params.noises;
+    },
+
     ensureWavetableNoises(layer) {
-      if (!layer || (layer.type !== 'wavetable' && layer.type !== 'rainfall' && layer.type !== 'terrain' && layer.type !== 'moire' && layer.type !== 'radialRays' /* w2-gen-c */ && /* w2-image-e */ layer.type !== 'halftone' /* end w2-image-e */)) return [];
+      if (!layer) return [];
+      if (layer.type !== 'wavetable' && layer.type !== 'rainfall' && layer.type !== 'terrain' && layer.type !== 'moire' && layer.type !== 'radialRays' /* w2-gen-c */ && /* w2-image-e */ layer.type !== 'halftone' /* end w2-image-e */) return this.declaredRackNoises(layer, 'wavetable');
       const { base, templates } = this.getWavetableNoiseTemplates('wavetable');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {
@@ -535,7 +560,8 @@
     },
 
     ensureSpiralNoises(layer) {
-      if (!layer || layer.type !== 'spiral') return [];
+      if (!layer) return [];
+      if (layer.type !== 'spiral') return this.declaredRackNoises(layer, 'spiral');
       const { base, templates } = this.getWavetableNoiseTemplates('spiral');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {
@@ -626,7 +652,8 @@
     },
 
     ensureRingsNoises(layer) {
-      if (!layer || layer.type !== 'rings') return [];
+      if (!layer) return [];
+      if (layer.type !== 'rings') return this.declaredRackNoises(layer, 'rings');
       const { base, templates } = this.getWavetableNoiseTemplates('rings');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {
@@ -718,7 +745,8 @@
     },
 
     ensureTopoNoises(layer) {
-      if (!layer || layer.type !== 'topo') return [];
+      if (!layer) return [];
+      if (layer.type !== 'topo') return this.declaredRackNoises(layer, 'topo');
       const { base, templates } = this.getWavetableNoiseTemplates('topo');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {
@@ -810,7 +838,8 @@
     },
 
     ensureRasterPlaneNoises(layer) {
-      if (!layer || layer.type !== 'rasterPlane') return [];
+      if (!layer) return [];
+      if (layer.type !== 'rasterPlane') return this.declaredRackNoises(layer, 'rasterPlane');
       const { base, templates } = this.getWavetableNoiseTemplates('rasterPlane');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {
@@ -876,7 +905,8 @@
     },
 
     ensureFlowfieldNoises(layer) {
-      if (!layer || layer.type !== 'flowfield') return [];
+      if (!layer) return [];
+      if (layer.type !== 'flowfield') return this.declaredRackNoises(layer, 'flowfield');
       const { base, templates } = this.getWavetableNoiseTemplates('flowfield');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {
@@ -974,7 +1004,8 @@
     },
 
     ensureSvgDistortNoises(layer) {
-      if (!layer || layer.type !== 'svgDistort') return [];
+      if (!layer) return [];
+      if (layer.type !== 'svgDistort') return this.declaredRackNoises(layer, 'svgDistort');
       const { base, templates } = this.getWavetableNoiseTemplates('svgDistort');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {
@@ -1016,7 +1047,8 @@
     },
 
     ensureGridNoises(layer) {
-      if (!layer || layer.type !== 'grid') return [];
+      if (!layer) return [];
+      if (layer.type !== 'grid') return this.declaredRackNoises(layer, 'grid');
       const { base, templates } = this.getWavetableNoiseTemplates('grid');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {
@@ -1108,7 +1140,8 @@
     },
 
     ensurePhyllaNoises(layer) {
-      if (!layer || layer.type !== 'phylla') return [];
+      if (!layer) return [];
+      if (layer.type !== 'phylla') return this.declaredRackNoises(layer, 'phylla');
       const { base, templates } = this.getWavetableNoiseTemplates('phylla');
       let noises = layer.params.noises;
       if (!Array.isArray(noises) || !noises.length) {
@@ -1939,6 +1972,8 @@
         return control;
       };
 
+      // Lucide shelving-unit: the "change type" glyph shared with the effect cards (src/ui/icons.js).
+      const CHANGE_TYPE_ICON = () => ((window.Vectura.Icons && window.Vectura.Icons.misc && window.Vectura.Icons.misc.shelvingUnit) ? window.Vectura.Icons.misc.shelvingUnit(16) : 'Change');
       const buildSelectControl = (noise, def, idx) => {
         const control = document.createElement('div');
         control.className = 'noise-control';
@@ -1970,10 +2005,10 @@
                 ${infoBtn}
               </div>
             </div>
-            <button type="button" class="fx-type-trigger" data-noise-type-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="${rackLabel(def)}: ${currentLabel}. Change">
+            <button type="button" class="fx-type-trigger" data-noise-type-trigger aria-haspopup="dialog" aria-expanded="false" aria-label="${rackLabel(def)}: ${currentLabel}. Change noise type" title="Change noise type">
               <span class="fx-type-thumb">${UI.NoiseTypeThumbs.thumbSvg(value)}</span>
               <span class="fx-type-meta"><span class="fx-type-name">${currentLabel}</span><span class="fx-type-desc">${descs[value] || ''}</span></span>
-              <span class="fx-type-change" aria-hidden="true">Change</span>
+              <span class="fx-type-change" aria-hidden="true">${CHANGE_TYPE_ICON()}</span>
             </button>
             <select class="sr-only fx-type-select" tabindex="-1" aria-hidden="true" data-noise-type-select>
               ${optionsHtml}
@@ -2747,7 +2782,7 @@
         grip.addEventListener('keyup', (e) => { if (isKeyToggle(e)) { e.preventDefault(); e.stopPropagation(); } });
         grip.addEventListener('click', (e) => { e.stopPropagation(); });
         headerRow.addEventListener('click', (e) => {
-          if (e.target.closest('.noise-grip')) return;
+          if (e.target.closest('.noise-grip, .noise-reset, .noise-rand')) return;
           const act = e.target.closest('[data-act]');
           if (act && headerRow.contains(act)) {
             e.stopPropagation();
@@ -2789,8 +2824,8 @@
         });
         card.appendChild(headerRow);
 
+        // Reset and Randomize sit in the row header, left of the eye and the trash (order: reset, random, eye, trash).
         const tools = document.createElement('div');
-        tools.className = 'noise-tools';
         tools.innerHTML = `
           <button type="button" class="noise-reset mp-icon-btn vx-icon-btn" title="Reset this noise layer to its defaults" aria-label="Reset noise layer">${RESET_SVG}</button>
           <button type="button" class="noise-rand mp-icon-btn vx-icon-btn" title="Surprise me — roll random values for this noise layer." aria-label="Randomize noise layer">${DICE_SVG}</button>
@@ -2846,6 +2881,11 @@
             this.buildControls();
             this.updateFormula();
           };
+        }
+        if (noise.type !== 'imageSource') {
+          const actions = headerRow.querySelector('.noise-actions');
+          const eye = actions && actions.querySelector('[data-act="toggle"]');
+          if (actions) [resetBtn, randBtn].filter(Boolean).forEach((btn) => actions.insertBefore(btn, eye || actions.firstChild));
         }
 
         const controls = document.createElement('div');
@@ -2903,7 +2943,6 @@
           ].map((key) => noiseDefs.find((d) => d.key === key)).filter(Boolean));
           controls.appendChild(buildImageEffectsList(noise));
         } else {
-          controls.appendChild(tools);
           layoutDefs(noiseDefs.filter((d) => (!d.showIf || d.showIf(noise)) && !(d.key === 'blend' && blendIsNoOp(idx))), {
             type: () => controls.appendChild(buildNoiseImageBlock(noise, idx)),
             imageInvertOpacity: () => controls.appendChild(buildImageEffectsList(noise)),

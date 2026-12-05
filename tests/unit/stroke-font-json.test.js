@@ -106,9 +106,10 @@ describe('Stroke font JSON import / export', () => {
     test('the face is listed after the bundled pack, flagged user', () => {
       J.importFont(JSON.stringify(mini()));
       const list = SF.packFaces();
-      expect(list.slice(0, 8).every((f) => !f.user)).toBe(true);
+      // Bundled pack: 8 faces plus the 3 w4-lettering nib faces.
+      expect(list.slice(0, 11).every((f) => !f.user)).toBe(true);
       expect(list.find((f) => f.id === 'ss-user-mini-grid')).toMatchObject({ user: true, label: 'Mini Grid' });
-      expect(list.slice(8).every((f) => f.user)).toBe(true);
+      expect(list.slice(11).every((f) => f.user)).toBe(true);
     });
   });
 

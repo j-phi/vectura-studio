@@ -249,8 +249,10 @@ test.describe('TUX-014 tool sub-menus (touch)', () => {
         const m = document.querySelector(menu);
         const out = [];
         m.querySelectorAll(rowSel).forEach((row) => {
+          if (row.getBoundingClientRect().width === 0) return;
+          // A menu taller than the viewport scrolls (placeToolPopover); bring each row into the menu's view first.
+          row.scrollIntoView({ block: 'nearest' });
           const r = row.getBoundingClientRect();
-          if (r.width === 0) return;
           const y = r.top + r.height / 2;
           for (let i = 0; i <= 10; i += 1) {
             const x = r.left + 1 + ((r.width - 2) * i) / 10;

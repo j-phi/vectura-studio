@@ -53,7 +53,10 @@ describe('Mirror effect (3A)', () => {
     expect(host.textContent).not.toMatch(/Add mirror/i);
     expect(host.textContent).not.toMatch(/Mirror stack/i);
     expect(host.textContent).toMatch(/Editing mirror/i);
-    expect(host.textContent).toMatch(/Change type/);
+    // Change type is an icon button (Lucide shelving-unit) named for assistive tech.
+    const cta = host.querySelector('.fx-mirror-panel [data-act="change-type"]');
+    expect(cta.getAttribute('aria-label')).toBe('Change mirror type');
+    expect(cta.querySelector('svg[data-icon="shelving-unit"]')).toBeTruthy();
     // Change type keeps exactly one axis.
     host.querySelector('.fx-mirror-panel [data-act="change-type"]').click();
     host.querySelector('[data-pick="arc"]').click();

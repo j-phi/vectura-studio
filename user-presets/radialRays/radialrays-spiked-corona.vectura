@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Spiked Corona",
+  "meta": {
+    "presetId": "radialrays-spiked-corona",
+    "group": "Geometric",
+    "system": "radialRays",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "radialRays",
+      "params": {
+        "ringCount": 3,
+        "spokeCount": 90,
+        "rayLength": 16,
+        "lengthGrowth": 20,
+        "rayShape": "wedge",
+        "wedgeWidth": 2.2,
+        "lengthJitter": 55,
+        "haloRings": 0
+      }
+    }
+  ]
+}

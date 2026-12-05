@@ -1,0 +1,27 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Combed Stone",
+  "meta": {
+    "presetId": "cellmosaic-combed-stone",
+    "group": "Mosaic",
+    "system": "cellMosaic",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "cellMosaic",
+      "params": {
+        "cells": 180,
+        "stretch": 3,
+        "stretchAngle": 30,
+        "contours": 5,
+        "contourSpacing": 0.9,
+        "contourBySize": 1,
+        "dropout": 12,
+        "fillet": 2.5,
+        "seed": 8
+      }
+    }
+  ]
+}

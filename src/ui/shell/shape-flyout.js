@@ -1,7 +1,7 @@
 /**
  * Vectura Studio - parametric shapes in the Shape tool flyout (wave 2, workflow lane).
  *
- * The flyout buttons (`shape-star`, `shape-heart`, ...) are ordinary toolbar tools. Choosing one
+ * The flyout buttons (`shape-spiral`, `shape-spirograph`, ...) are ordinary toolbar tools. Choosing one
  * switches to the existing algorithm-draw gesture with the matching algorithm: drag a box and a
  * layer of that algorithm appears sized to it, editable from the layer controls afterward.
  * Entries come from `Vectura.PARAMETRIC_SHAPES`.

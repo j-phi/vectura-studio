@@ -1,0 +1,25 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Girih Stars",
+  "meta": {
+    "presetId": "aperiodic-girih-stars",
+    "group": "Ornament",
+    "system": "aperiodic",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "aperiodic",
+      "params": {
+        "tiling": "penroseP3",
+        "tileScale": 16,
+        "drawOutline": false,
+        "drawStrap": true,
+        "contactAngle": 72,
+        "clipShape": "decagon",
+        "clipSize": 100
+      }
+    }
+  ]
+}

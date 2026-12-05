@@ -1,0 +1,27 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Frost Crystal",
+  "meta": {
+    "presetId": "lsystem-frost-crystal",
+    "group": "Plants",
+    "system": "lsystem",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "lsystem",
+      "params": {
+        "grammar": "fern",
+        "iterations": 4,
+        "symmetry": 6,
+        "angleJitter": 0,
+        "lengthJitter": 0,
+        "leafStyle": "dot",
+        "leafSize": 1.2,
+        "size": 92,
+        "seed": 1
+      }
+    }
+  ]
+}

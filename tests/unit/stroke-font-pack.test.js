@@ -16,7 +16,7 @@
  */
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
-const FACE_IDS = ['ss-sans', 'ss-smallcaps', 'ss-serif', 'ss-comic', 'ss-arch', 'ss-cursive', 'ss-ocr', 'ss-dingbats'];
+const FACE_IDS = ['ss-sans', 'ss-smallcaps', 'ss-serif', 'ss-comic', 'ss-arch', 'ss-cursive', 'ss-ocr', 'ss-dingbats', 'ss-textura', 'ss-blackletter', 'ss-rotunda']; // w4-lettering appends the nib faces
 const TEXT_FACES = FACE_IDS.filter((id) => id !== 'ss-dingbats');
 const BOX = '─│┌┐└┘├┤┬┴┼═║╔╗╚╝'.split('');
 
@@ -32,10 +32,10 @@ describe('Single-stroke font pack', () => {
   const ascii = () => { const a = []; for (let c = 32; c <= 126; c++) a.push(String.fromCharCode(c)); return a; };
 
   describe('face registry + glyph data validity', () => {
-    test('all eight faces register, in picker order, with labels', () => {
+    test('all eleven faces register, in picker order, with labels', () => {
       const faces = SF.packFaces();
       expect(faces.map((f) => f.id)).toEqual(FACE_IDS);
-      expect(faces.map((f) => f.label)).toEqual(['Sans', 'Small Caps', 'Serif', 'Comic Block', 'Architectural Hand', 'Cursive', 'OCR', 'Geometric Dingbats']);
+      expect(faces.map((f) => f.label)).toEqual(['Sans', 'Small Caps', 'Serif', 'Comic Block', 'Architectural Hand', 'Cursive', 'OCR', 'Geometric Dingbats', 'Textura (Gothic)', 'Blackletter', 'Rotunda']);
       faces.forEach((f) => { expect(f.group).toBe('Single-stroke'); expect(SF.isFace(f.id)).toBe(true); });
       expect(SF.isFace('sans')).toBe(false);
     });

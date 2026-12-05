@@ -44,15 +44,29 @@
   };
 
   // Radius multiplier of the base curve at fan angle `u` in [-1, 1] across the sweep.
-  const baseRadius = (shape, u) => (shape === 'pointed' ? 1 + 0.28 * Math.pow(1 - Math.abs(u), 2) : 1);
+  // w4-creative: 'scalloped' (four lobes with cusps) and 'dented' (heart-like dip at the crown) join round/pointed.
+  const baseRadius = (shape, u) => {
+    if (shape === 'pointed') return 1 + 0.28 * Math.pow(1 - Math.abs(u), 2);
+    if (shape === 'scalloped') return 1 + 0.12 * Math.abs(Math.cos(TAU * u));
+    if (shape === 'dented') return 1 - 0.2 * Math.pow(1 - Math.abs(u), 3);
+    return 1;
+  };
+  const SHAPES = ['round', 'pointed', 'scalloped', 'dented'];
 
-  // Points of one base-curve arc of radius r about (cx, cy), fanned up (-90 deg) across `sweep`.
-  const arcPoints = (cx, cy, r, sweep, shape) => {
+  const hash2 = (x, y, seed) => {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul((seed | 0) + 17, 2147483629);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h ^= h >>> 16;
+    return ((h >>> 0) % 100003) / 100003;
+  };
+
+  // Points of one base-curve arc of radius r about (cx, cy), fanned toward `dir` (default up, -90 deg) across `sweep`.
+  const arcPoints = (cx, cy, r, sweep, shape, dir = -Math.PI / 2) => {
     const n = Math.max(10, Math.ceil((r * sweep) / ARC_STEP_MM));
     const pts = [];
     for (let i = 0; i <= n; i++) {
       const u = (i / n) * 2 - 1;
-      const a = -Math.PI / 2 + (u * sweep) / 2;
+      const a = dir + (u * sweep) / 2;
       const rr = r * baseRadius(shape, u);
       pts.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr });
     }
@@ -108,7 +122,13 @@
     const stagger = clamp(num(p.rowStagger, 0.5), 0, 1);
     const arcs = Math.round(clamp(num(p.arcsPerTile, 5), 1, 10));
     const sweep = clamp(num(p.fanSweep, 180), 40, 360) * DEG;
-    const shape = p.baseCurve === 'pointed' ? 'pointed' : 'round';
+    const shape = SHAPES.includes(p.baseCurve) ? p.baseCurve : 'round';
+    // w4-creative: fan direction, seeded per-cell size / turn jitter, arc spacing curve.
+    const fanAngle = num(p.fanAngle, 0) * DEG;
+    const sizeJitter = clamp(num(p.sizeJitter, 0), 0, 0.8);
+    const angleJitter = clamp(num(p.angleJitter, 0), 0, 90) * DEG;
+    const ringGrowth = clamp(num(p.ringGrowth, 1), 0.3, 3);
+    const jitterSeed = Math.round(num(p.seed, 0));
     const order = ['topDown', 'bottomUp', 'off'].includes(p.occlusionOrder) ? p.occlusionOrder : 'topDown';
     const dotRing = Boolean(p.dotRing);
     const dotSize = clamp(num(p.dotSize, 0.7), 0.2, 3);
@@ -212,14 +232,19 @@
     const dotCount = Math.round(clamp(num(p.dotCount, 18), 4, 60));
     const dotGap = dotSize * 2.2;
     const margin = dotRing ? dotGap + dotSize : 0;
+    // Turned or jittered cells can reach past the plain upward fan: widen the cull box and the overlap reach.
+    const turned = fanAngle !== 0 || angleJitter > 0 || sizeJitter > 0;
+    const cullR = turned ? R * (1 + sizeJitter * 0.5) * 1.3 : R;
     const rows = Math.ceil((y1 - y0) / rowStep) + 4;
     const cols = Math.ceil((x1 - x0) / tileSize) + 3;
     const cells = [];
-    for (let r = -2; r < rows; r++) {
-      for (let c = -2; c < cols; c++) {
+    for (let r = turned ? -6 : -2; r < rows; r++) {
+      for (let c = turned ? -3 : -2; c < cols + (turned ? 1 : 0); c++) {
         const cx = x0 + c * tileSize + (((r % 2) + 2) % 2) * tileSize * stagger;
         const cy = y0 + r * rowStep;
-        if (cy - R - margin > y1 || cy + R < y0 || cx + R + margin < x0 || cx - R - margin > x1) continue;
+        if (cullR === R) {
+          if (cy - R - margin > y1 || cy + R < y0 || cx + R + margin < x0 || cx - R - margin > x1) continue;
+        } else if (cy - cullR - margin > y1 || cy + cullR + margin < y0 || cx + cullR + margin < x0 || cx - cullR - margin > x1) continue;
         if (eroded(cx, cy)) continue;
         cells.push({ cx, cy, r, c });
       }
@@ -245,29 +270,32 @@
     const boxesOverlap = (a, b) => a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
     const lines = cells.map((cell, index) => {
       const set = [];
+      const Rc = sizeJitter > 0 ? R * (1 + sizeJitter * (hash2(cell.c, cell.r, jitterSeed) * 2 - 1) * 0.5) : R;
+      const dir = -Math.PI / 2 + fanAngle + (angleJitter > 0 ? angleJitter * (hash2(cell.c, cell.r, jitterSeed + 7919) * 2 - 1) : 0);
+      const ringR = (k) => (ringGrowth === 1 ? (Rc * k) / arcs : Rc * Math.pow(k / arcs, ringGrowth));
       for (let k = 1; k <= arcs; k++) {
-        set.push({ pts: arcPoints(cell.cx, cell.cy, (R * k) / arcs, sweep, shape), meta: { kind: 'arc', ring: k } });
+        set.push({ pts: arcPoints(cell.cx, cell.cy, ringR(k), sweep, shape, dir), meta: { kind: 'arc', ring: k } });
       }
       if (ribs > 0) {
-        const inner = R / arcs;
+        const inner = ringR(1);
         for (let k = 0; k < ribs; k++) {
           const u = ribs === 1 ? 0 : (k / (ribs - 1)) * 2 - 1;
-          const a = -Math.PI / 2 + (u * sweep) / 2;
+          const a = dir + (u * sweep) / 2;
           const m = baseRadius(shape, u);
           set.push({
             pts: [
               { x: cell.cx + Math.cos(a) * inner * m, y: cell.cy + Math.sin(a) * inner * m },
-              { x: cell.cx + Math.cos(a) * R * m, y: cell.cy + Math.sin(a) * R * m },
+              { x: cell.cx + Math.cos(a) * Rc * m, y: cell.cy + Math.sin(a) * Rc * m },
             ],
             meta: { kind: 'rib', straight: true },
           });
         }
       }
       if (dotRing) {
-        const dotR = R + dotGap;
+        const dotR = Rc + dotGap;
         for (let k = 0; k < dotCount; k++) {
           const u = dotCount === 1 ? 0 : (k / (dotCount - 1)) * 2 - 1;
-          const a = -Math.PI / 2 + (u * sweep) / 2;
+          const a = dir + (u * sweep) / 2;
           const m = baseRadius(shape, u);
           const dx = cell.cx + Math.cos(a) * dotR * m;
           const dy = cell.cy + Math.sin(a) * dotR * m;
@@ -278,12 +306,12 @@
         }
       }
       // Occluder: the outer arc closed back through the center (full disc past 350 degrees).
-      const outer = arcPoints(cell.cx, cell.cy, R, sweep, shape);
+      const outer = arcPoints(cell.cx, cell.cy, Rc, sweep, shape, dir);
       const poly = sweep >= 350 * DEG ? outer : [...outer, { x: cell.cx, y: cell.cy }];
       return { cell, index, set, poly, box: bboxOf(poly) };
     });
 
-    const reach = tileSize + margin * 2 + 1;
+    const reach = (turned ? cullR * 2 : tileSize) + margin * 2 + 1;
     // Spatial grid (bucket = reach): only cells within reach on both axes can overlap, and those
     // always sit in the 3x3 neighborhood. Tops are still applied to each cell in index order.
     const grid = new Map();

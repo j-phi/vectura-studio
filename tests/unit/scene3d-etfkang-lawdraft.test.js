@@ -6,6 +6,7 @@
  */
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 const { pinLegacySun } = require('../helpers/legacy-sun');
+const { goldenValues } = require('../helpers/golden-values');
 
 const hashPaths = (paths) => {
   let h = 0x811c9dc5 >>> 0; let n = 0; let pts = 0;
@@ -17,8 +18,10 @@ const hashPaths = (paths) => {
   });
   return { hash: h.toString(16), paths: n, pts };
 };
-// Settled etfKang sphere (yaw 33, same scene as scene3d-mono-draft-substrate; x64 value of its pinned golden). Re-pinned when the strokes became object-locked wrap rings (was b2689b20 / 285 / 13885).
-const SETTLED = { hash: 'c742534c', paths: 197, pts: 11896 };
+// Settled etfKang sphere (yaw 33, same scene as scene3d-mono-draft-substrate). Re-pinned when the strokes became object-locked wrap rings
+// (x64 was b2689b20 / 285 / 13885). Stored per CPU architecture in tests/baselines/golden-values/scene3d-etfkang-lawdraft.json:
+// V8 Math rounds the last ULP differently on arm64 and x64 (see tests/helpers/golden-values.js).
+const golden = goldenValues('scene3d-etfkang-lawdraft');
 const BASE_WORK = 96 * 96 * 4;
 
 describe('etfKang law-tier draft', () => {
@@ -59,7 +62,7 @@ describe('etfKang law-tier draft', () => {
 
   test('settled compose is byte-identical and keeps the 96 x 4 field', () => {
     const s = settled();
-    expect(hashPaths(s.group.scenePaths)).toEqual(SETTLED);
+    golden.expect('sphere/hatch/etfKang/settled', hashPaths(s.group.scenePaths));
     expect(s.diag.etfWork).toBe(BASE_WORK);
   }, 180000);
 

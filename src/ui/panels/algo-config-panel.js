@@ -101,6 +101,32 @@
     return [...defs.slice(0, start), ...defs.slice(idx + 1), ...defs.slice(start, idx + 1)];
   }
 
+  /**
+   * Noise relevance gate (src/config/noise-relevance.js). When the layer's current settings make its algorithm
+   * skip the Noise Rack, the rack must not invite noise that does nothing:
+   *   - no noise yet: drop the rack and its "...Noise..." section header (no Add noise);
+   *   - noise already present: keep `params.noises` untouched and show a locked note in place of the rack.
+   * Undeclared types, and settings where the rule applies, return the defs unchanged.
+   */
+  function applyNoiseRelevance(defs, layer) {
+    const NR = window.Vectura && window.Vectura.NoiseRelevance;
+    if (!NR || !Array.isArray(defs) || !layer) return defs;
+    const gate = NR.evaluate(layer.type, layer.params || {});
+    if (!gate.known || gate.applies) return defs;
+    const idx = defs.findIndex((d) => d && d.type === 'noiseList' && d.source !== 'petalisDrift');
+    if (idx < 0) return defs;
+    const hasNoise = Array.isArray(layer.params && layer.params.noises) && layer.params.noises.length > 0;
+    const out = defs.slice();
+    if (hasNoise) {
+      out[idx] = { type: 'noiseLocked', text: gate.note };
+      return out;
+    }
+    out.splice(idx, 1);
+    const prev = out[idx - 1];
+    if (prev && prev.type === 'section' && /noise/i.test(String(prev.label || ''))) out.splice(idx - 1, 1);
+    return out;
+  }
+
   function buildControls() {
     // Closure-captured legacy IIFE locals — destructured fresh each call so the
     // new file matches the original body's reference set 1:1. The deps bag is
@@ -1604,9 +1630,11 @@
       }
     }
 
-    const algoDefs = isModifier ? [] : orderNoiseStackLast(this.controls[layer.type] || []);
+    const algoDefs = isModifier ? [] : applyNoiseRelevance(orderNoiseStackLast(this.controls[layer.type] || []), layer);
     const commonDefs = COMMON_CONTROLS;
-    const hasConditionalDefs = algoDefs.some((def) => typeof def.showIf === 'function');
+    // A declared noise-relevance rule depends on params, so its panel rebuilds on every change like a showIf.
+    const hasNoiseRelevanceRule = !isModifier && Boolean(window.Vectura?.NoiseRelevance?.evaluate(layer.type, layer.params).known);
+    const hasConditionalDefs = hasNoiseRelevanceRule || algoDefs.some((def) => typeof def.showIf === 'function');
     const hasNoiseConditional = WAVE_NOISE_DEFS.some((def) => typeof def.showIf === 'function');
     if (!isModifier && !algoDefs.length && !commonDefs.length) {
       renderExportOptimizationIfOpen();
@@ -1745,8 +1773,6 @@
     // stamped `meta.straight` / `meta.forceCurves`, which override the renderer's
     // draw-time curve smoothing — so toggling Curves must regenerate, not just
     // re-render, or it has no visible effect.
-    const curvesBakedAtGenerate = (lyr) =>
-      !!(ALGO_DEFAULTS && lyr && ALGO_DEFAULTS[lyr.type] && ALGO_DEFAULTS[lyr.type].is3d);
 
 
     const globalSection = document.createElement('div');
@@ -1907,10 +1933,13 @@
     const lookupPreset = (type, presetId) => {
       const libs = (typeof window !== 'undefined' ? window : globalThis)?.Vectura?.PresetLibraries;
       const builtIn = (libs && libs[type]) || [];
-      let hit = builtIn.find((item) => item.id === presetId);
-      if (hit) return hit;
+      let hit = null;
       // User presets live in localStorage (keyed by system); the gallery offers
-      // them in the same list, so apply must resolve them too.
+      // them in the same list, so apply must resolve them too. They are read
+      // FIRST: an entry under a built-in id is an override (Developer Mode
+      // "Overwrite existing", a folder pull) and the gallery lists, thumbnails
+      // and divergence-checks the override. Resolving the bundled copy first
+      // applied stale params and dropped the trigger straight back to "Custom".
       try {
         const raw = typeof localStorage !== 'undefined' && localStorage.getItem(`vectura.user_presets.${type}`);
         const user = raw ? JSON.parse(raw) : [];
@@ -1919,7 +1948,7 @@
         const rack = window.Vectura && window.Vectura.NoiseRack;
         if (hit && rack && rack.migrateLegacyPresetEntry) rack.migrateLegacyPresetEntry(hit, type);
       } catch (_) { hit = null; }
-      return hit || null;
+      return hit || builtIn.find((item) => item.id === presetId) || null;
     };
     const applyPreset = (presetId) => {
       if (presetId === 'custom') {
@@ -2049,16 +2078,12 @@
     // old AngleDial was; the half-circle gauge ('range') is an explicit opt-in (`def.dialMode: 'range'`) or a
     // degree-valued `range` def (a width or elevation, which never had a compass to match). Spans wider than a
     // full turn (e.g. +-720 spin amounts) stay plain sliders.
+    // control-consistency: the rule itself lives in UI.DialSlider.modeForDef so the gesture editor and the
+    // registry guard (tests/unit/control-consistency-registry.test.js) share it. Spans wider than a full turn
+    // (a +-720 twist or spin) are multi-turn compass dials that keep whole turns.
     const dialModeFor = (def) => {
-      if (!def || def.noDial || !UI.DialSlider) return null;
-      const isDeg = def.type === 'range' && (def.displayUnit === '°' || /\(°\)\s*$/.test(def.label || ''));
-      if (def.type !== 'angle' && !isDeg) return null;
-      const { min, max } = getDisplayConfig(def);
-      const span = max - min;
-      if (span > 360) return null;
-      if (def.dialMode === 'range') return span <= 180 ? 'range' : null;
-      if (def.type === 'angle' || span === 360) return 'compass';
-      return span <= 180 ? 'range' : null;
+      if (!def || def.noDial || !UI.DialSlider || !UI.DialSlider.modeForDef) return null;
+      return UI.DialSlider.modeForDef(def, getDisplayConfig(def));
     };
 
     // layer-effects W5 (POL): a card control (Pendulum, Petalis shading) keeps its own label row (with the (i)
@@ -2133,6 +2158,15 @@
         section.className = 'control-section';
         section.innerHTML = `<div class="control-section-title">${getDisplayLabel(def)}</div>`;
         target.appendChild(section);
+        return;
+      }
+      if (def.type === 'noiseLocked') {
+        // Noise relevance gate: the layer keeps its noise, but the current settings ignore it.
+        const note = document.createElement('div');
+        note.className = 'control-section-hint noise-locked-note';
+        note.setAttribute('role', 'note');
+        note.textContent = def.text || '';
+        target.appendChild(note);
         return;
       }
       if (def.type === 'sectionHint') {
@@ -2683,9 +2717,10 @@
               this.buildControls();
             },
             pushHistory: () => { if (this.app.pushHistory) this.app.pushHistory(); },
-            live: () => {
+            // preview=true for a drag step (light regen), false for the commit.
+            live: (preview) => {
               this.storeLayerParams(layer);
-              this.app.regen();
+              this.app.regen(preview ? { preview: true } : undefined);
             },
           });
         }
@@ -4211,7 +4246,7 @@
       }
 
       // Image Trace: source row + style picker/stack editor live in ui/panels/image-trace-panel.js.
-      if (def.type === 'imageTraceSource' || def.type === 'imageTraceStack') {
+      if (def.type === 'imageTraceSource' || def.type === 'imageTraceStack' || def.type === 'imageTraceRegionMap' /* w4-image-a */) {
         const mod = window.Vectura.UI && window.Vectura.UI.ImageTracePanel;
         if (mod) {
           mod.mount(def.type, { div, layer, app: this.app, ui: this });
@@ -4498,18 +4533,11 @@
               layer.params.depthBias = 0;
             }
             this.storeLayerParams(layer);
-            // `curves` is normally a render-time flag (the renderer smooths
-            // polylines on draw), so toggling it only needs a re-render. The 3D
-            // algorithms bake curves at GENERATE time (their paths are stamped
-            // straight / forceCurves), so for those the toggle must regenerate or
-            // it does nothing. See `curveSurfacePath` in raster-plane.js.
-            if (def.id === 'curves' && !curvesBakedAtGenerate(layer)) {
-              this.app.render();
-              this.updateFormula();
-            } else {
-              this.app.regen();
-              this.updateFormula();
-            }
+            // Every toggle regenerates, `curves` included: the universal curve fit runs at GENERATE time
+            // (engine generate stamps bezier anchors on meta), so a render-only Curves toggle left the old
+            // fit on screen for every algorithm the fit had curved (lissajous, wavetable, rings, ...).
+            this.app.regen();
+            this.updateFormula();
             maybeRebuildControls();
           },
         });
@@ -4527,13 +4555,8 @@
             toggle.setChecked(next, { silent: true });
             layer.params[def.id] = next;
             this.storeLayerParams(layer);
-            if (def.id === 'curves' && !curvesBakedAtGenerate(layer)) {
-              this.app.render();
-              this.updateFormula();
-            } else {
-              this.app.regen();
-              this.updateFormula();
-            }
+            this.app.regen();
+            this.updateFormula();
             maybeRebuildControls();
           });
         }
@@ -4546,8 +4569,15 @@
           val = def.options[0].value;
           layer.params[def.id] = val;
         }
-        if (def.options?.length && !def.options.some((opt) => opt.value === val)) {
+        // A <select> hands back strings. Options may be numbers (isoVoxel pens and tones, scaleTess fanTurn), so
+        // match by string and store the option's own value: a strict compare used to snap "3" to options[0].
+        const optionFor = (v) => def.options?.find((opt) => opt.value === v)
+          || def.options?.find((opt) => String(opt.value) === String(v));
+        if (def.options?.length && !optionFor(val)) {
           val = def.options[0].value;
+          layer.params[def.id] = val;
+        } else if (def.options?.length && optionFor(val).value !== val) {
+          val = optionFor(val).value;
           layer.params[def.id] = val;
         }
         const optionsHtml = def.options
@@ -4556,7 +4586,7 @@
               `<option value="${opt.value}" ${val === opt.value ? 'selected' : ''}>${opt.label}</option>`
           )
           .join('');
-        const currentLabel = def.options.find((opt) => opt.value === val)?.label || val;
+        const currentLabel = optionFor(val)?.label || val;
         div.innerHTML = `
           <div class="flex justify-between mb-1">
             <div class="flex items-center gap-2">
@@ -4574,7 +4604,8 @@
         if (input && span) {
           input.onchange = (e) => {
             if (this.app.pushHistory) this.app.pushHistory();
-            const next = e.target.value;
+            const picked = optionFor(e.target.value);
+            const next = picked ? picked.value : e.target.value;
             // Preset control fallback: the universal gallery intercepts the
             // preset control for any algorithm with a non-empty library (see
             // renderDef), so this <select> branch is normally unreachable. Keep
@@ -5011,6 +5042,8 @@
       const result = renderDefBase(def, targetEl);
       if (def && def.type !== 'section' && def.type !== 'sectionHint') {
         const added = Array.from(target.children).slice(before);
+        // control-consistency: name the row after its param so audits and tests can find it (UI-only marker).
+        if (def.id) added.forEach((el) => { if (el.dataset && !el.dataset.controlId) el.dataset.controlId = def.id; });
         if (added.length) markModified(def, added);
       }
       return result;

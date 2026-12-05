@@ -219,6 +219,8 @@ test.describe('TUX-041 owned-surface touch targets', () => {
   });
 
   test('fit non-regression: no new overflow, canvas share held, layer rows fit the pane', async ({ page }, testInfo) => {
+    // The share is measured on an empty sheet: hide the onboarding card (see helpers/touch.js).
+    await touch.hideCanvasOnboarding(page);
     await page.goto('/');
     await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.engine));
     await page.waitForTimeout(400);

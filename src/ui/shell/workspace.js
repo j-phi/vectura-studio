@@ -273,6 +273,13 @@
     wire(headerLeftBtn, 'left', true);
     wire(headerRightBtn, 'right', true);
     window.addEventListener('resize', applyLayout);
+    // ipad-number-keyboard: the classifier keeps the pre-keyboard height while a field has focus.
+    // When focus leaves with the window still short, re-classify once focus has settled.
+    document.addEventListener('focusout', () => {
+      const lc = LC();
+      if (!lc || !lc.isHoldingForKeyboard || !lc.isHoldingForKeyboard()) return;
+      setTimeout(() => { if (lc.isHoldingForKeyboard()) applyLayout(); }, 0);
+    });
     try {
       const coarseMq = window.matchMedia && window.matchMedia('(pointer: coarse)');
       if (coarseMq) {

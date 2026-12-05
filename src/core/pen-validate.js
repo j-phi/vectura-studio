@@ -115,6 +115,14 @@
     }
     // Paper selector: true while Pen 1's colour is still theme/paper managed.
     if (typeof pen.themeManaged === 'boolean') out.themeManaged = pen.themeManaged;
+    /* w4-output-b: per-pen plot speeds, a share (1..100) of the machine maximum; junk is dropped */
+    ['drawSpeedPct', 'travelSpeedPct'].forEach((key) => {
+      const raw = pen[key];
+      if (raw === null || raw === undefined || raw === '' || typeof raw === 'boolean') return;
+      const n = Number(raw);
+      if (Number.isFinite(n)) out[key] = Math.round(Math.max(1, Math.min(100, n)) * 10) / 10;
+    });
+    /* end w4-output-b */
     return validateModelFields(pen, out);
   };
 

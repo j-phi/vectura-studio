@@ -1,0 +1,24 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Triangle Grid",
+  "meta": {
+    "presetId": "waveinterference-triangle-grid",
+    "group": "Geometric",
+    "system": "waveInterference",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "waveInterference",
+      "params": {
+        "sourceCount": 4,
+        "arrangement": "grid",
+        "arrangeRadius": 55,
+        "waveform": "triangle",
+        "contourCount": 12,
+        "placementJitter": 4
+      }
+    }
+  ]
+}

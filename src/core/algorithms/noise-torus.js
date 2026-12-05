@@ -36,6 +36,14 @@
     size: clamp(finite(p.size, 92), 20, 100),
     hiddenBack: p.hiddenBack === 'show' ? 'show' : 'remove',
     seed: Math.round(finite(p.seed, 1)),
+    // w4-creative
+    twist: clamp(Math.round(finite(p.twist, 0)), -8, 8),
+    tubeAspect: clamp(finite(p.tubeAspect, 1), 0.15, 1),
+    lobes: clamp(Math.round(finite(p.lobes, 0)), 0, 12),
+    lobeDepth: clamp(finite(p.lobeDepth, 0.25), 0, 0.6),
+    crossRings: p.crossRings === true,
+    centerX: clamp(finite(p.centerX, 0), -50, 50),
+    centerY: clamp(finite(p.centerY, 0), -50, 50),
   });
 
   // Rotation about X, then Y, then Z (screen roll); degrees. Returns a function (x, y, z) -> [x, y, z].
@@ -109,27 +117,41 @@
     const m = finite(bounds.m, 0);
     const dW = finite(bounds.dW, finite(bounds.width, 210) - m * 2);
     const dH = finite(bounds.dH, finite(bounds.height, 297) - m * 2);
-    const cx = m + dW / 2; const cy = m + dH / 2;
-    const reach = cfg.majorRadius + cfg.minorRadius * (1 + cfg.noiseAmount);
+    const cx = m + dW / 2 + (dW * cfg.centerX) / 100; const cy = m + dH / 2 + (dH * cfg.centerY) / 100;
+    const lobeAmt = cfg.lobes > 0 ? cfg.lobeDepth : 0;
+    const reach = cfg.majorRadius * (1 + lobeAmt) + cfg.minorRadius * (1 + cfg.noiseAmount);
     const scale = ((Math.min(dW, dH) / 2) * (cfg.size / 100)) / reach;
     const rot = rotator(cfg.rotX, cfg.rotY, cfg.rotZ);
     const noiseAt = buildNoise(p, cfg, noise);
     const R = cfg.majorRadius; const r0 = cfg.minorRadius;
 
     // Surface point, rotated and scaled; screen y is up, so negate when mapping to the page.
+    const shaped = cfg.twist !== 0 || cfg.tubeAspect !== 1 || lobeAmt > 0;
     const surface = (theta, phi) => {
       const rr = r0 * (1 + cfg.noiseAmount * noiseAt(theta, phi));
+      if (shaped) {
+        // w4-creative: lobed centre line, elliptical cross-section turned `twist` full turns around the loop.
+        const Rt = R * (1 + lobeAmt * Math.cos(cfg.lobes * theta));
+        const u0 = Math.cos(phi) * rr; const v0 = Math.sin(phi) * rr * cfg.tubeAspect;
+        const a = cfg.twist * theta; const ca = Math.cos(a); const sa = Math.sin(a);
+        const u = u0 * ca - v0 * sa; const v = u0 * sa + v0 * ca;
+        const ringS = Rt + u;
+        const qs = rot(ringS * Math.cos(theta), ringS * Math.sin(theta), v);
+        return [qs[0] * scale, qs[1] * scale, qs[2] * scale];
+      }
       const ring = R + rr * Math.cos(phi);
       const q = rot(ring * Math.cos(theta), ring * Math.sin(theta), rr * Math.sin(phi));
       return [q[0] * scale, q[1] * scale, q[2] * scale];
     };
 
     // Budget: ring samples x rings.
+    const crossCount = cfg.crossRings ? Math.max(3, Math.round(cfg.ringCount / 2)) : 0;
+    const totalRings = cfg.ringCount + crossCount;
     let samples = cfg.ringSamples;
     let capped = false;
-    if (cfg.ringCount * samples > MAX_POINTS) { samples = Math.max(24, Math.floor(MAX_POINTS / cfg.ringCount)); capped = true; }
+    if (totalRings * samples > MAX_POINTS) { samples = Math.max(24, Math.floor(MAX_POINTS / totalRings)); capped = true; }
 
-    const tube = cfg.ringDirection === 'tube';
+    const tubeMain = cfg.ringDirection === 'tube';
     let depth = null;
     if (cfg.hiddenBack === 'remove') {
       const half = reach * scale * 1.02;
@@ -152,8 +174,13 @@
 
     const paths = [];
     const toPage = (q) => ({ x: cx + q[0], y: cy - q[1] });
-    for (let i = 0; i < cfg.ringCount; i++) {
-      const fixed = (i / cfg.ringCount) * TAU;
+    for (let ii = 0; ii < totalRings; ii++) {
+      // w4-creative: Cross Rings add the other ring family (half as many) for a woven grid.
+      const cross = ii >= cfg.ringCount;
+      const i = cross ? ii - cfg.ringCount : ii;
+      const count = cross ? crossCount : cfg.ringCount;
+      const tube = cross ? !tubeMain : tubeMain;
+      const fixed = (i / count) * TAU;
       const pts = [];
       const vis = [];
       for (let s = 0; s < samples; s++) {
@@ -190,7 +217,7 @@
   };
 
   const noticeCache = new Map();
-  const signature = (p, bounds) => JSON.stringify([bounds && bounds.width, bounds && bounds.height, bounds && bounds.m, p.ringCount, p.ringSamples]);
+  const signature = (p, bounds) => JSON.stringify([bounds && bounds.width, bounds && bounds.height, bounds && bounds.m, p.ringCount, p.ringSamples, p.crossRings === true]);
   const buildNotice = (cfg, capped, samples) => (capped ? {
     severity: 'warn',
     controls: ['ringCount', 'ringSamples'],
@@ -215,8 +242,9 @@
     },
     noticeForParams: (p, bounds) => {
       const cfg = normalize(p || {});
-      if (cfg.ringCount * cfg.ringSamples <= MAX_POINTS) return null;
-      return buildNotice(cfg, true, Math.max(24, Math.floor(MAX_POINTS / cfg.ringCount)));
+      const total = cfg.ringCount + (cfg.crossRings ? Math.max(3, Math.round(cfg.ringCount / 2)) : 0);
+      if (total * cfg.ringSamples <= MAX_POINTS) return null;
+      return buildNotice(cfg, true, Math.max(24, Math.floor(MAX_POINTS / total)));
     },
     normalize,
     rotator,

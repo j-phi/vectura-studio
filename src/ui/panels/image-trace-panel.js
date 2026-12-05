@@ -97,7 +97,7 @@
     /* end w2-image-a */
     /* w2-image-b */
     flow: {
-      flowMode: { label: 'Direction Field', options: [['contour', 'Tone contours'], ['edges', 'Image edges'], ['noise', 'Flowing noise'], ['circles', 'Circles'], ['rays', 'Rays'], ['straight', 'Straight'], ['waves', 'Waves'], ['angle', 'Straight (legacy)']] },
+      flowMode: { label: 'Direction Field', options: [['contour', 'Tone contours'], ['edges', 'Image edges'], ['noise', 'Flowing noise'], ['circles', 'Circles'], ['rays', 'Rays'], ['straight', 'Straight'], ['waves', 'Waves'], ['petals', 'Petal rings'], ['angle', 'Straight (legacy)']] },
       spacingMm: { label: 'Line Gap', min: 0.2, max: 8, step: 0.05, unit: ' mm' },
       gapPens: { label: 'Gap In Pen Widths (0 = use Line Gap)', min: 0, max: 20, step: 0.1 },
       lightSpacingFactor: { label: 'Light Area Gap Factor', min: 1, max: 8, step: 0.1 },
@@ -110,6 +110,8 @@
       centerY: { label: 'Center Y', min: 0, max: 1, step: 0.01 },
       noiseScaleMm: { label: 'Noise Scale', min: 2, max: 200, step: 1, unit: ' mm' },
       waveLengthMm: { label: 'Wave Length', min: 2, max: 150, step: 1, unit: ' mm' },
+      petalCount: { label: 'Petal Count', min: 2, max: 16, step: 1 }, // w4-image-d
+      petalDepth: { label: 'Petal Depth', min: 0, max: 0.9, step: 0.01 }, // w4-image-d
       waveAmpDeg: { label: 'Wave Strength', min: 0, max: 90, step: 1, unit: '°' },
       contourSmoothMm: { label: 'Field Smoothing', min: 1, max: 30, step: 0.5, unit: ' mm' },
       minLengthMm: { label: 'Shortest Line', min: 0, max: 30, step: 0.5, unit: ' mm' },
@@ -152,6 +154,19 @@
       ink2PenSlot: { label: 'Second Ink Pen (0 = same)', min: 0, max: 8, step: 1 },
     },
     /* end w3-image-b */
+    /* w4-image-b */
+    rdtexture: {
+      pattern: { label: 'Pattern', type: 'select', options: [['maze', 'Maze'], ['coral', 'Coral'], ['spots', 'Spots'], ['ridges', 'Aligned ridges']], headline: true },
+      scaleMm: { label: 'Pattern Scale', min: 1, max: 20, step: 0.1, unit: ' mm' },
+      iterations: { label: 'Iterations', min: 100, max: 8000, step: 50 },
+      gain: { label: 'Tone Strength', min: 0, max: 1, step: 0.01 },
+      level: { label: 'Contour Level', min: 0.1, max: 0.4, step: 0.005 },
+      toneCutoff: { label: 'Light Cutoff', min: 0, max: 0.5, step: 0.01 },
+      ridgeAngleDeg: { label: 'Ridge Angle', min: 0, max: 180, step: 1, unit: '°' },
+      minLengthMm: { label: 'Shortest Line', min: 0, max: 20, step: 0.1, unit: ' mm' },
+      seed: { label: 'Seed', min: 1, max: 999, step: 1 },
+    },
+    /* end w4-image-b */
   };
   /* w2-image-d */
   // Non-numeric controls (select / text) and which controls are the headline (shown) vs folded away per style.
@@ -227,6 +242,52 @@
     },
   });
   /* end w3-image-c */
+  /* w4-image-d */
+  Object.assign(META, {
+    superflower: {
+      shape: { label: 'Mark Shape', type: 'select', options: [['flower', 'Flower'], ['star', 'Star'], ['blob', 'Blob']] },
+      cellMm: { label: 'Cell Size', min: 2, max: 30, step: 0.5, unit: ' mm', headline: true },
+      minScale: { label: 'Smallest Mark (share of cell)', min: 0.05, max: 1, step: 0.01 },
+      lobes: { label: 'Lobes / Points', min: 2, max: 16, step: 1 },
+      sharpness: { label: 'Sharpness', min: 0, max: 1, step: 0.01 },
+      rings: { label: 'Rings Per Mark', min: 1, max: 4, step: 1 },
+      stagger: { label: 'Stagger Rows', type: 'checkbox' },
+      spin: { label: 'Random Spin', min: 0, max: 1, step: 0.01 },
+      lightCut: { label: 'Blank Below Tone', min: 0, max: 0.8, step: 0.01 },
+    },
+  });
+  /* end w4-image-d */
+  /* w4-image-c */
+  Object.assign(META, {
+    depthportrait: {
+      depthPng: { label: 'Depth Map (16-bit PNG)', type: 'file' },
+      source: { label: 'Height From', type: 'select', options: [['depth', 'Depth map (photo if none)'], ['photo', 'Photo brightness']] },
+      levels: { label: 'Contour Count', min: 2, max: 60, step: 1, headline: true },
+      seaLevel: { label: 'Sea Level', min: 0, max: 0.9, step: 0.01 },
+      reliefLimit: { label: 'Relief Limit', min: 0.1, max: 1, step: 0.01 },
+      reliefMix: { label: 'Photo Relief', min: 0, max: 1, step: 0.01 },
+      invertDepth: { label: 'Flip Near And Far', type: 'checkbox' },
+      coastline: { label: 'Draw Coastline', type: 'checkbox' },
+      shadowLines: { label: 'Shadow Contours', min: 0, max: 12, step: 1 },
+      shadowTone: { label: 'Shadows Start At Tone', min: 0.2, max: 0.98, step: 0.01 },
+      minIslandMm2: { label: 'Smallest Island', min: 0, max: 200, step: 1, unit: ' mm²' },
+      indexEvery: { label: 'Second-pen Every Nth', min: 0, max: 20, step: 1 },
+      indexPenSlot: { label: 'Nth-contour Pen (0 = same)', min: 0, max: 8, step: 1 },
+      coastPenSlot: { label: 'Coastline Pen (0 = same)', min: 0, max: 8, step: 1 },
+      detailMm: { label: 'Detail', min: 0.2, max: 3, step: 0.05, unit: ' mm' },
+      smoothMm: { label: 'Smoothing', min: 0, max: 8, step: 0.1, unit: ' mm' },
+    },
+    dithermarks: {
+      mode: { label: 'Mark Choice', type: 'select', options: [['ordered', 'Ordered threshold'], ['diffusion', 'Error diffusion'], ['sized', 'Tone-sized halftone']] },
+      mark: { label: 'Mark', type: 'select', options: [['circle', 'Circle'], ['square', 'Square'], ['dot', 'Dot (one pen tap)'], ['line', 'Angled line'], ['x', 'X'], ['plus', 'Plus']] },
+      cellMm: { label: 'Cell Size', min: 0.5, max: 12, step: 0.1, unit: ' mm', headline: true },
+      markMm: { label: 'Mark Size', min: 0.2, max: 12, step: 0.1, unit: ' mm' },
+      minMarkMm: { label: 'Smallest Mark (sized)', min: 0.1, max: 6, step: 0.1, unit: ' mm' },
+      markAngleDeg: { label: 'Mark Angle', min: 0, max: 180, step: 1, unit: '°' },
+      lightCut: { label: 'Blank Below Tone', min: 0, max: 0.8, step: 0.01 },
+    },
+  });
+  /* end w4-image-c */
   const HIDDEN = new Set(['stepMm', 'penWidthMm', 'maxLines', 'maxSamples', 'maxPoints', 'toneCutoff', 'maxPaths', 'maxCells']);
 
   const prettify = (key) => {
@@ -247,7 +308,7 @@
       const def = allDefs[key];
       const m = table[key] || {};
       /* w2-image-d */
-      if (m.type === 'select' || m.type === 'text' || Array.isArray(m.options) /* w2-image-b */) { out.push({ key, label: m.label || prettify(key), type: m.type || 'select', options: m.options || [], def, headline: !!m.headline }); return; }
+      if (m.type === 'select' || m.type === 'text' || m.type === 'file' /* w4-image-c */ || Array.isArray(m.options) /* w2-image-b */) { out.push({ key, label: m.label || prettify(key), type: m.type || 'select', options: m.options || [], def, headline: !!m.headline }); return; }
       /* end w2-image-d */
       if (typeof def === 'boolean' || m.type === 'checkbox') { out.push({ key, label: m.label || prettify(key), type: 'checkbox', def: !!def, headline: !!m.headline }); return; }
       if (typeof def !== 'number') return;
@@ -281,6 +342,16 @@
     return scheduler;
   };
 
+  /* w4-image-a: net paper-aware flip, so thumbnails match the drawn result */
+  const paperFlipped = (p) => {
+    const RM = Vectura.RegionMap;
+    if (!RM) return !!p.invert;
+    const S = Vectura.SETTINGS || {};
+    const m = /^#?([0-9a-f]{6})$/i.exec(String((S.paper && S.paper.color) || S.bgColor || ''));
+    const n = m ? parseInt(m[1], 16) : 0xffffff;
+    const lum = (((n >> 16) & 255) * 0.2126 + ((n >> 8) & 255) * 0.7152 + (n & 255) * 0.0722) / 255;
+    return RM.paperFlags(p, (p.paperInvert === 'auto' && !RM.paperChosen(S)) ? 1 : lum).flipped;
+  };
   const adjustments = (p) => ({
     brightness: (Number(p.brightness) || 0) / 100,
     contrast: (Number(p.contrast) || 0) / 100,
@@ -288,7 +359,7 @@
     blackPoint: clamp((Number(p.blackPoint) || 0) / 100, 0, 0.98),
     whitePoint: clamp((p.whitePoint == null ? 100 : Number(p.whitePoint)) / 100, 0.02, 1),
     blurMm: 0, // the blur is in document mm; thumbnails use their own scale
-    invert: !!p.invert,
+    invert: paperFlipped(p), // w4-image-a (was !!p.invert)
   });
 
   // Computes thumbnail polylines (in 0..1 of the thumbnail box) for one style. Pure given the inputs.
@@ -400,6 +471,61 @@
     }
   };
 
+  /* w4-image-a: region map picture row (upload, colour swatches, small labelled preview) */
+  const mountRegionMap = ({ div, layer, app, ui }) => {
+    const IS = Vectura.ImageSource;
+    const RM = Vectura.RegionMap;
+    const p = layer.params;
+    const has = Boolean(p.regionMapSrc);
+    div.classList.add('it-source', 'it-region-map');
+    div.innerHTML = `
+      <div class="it-source-row">
+        <div class="it-source-thumb">${has ? `<img src="${esc(p.regionMapSrc)}" alt="" />` : ''}</div>
+        <div class="it-source-meta">
+          <div class="it-source-name" title="${esc(p.regionMapName || '')}">${esc(has ? (p.regionMapName || 'region map') : 'No region map')}</div>
+          <div class="it-source-size" data-it-region-note>${has ? '' : 'Paint flat colours, one per area (up to 6)'}</div>
+        </div>
+        <div class="it-source-actions">
+          <button type="button" class="it-btn" data-it-region-pick>${has ? 'Replace' : 'Choose…'}</button>
+          ${has ? '<button type="button" class="it-btn" data-it-region-clear>Clear</button>' : ''}
+        </div>
+      </div>
+      <div class="it-region-swatches" data-it-region-swatches></div>
+      <input type="file" accept="image/*" data-it-region-file hidden />`;
+    const fillSwatches = () => {
+      const host = div.querySelector('[data-it-region-swatches]');
+      const note = div.querySelector('[data-it-region-note]');
+      let colors = [];
+      if (has && RM && IS && IS.store && IS.store[p.regionMapId]) colors = RM.quantize(IS.store[p.regionMapId], RM.MAX_REGIONS).colors;
+      host.innerHTML = colors.map((c, i) => `<span class="it-region-chip" data-it-region-chip="${i}"><span class="it-region-dot" style="background:${esc(c)}"></span>Region ${i + 1}</span>`).join('');
+      if (has && note) note.textContent = colors.length ? `${colors.length} region${colors.length === 1 ? '' : 's'} found. Each takes the style of the same number below.` : 'Reading the picture…';
+    };
+    fillSwatches();
+    if (has && IS && !(IS.store && IS.store[p.regionMapId])) { RM.ensureMap(p, IS, () => { if (div.isConnected) fillSwatches(); }); }
+    const file = div.querySelector('[data-it-region-file]');
+    div.querySelector('[data-it-region-pick]').onclick = () => file.click();
+    file.onchange = (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || '');
+        if (app.pushHistory) app.pushHistory();
+        p.regionMapSrc = dataUrl; p.regionMapName = f.name || 'region map';
+        p.regionMapId = IS ? IS.decode(dataUrl, () => { app.regen(); if (div.isConnected) ui.buildControls(); }) : '';
+        ui.storeLayerParams(layer); app.regen(); ui.buildControls();
+      };
+      reader.readAsDataURL(f);
+    };
+    const clear = div.querySelector('[data-it-region-clear]');
+    if (clear) clear.onclick = () => {
+      if (app.pushHistory) app.pushHistory();
+      Object.assign(p, { regionMapSrc: '', regionMapId: '', regionMapName: '' });
+      ui.storeLayerParams(layer); app.regen(); ui.buildControls();
+    };
+  };
+  /* end w4-image-a */
+
   const mountStack = ({ div, layer, app, ui }) => {
     const T = trace();
     const TS = Vectura.ToneStyles;
@@ -411,6 +537,13 @@
     const entry = stack[sel];
     const gesture = { pushed: false };
     const styles = TS.list();
+    /* w4-image-a: with regions on, entry N paints region N (up to 6) */
+    const regionOn = p.regionMode === 'tone' || p.regionMode === 'map';
+    const stackMax = regionOn ? (Vectura.RegionMap ? Vectura.RegionMap.MAX_REGIONS : 6) : T.CONFIG.maxStack;
+    const regionRep = regionOn && T.reportFor ? (T.reportFor(p) || {}).region : null;
+    const regionColors = (regionRep && regionRep.colors) || [];
+    const regionLabel = (i) => (p.regionMode === 'tone' && Vectura.RegionMap ? Vectura.RegionMap.BAND_LABELS[i] : null) || `Region ${i + 1}`;
+    /* end w4-image-a */
 
     const apply = (mutate, { rebuild = true } = {}) => {
       if (app.pushHistory) app.pushHistory();
@@ -426,7 +559,7 @@
       const maskLabel = (maskOptions.find((m) => m[0] === e.mask) || maskOptions[0])[1];
       return `<div class="it-row${i === sel ? ' is-selected' : ''}${e.visible === false ? ' is-hidden' : ''}" data-it-row="${i}">
         <button type="button" class="it-icon-btn" data-it-eye="${i}" aria-label="${e.visible === false ? 'Show' : 'Hide'} ${esc(label)}" aria-pressed="${e.visible !== false}" title="${e.visible === false ? 'Show' : 'Hide'} style">${e.visible === false ? '○' : '●'}</button>
-        <button type="button" class="it-row-main" data-it-select="${i}"><span class="it-row-name">${esc(label)}</span><span class="it-row-mask">${esc(maskLabel)}</span><span class="it-pen-dot" style="background:${esc(pen ? pen.color : 'transparent')}"></span></button>
+        <button type="button" class="it-row-main" data-it-select="${i}">${regionOn ? `<span class="it-region-dot" data-it-region-dot="${i}" style="background:${esc(regionColors[i] || 'transparent')}" title="${esc(regionLabel(i))}"></span><span class="it-row-region">${esc(regionLabel(i))}</span>` : ''}<span class="it-row-name">${esc(label)}</span><span class="it-row-mask">${esc(maskLabel)}</span><span class="it-pen-dot" style="background:${esc(pen ? pen.color : 'transparent')}"></span></button>
         <button type="button" class="it-icon-btn" data-it-up="${i}" aria-label="Move ${esc(label)} up" ${i === 0 ? 'disabled' : ''}>↑</button>
         <button type="button" class="it-icon-btn" data-it-down="${i}" aria-label="Move ${esc(label)} down" ${i === stack.length - 1 ? 'disabled' : ''}>↓</button>
         <button type="button" class="it-icon-btn" data-it-del="${i}" aria-label="Delete ${esc(label)}" ${stack.length <= 1 ? 'disabled' : ''}>✕</button>
@@ -438,9 +571,9 @@
         const st = TS.get(id);
         return `<button type="button" class="it-style${entry && entry.style === id ? ' is-active' : ''}" role="option" aria-selected="${!!(entry && entry.style === id)}" data-it-style="${esc(id)}" title="${esc(st.label)}"><canvas width="144" height="108" aria-hidden="true"></canvas><span>${esc(st.label)}</span></button>`;
       }).join('')}</div>
-      <div class="it-label">Style stack <span class="it-sub">(${stack.length} of ${T.CONFIG.maxStack})</span></div>
+      <div class="it-label">Style stack <span class="it-sub">(${stack.length} of ${stackMax})</span></div>
       <div class="it-stack-list">${stack.map(rowHtml).join('')}</div>
-      <button type="button" class="it-btn it-add" data-it-add ${stack.length >= T.CONFIG.maxStack ? 'disabled' : ''}>+ Add style</button>
+      <button type="button" class="it-btn it-add" data-it-add ${stack.length >= stackMax ? 'disabled' : ''}>+ Add style</button>
       <div class="it-entry" data-it-entry></div>
       <div class="it-readout" data-it-readout></div>`;
 
@@ -549,6 +682,27 @@
         paramsHost = foldHost;
       }
       const cur = entry.params && entry.params[d.key] != null ? entry.params[d.key] : d.def;
+      /* w4-image-c: a file chooser that stores a PNG as a data URL in the style params (depth map) */
+      if (d.type === 'file') {
+        const row = document.createElement('div');
+        row.className = 'it-field it-param-field';
+        const has = Boolean(cur);
+        row.innerHTML = `<span class="it-label">${esc(d.label)}</span><span class="it-source-actions"><button type="button" class="it-btn" data-it-depth-pick>${has ? 'Replace\u2026' : 'Choose\u2026'}</button>${has ? '<button type="button" class="it-btn" data-it-depth-clear>Clear</button>' : ''}</span><input type="file" accept="image/png" hidden />`;
+        const input = row.querySelector('input');
+        row.querySelector('[data-it-depth-pick]').onclick = () => input.click();
+        input.onchange = (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => apply(() => { entry.params = { ...entry.params, [d.key]: String(reader.result || '') }; });
+          reader.readAsDataURL(f);
+        };
+        const clr = row.querySelector('[data-it-depth-clear]');
+        if (clr) clr.onclick = () => apply(() => { entry.params = { ...entry.params, [d.key]: '' }; });
+        paramsHost.appendChild(row);
+        return;
+      }
+      /* end w4-image-c */
       if (d.type === 'select' || d.type === 'text') {
         const row = document.createElement('label');
         row.className = 'it-field it-param-field';
@@ -602,7 +756,7 @@
       const img = stored || T.builtinImage(IS);
       const docW = Number(app.engine && app.engine.currentProfile && app.engine.currentProfile.width) || 210;
       const pw = layerPenWidth(layer);
-      const toneKey = JSON.stringify([stored ? p.imageId : 'builtin', p.brightness, p.contrast, p.gamma, p.blackPoint, p.whitePoint, p.invert, pw, docW]);
+      const toneKey = JSON.stringify([stored ? p.imageId : 'builtin', p.brightness, p.contrast, p.gamma, p.blackPoint, p.whitePoint, p.invert, paperFlipped(p), pw, docW]);
       const sched = getScheduler();
       div.querySelectorAll('[data-it-style]').forEach((b) => {
         const id = b.dataset.itStyle; const canvas = b.querySelector('canvas');
@@ -628,6 +782,7 @@
     META, paramDefs, computeThumb,
     mount(kind, ctx) {
       if (kind === 'imageTraceSource') return mountSource(ctx);
+      if (kind === 'imageTraceRegionMap') return mountRegionMap(ctx); // w4-image-a
       return mountStack(ctx);
     },
   };

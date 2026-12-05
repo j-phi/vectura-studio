@@ -4,6 +4,20 @@
 (() => {
   const Vectura = (window.Vectura = window.Vectura || {});
   window.Vectura.AlgorithmRegistry = window.Vectura.AlgorithmRegistry || {};
+  // Point where the segment from `a` (inside the margin box) to `b` (outside) crosses the box edge.
+  const clipToMargin = (a, b, x0, x1, y0, y1) => {
+    if (!a) return null;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    let t = 1;
+    if (dx < 0 && b.x < x0) t = Math.min(t, (x0 - a.x) / dx);
+    if (dx > 0 && b.x > x1) t = Math.min(t, (x1 - a.x) / dx);
+    if (dy < 0 && b.y < y0) t = Math.min(t, (y0 - a.y) / dy);
+    if (dy > 0 && b.y > y1) t = Math.min(t, (y1 - a.y) / dy);
+    t = Math.max(0, Math.min(1, t));
+    if (t <= 0) return null;
+    return { x: a.x + dx * t, y: a.y + dy * t };
+  };
   window.Vectura.AlgorithmRegistry.hyphae = {
       generate: (p, rng, noise, bounds) => {
         const { m, dW, dH, width, height } = bounds;
@@ -26,7 +40,9 @@
             b.x += Math.cos(b.angle) * p.segLen;
             b.y += Math.sin(b.angle) * p.segLen;
             b.angle += (rng.nextFloat() - 0.5) * p.angleVar;
-            if (rng.nextFloat() < p.branchProb && branches.length < MAX_BRANCHES) {
+            const outside = b.x < m || b.x > width - m || b.y < m || b.y > height - m;
+            // A branch never sprouts past the margin: its first segment would be drawn outside it.
+            if (rng.nextFloat() < p.branchProb && branches.length < MAX_BRANCHES && !outside) {
               branches.push({
                 x: b.x,
                 y: b.y,
@@ -34,7 +50,13 @@
                 path: [],
               });
             }
-            if (b.x < m || b.x > width - m || b.y < m || b.y > height - m) {
+            if (outside) {
+              // Keep the exit segment, cut at the margin. Without it a branch that leaves on its first
+              // step kept one point and drew nothing, and a figure whose sources all started near the
+              // edge facing out was blank (about 1 seed in 3000; more often after a Mirror effect).
+              const last = b.path[b.path.length - 1];
+              const exit = clipToMargin(last, b, m, width - m, m, height - m);
+              if (exit) b.path.push(exit);
               branches.splice(i, 1);
               paths.push(b.path);
             }

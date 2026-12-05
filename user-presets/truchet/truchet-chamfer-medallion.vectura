@@ -1,0 +1,25 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Chamfer Medallion",
+  "meta": {
+    "presetId": "truchet-chamfer-medallion",
+    "group": "Studies",
+    "system": "truchet",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "truchet",
+      "params": {
+        "tileSet": "smith",
+        "tileSize": 10,
+        "arcStyle": "chamfer",
+        "tubeMode": true,
+        "clipShape": "circle",
+        "clipSize": 95,
+        "tileDrop": 15
+      }
+    }
+  ]
+}

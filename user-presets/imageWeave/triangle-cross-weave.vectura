@@ -1,0 +1,25 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Triangle Cross Weave",
+  "meta": {
+    "presetId": "imageweave-triangle-cross-weave",
+    "group": "Shapes",
+    "system": "imageWeave",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "imageWeave",
+      "params": {
+        "waveShape": "triangle",
+        "crossSet": true,
+        "lineCount": 90,
+        "amplitude": 1.8,
+        "frequency": 2400,
+        "detail": 70,
+        "continuity": "none"
+      }
+    }
+  ]
+}

@@ -41,12 +41,35 @@
     return !!input.coarsePointer && input.height < t.coarsePhoneMaxHeight && classify(input) === 'phone';
   };
 
+  // ipad-number-keyboard: on a touch device the on-screen keyboard can shrink the window (iPadOS
+  // in some modes, home-screen apps, other iOS browsers). An iPad in landscape then drops under
+  // coarsePhoneMaxHeight and re-classified as a phone: the drawer closed, the pane went inert, the
+  // focused field blurred and the keyboard closed again at once. While a text field has focus and
+  // the width is unchanged, a smaller height is the keyboard, so the layout keeps the height it had
+  // before the keyboard opened. A width change (rotation) or a blur ends the hold.
+  const NON_TEXT_TYPES = /^(range|checkbox|radio|button|submit|reset|file|color|image)$/i;
+  const editableFocused = () => {
+    const d = G.document;
+    const a = d && d.activeElement;
+    if (!a || a.nodeType !== 1 || a.disabled || a.readOnly) return false;
+    if (a.tagName === 'TEXTAREA') return true;
+    if (a.tagName === 'INPUT') return !NON_TEXT_TYPES.test(a.type || 'text');
+    return !!a.isContentEditable;
+  };
+  let stable = { width: null, height: null };
+  let holding = false;
+
   const readInput = () => {
     let coarsePointer = false;
     try {
       coarsePointer = !!(G.matchMedia && G.matchMedia('(pointer: coarse)').matches);
     } catch (e) { coarsePointer = false; }
-    return { width: G.innerWidth, height: G.innerHeight, coarsePointer };
+    const width = G.innerWidth;
+    const height = G.innerHeight;
+    holding = coarsePointer && stable.height != null && width === stable.width
+      && height < stable.height && editableFocused();
+    if (!holding) stable = { width, height };
+    return { width, height: holding ? stable.height : height, coarsePointer };
   };
 
   let last = null;
@@ -102,7 +125,7 @@
     return layout;
   };
 
-  const LayoutClassifier = { classify, isShort, readInput, apply, force, current: () => last };
+  const LayoutClassifier = { classify, isShort, readInput, apply, force, current: () => last, isHoldingForKeyboard: () => holding };
   Vectura.LayoutClassifier = LayoutClassifier;
   if (typeof module !== 'undefined' && module.exports) module.exports = LayoutClassifier;
 })();

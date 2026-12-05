@@ -1384,9 +1384,7 @@
             <span class="mp-step-tag vx-step-tag">Editing mirror</span>
             <span class="mp-type-chip vx-type-chip"><span class="mp-chip-dot vx-chip-dot"></span>${t.label} mirror</span>
           </div>
-          <button type="button" class="mp-change-cta vx-change-cta" data-act="change-type"${isLocked ? ' disabled' : ''}>
-            <svg><use href="#mp-ic-pick"/></svg> Change type
-          </button>
+          <button type="button" class="mp-change-cta vx-change-cta is-icon" data-act="change-type" aria-label="Change mirror type" title="Change mirror type"${isLocked ? ' disabled' : ''}>${(window.Vectura.Icons && window.Vectura.Icons.misc && window.Vectura.Icons.misc.shelvingUnit) ? window.Vectura.Icons.misc.shelvingUnit(16) : '<svg><use href="#mp-ic-pick"/></svg>'}</button>
         `;
         if (!isLocked) {
           const openPicker = (e) => {

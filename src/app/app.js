@@ -859,7 +859,7 @@
           const { id, color } = valid;
           const name = (typeof p.name === 'string' && p.name.length <= 128) ? p.name : id;
           const pen = { id, name, color, width: valid.width };
-          ['model', 'size', 'effect', 'color2', 'ink'].forEach((key) => { if (valid[key] !== undefined) pen[key] = valid[key]; });
+          ['model', 'size', 'effect', 'color2', 'ink', 'drawSpeedPct', 'travelSpeedPct' /* w4-output-b */].forEach((key) => { if (valid[key] !== undefined) pen[key] = valid[key]; });
           // Theme-managed Pen 1: explicit flag, else (pre-flag snapshot) a
           // colour equal to a theme default.
           if (typeof p.themeManaged === 'boolean') pen.themeManaged = p.themeManaged;

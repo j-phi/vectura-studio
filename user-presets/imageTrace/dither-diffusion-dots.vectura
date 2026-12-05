@@ -1,0 +1,5 @@
+{
+  "type": "vectura", "version": null, "name": "Dither Diffusion Dots",
+  "meta": { "presetId": "imagetrace-dither-diffusion-dots", "group": "Halftone", "system": "imageTrace", "savedAt": 0 },
+  "layers": [ { "type": "imageTrace", "params": { "contrast": 10, "blurMm": 0.8, "stack": [ { "id": "s1", "style": "dithermarks", "visible": true, "mask": "all", "maskLo": 0.3, "maskHi": 1, "penId": "", "params": { "mode": "diffusion", "mark": "dot", "cellMm": 1.6 } } ], "curves": false } } ]
+}

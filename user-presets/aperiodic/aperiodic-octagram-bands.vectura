@@ -1,0 +1,24 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Octagram Bands",
+  "meta": {
+    "presetId": "aperiodic-octagram-bands",
+    "group": "Ornament",
+    "system": "aperiodic",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "aperiodic",
+      "params": {
+        "tiling": "ammannBeenker",
+        "tileScale": 16,
+        "drawOutline": false,
+        "drawStrap": true,
+        "contactAngle": 67.5,
+        "strapWidth": 8
+      }
+    }
+  ]
+}

@@ -34,11 +34,26 @@
       const pend = pending.has(id);
       el.classList.toggle('is-pending', pend);
       const sw = el.querySelector('.live-gate-switch');
-      if (sw) { sw.setAttribute('aria-checked', live ? 'true' : 'false'); sw.classList.toggle('is-on', live); }
+      if (sw) {
+        sw.setAttribute('aria-checked', live ? 'true' : 'false');
+        sw.classList.toggle('is-on', live);
+        const box = sw.querySelector('input[type="checkbox"]');
+        if (box) box.checked = live;
+      }
       const btn = el.querySelector('.live-gate-generate');
-      if (btn) { btn.hidden = live; btn.disabled = !pend; btn.classList.toggle('is-attention', pend); }
+      if (btn) {
+        btn.hidden = live;
+        btn.disabled = !pend;
+        btn.classList.toggle('is-attention', pend);
+        btn.title = pend
+          ? 'Apply the pending changes: one regeneration with the current settings (G)'
+          : 'Nothing to apply yet. Change a setting, then press Generate (G)';
+      }
       const note = el.querySelector('.live-gate-pending');
       if (note) note.hidden = live || !pend;
+      // Live off with nothing queued: say what the switch did, so the paused state is not silent.
+      const hint = el.querySelector('.live-gate-hint');
+      if (hint) hint.hidden = live || pend;
     });
   };
 
@@ -89,17 +104,34 @@
     wrap.className = 'live-gate';
     wrap.dataset.layerId = layer.id;
 
+    // The switch is the shared pill toggle (.sw-toggle: label + hidden checkbox + track + thumb), the same one the
+    // parameter rows use. A bare <button> styled as a pill was squared up by the touch 44 px button floor and drew as
+    // a circle whose knob slid around inside it.
     const label = doc.createElement('span');
     label.className = 'live-gate-label';
     label.textContent = 'Live';
-    const sw = doc.createElement('button');
-    sw.type = 'button';
-    sw.className = 'live-gate-switch';
+    const sw = doc.createElement('label');
+    sw.className = 'sw-toggle live-gate-switch';
     sw.setAttribute('role', 'switch');
-    sw.setAttribute('aria-label', 'Live preview');
+    sw.setAttribute('aria-label', 'Live preview: regenerate after every edit');
     sw.title = 'On: every edit regenerates right away. Off: edits wait until you press Generate (G).';
-    sw.addEventListener('click', () => setLive(ui.app, layer, !isLive(layer)));
+    const box = doc.createElement('input');
+    box.type = 'checkbox';
+    box.setAttribute('aria-label', 'Live preview: regenerate after every edit');
+    box.checked = isLive(layer);
+    const track = doc.createElement('span');
+    track.className = 'sw-track';
+    const thumb = doc.createElement('span');
+    thumb.className = 'sw-thumb';
+    sw.append(box, track, thumb);
+    box.addEventListener('change', () => setLive(ui.app, layer, box.checked));
+    // A click on the visible "Live" word flips the switch too.
+    label.addEventListener('click', () => box.click());
 
+    const hint = doc.createElement('span');
+    hint.className = 'live-gate-hint';
+    hint.setAttribute('role', 'status');
+    hint.textContent = 'Paused until Generate';
     const note = doc.createElement('span');
     note.className = 'live-gate-pending';
     note.setAttribute('role', 'status');
@@ -111,7 +143,7 @@
     btn.title = 'Run one regeneration with the current settings (G)';
     btn.addEventListener('click', () => generate(ui.app));
 
-    wrap.append(label, sw, note, btn);
+    wrap.append(label, sw, hint, note, btn);
     container.insertBefore(wrap, container.firstChild);
     refreshUi();
     return wrap;

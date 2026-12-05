@@ -1,0 +1,27 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Bubble Hive",
+  "meta": {
+    "presetId": "cellmosaic-bubble-hive",
+    "group": "Mosaic",
+    "system": "cellMosaic",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "cellMosaic",
+      "params": {
+        "cells": 260,
+        "sizeField": "radial",
+        "sizeRatio": 5,
+        "invertField": true,
+        "cellStyle": "circles",
+        "contours": 3,
+        "contourSpacing": 1,
+        "clipShape": "hexagon",
+        "seed": 2
+      }
+    }
+  ]
+}

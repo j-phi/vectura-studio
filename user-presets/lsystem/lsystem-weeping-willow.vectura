@@ -1,0 +1,28 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Weeping Willow",
+  "meta": {
+    "presetId": "lsystem-weeping-willow",
+    "group": "Plants",
+    "system": "lsystem",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "lsystem",
+      "params": {
+        "grammar": "tree",
+        "iterations": 6,
+        "gravity": 32,
+        "stepDecay": 0.88,
+        "leafStyle": "leaf",
+        "leafSize": 3.2,
+        "taperPasses": 3,
+        "taper": 0.9,
+        "ground": true,
+        "seed": 4
+      }
+    }
+  ]
+}

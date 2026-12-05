@@ -1,0 +1,60 @@
+{
+  "_doc": "control-consistency guard exemptions. Each entry needs a reason. tests/unit/control-consistency-registry.test.js and tests/integration/control-consistency-panels.test.js read this file.",
+  "notAngles": {
+    "*.fillTruchetRotations": "count of allowed tile rotations (1-4), not an angle",
+    "*.fillSpiroTurns": "count of spirograph turns, not an angle",
+    "*.fillSpiralDirection": "select: clockwise or counterclockwise",
+    "*.fillContourDirection": "select: inset or outset",
+    "harmonograph.paperRotation": "a rotation rate in Hz, not an angle",
+    "pendula.paperRotation": "a rotation rate in Hz, not an angle",
+    "petalis.tipTwist": "a percentage curl strength, not an angle",
+    "petalis.centerCurlBoost": "a percentage curl strength, not an angle",
+    "wavetable.tilt": "Row Shift: a row offset count, not an angle",
+    "wavetable.dropoutDirection": "select: dropout gradient direction preset",
+    "rings.barkFiberPhaseShift": "a 0-1 fraction of the fiber cycle, not an angle",
+    "rings.knotDirection": "select: knot direction preset",
+    "halftone.dotSpinCurve": "select: spin offset curve",
+    "halftone.glyphAngleSource": "select: where the glyph angle comes from",
+    "waveInterference.levelSpread": "a percentage of contour levels, not an angle",
+    "lsystem.turnBias": "a signed -0.6..0.6 bias factor, not an angle",
+    "reactionDiffusion.levelSpread": "a 0.02-0.3 level spacing, not an angle",
+    "noiseTorus.twist": "a whole number of turns, not degrees",
+    "noiseTorus.ringDirection": "select: ring direction preset",
+    "hyphae.angleVar": "Wiggle: a 0-2 radian jitter strength shown as a plain amount",
+    "conformal.twist": "Spiral Twist: a -2..2 complex-map exponent, not an angle",
+    "scaleTess.fanTurn": "select: per-tile fan turn preset",
+    "radialRays.angleJitter": "a percentage of the ray spacing, not degrees",
+    "spirograph.rollMode": "select: inside or outside rolling",
+    "spiralizer.helixCount": "a count of twists, not an angle",
+    "spiralizer.turns": "a count of turns, not an angle",
+    "spiralizer.twistTurns": "a signed count of turns, not degrees",
+    "topoform.lightDirection": "lightPad: an azimuth and elevation pad, a dedicated 2D control"
+  },
+  "deferredDials": {
+    "wavetable.fanSweep": "angular extent 20-360 deg, not a direction: the compass dial would mislabel it and the range gauge stops at 180 deg span; needs an arc-extent dial design",
+    "scaleTess.fanSweep": "angular extent 40-360 deg, not a direction: needs an arc-extent dial design",
+    "radialRays.archSweep": "angular extent 10-360 deg, not a direction: needs an arc-extent dial design"
+  },
+  "rawWidgets": {
+    "pattern": {
+      "selector": "[data-pd-gap-slider], [data-pd-density], [data-pd-sensitivity], [data-pd-margin], [data-fl-density], [data-fl-angle], [data-fl-amplitude], [data-fl-dotsize]",
+      "reason": "Pattern Designer is a bespoke tile editor with its own compact number boxes and gap slider; moving it to shared sliders and dials is a redesign (deferred)"
+    },
+    "harmonograph": {
+      "selector": ".harmonograph-plotter-plotrange input, .harmonograph-plotter-range",
+      "reason": "virtual plotter transport: a dual-thumb plot range and a scrub bar, not parameter controls"
+    },
+    "pendula": {
+      "selector": ".harmonograph-plotter-plotrange input, .harmonograph-plotter-range",
+      "reason": "virtual plotter transport: a dual-thumb plot range and a scrub bar, not parameter controls"
+    },
+    "text": {
+      "selector": ".vtp-vslider",
+      "reason": "Text panel XY pad: the vertical max-offset slider is part of the shared 2D pad widget"
+    },
+    "*": {
+      "selector": ".dual-range input",
+      "reason": "rangeDual defs render the shared dual-thumb min/max control"
+    }
+  }
+}

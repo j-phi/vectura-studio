@@ -45,8 +45,9 @@ describe('Layer Effects menus', () => {
     // Add effect submenu: Distort, Shape, Clip, Mirror with the spec item names
     const sub = byCmd(items, 'fx-add-sub').submenu.map((c) => c.category || c.label);
     // wave 3: effects-b adds Follow path (Distort) and Duplicator (Shape); effects-a adds Line style and Ribbon (Shape)
-    expect(sub).toEqual(['Distort', 'Ripple', 'Noise displace', 'Jitter', 'Twist', 'Vortex', 'Polar wrap', 'Warp', 'Lens', 'Roughen', 'Image overlay', 'Follow path',
-      'Shape', 'Taper', 'Dash chop', 'Shatter', 'Split', 'Line filter', 'Line style', 'Ribbon', 'Duplicator', 'Clip', 'Circle',
+    // wave 4: effects adds Sculpt (Distort) and Kaleidoscope (Shape)
+    expect(sub).toEqual(['Distort', 'Ripple', 'Noise displace', 'Jitter', 'Twist', 'Vortex', 'Polar wrap', 'Warp', 'Lens', 'Roughen', 'Image overlay', 'Follow path', 'Sculpt',
+      'Shape', 'Taper', 'Dash chop', 'Shatter', 'Split', 'Line filter', 'Line style', 'Ribbon', 'Duplicator', 'Kaleidoscope', 'Clip', 'Circle',
       'Mirror', 'Line', 'Radial', 'Arc', 'Wallpaper']);
     expect(byCmd(items, 'group').disabled).toBe(true);
     expect(byCmd(items, 'group').reason).toBe('Select 2 or more layers to group');

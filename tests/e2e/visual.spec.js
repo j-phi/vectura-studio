@@ -26,6 +26,16 @@ test.describe('Visual snapshots', () => {
   test.beforeEach(async ({ page }) => {
     await page.route(/^https:\/\/cdn\.tailwindcss\.com\/?(\?.*)?$/, (route) => route.continue({ url: TAILWIND_CDN }));
     await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
+    // The empty-sheet "Start your drawing" card (src/ui/shell/canvas-onboarding.js) is not part of these
+    // snapshots: its copy and action list change often, and tests/e2e/canvas-onboarding.spec.js owns it.
+    await page.addInitScript(() => {
+      const add = () => {
+        const s = document.createElement('style');
+        s.textContent = '#canvas-onboarding { display: none !important; }';
+        (document.head || document.documentElement).appendChild(s);
+      };
+      if (document.documentElement) add(); else document.addEventListener('DOMContentLoaded', add, { once: true });
+    });
   });
 
   const shot = (page) => ({

@@ -33,6 +33,14 @@
     return (typeof window !== 'undefined' && window.Vectura && window.Vectura.DryingSchedule) || null;
   };
   /* end w3-output-a */
+  /* w4-output-b */
+  const penSpeedModule = () => {
+    if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {
+      try { return require('./pen-speed.js'); } catch (e) { return null; }
+    }
+    return (typeof window !== 'undefined' && window.Vectura && window.Vectura.PenSpeed) || null;
+  };
+  /* end w4-output-b */
   const safety = () => {
     const s = loadSafety();
     if (!s) throw new Error('PlotJob requires PlotSafety (src/core/plotter/plot-safety.js).');
@@ -398,9 +406,13 @@
     return merge((defaults && defaults.settings) || {}, settings || {});
   };
 
-  const resolvePenSettings = (penCfg, prof, firmware) => {
+  const resolvePenSettings = (penCfg, prof, firmware, docPen) => {
     const S = safety();
     const cfg = penCfg || {};
+    /* w4-output-b: the document pen's own speeds (share of the machine cap); an explicit Send to Plotter feed wins */
+    const PSp = docPen && penSpeedModule();
+    const psv = PSp ? PSp.overrides(docPen, S.feedCapInfo(prof, firmware).cap) : {};
+    /* end w4-output-b */
     const motion = prof.motion || {};
     const pen = prof.pen || {};
     const up = S.clampZ(pen.up, prof, firmware);
@@ -408,8 +420,8 @@
     const rl = cfg.reload || {};
     const everyMm = isNum(rl.everyMm) && rl.everyMm > 0 ? Math.max(1, rl.everyMm) : 0;
     const settings = {
-      drawFeed: S.clampFeedXY(isNum(cfg.drawFeed) ? cfg.drawFeed : motion.drawFeed, prof, firmware),
-      travelFeed: S.clampFeedXY(isNum(cfg.travelFeed) ? cfg.travelFeed : motion.travelFeed, prof, firmware),
+      drawFeed: S.clampFeedXY(isNum(cfg.drawFeed) ? cfg.drawFeed : (psv.drawFeed !== undefined ? psv.drawFeed : motion.drawFeed), prof, firmware), // w4-output-b
+      travelFeed: S.clampFeedXY(isNum(cfg.travelFeed) ? cfg.travelFeed : (psv.travelFeed !== undefined ? psv.travelFeed : motion.travelFeed), prof, firmware), // w4-output-b
       zFeed: S.clampFeedZ(pen.zFeed, prof, firmware),
       down,
       up,
@@ -610,7 +622,7 @@
     const pens = staged.map((s) => {
       let paths = s.paths;
       if (markBox) paths = registrationPaths(markBox, regSize).concat(paths);
-      const resolved = resolvePenSettings(s.penCfg, prof, firmware);
+      const resolved = resolvePenSettings(s.penCfg, prof, firmware, s.g.pen); // w4-output-b
       let reloadBefore = [];
       if (resolved.reload) {
         const sp = splitForReload(paths, resolved.reload.everyMm);
@@ -717,6 +729,7 @@
     const lines = [];
     const penChangeIndices = [];
     const pathStartIndices = [];
+    const pathDrawStarts = []; // w4-output-a: first line of the drawing moves of each path
 
     const word = (l, v, d) => l + fmt(v, d === undefined ? dec : d);
     const join = (parts) => parts.join(compact ? '' : ' ');
@@ -779,6 +792,7 @@
         if (startLine < 0) startLine = t;
         pathStartIndices.push(startLine);
         penDownTo(s, s.down, 0);
+        pathDrawStarts.push(lines.length); // w4-output-a
         for (let i = 1; i < path.length; i++) {
           const parts = ['G1', word('X', path[i].x), word('Y', path[i].y)];
           if (i === 1) parts.push(feedStr(s.drawFeed));
@@ -800,6 +814,7 @@
       lines,
       penChangeIndices,
       pathStartIndices,
+      pathDrawStarts, // w4-output-a
       pathCount: pathStartIndices.length,
       bounds,
       bbox: job.bbox || null,

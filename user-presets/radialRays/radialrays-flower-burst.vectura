@@ -1,0 +1,25 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Flower Burst",
+  "meta": {
+    "presetId": "radialrays-flower-burst",
+    "group": "Geometric",
+    "system": "radialRays",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "radialRays",
+      "params": {
+        "ringCount": 8,
+        "spokeCount": 120,
+        "rayLength": 10,
+        "lobeCount": 7,
+        "lobeDepth": 70,
+        "angleJitter": 25,
+        "rayDropout": 15
+      }
+    }
+  ]
+}

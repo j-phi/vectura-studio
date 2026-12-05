@@ -298,4 +298,22 @@ async function hitArea(page, target, { probe = 2, radius = 48 } = {}) {
   return core.probeHit(page, handle, { probe, radius });
 }
 
-module.exports = { tap, doubleTap, longPress, drag, pinch, twoFingerPan, canvasShare, hitArea, engineSupports, engineOf, touchPhase, touchSequence };
+// hideCanvasOnboarding: an empty sheet shows the "Start your drawing" card over the canvas
+// (src/ui/shell/canvas-onboarding.js) until the first layer exists. Specs that measure the shell
+// or tap the bare canvas on an empty sheet hide it for every load of the page (init script, so
+// reloads keep it hidden). tests/e2e/canvas-onboarding.spec.js owns the card itself.
+async function hideCanvasOnboarding(page) {
+  await page.addInitScript(() => {
+    const add = () => {
+      if (document.getElementById('e2e-hide-canvas-onboarding')) return;
+      const s = document.createElement('style');
+      s.id = 'e2e-hide-canvas-onboarding';
+      s.textContent = '#canvas-onboarding { display: none !important; }';
+      (document.head || document.documentElement).appendChild(s);
+    };
+    if (document.documentElement) add();
+    else document.addEventListener('DOMContentLoaded', add, { once: true });
+  });
+}
+
+module.exports = { tap, doubleTap, longPress, drag, pinch, twoFingerPan, canvasShare, hitArea, engineSupports, engineOf, touchPhase, touchSequence, hideCanvasOnboarding };

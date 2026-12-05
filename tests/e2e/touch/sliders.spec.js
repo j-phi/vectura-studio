@@ -79,12 +79,16 @@ const pickSlider = async (page, { lowish = false } = {}) => {
       if (lowish && sc.scrollHeight - sc.clientHeight - sc.scrollTop < 120) continue;
       el.dataset.tux043 = '1';
       sc.dataset.tux043sc = '1';
-      return true;
+      // A commit on a panel with conditional rows (showIf) rebuilds the panel, which replaces the input.
+      // A unique aria-label lets the locator find the rebuilt slider; the data attribute is the fallback.
+      const label = el.getAttribute('aria-label');
+      const sel = label ? `#left-pane input.ctrl-slider[type=range][aria-label=${JSON.stringify(label)}]` : null;
+      return { sel: sel && document.querySelectorAll(sel).length === 1 ? sel : '[data-tux043="1"]' };
     }
-    return false;
+    return null;
   }, { scrollerSrc: SCROLLER, lowish });
-  expect(ok, 'a .ctrl-slider inside the scroller viewport').toBe(true);
-  return page.locator('[data-tux043="1"]');
+  expect(ok, 'a .ctrl-slider inside the scroller viewport').toBeTruthy();
+  return page.locator(ok.sel);
 };
 
 const geom = (loc) => loc.evaluate((el, thumb) => {

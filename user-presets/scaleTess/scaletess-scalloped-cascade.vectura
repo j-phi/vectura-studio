@@ -1,0 +1,24 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Scalloped Cascade",
+  "meta": {
+    "presetId": "scaletess-scalloped-cascade",
+    "group": "Creative",
+    "system": "scaleTess",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "scaleTess",
+      "params": {
+        "baseCurve": "scalloped",
+        "fanAngle": 180,
+        "occlusionOrder": "bottomUp",
+        "ringGrowth": 0.7,
+        "arcsPerTile": 5,
+        "tileSize": 24
+      }
+    }
+  ]
+}
