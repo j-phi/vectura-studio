@@ -146,16 +146,11 @@
     const noiseLayers = (Array.isArray(p.noises) ? p.noises : []).filter((layer) => layer && layer.enabled !== false);
     const rack = erosion > 0 && noiseLayers.length && NoiseRack && noise ? NoiseRack.createEvaluator({ noise, seed: p.seed ?? 0 }) : null;
     const maxAmp = noiseLayers.reduce((sum, layer) => sum + Math.abs(layer.amplitude ?? 1), 0) || 1;
+    // maxAmp counts a missing amplitude as 1 (the sampler's own default weight).
+    const sampleStack = rack ? NoiseRack.createStackSampler({ layers: noiseLayers, rack, maxAmplitude: maxAmp }) : null;
     const noiseAt = (x, y) => {
-      if (!rack) return 0;
-      let combined;
-      const meta = { worldX: x, worldY: y };
-      for (let i = 0; i < noiseLayers.length; i++) {
-        const layer = noiseLayers[i];
-        const v = rack.sampleScalar(x, y, layer, meta) * (layer.amplitude ?? 1);
-        combined = combined === undefined ? v : NoiseRack.combineBlend({ combined, value: v, blend: layer.blend || 'add', maxAmplitude: maxAmp });
-      }
-      return clamp((combined ?? 0) / maxAmp, -1, 1);
+      if (!sampleStack) return 0;
+      return clamp((sampleStack(x, y) ?? 0) / maxAmp, -1, 1);
     };
     const gdx = Math.cos(erosionAngle);
     const gdy = Math.sin(erosionAngle);

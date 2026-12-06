@@ -6,6 +6,40 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Squiggle Spiral merged into Spiral (v1.5.81)
+
+#### Changed
+- **Spiral.** Spiral now covers Squiggle Spiral. New controls: Spacing By (Loop Count or Line Spacing), Sample By (Angle or Arc Length) with Arc Step, a Shape section (Circle, Square, Rose, Aspect, Rotation, Extent, Center) and a Squiggle section (wave, wavelength, amplitudes, detail, direction, phase, and an amplitude source: Constant, Picture, Radial Ramp or Noise Rack) with picture tone controls. Every new control starts at the classic look, so existing Spiral files draw as before.
+- **Shared carrier.** The squiggle runs on a new shared path carrier (`AlgorithmUtils.applyCarrier`, `planCarrier`) that other algorithms can use. The point budget lowers Squiggle Detail first, then raises Wavelength.
+- **Presets.** The seven Squiggle Spiral presets are Spiral presets in the "Squiggle Spiral" group.
+
+#### Removed
+- **Squiggle Spiral layer type.** Old `.vectura` files (format 5 and older) open as Spiral layers, and saved or imported user presets move to Spiral. The file format is now version 6. The Wobble control has no Spiral equivalent and is dropped; only the Rose Zigzag preset used it.
+- **Squiggle noise.** The squiggle reads the shared Noise Rack, not a private noise field.
+
+### Local test queue throughput
+
+#### Changed
+- **Short lane.** `test:feedback` and `test:vitest -- run` with 1 to 3 named unit or integration files no longer wait behind full suites.
+- **Local test policy.** Agents run named files locally; whole suites run in CI.
+- **Vitest workers.** Local runs use 4 workers instead of 2 (a 66-file unit sample dropped from 75 s to 47 s). CI keeps 2.
+
+### Parameter info buttons (v1.5.80)
+
+Every algorithm parameter now has an "i" button with a short explanation. Hover it for a tooltip with a before and after picture where one helps; click or tap it for the details.
+
+#### Added
+- **Parameter info.** Copy for all 1464 algorithm parameters lives in `src/config/param-info/<algorithm>.js`, with about 290 illustrated before and after pairs drawn by the real preview path. `npm run param-info:coverage` reports the numbers, and `tests/unit/param-info-coverage.test.js` holds the 100% gate.
+- **Info buttons on controls that had none.** Wavetable Edge and Vertical Noise Dampening (mode, Amount, Threshold, Feather), the Text panel number fields (V-Scale to Break Padding, 20 new entries) and the Petal Designer window (petal counts, Split Feathering, Inner = Outer and the per-ring sliders).
+- **Help.** A "Parameter info" entry in the in-app help guide.
+
+#### Fixed
+- Petalis Inner Petal Count, Outer Petal Count, Ring Spacing and Ring Offset now say they work only in Dual ring mode.
+### Shared noise stack sampler (v1.5.79)
+
+#### Changed
+- **Noise Rack.** One shared stack sampler, `NoiseRack.createStackSampler`, replaces the per-layer noise loop that 21 generators copied by hand (Topo, Spiral, Rings, Rainfall, Moire, Horizon, Terrain, Wavetable, Raster Plane, Flowfield, Grid, Phylla, Cellular Mosaic, Differential Growth, Isometric Voxel Field, Noise Torus, Radial Rays, Scale Tessellation, Truchet, Petalis and the picture noise channels). Output is byte-identical: parity fixtures cover every factory Default, every bundled preset and two multi-layer blend stacks per generator.
+
 ### Main CI fixes (v1.5.78)
 
 Main had been red on every push and nightly since wave 4. Four causes, all fixed.
@@ -21,7 +55,7 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 #### Changed
 - **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
 
-### Noise stacks hide controls with no effect (v1.5.80)
+### Noise stacks hide controls with no effect (v1.5.82)
 
 #### Changed
 - **Noise stack Freq on Image.** Freq is no longer hidden for the Image noise type, because it scales the image coordinates. It is labelled "Scale" there. Octaves, Lacunarity and Gain were already visible for Fractal in the Flowfield, Grid, Phylla and Petalis drift racks; the drift test now proves every sampler reads them.

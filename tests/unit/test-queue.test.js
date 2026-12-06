@@ -19,7 +19,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
-const { parsePsLine, parseArgs, processStart, ownerState } = require('../../scripts/test-queue');
+const { parsePsLine, parseArgs, processStart, ownerState, laneFor } = require('../../scripts/test-queue');
 
 const SCRIPT = path.resolve(__dirname, '../../scripts/test-queue.js');
 const NODE = process.execPath;
@@ -400,6 +400,59 @@ describe('test-queue: shell argument passthrough', () => {
     expect(r.code).toBe(0);
     expect(JSON.parse(fs.readFileSync(out, 'utf8'))).toEqual(['--grep', 'two words|wc -c', "it's"]);
   }, 30000);
+});
+
+describe('test-queue: short lane', () => {
+  const run = async (args, env) => runQueue(args, env).done;
+  const holdHeavy = async () => {
+    const holder = runQueue([NODE, '-e', 'setTimeout(() => {}, 30000)']);
+    await waitFor(() => fs.existsSync(lockPath()), 'heavy lock');
+    return holder;
+  };
+  const printEnv = 'process.stdout.write(`${process.env.PW_PORT}|${process.env.VECTURA_VITEST_MAX_WORKERS}`)';
+
+  it('runs beside a busy heavy lane, on its own port and with two workers', async () => {
+    await holdHeavy();
+    const result = await run(['--lane', 'short', NODE, '-e', printEnv], { PW_PORT: '4173', VECTURA_VITEST_MAX_WORKERS: '' });
+    expect(result.code).toBe(0);
+    expect(result.stdout).toBe('4291|2');
+  });
+
+  it('serializes short runs with each other', async () => {
+    const events = path.join(tmp, 'events');
+    const logger = loggerScript();
+    await Promise.all(['a', 'b'].map((name) => run(['--lane', 'short', NODE, logger, events, name, '200'])));
+    expect(readEvents(events).map((e) => e.kind)).toEqual(['start', 'end', 'start', 'end']);
+  });
+
+  it('lets a heavy run call a short-lane command while the short lane is busy', async () => {
+    const holder = runQueue(['--lane', 'short', NODE, '-e', 'setTimeout(() => {}, 30000)']);
+    await waitFor(() => fs.existsSync(path.join(queueDir(), 'short', 'lock.json')), 'short lock');
+    const result = await run([NODE, SCRIPT, '--lane', 'short', NODE, '-e', '']);
+    expect(result.code).toBe(0);
+    holder.child.kill('SIGTERM');
+  });
+
+  it('classifies only a few named unit or integration files as short', () => {
+    const lane = (args, env = {}) => laneFor(['node', 'scripts/run-vitest.js', ...args], env);
+    expect(lane(['run', 'tests/unit/a.test.js'])).toBe('short');
+    expect(lane(['run', 'tests/unit/a.test.js', 'tests/integration/b.test.js', '--reporter=dot'])).toBe('short');
+    expect(lane(['run', 'a', 'b', 'c', 'd'].map((x) => (x === 'run' ? x : `tests/unit/${x}.test.js`)))).toBe('heavy');
+    expect(lane(['run'])).toBe('heavy');
+    expect(lane(['run', 'tests/unit'])).toBe('heavy');
+    expect(lane(['run', 'tests/perf/a.test.js'])).toBe('heavy');
+    expect(lane(['run', 'tests/visual/a.test.js'])).toBe('heavy');
+    expect(lane(['run', 'tests/unit/a.test.js', '--coverage'])).toBe('heavy');
+    expect(lane(['run', 'tests/unit/a.test.js'], { VECTURA_TEST_COVERAGE: '1' })).toBe('heavy');
+    expect(lane(['tests/unit/a.test.js'])).toBe('heavy');
+  });
+
+  it('routes the feedback lane and focused Vitest runs through the package scripts', () => {
+    const { scripts } = require('../../package.json');
+    expect(scripts['test:feedback']).toContain('--lane short');
+    expect(scripts['test:vitest']).toContain('--lane auto');
+    expect(scripts['test:feedback:run']).toContain('--output=.scratch/feedback-results');
+  });
 });
 
 describe('test-queue: CI', () => {

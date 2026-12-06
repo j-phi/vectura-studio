@@ -1,8 +1,10 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { realStackSampler } = require('../helpers/real-stack-sampler');
 
 const makeNoiseRackMock = () => ({
+  createStackSampler: realStackSampler(),
   createEvaluator({ noise }) {
     return {
       evaluate(x, y) { return noise.noise2D(x, y); },

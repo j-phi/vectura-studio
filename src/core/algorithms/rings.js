@@ -177,23 +177,20 @@
           }))
           .filter((noiseLayer) => noiseLayer.enabled !== false);
 
-        const maxAmp = noiseLayers.reduce((sum, noiseLayer) => sum + Math.abs(noiseLayer.amplitude ?? 0), 0) || 1;
-
-        const sampleNoise = ({ theta, ringIndex, ringRadiusBase, worldX, worldY }) => {
-          let combined;
-          noiseLayers.forEach((noiseLayer) => {
-            const amplitude = noiseLayer.amplitude ?? 0;
-            const zoom = Math.max(0.0001, noiseLayer.zoom ?? 0.001);
-            const freq = Math.max(0.05, noiseLayer.freq ?? 1);
-            const angle = ((noiseLayer.angle ?? 0) * Math.PI) / 180;
-            const cosA = Math.cos(angle);
-            const sinA = Math.sin(angle);
-            const shiftX = noiseLayer.shiftX ?? 0;
-            const shiftY = noiseLayer.shiftY ?? 0;
-            const applyMode = noiseLayer.applyMode || 'orbit';
-            const ringDrift = noiseLayer.ringDrift ?? 0;
-            const ringScale = Math.max(1e-6, noiseLayer.ringRadius ?? 100);
-
+        // Each layer's projection into ring space; the shared stack sampler runs the per-layer loop
+        // and the blend. ctx = { theta, ringIndex, ringRadiusBase }.
+        const projectLayer = (noiseLayer) => {
+          const zoom = Math.max(0.0001, noiseLayer.zoom ?? 0.001);
+          const freq = Math.max(0.05, noiseLayer.freq ?? 1);
+          const angle = ((noiseLayer.angle ?? 0) * Math.PI) / 180;
+          const cosA = Math.cos(angle);
+          const sinA = Math.sin(angle);
+          const shiftX = noiseLayer.shiftX ?? 0;
+          const shiftY = noiseLayer.shiftY ?? 0;
+          const applyMode = noiseLayer.applyMode || 'orbit';
+          const ringDrift = noiseLayer.ringDrift ?? 0;
+          const ringScale = Math.max(1e-6, noiseLayer.ringRadius ?? 100);
+          return (worldX, worldY, { theta, ringIndex, ringRadiusBase }) => {
             let sampleX = 0;
             let sampleY = 0;
             let closureBlend = 0;
@@ -275,16 +272,16 @@
               const seamEndValue = rack.evaluate(seamEndX, seamEndY, noiseLayer, { worldX, worldY });
               value -= (seamEndValue - seamStartValue) * closureBlend;
             }
-            value *= amplitude;
-            combined = window.Vectura.NoiseRack.combineBlend({
-              combined,
-              value,
-              blend: noiseLayer.blend || 'add',
-              maxAmplitude: maxAmp,
-            });
-          });
-          return combined ?? 0;
+            return value;
+          };
         };
+        const sampleStack = window.Vectura.NoiseRack.createStackSampler({
+          layers: noiseLayers,
+          rack,
+          project: projectLayer,
+          amplitude: (layer) => layer.amplitude ?? 0,
+        });
+        const sampleNoise = (args) => sampleStack(args.worldX, args.worldY, args) ?? 0;
 
         // Build ring radii in two independent passes.
         const barkGapPx = barkGap;

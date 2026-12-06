@@ -1,0 +1,29 @@
+{
+  "type": "vectura",
+  "name": "Radial Bloom",
+  "meta": {
+    "presetId": "spiral-squiggle-radial-bloom",
+    "group": "Squiggle Spiral",
+    "system": "spiral",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "spiral",
+      "params": {
+        "preset": "spiral-squiggle-radial-bloom",
+        "noiseAmp": 0,
+        "noises": [],
+        "startR": 4,
+        "spacingMode": "pitch",
+        "pitch": 3.5,
+        "sampleBy": "arc",
+        "carrierEnabled": true,
+        "carrierWavelength": 3.3333333333333335,
+        "carrierAmp": 2.6,
+        "carrierEnvelope": "radial",
+        "curves": true
+      }
+    }
+  ]
+}

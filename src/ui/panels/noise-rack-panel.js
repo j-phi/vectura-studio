@@ -27,6 +27,13 @@
   const UI = Vectura.UI = Vectura.UI || {};
 
   let DEPS = null;
+  // Info button for a noise-rack def: explicit def.infoKey, else derived 'noise.<key>' if that entry exists.
+  const infoBtnHtml = (type, def) => {
+    const fn = window.Vectura?.UI?.infoButtonHtml;
+    if (fn) return fn(type, def);
+    return def && def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+  };
+
   // Collapse state of Source-rack noises: layer -> Map(noise id -> open). UI-only; never saved with the layer.
   const SOURCE_COLLAPSE = new WeakMap();
   const sourceCollapseMap = (layer) => {
@@ -1870,7 +1877,7 @@
         if (RACK_LABELS[raw]) return RACK_LABELS[raw];
         return String(raw || '').replace(/(\s)([A-Z])([a-z]+)\b/g, (m, sp, c, rest) => `${sp}${c.toLowerCase()}${rest}`);
       };
-      const infoOf = (d) => (d.infoKey ? ` <button type="button" class="info-btn" data-info="${d.infoKey}">i</button>` : '');
+      const infoOf = (d) => { const h = infoBtnHtml('noise', d); return h ? ` ${h}` : ''; };
 
       // Range rows are the Mirror pairing (UI.PairedSlider markup: label + slider + value box, two to a row)
       // with a UI.Slider in each host (gradient fill, release halo, editable value box, dblclick reset). Related
@@ -1980,7 +1987,7 @@
       const buildSelectControl = (noise, def, idx) => {
         const control = document.createElement('div');
         control.className = 'noise-control';
-        const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+        const infoBtn = infoBtnHtml('noise', def);
         let value = noise[def.key];
         if ((value === undefined || value === null) && def.options && def.options.length) {
           value = def.options[0].value;
@@ -2159,7 +2166,7 @@
       const buildAngleControl = (noise, def, idx) => {
         const control = document.createElement('div');
         control.className = 'noise-control';
-        const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+        const infoBtn = infoBtnHtml('noise', def);
         const value = noise[def.key] ?? getNoiseDefault(idx, def.key);
         const { min, max, step } = getDisplayConfig(def);
         const displayVal = clamp(toDisplayValue(def, value), min, max);
@@ -2251,7 +2258,7 @@
       const buildCheckboxControl = (noise, def, idx) => {
         const control = document.createElement('div');
         control.className = 'noise-control';
-        const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+        const infoBtn = infoBtnHtml('noise', def);
         const rawValue = noise[def.key];
         const checked =
           rawValue === undefined

@@ -290,6 +290,7 @@
     const rack = fieldMode === 'noise' && noiseLayers.length && NoiseRack && noise
       ? NoiseRack.createEvaluator({ noise, seed: p.seed ?? 0 })
       : null;
+    const sampleStack = rack ? NoiseRack.createStackSampler({ layers: noiseLayers, rack }) : null;
     const maxAmp = noiseLayers.reduce((sum, layer) => sum + Math.abs(layer.amplitude ?? 0), 0) || 1;
     const period = clamp(num(p.fieldScale, 60), 4, 400);
     const fieldAngle = num(p.fieldAngle, 0) * DEG;
@@ -312,14 +313,7 @@
         const across = -(x - cx) * dirY + (y - cy) * dirX;
         v = frac((along + Math.sin((TAU * across) / (period * 2)) * period * fieldWarp * 0.5) / period);
       } else if (rack) {
-        let combined;
-        const meta = { worldX: x, worldY: y };
-        for (let i = 0; i < noiseLayers.length; i++) {
-          const layer = noiseLayers[i];
-          const val = rack.sampleScalar(x, y, layer, meta) * (layer.amplitude ?? 1);
-          combined = combined === undefined ? val : NoiseRack.combineBlend({ combined, value: val, blend: layer.blend || 'add', maxAmplitude: maxAmp });
-        }
-        v = clamp(0.5 + 0.5 * ((combined ?? 0) / maxAmp), 0, 0.999999);
+        v = clamp(0.5 + 0.5 * ((sampleStack(x, y) ?? 0) / maxAmp), 0, 0.999999);
       } else {
         return rand();
       }

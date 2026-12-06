@@ -88,36 +88,35 @@
     const layers = (Array.isArray(p.noises) ? p.noises : []).filter((n) => n && n.enabled !== false && n.type !== 'imageSource');
     if (!layers.length) return null;
     const rack = NoiseRack.createEvaluator({ noise, seed: finite(p.imageSeed, 1) });
-    // maxAmp is the tone reference for the hatch-dark / hatch-light blends only;
-    // it NO LONGER normalizes the final field — see the additive fold below.
-    const maxAmp = layers.reduce((sum, n) => sum + Math.abs(n.amplitude ?? 0), 0) || 1;
-    return (u, v) => {
-      let combined;
-      layers.forEach((layer) => {
-        const wx = u * NOISE_SPAN;
-        const wy = v * NOISE_SPAN;
-        const isPoly = layer.type === 'polygon';
-        const isImage = layer.type === 'image';
-        const tileMode = layer.tileMode || 'off';
-        // Noise Offset X/Y are intuitive screen offsets: dragging the slider
-        // right should slide the noise pattern right. The sampler reads
-        // noise(coord + shift), which moves features the OPPOSITE way, so we
-        // negate here. (Offset Y keeps the sampler's native sign.)
-        const sgnShiftX = -(layer.shiftX ?? 0);
-        let value;
-        // Single-octave `evaluate` path for: (a) tiled layers — the sample
-        // coordinate is wrapped into a repeating cell, and FBM can't span tile
-        // seams cleanly; (b) polygon — a geometric SDF shape that must NOT be
-        // FBM-summed, since octaves would stack scaled copies into concentric
-        // "ghost" polygons. Everything else keeps the multi-octave sampleScalar.
-        if (tileMode !== 'off' || isPoly) {
-          const zoom = NoiseRack.resolveEffectiveZoom(layer, 0.02);
-          const freq = Math.max(0.05, layer.freq ?? 1);
-          const angle = ((layer.angle ?? 0) * Math.PI) / 180;
-          const cosA = Math.cos(angle);
-          const sinA = Math.sin(angle);
-          const shiftX = sgnShiftX;
-          const shiftY = layer.shiftY ?? 0;
+    // The stack's default maxAmplitude is the tone reference for the hatch-dark / hatch-light
+    // blends only; it NO LONGER normalizes the final field — see the additive fold below.
+    // Each layer projects (u, v) into its own noise space; the shared stack sampler scales by
+    // the layer's Field Weight (amplitude, default 1) and blends.
+    const projectLayer = (layer) => {
+      const isPoly = layer.type === 'polygon';
+      const isImage = layer.type === 'image';
+      const tileMode = layer.tileMode || 'off';
+      // Noise Offset X/Y are intuitive screen offsets: dragging the slider
+      // right should slide the noise pattern right. The sampler reads
+      // noise(coord + shift), which moves features the OPPOSITE way, so we
+      // negate here. (Offset Y keeps the sampler's native sign.)
+      const sgnShiftX = -(layer.shiftX ?? 0);
+      // Single-octave `evaluate` path for: (a) tiled layers — the sample
+      // coordinate is wrapped into a repeating cell, and FBM can't span tile
+      // seams cleanly; (b) polygon — a geometric SDF shape that must NOT be
+      // FBM-summed, since octaves would stack scaled copies into concentric
+      // "ghost" polygons. Everything else keeps the multi-octave sampleScalar.
+      if (tileMode !== 'off' || isPoly) {
+        const zoom = NoiseRack.resolveEffectiveZoom(layer, 0.02);
+        const freq = Math.max(0.05, layer.freq ?? 1);
+        const angle = ((layer.angle ?? 0) * Math.PI) / 180;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+        const shiftX = sgnShiftX;
+        const shiftY = layer.shiftY ?? 0;
+        return (u, v) => {
+          const wx = u * NOISE_SPAN;
+          const wy = v * NOISE_SPAN;
           const cx = isPoly ? wx - NOISE_SPAN / 2 : wx;
           const cy = isPoly ? wy - NOISE_SPAN / 2 : wy;
           const dx = cx * cosA - cy * sinA + shiftX;
@@ -129,39 +128,48 @@
             sx = isPoly ? (tiled.x - 0.5) * 2 : tiled.x;
             sy = isPoly ? (tiled.y - 0.5) * 2 : tiled.y;
           }
-          value = rack.evaluate(sx, sy, layer, { worldX: wx, worldY: wy }) * (layer.amplitude ?? 1);
-        } else if (isImage) {
-          // Image noise maps the source raster across the WHOLE surface in
-          // normalized [0,1] space. The generic world*zoom FBM path (below)
-          // multiplies the [0,1024] world coordinate by the tiny base zoom and
-          // then clamps inside evaluate()'s image branch, squashing the raster
-          // into a single corner pixel — so the effect rendered as a flat
-          // constant ("not working at all"). Sample 1:1, single-octave (an
-          // image is not fractal noise), honoring angle/shift for positioning.
-          // evaluate()'s non-wrapped image branch re-centers coords by +0.5, so
-          // feed it (uv - 0.5) to land the sample exactly on the surface uv.
-          const angle = ((layer.angle ?? 0) * Math.PI) / 180;
-          const cosA = Math.cos(angle);
-          const sinA = Math.sin(angle);
+          return rack.evaluate(sx, sy, layer, { worldX: wx, worldY: wy });
+        };
+      }
+      if (isImage) {
+        // Image noise maps the source raster across the WHOLE surface in
+        // normalized [0,1] space. The generic world*zoom FBM path (below)
+        // multiplies the [0,1024] world coordinate by the tiny base zoom and
+        // then clamps inside evaluate()'s image branch, squashing the raster
+        // into a single corner pixel — so the effect rendered as a flat
+        // constant ("not working at all"). Sample 1:1, single-octave (an
+        // image is not fractal noise), honoring angle/shift for positioning.
+        // evaluate()'s non-wrapped image branch re-centers coords by +0.5, so
+        // feed it (uv - 0.5) to land the sample exactly on the surface uv.
+        const angle = ((layer.angle ?? 0) * Math.PI) / 180;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+        return (u, v) => {
+          const wx = u * NOISE_SPAN;
+          const wy = v * NOISE_SPAN;
           const cu = u - 0.5;
           const cv = v - 0.5;
           const sx = cu * cosA - cv * sinA + sgnShiftX;
           const sy = cu * sinA + cv * cosA + (layer.shiftY ?? 0);
-          value = rack.evaluate(sx, sy, layer, { worldX: wx, worldY: wy }) * (layer.amplitude ?? 1);
-        } else {
-          // sampleScalar reads layer.shiftX internally; hand it the negated
-          // offset so the generic FBM path slides with the same sign as above.
-          value = rack.sampleScalar(wx, wy, { ...layer, shiftX: sgnShiftX }, { worldX: wx, worldY: wy }) * (layer.amplitude ?? 1);
-        }
-        combined = NoiseRack.combineBlend({ combined, value, blend: layer.blend || 'add', maxAmplitude: maxAmp });
-      });
-      // Return the RAW blended sum (each layer already scaled by its own Field
-      // Weight / amplitude). The previous `/maxAmp` normalization cancelled out
-      // the absolute Field Weight — every layer's weight only mattered relative
-      // to its peers — so the slider appeared dead. The additive fold in
-      // createSampler scales this for display.
-      return combined ?? 0;
+          return rack.evaluate(sx, sy, layer, { worldX: wx, worldY: wy });
+        };
+      }
+      // sampleScalar reads layer.shiftX internally; hand it the negated
+      // offset so the generic FBM path slides with the same sign as above.
+      const shifted = { ...layer, shiftX: sgnShiftX };
+      return (u, v) => {
+        const wx = u * NOISE_SPAN;
+        const wy = v * NOISE_SPAN;
+        return rack.sampleScalar(wx, wy, shifted, { worldX: wx, worldY: wy });
+      };
     };
+    const sampleStack = NoiseRack.createStackSampler({ layers, rack, project: projectLayer });
+    // Return the RAW blended sum (each layer already scaled by its own Field
+    // Weight / amplitude). The previous `/maxAmp` normalization cancelled out
+    // the absolute Field Weight — every layer's weight only mattered relative
+    // to its peers — so the slider appeared dead. The additive fold in
+    // createSampler scales this for display.
+    return (u, v) => sampleStack(u, v) ?? 0;
   };
 
   // Scale factor folding the raw noise field (each layer pre-scaled by its Field
