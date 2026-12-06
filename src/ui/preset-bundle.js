@@ -110,6 +110,9 @@
       imported += incoming.length;
       systems.push(system);
     }
+    // Squiggle Spiral was merged into Spiral: move any imported squiggleSpiral presets across.
+    const mig = Vectura.SpiralMigrations;
+    if (mig && mig.moveLegacyUserPresets) mig.moveLegacyUserPresets();
     return { imported, systems };
   };
 

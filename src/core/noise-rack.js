@@ -46,14 +46,14 @@
   // A stored preset entry ({ params, formatVersion? }) older than the current format carries values the
   // engine now reads differently. Rewrites them in place and stamps the entry so it is never migrated twice.
   //   v4: pre-Fractal 'fbm' layers (they drew as Simplex).
-  //   v6: waveInterference entries are rewritten as Topo entries.
+  //   v8: waveInterference entries are rewritten as Topo entries (v6 is Squiggle Spiral, v7 is reserved).
   //   v5: svgDistort Fill Density `d` becomes 64 / d (needs the preset's system: `system` argument,
   //       else entry.preset_system / entry.system; without one the entry is stamped 4 only, so a later
   //       call that knows the system still applies the v5 step).
   // Entries already at v5 (saved after both changes) are untouched.
   const FRACTAL_FORMAT_VERSION = 4;
   const FILL_DENSITY_FORMAT_VERSION = 5;
-  const WAVE_INTERFERENCE_FORMAT_VERSION = 6;
+  const WAVE_INTERFERENCE_FORMAT_VERSION = 8;
   const migrateLegacyPresetEntry = (entry, system) => {
     if (!entry || typeof entry !== 'object') return entry;
     const sys = system || entry.preset_system || entry.system || null;
@@ -68,7 +68,7 @@
       if (sys === 'svgDistort' && entry.params && mig) mig.migrateLegacyFillDensity([{ type: 'svgDistort', params: entry.params }]);
       entry.formatVersion = FILL_DENSITY_FORMAT_VERSION;
     }
-    // v6: Wave Interference became Topo. An entry of the old system turns into a Topo entry (stamped 6).
+    // v6: Wave Interference became Topo. An entry of the old system turns into a Topo entry (stamped 8).
     if (sys === 'waveInterference' && !(Number(entry.formatVersion) >= WAVE_INTERFERENCE_FORMAT_VERSION)) {
       const mig = window.Vectura && window.Vectura.WaveInterferenceMigrations;
       if (mig) mig.migratePresetEntry(entry);

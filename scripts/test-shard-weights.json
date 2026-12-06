@@ -1184,7 +1184,6 @@
     "tests/unit/spiralizer-curves-toggle.test.js": 0.826,
     "tests/unit/spiralizer-render-styles.test.js": 0.96,
     "tests/unit/spiralizer-smoothing-units.test.js": 0.858,
-    "tests/unit/squiggle-spiral.test.js": 3.417,
     "tests/unit/start-page/arrange.test.js": 2.06,
     "tests/unit/start-page/art-geometry.test.js": 0.081,
     "tests/unit/start-page/art-source-prerendered.test.js": 0.069,

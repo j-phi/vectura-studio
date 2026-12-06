@@ -6,4 +6,4 @@
  */
 const { definePresetCorpusSuite } = require('../helpers/preset-corpus');
 
-definePresetCorpusSuite('fields-and-terrain', ['flowfield', 'terrain', 'topo', 'text', 'spiral', 'phylla', 'attractor', 'stitch', 'moire', 'truchet', 'aperiodic', 'squiggleSpiral']);
+definePresetCorpusSuite('fields-and-terrain', ['flowfield', 'terrain', 'topo', 'text', 'spiral', 'phylla', 'attractor', 'stitch', 'moire', 'truchet', 'aperiodic']);

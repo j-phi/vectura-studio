@@ -17,8 +17,8 @@ baselines, corpora, shard weights and the local test queue.
   comment. Dependabot's `github-actions` updates keep both current.
   See [Goldens and baselines](#goldens-and-baselines).
 - Vitest 4 runs unit, integration, visual, perf and audit tests (`vitest.config.mjs`). Keep `vitest`
-  and `@vitest/coverage-v8` on the same version. Workers use the `forks` pool with at most two
-  workers locally and in CI (`VECTURA_VITEST_MAX_WORKERS`). Full local coverage uses one worker.
+  and `@vitest/coverage-v8` on the same version. Workers use the `forks` pool with at most four
+  workers locally and two in CI (`VECTURA_VITEST_MAX_WORKERS`). Short-lane runs use two. Full local coverage uses one worker.
 - Playwright runs the browser tests (`playwright.config.js`). When the managed Chromium is missing
   locally, the config falls back to an installed Chrome and turns off failure videos.
 - `tests/helpers/load-vectura-runtime.js` loads the browser IIFE modules into jsdom. Use the `core`

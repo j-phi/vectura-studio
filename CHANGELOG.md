@@ -6,7 +6,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Wave Interference merged into Topo (v1.5.81)
+### Wave Interference merged into Topo (v1.5.82)
 
 #### Added
 - **Topo.** Level Spread and Level Offset choose which part of the field the contour levels cover (100 % and 0 draw as before). Clip Shape Circle with a Clip Radius cuts the contours to a disc about the page centre.
@@ -14,14 +14,25 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Topo presets.** Wave Interference, Moire Pair, Pond Drops, Standing Lattice, Ring Of Six and Triangle Grid are now Topo presets built on Point Waves.
 
 #### Changed
-- **Wave Interference is no longer a generator.** Its layers, groups included, open as Topo layers (format version 6). Saved user presets and preset bundles of the old system load as Topo presets. Measured against the old output, the six converted looks differ by a mean of 0.04 to 0.11 mm and a 95th percentile of 0.08 to 0.27 mm, with total line length within 1 %. The old Moire Pair drew only 24 of its 30 contours (its point budget); Topo draws all 30.
+- **Wave Interference is no longer a generator.** Its layers, groups included, open as Topo layers (format version 8). Saved user presets and preset bundles of the old system load as Topo presets. Measured against the old output, the six converted looks differ by a mean of 0.04 to 0.11 mm and a 95th percentile of 0.08 to 0.27 mm, with total line length within 1 %. The old Moire Pair drew only 24 of its 30 contours (its point budget); Topo draws all 30.
 
+### Squiggle Spiral merged into Spiral (v1.5.81)
+
+#### Changed
+- **Spiral.** Spiral now covers Squiggle Spiral. New controls: Spacing By (Loop Count or Line Spacing), Sample By (Angle or Arc Length) with Arc Step, a Shape section (Circle, Square, Rose, Aspect, Rotation, Extent, Center) and a Squiggle section (wave, wavelength, amplitudes, detail, direction, phase, and an amplitude source: Constant, Picture, Radial Ramp or Noise Rack) with picture tone controls. Every new control starts at the classic look, so existing Spiral files draw as before.
+- **Shared carrier.** The squiggle runs on a new shared path carrier (`AlgorithmUtils.applyCarrier`, `planCarrier`) that other algorithms can use. The point budget lowers Squiggle Detail first, then raises Wavelength.
+- **Presets.** The seven Squiggle Spiral presets are Spiral presets in the "Squiggle Spiral" group.
+
+#### Removed
+- **Squiggle Spiral layer type.** Old `.vectura` files (format 5 and older) open as Spiral layers, and saved or imported user presets move to Spiral. The file format is now version 6. The Wobble control has no Spiral equivalent and is dropped; only the Rose Zigzag preset used it.
+- **Squiggle noise.** The squiggle reads the shared Noise Rack, not a private noise field.
 
 ### Local test queue throughput
 
 #### Changed
 - **Short lane.** `test:feedback` and `test:vitest -- run` with 1 to 3 named unit or integration files no longer wait behind full suites.
 - **Local test policy.** Agents run named files locally; whole suites run in CI.
+- **Vitest workers.** Local runs use 4 workers instead of 2 (a 66-file unit sample dropped from 75 s to 47 s). CI keeps 2.
 
 ### Parameter info buttons (v1.5.80)
 

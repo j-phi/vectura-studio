@@ -1550,12 +1550,30 @@
       { type: 'noiseList' },
     ],
     spiral: [
-      { id: 'loops', label: 'Loops', type: 'range', min: 1, max: 150, step: 1, infoKey: 'spiral.loops' },
-      { id: 'res', label: 'Points / Quadrant', type: 'range', min: 4, max: 120, step: 2, infoKey: 'spiral.res' },
+      { type: 'section', label: 'Spiral' },
+      {
+        id: 'spacingMode', label: 'Spacing By', type: 'select', infoKey: 'spiral.spacingMode',
+        options: [
+          { value: 'loops', label: 'Loop Count' },
+          { value: 'pitch', label: 'Line Spacing' },
+        ],
+      },
+      { id: 'loops', label: 'Loops', type: 'range', min: 1, max: 150, step: 1, infoKey: 'spiral.loops', showIf: (p) => p.spacingMode !== 'pitch' },
+      { id: 'pitch', label: 'Line Spacing', type: 'range', min: 0.3, max: 40, step: 0.1, displayUnit: 'mm', randomMin: 1.5, randomMax: 8, infoKey: 'spiral.pitch', showIf: (p) => p.spacingMode === 'pitch' },
       { id: 'startR', label: 'Inner Radius', type: 'range', min: 0, max: 60, step: 1, infoKey: 'spiral.startR' },
-      { type: 'noiseList' },
       { id: 'pulseAmp', label: 'Pulse Amp', type: 'range', min: 0, max: 0.4, step: 0.01, infoKey: 'spiral.pulseAmp' },
       { id: 'pulseFreq', label: 'Pulse Freq', type: 'range', min: 0.5, max: 8, step: 0.1, infoKey: 'spiral.pulseFreq', showIf: (p) => (p.pulseAmp ?? 0) > 0 },
+      {
+        id: 'sampleBy', label: 'Sample By', type: 'select', infoKey: 'spiral.sampleBy',
+        options: [
+          { value: 'angle', label: 'Angle' },
+          { value: 'arc', label: 'Arc Length' },
+        ],
+        showIf: (p) => p.carrierEnabled !== true,
+      },
+      { id: 'res', label: 'Points / Quadrant', type: 'range', min: 4, max: 120, step: 2, infoKey: 'spiral.res', showIf: (p) => p.carrierEnabled !== true && p.sampleBy !== 'arc' },
+      { id: 'axisSnap', label: 'Axis Snap', type: 'checkbox', infoKey: 'spiral.axisSnap', showIf: (p) => p.carrierEnabled !== true && p.sampleBy !== 'arc' },
+      { id: 'arcStep', label: 'Arc Step', type: 'range', min: 0.05, max: 10, step: 0.05, displayUnit: 'mm', infoKey: 'spiral.arcStep', showIf: (p) => p.carrierEnabled !== true && p.sampleBy === 'arc' },
       {
         id: 'angleOffset',
         label: 'Angle Offset',
@@ -1566,7 +1584,6 @@
         displayUnit: '°',
         infoKey: 'spiral.angleOffset',
       },
-      { id: 'axisSnap', label: 'Axis Snap', type: 'checkbox', infoKey: 'spiral.axisSnap' },
       { id: 'close', label: 'Close Spiral', type: 'checkbox', infoKey: 'spiral.close' },
       {
         id: 'closeFeather',
@@ -1578,6 +1595,77 @@
         infoKey: 'spiral.closeFeather',
         showIf: (p) => Boolean(p.close),
       },
+      { type: 'section', label: 'Shape' },
+      {
+        id: 'spiralShape', label: 'Spiral Shape', type: 'select', infoKey: 'spiral.spiralShape',
+        options: [
+          { value: 'circle', label: 'Circle' },
+          { value: 'square', label: 'Square' },
+          { value: 'rose', label: 'Rose (Lobed)' },
+        ],
+      },
+      { id: 'roseLobes', label: 'Rose Lobes', type: 'range', min: 2, max: 16, step: 1, randomMin: 3, randomMax: 8, infoKey: 'spiral.roseLobes', showIf: (p) => p.spiralShape === 'rose', livePreview: true },
+      { id: 'roseDepth', label: 'Rose Depth', type: 'range', min: 0, max: 0.6, step: 0.01, infoKey: 'spiral.roseDepth', showIf: (p) => p.spiralShape === 'rose', livePreview: true },
+      { id: 'spiralAspect', label: 'Aspect (Squash)', type: 'range', min: 0.2, max: 1, step: 0.01, randomMin: 0.5, randomMax: 1, infoKey: 'spiral.spiralAspect', livePreview: true },
+      { id: 'spiralRotation', label: 'Rotation', type: 'range', min: 0, max: 360, step: 1, displayUnit: '°', infoKey: 'spiral.spiralRotation', livePreview: true },
+      { id: 'spiralExtent', label: 'Spiral Extent', type: 'range', min: 5, max: 100, step: 1, displayUnit: '%', infoKey: 'spiral.spiralExtent', livePreview: true },
+      { id: 'centerX', inlineGroup: 'pair-centerX-spiral', label: 'Center X', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', randomMin: 30, randomMax: 70, infoKey: 'spiral.centerX' },
+      { id: 'centerY', inlineGroup: 'pair-centerX-spiral', label: 'Center Y', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', randomMin: 30, randomMax: 70, infoKey: 'spiral.centerY' },
+      { type: 'section', label: 'Squiggle' },
+      { id: 'carrierEnabled', label: 'Squiggle', type: 'checkbox', infoKey: 'spiral.carrierEnabled' },
+      {
+        id: 'carrierWave', label: 'Squiggle Wave', type: 'select', infoKey: 'spiral.carrierWave',
+        options: [
+          { value: 'sine', label: 'Sine' },
+          { value: 'triangle', label: 'Zigzag (Triangle)' },
+          { value: 'square', label: 'Square' },
+          { value: 'saw', label: 'Sawtooth' },
+        ],
+        showIf: (p) => p.carrierEnabled === true,
+      },
+      { id: 'carrierWavelength', label: 'Wavelength', type: 'range', min: 0.5, max: 20, step: 0.05, displayUnit: 'mm', randomMin: 1.2, randomMax: 6, infoKey: 'spiral.carrierWavelength', showIf: (p) => p.carrierEnabled === true },
+      { id: 'carrierAmp', label: 'Max Amplitude', type: 'range', min: 0, max: 10, step: 0.1, displayUnit: 'mm', randomMin: 0.4, randomMax: 4, infoKey: 'spiral.carrierAmp', showIf: (p) => p.carrierEnabled === true },
+      { id: 'carrierMinAmp', label: 'Min Amplitude', type: 'range', min: 0, max: 5, step: 0.05, displayUnit: 'mm', randomMin: 0, randomMax: 0.6, infoKey: 'spiral.carrierMinAmp', showIf: (p) => p.carrierEnabled === true && (p.carrierEnvelope || 'none') !== 'none' },
+      { id: 'carrierDetail', label: 'Squiggle Detail', type: 'range', min: 6, max: 48, step: 1, randomMin: 10, randomMax: 24, infoKey: 'spiral.carrierDetail', showIf: (p) => p.carrierEnabled === true },
+      {
+        id: 'carrierDirection', label: 'Direction', type: 'select', infoKey: 'spiral.carrierDirection',
+        options: [
+          { value: 'normal', label: 'Across the Line' },
+          { value: 'radial', label: 'Radial' },
+        ],
+        showIf: (p) => p.carrierEnabled === true,
+      },
+      { id: 'carrierPhase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '°', infoKey: 'spiral.carrierPhase', showIf: (p) => p.carrierEnabled === true },
+      {
+        type: 'sectionHint',
+        showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.spiral?.noticeForParams?.(p)),
+        text: (p) => window.Vectura?.AlgorithmRegistry?.spiral?.noticeForParams?.(p)?.message || '',
+      },
+      {
+        id: 'carrierEnvelope', label: 'Amplitude From', type: 'select', infoKey: 'spiral.carrierEnvelope',
+        options: [
+          { value: 'none', label: 'Constant' },
+          { value: 'image', label: 'Picture' },
+          { value: 'radial', label: 'Radial Ramp' },
+          { value: 'noise', label: 'Noise Rack' },
+        ],
+        showIf: (p) => p.carrierEnabled === true,
+      },
+      { id: 'imageSrc', label: 'Picture', type: 'imageUpload', showIf: (p) => p.carrierEnabled === true && p.carrierEnvelope === 'image' },
+      {
+        type: 'sectionHint',
+        showIf: (p) => p.carrierEnabled === true && p.carrierEnvelope === 'noise',
+        text: () => 'The Noise Rack sets the squiggle size. It does not bend the spiral while Amplitude From is Noise Rack.',
+      },
+      { type: 'section', label: 'Squiggle Tone', showIf: (p) => p.carrierEnabled === true && (p.carrierEnvelope || 'none') !== 'none' },
+      { id: 'brightness', label: 'Brightness', type: 'range', min: -100, max: 100, step: 1, randomMin: -40, randomMax: 40, infoKey: 'spiral.brightness', showIf: (p) => p.carrierEnabled === true && (p.carrierEnvelope || 'none') !== 'none' },
+      { id: 'contrast', label: 'Contrast', type: 'range', min: -50, max: 100, step: 1, infoKey: 'spiral.contrast', showIf: (p) => p.carrierEnabled === true && (p.carrierEnvelope || 'none') !== 'none' },
+      { id: 'gamma', label: 'Gamma', type: 'range', min: 0.2, max: 3, step: 0.05, infoKey: 'spiral.gamma', showIf: (p) => p.carrierEnabled === true && (p.carrierEnvelope || 'none') !== 'none' },
+      { id: 'blackPoint', label: 'Black Point', type: 'range', min: 0, max: 90, step: 1, displayUnit: '%', infoKey: 'spiral.blackPoint', showIf: (p) => p.carrierEnabled === true && (p.carrierEnvelope || 'none') !== 'none' },
+      { id: 'whitePoint', label: 'White Point', type: 'range', min: 20, max: 100, step: 1, displayUnit: '%', infoKey: 'spiral.whitePoint', showIf: (p) => p.carrierEnabled === true && (p.carrierEnvelope || 'none') !== 'none' },
+      { id: 'invert', label: 'Invert', type: 'checkbox', infoKey: 'spiral.invert', showIf: (p) => p.carrierEnabled === true && (p.carrierEnvelope || 'none') !== 'none' },
+      { type: 'section', label: 'Noise' },
+      { type: 'noiseList' },
     ],
     halftone: [
       { type: 'section', label: 'Source' },
@@ -1881,44 +1969,6 @@
       { id: 'pruneLength', label: 'Prune Length', type: 'range', min: 0, max: 30, step: 0.5, displayUnit: 'mm', showIf: (p) => p.mode === 'centerline' },
     ],
     /* end w2-image-c */
-    squiggleSpiral: [
-      { type: 'section', label: 'Spiral' },
-      { id: 'spacing', label: 'Spacing', type: 'range', min: 0.8, max: 20, step: 0.1, displayUnit: 'mm', randomMin: 1.5, randomMax: 8 },
-      { id: 'startRadius', label: 'Start Radius', type: 'range', min: 0, max: 40, step: 0.5, displayUnit: 'mm', randomMin: 0, randomMax: 10 },
-      { id: 'centerX', inlineGroup: 'pair-centerX-sqs', label: 'Center X', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', randomMin: 30, randomMax: 70 },
-      { id: 'centerY', inlineGroup: 'pair-centerX-sqs', label: 'Center Y', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', randomMin: 30, randomMax: 70 },
-      { type: 'section', label: 'Squiggle' },
-      { id: 'frequency', label: 'Squiggle Frequency', type: 'range', min: 0.5, max: 20, step: 0.1, displayUnit: '/cm', randomMin: 1.5, randomMax: 8 },
-      { id: 'maxAmplitude', label: 'Max Amplitude', type: 'range', min: 0, max: 10, step: 0.1, displayUnit: 'mm', randomMin: 0.4, randomMax: 4 },
-      { id: 'minAmplitude', label: 'Min Amplitude', type: 'range', min: 0, max: 5, step: 0.05, displayUnit: 'mm', randomMin: 0, randomMax: 0.6 },
-      { id: 'detail', label: 'Squiggle Detail', type: 'range', min: 6, max: 48, step: 1, randomMin: 10, randomMax: 24 },
-      {
-        type: 'sectionHint',
-        showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.squiggleSpiral?.noticeForParams?.(p)),
-        text: (p) => window.Vectura?.AlgorithmRegistry?.squiggleSpiral?.noticeForParams?.(p)?.message || '',
-      },
-      { type: 'section', label: 'Amplitude Source' },
-      {
-        id: 'amplitudeSource',
-        label: 'Amplitude From',
-        type: 'select',
-        options: [
-          { value: 'image', label: 'Picture' },
-          { value: 'radial', label: 'Radial Ramp' },
-          { value: 'noise', label: 'Noise' },
-        ],
-      },
-      { id: 'imageSrc', label: 'Picture', type: 'imageUpload', showIf: (p) => (p.amplitudeSource || 'image') === 'image' },
-      { id: 'noiseScale', label: 'Noise Scale', type: 'range', min: 0.005, max: 0.2, step: 0.005, showIf: (p) => p.amplitudeSource === 'noise' },
-      { id: 'noiseSeed', label: 'Noise Seed', type: 'range', min: 0, max: 99, step: 1, showIf: (p) => p.amplitudeSource === 'noise' },
-      { type: 'section', label: 'Tone' },
-      { id: 'brightness', label: 'Brightness', type: 'range', min: -100, max: 100, step: 1, randomMin: -40, randomMax: 40 },
-      { id: 'contrast', label: 'Contrast', type: 'range', min: -50, max: 100, step: 1 },
-      { id: 'gamma', label: 'Gamma', type: 'range', min: 0.2, max: 3, step: 0.05 },
-      { id: 'blackPoint', label: 'Black Point', type: 'range', min: 0, max: 90, step: 1, displayUnit: '%' },
-      { id: 'whitePoint', label: 'White Point', type: 'range', min: 20, max: 100, step: 1, displayUnit: '%' },
-      { id: 'invert', label: 'Invert', type: 'checkbox' },
-    ],
     /* w3-gen-b */
     lsystem: [
       { type: 'section', label: 'Grammar' },
@@ -4156,37 +4206,6 @@
   ], { after: 'fanSweep' });
   /* end w4-creative:scaleTess */
 
-  // ---- squiggleSpiral ----
-  /* w4-creative:squiggleSpiral */
-  addCreativeControls('squiggleSpiral', [
-    { type: 'section', label: 'Spiral Shape' },
-    {
-      id: 'spiralShape', label: 'Spiral Shape', type: 'select',
-      options: [
-        { value: 'circle', label: 'Circle' },
-        { value: 'square', label: 'Square' },
-        { value: 'rose', label: 'Rose (Lobed)' },
-      ],
-    },
-    { id: 'roseLobes', label: 'Rose Lobes', type: 'range', min: 2, max: 16, step: 1, randomMin: 3, randomMax: 8, showIf: (p) => p.spiralShape === 'rose', livePreview: true },
-    { id: 'roseDepth', label: 'Rose Depth', type: 'range', min: 0, max: 0.6, step: 0.01, showIf: (p) => p.spiralShape === 'rose', livePreview: true },
-    { id: 'spiralAspect', label: 'Aspect (Squash)', type: 'range', min: 0.2, max: 1, step: 0.01, randomMin: 0.5, randomMax: 1, livePreview: true },
-    { id: 'spiralRotation', label: 'Rotation', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', livePreview: true },
-    { id: 'spiralExtent', label: 'Spiral Extent', type: 'range', min: 5, max: 100, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'wobble', label: 'Wobble', type: 'range', min: 0, max: 10, step: 0.1, displayUnit: 'mm', randomMin: 0, randomMax: 3, livePreview: true },
-  ], { after: 'centerY' });
-  addCreativeControls('squiggleSpiral', [
-    {
-      id: 'squiggleWave', label: 'Squiggle Wave', type: 'select',
-      options: [
-        { value: 'sine', label: 'Sine' },
-        { value: 'triangle', label: 'Zigzag (Triangle)' },
-        { value: 'square', label: 'Square' },
-        { value: 'saw', label: 'Sawtooth' },
-      ],
-    },
-  ], { after: 'detail' });
-  /* end w4-creative:squiggleSpiral */
   /* end w4-creative */
 
 
@@ -4206,7 +4225,7 @@
     'marbling', 'radialRays', /* w2-gen-c */
     'codeSketch', /* w3-gen-c */
     'smartTrace', /* w2-image-c */
-    'squiggleSpiral', 'scaleTess', /* w2-gen-d */
+    'scaleTess', /* w2-gen-d */
     'conformal', /* w3-gen-e */
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
     /* w3-gen-b */ 'lsystem', /* end w3-gen-b */

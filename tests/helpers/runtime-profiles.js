@@ -20,6 +20,7 @@ const SCENE3D_FILES = Object.freeze([
   'src/config/scene3d-fill-controls.js',
   'src/config/scene3d-surface-lock.js',
   'src/core/algorithm-utils.js',
+  'src/core/path-carrier.js',
   'src/core/algorithms/geometry3d.js',
   'src/core/rng.js',
   'src/core/noise.js',

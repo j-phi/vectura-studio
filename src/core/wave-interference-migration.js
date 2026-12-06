@@ -134,7 +134,7 @@
     if (!entry || typeof entry !== 'object') return entry;
     const old = entry.params || {};
     entry.params = waveInterferenceToTopo(old);
-    entry.formatVersion = 6;
+    entry.formatVersion = 8;
     if (typeof entry.id === 'string') entry.id = mapPresetId(entry.id);
     if (entry.preset_system) entry.preset_system = 'topo';
     if (entry.system) entry.system = 'topo';

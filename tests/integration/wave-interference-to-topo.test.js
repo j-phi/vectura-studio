@@ -66,7 +66,7 @@ describe('Wave Interference -> Topo', () => {
   };
 
   test('format version 6 stamps new documents; the old type name resolves to Topo', () => {
-    expect(V.VECTURA_FORMAT_VERSION).toBe(6);
+    expect(V.VECTURA_FORMAT_VERSION).toBe(8);
     expect(V.LEGACY_TYPE_MAP).toEqual({ waveInterference: 'topo' });
     const e = new V.VectorEngine();
     const id = e.addLayer('waveInterference');
@@ -94,11 +94,12 @@ describe('Wave Interference -> Topo', () => {
     expectClose(r);
   });
 
-  test.each(FIXTURES)('a v5 document with a waveInterference layer (%s) opens as Topo and draws the same', (f) => {
+  const OLD_VERSIONS = [5, 6];
+  test.each(FIXTURES.flatMap((f) => OLD_VERSIONS.map((v) => [f, v])))('a v%2$s document with a waveInterference layer (%1$s) opens as Topo and draws the same', (f, version) => {
     const fx = load(f);
     const e = newEngine();
     const state = {
-      formatVersion: 5,
+      formatVersion: version,
       activeLayerId: 'w1',
       layers: [
         { id: 'g1', type: 'group', name: 'G', isGroup: true, effects: [], params: {}, children: [] },
@@ -111,14 +112,14 @@ describe('Wave Interference -> Topo', () => {
     const layer = e.layers.find((l) => l.id === 'w1');
     expect(layer.type).toBe('topo');
     expect(layer.params.noises.every((n) => n.type === 'pointWave')).toBe(true);
-    expect(e.exportState().formatVersion).toBe(6);
+    expect(e.exportState().formatVersion).toBe(8);
     const r = compare(fx, engineDraw(e, 'w1'), f);
     expectClose(r);
   });
 
-  test('a document that is already v6 is not touched', () => {
+  test('a document that is already v8 is not touched', () => {
     const e = new V.VectorEngine();
-    e.importState({ formatVersion: 6, activeLayerId: 'a', layers: [{ id: 'a', type: 'topo', name: 'T', isGroup: false, effects: [], params: { ...clone(V.ALGO_DEFAULTS.topo), levels: 7 } }] });
+    e.importState({ formatVersion: 8, activeLayerId: 'a', layers: [{ id: 'a', type: 'topo', name: 'T', isGroup: false, effects: [], params: { ...clone(V.ALGO_DEFAULTS.topo), levels: 7 } }] });
     expect(e.layers[0].type).toBe('topo');
     expect(e.layers[0].params.levels).toBe(7);
     expect(e.layers[0].params.noises[0].type).toBe('simplex');
@@ -170,7 +171,7 @@ describe('Wave Interference -> Topo', () => {
     test('a stored waveInterference entry migrates to a Topo entry once', () => {
       const entry = { id: 'u-1', params: { contourCount: 20, sourceCount: 2 } };
       V.NoiseRack.migrateLegacyPresetEntry(entry, 'waveInterference');
-      expect(entry.formatVersion).toBe(6);
+      expect(entry.formatVersion).toBe(8);
       expect(entry.params.levels).toBe(20);
       expect(entry.params.noises[0].type).toBe('pointWave');
       const again = clone(entry);
