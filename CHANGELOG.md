@@ -6,6 +6,16 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Pendula and Lissajous merged into Harmonograph (v1.5.80)
+
+#### Changed
+- **Harmonograph.** Harmonograph now has everything Pendula and Lissajous had. The panel adds a Machine select (Lateral or Pintograph), the Motion Rack (LFOs and macros) above the Virtual Plotter, and Close Lines (trims the loose tails at the first crossings). The Plot range in the Virtual Plotter replaces Lissajous Truncate Start and Truncate End.
+- **Presets.** The 11 Pendula and Lissajous presets are now Harmonograph presets: Pendula Classic, Breathing Orbit, Drift Star, Pulsing Web, Tidal Lissajous, Lissajous Classic, Clover, Damped Knot, Figure Eight, Lissajous Star and Trefoil. A Lissajous figure is two pendulums, one per axis. The undamped figures draw one closed loop, not 31 retraced loops, so the line on screen is lighter.
+- **Shape tool.** Shape > Lissajous places a Harmonograph layer.
+
+#### Removed
+- **Pendula and Lissajous algorithms.** Format version 6 converts them on open: a Pendula layer becomes a Harmonograph layer with the same values; a Lissajous layer becomes a two-pendulum Harmonograph sized to the document paper. Saved user presets of both types convert when they load. Parity tests compare every converted preset with the old output (largest gap 0.21 mm).
+
 ### Shared noise stack sampler (v1.5.79)
 
 #### Changed
