@@ -181,16 +181,18 @@
       return (a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy) * 2 - 1;
     };
     const CELL_MM = 10;
+    // Layers sample at the cell position scaled to mm; maxAmp counts a missing amplitude as 1.
+    const sampleStack = rack
+      ? NoiseRack.createStackSampler({
+        layers: noiseLayers,
+        rack,
+        project: (layer) => (x, y) => rack.sampleScalar(x * CELL_MM, y * CELL_MM, layer, { worldX: x * CELL_MM, worldY: y * CELL_MM }),
+        maxAmplitude: maxAmp,
+      })
+      : null;
     const noiseAt = (x, y) => {
       if (!rack) return valueNoise(x * 0.35, y * 0.35);
-      let combined;
-      const meta = { worldX: x * CELL_MM, worldY: y * CELL_MM };
-      for (let i = 0; i < noiseLayers.length; i++) {
-        const layer = noiseLayers[i];
-        const v = rack.sampleScalar(x * CELL_MM, y * CELL_MM, layer, meta) * (layer.amplitude ?? 1);
-        combined = combined === undefined ? v : NoiseRack.combineBlend({ combined, value: v, blend: layer.blend || 'add', maxAmplitude: maxAmp });
-      }
-      return clamp((combined ?? 0) / maxAmp, -1, 1);
+      return clamp((sampleStack(x, y) ?? 0) / maxAmp, -1, 1);
     };
 
     // ---- occupancy ----------------------------------------------------------------------------------

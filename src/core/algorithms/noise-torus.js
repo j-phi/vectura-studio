@@ -65,17 +65,13 @@
     const rack = Vectura.NoiseRack.createEvaluator({ noise, seed: p.seed ?? 0 });
     const base = { ...Vectura.NoiseRack.baseLayerShape(), zoom: cfg.noiseScale };
     const layers = stack.length ? stack.map((nl) => ({ ...base, ...nl, enabled: true })) : [base];
-    const maxAmp = layers.reduce((sum, nl) => sum + Math.abs(nl.amplitude ?? 0), 0) || 1;
+    const sampleStack = Vectura.NoiseRack.createStackSampler({ layers, rack });
+    const maxAmp = sampleStack.maxAmplitude;
     const R = cfg.majorRadius; const r = cfg.minorRadius;
     return (theta, phi) => {
       const x = Math.cos(theta) * R + Math.cos(phi) * r * 0.6 + cfg.seed * 37.1;
       const y = Math.sin(theta) * R + Math.sin(phi) * r * 0.6 - cfg.seed * 23.7;
-      let combined;
-      layers.forEach((nl) => {
-        const value = rack.sampleScalar(x, y, nl, { worldX: x, worldY: y }) * (nl.amplitude ?? 1);
-        combined = Vectura.NoiseRack.combineBlend({ combined, value, blend: nl.blend || 'add', maxAmplitude: maxAmp });
-      });
-      return clamp((combined ?? 0) / maxAmp, -1, 1);
+      return clamp((sampleStack(x, y) ?? 0) / maxAmp, -1, 1);
     };
   };
 

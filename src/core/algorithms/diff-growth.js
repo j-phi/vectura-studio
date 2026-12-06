@@ -430,14 +430,10 @@
     const rack = Vectura.NoiseRack.createEvaluator({ noise, seed: p.seed ?? 0 });
     const { layer: base } = Vectura.NoiseRack.defaultConfigFor('diffGrowth', p);
     const merged = layers.map((nl) => ({ ...base, ...nl, enabled: true }));
-    const maxAmp = merged.reduce((sum, nl) => sum + Math.abs(nl.amplitude ?? 0), 0) || 1;
+    const sampleStack = Vectura.NoiseRack.createStackSampler({ layers: merged, rack });
+    const maxAmp = sampleStack.maxAmplitude;
     return (x, y) => {
-      let combined;
-      merged.forEach((nl) => {
-        const value = rack.sampleScalar(x, y, nl, { worldX: x, worldY: y }) * (nl.amplitude ?? 1);
-        combined = Vectura.NoiseRack.combineBlend({ combined, value, blend: nl.blend || 'add', maxAmplitude: maxAmp });
-      });
-      const v = clamp((combined ?? 0) / maxAmp, -1, 1);
+      const v = clamp((sampleStack(x, y) ?? 0) / maxAmp, -1, 1);
       return clamp(1 + v * cfg.noiseInfluence * 0.9, 0.1, 2);
     };
   };

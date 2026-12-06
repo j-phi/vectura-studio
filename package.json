@@ -1,6 +1,6 @@
 {
   "name": "vectura-studio",
-  "version": "1.5.80",
+  "version": "1.5.81",
   "private": true,
   "description": "Vectura Studio - physics-inspired vector generator",
   "scripts": {
@@ -8,6 +8,7 @@
     "build": "bash scripts/build-dist.sh",
     "profiles:bundle": "node scripts/build-petal-profile-library.js",
     "start-page:picks": "node scripts/build-start-page-picks.js",
+    "param-info:coverage": "node scripts/param-info-coverage.js",
     "user-presets:bundle": "node scripts/build-user-presets.js && node scripts/build-user-wallpaper-recipes.js",
     "skin:new": "node scripts/skin-new.js",
     "push": "sh scripts/push-and-watch.sh",
