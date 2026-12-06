@@ -94,14 +94,16 @@ Artifact reporting standard:
 
 CI runner images: Playwright-browser jobs are pinned to `ubuntu-24.04` (see `docs/testing.md` → CI: Pull Requests); changing a runner image is a workflow change and must re-prove the WebKit touch leg.
 
-| Change class | Minimum checks | Additional checks when applicable |
+Every change also runs `npm run test:feedback`. Do not run a whole suite (`test`, `test:unit`, `test:integration`, `test:e2e`, `test:coverage`, `test:ci`) locally; CI runs them. Run one only when the user asks or to reproduce a CI failure that focused files cannot.
+
+| Change class | Local checks (named files) | Additional checks when applicable |
 | --- | --- | --- |
 | Docs-only (no behavior change) | Link/path sanity review | None |
-| Core logic / algorithm behavior | `npm run test:unit` | `npm run test:integration`, `npm run test:visual` |
-| Export/serialization/security surfaces | `npm run test:unit` + `npm run test:integration` | `npm run test:e2e` |
-| UI interaction behavior | `npm run test:integration` | `npm run test:e2e`, targeted manual UX pass |
-| Rendering output or baselines | `npm run test:visual` | `npm run test:perf` for heavy-path changes |
-| Full gate | CI `ci-ok` (required check) | Local `npm run test:ci` is optional |
+| Core logic / algorithm behavior | Touched unit and integration files | `npm run test:visual` |
+| Export/serialization/security surfaces | Touched unit and integration files | Affected e2e specs |
+| UI interaction behavior | Touched integration files | Affected e2e specs, targeted manual UX pass |
+| Rendering output or baselines | `npm run test:visual` | Affected perf files for heavy-path changes |
+| Full gate | CI `ci-ok` (required check) | None |
 
 Touch changes (TUX-057/061): UI changes for touch run `npm run test:e2e:touch` (7 Chromium `touch-*` and 4 WebKit `webkit-*` projects). Set `PW_PORT` per worktree. Use `tests/e2e/helpers/touch.js` for every finger gesture, and guard engine-specific assertions with `engineSupports` (`trustedMultiTouch`, `maxTouchPoints`, `nativeDefaultActions`) instead of `test.skip`. The project list, capabilities, approved deviations and the list of what WebKit simulation does not prove are in `docs/testing.md`. Real-device items stay in the section 4.2 device run. CI runs only a touch smoke on PRs (`e2e-smoke`, two projects) and the full touch roster nightly (`touch-e2e-nightly`), so a local run of the affected touch specs is the PR-time evidence for touch changes.
 
@@ -113,8 +115,8 @@ Reference:
   version-specific pool configuration is documented in `docs/testing.md`.
 - Automation rule: under `navigator.webdriver === true` the app does not open the Start Page on launch unless the URL has `?startPage=launch`, so every existing e2e spec boots into the editor; Start Page specs opt in. Details in `docs/testing.md` ("Start Page and Automation").
 - Local Playwright compatibility notes also live in `docs/testing.md`; local browser fallbacks must stay documented there and in `AGENTS.md` whenever the e2e runtime contract changes.
-- **Shared local test queue.** Local test runs go through `scripts/test-queue.js`, one
-  machine-wide lock shared by every worktree and agent session. Agents run tests only through
+- **Shared local test queue.** Local test runs go through `scripts/test-queue.js`, with two
+  machine-wide lanes (heavy and short) shared by every worktree and agent session. Agents run tests only through
   the `npm run test:*` entrypoints (single files: `npm run test:vitest -- run <file>`,
   `npm run test:playwright -- <spec>`), never `npx vitest` or `npx playwright test` directly.
   Any new heavy test script in `package.json` must route through the queue; an aggregate script
