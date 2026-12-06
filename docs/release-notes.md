@@ -4,6 +4,9 @@
 
 The full per-version history. A human-curated summary also lives in [CHANGELOG.md](../CHANGELOG.md).
 
+### 1.5.80 - Spirograph draft fix
+- **Spirograph.** The draft preview keeps at least 16 samples per pen turn, so loops no longer show notches and steps on the edges. Final renders are unchanged.
+
 ### 1.5.78 - Main CI fixes
 - **Faster.** Topoform hidden-line removal about 10x faster; Reaction Diffusion simulation faster. Both draw the same lines as before.
 - **Tests.** Control-sweep roster split by cost into six files; TUX-038 touch gestures aim at the label text, not its reset dot.

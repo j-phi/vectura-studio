@@ -80,6 +80,9 @@
     return base;
   };
 
+  const MIN_SAMPLES_PER_TURN = 16;
+  const MAX_STEPS = 60000;
+
   const buildRollPath = (p, bounds, mode) => {
     const width = Math.max(4, finite(p.mainWidth, 140));
     const height = Math.max(4, finite(p.mainHeight, 140));
@@ -88,7 +91,14 @@
     const loops = Math.min(80, gearTeeth / gcd(mainTeeth, gearTeeth));
     const preview = Boolean(p.fastPreview || bounds.fastPreview);
     const resolution = clamp(finite(p.curveResolution, 1200), 120, 5000);
-    const steps = Math.max(90, Math.round(resolution * loops * (preview ? (G3?.previewDetailScale?.(bounds) ?? 0.4) * 0.6 : 1) / 8));
+    const sign = mode === 'inside' ? -1 : 1;
+    // The pen turns |main +/- gear| / gear times per polar loop. A draft that only scales the step count
+    // by resolution leaves ~7 samples per pen turn (default preset), so the chords cut the loops into
+    // lumpy polygons with notches on the edges. Floor the count at MIN_SAMPLES_PER_TURN per pen turn.
+    const turnsPerLoop = Math.abs(mainTeeth + sign * gearTeeth) / gearTeeth;
+    const turnFloor = Math.ceil(loops * turnsPerLoop * MIN_SAMPLES_PER_TURN);
+    const scaled = Math.round(resolution * loops * (preview ? (G3?.previewDetailScale?.(bounds) ?? 0.4) * 0.6 : 1) / 8);
+    const steps = Math.min(MAX_STEPS, Math.max(90, scaled, preview ? turnFloor : 0));
     const penAngle = (finite(p.penAngle, 0) * Math.PI) / 180;
     const penPct = clamp(finite(p.penOffset, 83) / 100, 0, 2.5);
     const cx = bounds.width * 0.5;
@@ -107,7 +117,6 @@
       );
       let gearR = gearRadiusAt(p, theta, mainR);
       if (mode === 'inside') gearR = Math.min(gearR, mainR * 0.92);
-      const sign = mode === 'inside' ? -1 : 1;
       const centerR = Math.max(0.5, mainR + sign * gearR);
       const roll = theta * (mainTeeth + sign * gearTeeth) / Math.max(1, gearTeeth);
       const radialX = Math.cos(theta);
