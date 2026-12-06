@@ -32,6 +32,11 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 - **Tests.** The control-sweep roster is split into six files by measured cost, not by index, so no file runs past its 240 s timeout on CI. A guard test checks one file per shard, every algorithm swept once and no overloaded shard.
 - **Tests.** TUX-038 touch gestures aim at the label text. In the narrow Center Offset X / Y row the label wraps, so its centre was the Reset to default dot and the tap reset the value.
 
+### Start card layout (v1.5.79)
+
+#### Changed
+- **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
+
 ### Feature punchlist wave 4 (v1.5.77)
 
 Eleven feature lanes and four fix lanes landed: two new effects, Image Trace regions and five new styles, an ink heat map, resumable plots, per-pen speed, a Gallery and Field Guide, nib-sized blackletter faces, a shared Scene 3D hatch, deeper controls on 17 generators, and a control audit.

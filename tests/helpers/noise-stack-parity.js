@@ -11,7 +11,14 @@
  * multi-layer stacks (rotation, shift, zoom, octaves, tiling, a disabled layer,
  * and every blend mode) laid over the factory params.
  *
- * Refresh only for a deliberate look change:
+ * PER ARCHITECTURE (the tests/helpers/golden-values.js pattern). V8's Math
+ * rounds the last ULP differently on arm64 and x86_64. Most cases agree at 4
+ * decimals, but long integrations do not (Flowfield's whirlpool preset drifts
+ * past 4 decimals), so the fixture keeps one section per architecture. Both
+ * sections were recorded on the pre-refactor commit 64f70bdc; the x64 one in
+ * a linux/amd64 node:24 container. Signatures hold on Node 24 only.
+ *
+ * Refresh only for a deliberate look change (this architecture's section):
  *   NOISE_STACK_UPDATE=1 npm run test:vitest -- run <parity test file>
  * Exact (full-precision) local check, not committed:
  *   NOISE_STACK_EXACT=1 NOISE_STACK_FIXTURE=/abs/path.json [NOISE_STACK_UPDATE=1] npm run test:vitest -- run <file>
@@ -25,6 +32,8 @@ const EXACT = process.env.NOISE_STACK_EXACT === '1';
 const UPDATE = process.env.NOISE_STACK_UPDATE === '1';
 const FIXTURE = process.env.NOISE_STACK_FIXTURE
   || path.join(__dirname, '..', 'fixtures', 'noise-stack-sampler-signatures.json');
+
+const ARCH = process.arch === 'arm64' ? 'arm64' : 'x64';
 
 const fmt = (n) => (EXACT ? String(n) : Number(n).toFixed(4));
 
@@ -138,7 +147,8 @@ const createParity = (V) => {
   return { cases, imageNoiseFieldCases };
 };
 
-const readFixture = () => (fs.existsSync(FIXTURE) ? JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) : {});
+const readDoc = () => (fs.existsSync(FIXTURE) ? JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) : {});
+const readFixture = () => readDoc()[ARCH] || {};
 
 // Records into the fixture (update mode) or returns the mismatches against it.
 const checkCases = (cases) => {
@@ -146,10 +156,12 @@ const checkCases = (cases) => {
   const actual = {};
   cases.forEach(({ key, run }) => { actual[key] = run(); });
   if (UPDATE) {
-    const merged = { ...readFixture(), ...actual };
+    const doc = readDoc();
+    const merged = { ...(doc[ARCH] || {}), ...actual };
     const sorted = {};
     Object.keys(merged).sort().forEach((k) => { sorted[k] = merged[k]; });
-    fs.writeFileSync(FIXTURE, `${JSON.stringify(sorted, null, 2)}\n`);
+    doc[ARCH] = sorted;
+    fs.writeFileSync(FIXTURE, `${JSON.stringify(doc, null, 2)}\n`);
     return { mismatches: [], missing: [], actual };
   }
   const mismatches = Object.keys(actual)
@@ -159,4 +171,4 @@ const checkCases = (cases) => {
   return { mismatches, missing, actual };
 };
 
-module.exports = { createParity, checkCases, signature, STACK_A, STACK_B, FIXED_SEED };
+module.exports = { ARCH, createParity, checkCases, signature, STACK_A, STACK_B, FIXED_SEED };
