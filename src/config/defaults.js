@@ -1884,6 +1884,7 @@
       outlinePen: 1,
       castShadow: true,
       lightAzimuth: 270,
+      lightDirectionSpace: 'screen',
       lightElevation: 28,
       noises: [
         {

@@ -1073,8 +1073,27 @@
     return paths;
   };
 
+  // Load-time upgrade: older documents stored lightAzimuth as a WORLD azimuth (L = (cos, sin) on world x/y).
+  // The light is now an on-screen compass bearing (0 = up, clockwise). Runs once, marked by lightDirectionSpace.
+  const upgradeParams = (params) => {
+    if (!params || typeof params !== 'object' || params.lightDirectionSpace === 'screen') return params;
+    const az = (Number.isFinite(Number(params.lightAzimuth)) ? Number(params.lightAzimuth) : 135) * DEG;
+    const a = Math.cos(az);
+    const b = Math.sin(az);
+    const sx = (a - b) * C30;
+    const sy = (a + b) / 2;
+    let bearing = Math.atan2(sx, -sy) / DEG;
+    bearing = ((bearing % 360) + 360) % 360;
+    bearing = Math.round(bearing * 10) / 10;
+    if (bearing >= 360) bearing = 0;
+    params.lightAzimuth = bearing;
+    params.lightDirectionSpace = 'screen';
+    return params;
+  };
+
   window.Vectura.AlgorithmRegistry.isoVoxel = {
     generate,
+    upgradeParams,
     noticeForParams,
     formula: (p = {}) =>
       `Isometric ${Math.round(num(p.gridSize, 14))} x ${Math.round(num(p.gridSize, 14))} block field, up to ${Math.round(num(p.maxHeight, 8))} high; faces hidden by painter order, ${p.hatchMode === 'shared' ? 'one shared screen hatch' : 'per-face hatch angles'}, ground cast shadow.`,
