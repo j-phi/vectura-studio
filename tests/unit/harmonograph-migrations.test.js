@@ -1,12 +1,12 @@
 /*
- * Format v6: Pendula and Lissajous became Harmonograph. Covers the migration module, the
- * 5 -> 6 step in engine.importState, the legacy type map, preset id remap and user preset routing.
+ * Format v7: Pendula and Lissajous became Harmonograph. Covers the migration module, the
+ * 6 -> 7 step in engine.importState, the legacy type map, preset id remap and user preset routing.
  */
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
-describe('Harmonograph merge migration (format v6)', () => {
+describe('Harmonograph merge migration (format v7)', () => {
   let runtime;
   let V;
 
@@ -21,7 +21,7 @@ describe('Harmonograph merge migration (format v6)', () => {
 
   const freshEngine = () => new V.VectorEngine();
 
-  const stateWith = (layers, formatVersion = 5) => ({
+  const stateWith = (layers, formatVersion = 6) => ({
     formatVersion,
     activeLayerId: layers[0]?.id || null,
     layers: layers.map((l) => ({
@@ -29,14 +29,14 @@ describe('Harmonograph merge migration (format v6)', () => {
     })),
   });
 
-  test('format version is 6 and LEGACY_TYPE_MAP covers pendula and lissajous (not REMOVED_LAYER_TYPES)', () => {
-    expect(V.VECTURA_FORMAT_VERSION).toBe(6);
+  test('format version is 7 and LEGACY_TYPE_MAP covers pendula and lissajous (not REMOVED_LAYER_TYPES)', () => {
+    expect(V.VECTURA_FORMAT_VERSION).toBe(7);
     expect(V.LEGACY_TYPE_MAP).toEqual({ pendula: 'harmonograph', lissajous: 'harmonograph' });
     expect(V.REMOVED_LAYER_TYPES.pendula).toBeUndefined();
     expect(V.REMOVED_LAYER_TYPES.lissajous).toBeUndefined();
   });
 
-  test('a v5 pendula layer imports as harmonograph with params unchanged and the preset remapped', () => {
+  test('a v6 pendula layer imports as harmonograph with params unchanged and the preset remapped', () => {
     const pendulaParams = {
       ...clone(V.ALGO_DEFAULTS.harmonograph),
       label: 'Pendula',
@@ -125,22 +125,22 @@ describe('Harmonograph merge migration (format v6)', () => {
     expect(engine.getLayerById('l1').params.pendulums[0].ampX).toBeCloseTo(120, 9);
   });
 
-  test('exportState stamps 6 and an already-v6 document is untouched', () => {
+  test('exportState stamps 7 and an already-v7 document is untouched', () => {
     const engine = freshEngine();
     engine.layers = [];
     const id = engine.addLayer('harmonograph');
     const state = engine.exportState();
-    expect(state.formatVersion).toBe(6);
-    // A v6 doc that happens to carry a lissajous-typed layer must NOT be rewritten by the migration.
-    const v6 = stateWith([{ id: 'x', type: 'harmonograph', name: 'H', params: clone(state.layers[0].params) }], 6);
+    expect(state.formatVersion).toBe(7);
+    // A v7 doc that happens to carry a lissajous-typed layer must NOT be rewritten by the migration.
+    const v7 = stateWith([{ id: 'x', type: 'harmonograph', name: 'H', params: clone(state.layers[0].params) }], 7);
     const out = V.VectorEngine && freshEngine();
-    out.importState(v6);
+    out.importState(v7);
     expect(out.getLayerById('x').params.pendulums).toEqual(state.layers[0].params.pendulums);
     expect(out.getLayerById('x').params.preset).toBe(state.layers[0].params.preset);
     expect(id).toBeTruthy();
   });
 
-  test('the 5 -> 6 step leaves the caller state object unmodified', () => {
+  test('the 6 -> 7 step leaves the caller state object unmodified', () => {
     const state = stateWith([{ id: 'l1', type: 'lissajous', name: 'L', params: { freqX: 1, freqY: 2 } }]);
     const before = clone(state);
     freshEngine().importState(state);
@@ -222,5 +222,18 @@ describe('Harmonograph merge migration (format v6)', () => {
       expect(store.getItem('vectura.user_presets.lissajous')).toBeNull();
       store.clear();
     });
+  });
+  test('a v5 file runs both chains in order: squiggleSpiral -> spiral (5->6) and pendula/lissajous -> harmonograph (6->7)', () => {
+    const engine = freshEngine();
+    engine.currentProfile = { name: 'x', width: 400, height: 300 };
+    engine.importState(stateWith([
+      { id: 'p1', type: 'pendula', name: 'P', params: { ...clone(V.ALGO_DEFAULTS.harmonograph), preset: 'pendula-drift-star' } },
+      { id: 'l1', type: 'lissajous', name: 'L', params: { freqX: 1, freqY: 2 } },
+      { id: 's1', type: 'squiggleSpiral', name: 'S', params: { ...clone(V.ALGO_DEFAULTS.spiral) } },
+    ], 5));
+    expect(engine.getLayerById('p1').type).toBe('harmonograph');
+    expect(engine.getLayerById('l1').type).toBe('harmonograph');
+    expect(engine.getLayerById('s1').type).toBe('spiral');
+    expect(engine.exportState().formatVersion).toBe(7);
   });
 });

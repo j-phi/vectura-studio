@@ -22,7 +22,7 @@ const POPUPS = ['#gm-module-menu', '#layer-add-menu', '.vtp-fontpick-pop', '.hg-
 // Every generator the left-pane picker offers, minus batch B5 (Petalis Designer, Scene3D, Pattern), plus the Text layer.
 const ALGO_TYPES = ['attractor', 'boids', 'flowfield', 'grid', 'harmonograph', 'hyphae', 'phylla', 'rainfall', 'rings',
   'shapePack', 'spiral', 'spirograph', 'svgDistort', 'topo', 'wavetable', 'polyhedron', 'rasterPlane', 'spiralizer', 'terrain', 'topoform',
-  'halftone', 'imageWeave', 'imageTrace', 'moire', 'stitch', 'squiggleSpiral', 'waveInterference', 'text',
+  'halftone', 'imageWeave', 'imageTrace', 'moire', 'stitch', 'waveInterference', 'text',
   // Punchlist wave 3 generators.
   'aperiodic', 'cellMosaic', 'codeSketch', 'conformal', 'diffGrowth', 'isoVoxel', 'lsystem', 'marbling',
   'noiseTorus', 'radialRays', 'reactionDiffusion', 'scaleTess', 'smartTrace', 'truchet'];

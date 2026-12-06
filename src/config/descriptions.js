@@ -19,7 +19,7 @@
     rainfall:
       'Simulates falling rain traces with optional droplet shapes, wind influence, and silhouette masking.',
     spiral:
-      'An Archimedean spiral distorted by noise. Can create vinyl-like grooves or organic coil patterns.',
+      'An Archimedean spiral distorted by noise. Can create vinyl-like grooves or organic coil patterns. Shape, Line Spacing and Squiggle sections turn it into one continuous squiggling line (formerly Squiggle Spiral).',
     grid:
       'A rectilinear mesh deformed by a stacked Noise Rack field. Supports warping vertices or displacing rows/cols for glitch effects.',
     text:
@@ -34,8 +34,6 @@
     smartTrace:
       'Turns a bitmap (a logo or line drawing) into editable vectors. Shapes mode reduces the picture to a few colors and fits smooth bezier outlines to each one, with holes kept, so existing fills can fill them. Centerline mode thins dark strokes to a single pen line.',
     /* end w2-image-c */
-    squiggleSpiral:
-      'One continuous Archimedean spiral whose line carries a sine squiggle perpendicular to the path. Darker areas of a picture (or a radial ramp or noise field) make bigger squiggles.',
     /* w2-gen-d */
     scaleTess:
       'Overlapping fish-scale (seigaiha) and wave-fan tiles: each cell is a stack of concentric arcs and hides the neighbor behind it. Hex Fan mode draws straight-thread fans on a hex lattice, cycling up to four pens. An erosion field drops tiles along a gradient.',

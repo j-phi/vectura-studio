@@ -1,0 +1,32 @@
+{
+  "type": "vectura",
+  "name": "Squashed Orbit",
+  "meta": {
+    "presetId": "spiral-squiggle-squashed-orbit",
+    "group": "Squiggle Spiral",
+    "system": "spiral",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "spiral",
+      "params": {
+        "preset": "spiral-squiggle-squashed-orbit",
+        "noiseAmp": 0,
+        "noises": [],
+        "startR": 2,
+        "spacingMode": "pitch",
+        "pitch": 3.5,
+        "sampleBy": "arc",
+        "spiralAspect": 0.55,
+        "spiralRotation": 30,
+        "carrierEnabled": true,
+        "carrierWave": "saw",
+        "carrierWavelength": 3.3333333333333335,
+        "carrierEnvelope": "radial",
+        "invert": true,
+        "curves": true
+      }
+    }
+  ]
+}

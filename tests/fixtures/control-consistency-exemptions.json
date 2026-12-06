@@ -10,6 +10,7 @@
     "petalis.centerCurlBoost": "a percentage curl strength, not an angle",
     "wavetable.tilt": "Row Shift: a row offset count, not an angle",
     "wavetable.dropoutDirection": "select: dropout gradient direction preset",
+    "spiral.carrierDirection": "select: push the squiggle across the line or along the radius",
     "rings.barkFiberPhaseShift": "a 0-1 fraction of the fiber cycle, not an angle",
     "rings.knotDirection": "select: knot direction preset",
     "halftone.dotSpinCurve": "select: spin offset curve",

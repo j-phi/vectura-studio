@@ -392,4 +392,15 @@ describe('deterministic coverage shard plan', () => {
     const config = fs.readFileSync(path.resolve('vitest.config.mjs'), 'utf8');
     expect(config).toContain('VECTURA_VITEST_MAX_WORKERS');
   });
+
+  it('defaults to 4 workers locally, 2 in CI and 1 for local coverage', async () => {
+    const { pathToFileURL } = require('node:url');
+    const url = pathToFileURL(path.resolve('vitest.config.mjs')).href;
+    const workers = (env) => require('node:child_process').execFileSync(process.execPath, [
+      '--input-type=module', '-e', `const c = await import(${JSON.stringify(url)}); process.stdout.write(String(c.default.test.maxWorkers));`,
+    ], { encoding: 'utf8', env: { ...process.env, CI: '', VECTURA_TEST_COVERAGE: '', VECTURA_VITEST_MAX_WORKERS: '', ...env } });
+    expect(workers({})).toBe('4');
+    expect(workers({ CI: '1' })).toBe('2');
+    expect(workers({ VECTURA_TEST_COVERAGE: '1' })).toBe('1');
+  });
 });

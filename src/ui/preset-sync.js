@@ -193,6 +193,9 @@
       }
       if (dirty) writeArray(key, list);
     }
+    // Squiggle Spiral was merged into Spiral: move any pulled squiggleSpiral presets across.
+    const mig = window.Vectura && window.Vectura.SpiralMigrations;
+    if (mig && mig.moveLegacyUserPresets) mig.moveLegacyUserPresets();
     return out;
   };
 

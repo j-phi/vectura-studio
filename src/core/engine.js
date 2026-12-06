@@ -63,11 +63,15 @@
   // like a modern value of 64 / d. The 4 → 5 step rewrites `fillDensity` on every svgDistort layer
   // to 64 / d so saved documents render bit-identically. New documents are stamped 5.
   //
-  // v6 (Harmonograph merge): Pendula and Lissajous became Harmonograph. The 5 → 6 step rewrites every
+  // v6 (Squiggle Spiral merged into Spiral): the squiggleSpiral generator was removed. The 5 → 6 step
+  // rewrites every squiggleSpiral layer to a spiral layer with Line Spacing, arc sampling and the
+  // Squiggle carrier (SpiralMigrations.migrateSquiggleLayers). The drawing looks the same except the
+  // old Wobble (private noise), which has no Spiral equivalent. New documents are stamped 6.
+  // v7 (Harmonograph merge): Pendula and Lissajous became Harmonograph. The 6 → 7 step rewrites every
   // saved 'pendula' layer to 'harmonograph' (params unchanged, preset id remapped) and every saved
   // 'lissajous' layer to a two-pendulum 'harmonograph' with mapped params (HarmonographMigrations).
-  // New documents are stamped 6.
-  const VECTURA_FORMAT_VERSION = 6;
+  // New documents are stamped 7.
+  const VECTURA_FORMAT_VERSION = 7;
   const SCENE_TREE_FORMAT_VERSION = 2;
 
   // Keyed by SOURCE version: STATE_MIGRATIONS[n] upgrades a version-n payload
@@ -97,7 +101,17 @@
       }
       return state;
     },
-    5: (state, paper) => { // 5 → 6: Pendula and Lissajous layers became Harmonograph (see above).
+    5: (state) => { // 5 → 6: squiggleSpiral layers become spiral layers with the Squiggle carrier (see above).
+      const mig = window.Vectura?.SpiralMigrations;
+      const layers = state?.layers;
+      if (mig && Array.isArray(layers) && layers.some((l) => l && l.type === 'squiggleSpiral')) {
+        const copy = JSON.parse(JSON.stringify(state));
+        mig.migrateSquiggleLayers(copy.layers, window.Vectura?.ALGO_DEFAULTS?.spiral);
+        return copy;
+      }
+      return state;
+    },
+    6: (state, paper) => { // 6 → 7: Pendula and Lissajous layers became Harmonograph (see above).
       const mig = window.Vectura?.HarmonographMigrations;
       if (mig && typeof mig.migrateLegacyHarmonographTypes === 'function') {
         const copy = JSON.parse(JSON.stringify(state));
