@@ -6,19 +6,30 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Start Page cover typefaces (v1.5.81)
+### Start Page cover typefaces (v1.5.82)
 
 #### Fixed
 - **Start Page cover.** The Typeface setting now reaches the letters of the Name in Ink cover. Before, a skin rule set every letter button in the UI sans, so "Serif" (and every other choice) still drew Space Grotesk.
 
 #### Added
 - **Start Page settings > Typeface.** 26 faces in six groups (Sans, Serif, Slab, Display, Script, Mono). The new faces come from the same web-font catalog as the Type tool (Playfair Display, DM Serif Display, Instrument Serif, Fraunces, EB Garamond, Cormorant Garamond, Libre Baskerville, Gloock, Inter, Montserrat, Outfit, Bricolage Grotesque, Zilla Slab, Arvo, Anton, Bebas Neue, Oswald, Abril Fatface, Lobster, Dancing Script, Space Mono, IBM Plex Mono). The cover loads only the chosen face, before it measures the word. If the face does not load in 4 s, the group's system face stands in.
+### Squiggle Spiral merged into Spiral (v1.5.81)
+
+#### Changed
+- **Spiral.** Spiral now covers Squiggle Spiral. New controls: Spacing By (Loop Count or Line Spacing), Sample By (Angle or Arc Length) with Arc Step, a Shape section (Circle, Square, Rose, Aspect, Rotation, Extent, Center) and a Squiggle section (wave, wavelength, amplitudes, detail, direction, phase, and an amplitude source: Constant, Picture, Radial Ramp or Noise Rack) with picture tone controls. Every new control starts at the classic look, so existing Spiral files draw as before.
+- **Shared carrier.** The squiggle runs on a new shared path carrier (`AlgorithmUtils.applyCarrier`, `planCarrier`) that other algorithms can use. The point budget lowers Squiggle Detail first, then raises Wavelength.
+- **Presets.** The seven Squiggle Spiral presets are Spiral presets in the "Squiggle Spiral" group.
+
+#### Removed
+- **Squiggle Spiral layer type.** Old `.vectura` files (format 5 and older) open as Spiral layers, and saved or imported user presets move to Spiral. The file format is now version 6. The Wobble control has no Spiral equivalent and is dropped; only the Rose Zigzag preset used it.
+- **Squiggle noise.** The squiggle reads the shared Noise Rack, not a private noise field.
 
 ### Local test queue throughput
 
 #### Changed
 - **Short lane.** `test:feedback` and `test:vitest -- run` with 1 to 3 named unit or integration files no longer wait behind full suites.
 - **Local test policy.** Agents run named files locally; whole suites run in CI.
+- **Vitest workers.** Local runs use 4 workers instead of 2 (a 66-file unit sample dropped from 75 s to 47 s). CI keeps 2.
 
 ### Parameter info buttons (v1.5.80)
 
