@@ -55,7 +55,9 @@ describe('spirograph Randomize sweep', () => {
 
   test('every seeded randomize is closed, not sparse and has a period of 3 to 40 loops', () => {
     const { window } = runtime;
-    const layer = app.engine.layers.find((l) => l.id === app.engine.addLayer('spirograph'));
+    const id = app.engine.addLayer('spirograph');
+    const layer = app.engine.layers.find((l) => l.id === id);
+    expect(layer).toBeTruthy();
     const real = window.Math.random;
     window.Math.random = mulberry32(12345);
     const open = [];
