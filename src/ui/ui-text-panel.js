@@ -128,6 +128,14 @@
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* private mode */ } };
 
+  // Info button for a scrub field: 'text.<param>' when the copy table has it, else the shared 'common.<param>'
+  // (smoothing, simplify). Nothing renders when neither exists.
+  function scrubInfoBtn(param) {
+    const fn = Vectura.UI && Vectura.UI.infoButtonHtml;
+    if (!fn) return '';
+    return fn('text', { id: param }) || fn('common', { id: param });
+  }
+
   function scrubHTML(field, cfg) {
     const steppers = cfg.steppers
       ? `<div class="vtp-scrub-steppers"><button type="button" data-dir="1" aria-label="Increase ${cfg.label}">${I.up}</button><button type="button" data-dir="-1" aria-label="Decrease ${cfg.label}">${I.down}</button></div>`
@@ -137,7 +145,7 @@
     const gicon = cfg.ftxt
       ? `<span class="vtp-gicon"><span class="vtp-ftxt">${cfg.ftxt}</span></span>`
       : `<span class="vtp-gicon">${cfg.icon || ''}</span>`;
-    return `<div class="vtp-scrub-name" data-scrubname="${field}">${cfg.label} <span class="vtp-drag-hint">${cfg.hint || '↔'}</span></div>`
+    return `<div class="vtp-scrub-name" data-scrubname="${field}">${cfg.label}${scrubInfoBtn(cfg.param)} <span class="vtp-drag-hint">${cfg.hint || '↔'}</span></div>`
       + `<div class="vtp-scrub" data-field="${field}" data-param="${cfg.param}" data-min="${cfg.min}" data-max="${cfg.max}" data-step="${cfg.step}" data-dec="${cfg.dec}" data-perpx="${cfg.perpx}">`
         + `<div class="vtp-scrub-handle" tabindex="0" role="slider" aria-label="${cfg.label}" aria-valuemin="${cfg.min}" aria-valuemax="${cfg.max}">${gicon}</div>`
         + steppers
@@ -527,9 +535,9 @@
         });
       }
       if (nameEl) {
-        listen(nameEl, 'pointerdown', (e) => beginDrag(e, nameEl));
+        listen(nameEl, 'pointerdown', (e) => { if (e.target.closest && e.target.closest('.info-btn')) return; beginDrag(e, nameEl); });
         // touch-alt: TUX-038 label long-press opens "Reset to default" (UI.attachResetHold)
-        listen(nameEl, 'dblclick', (e) => { e.preventDefault(); commit(defVal); });
+        listen(nameEl, 'dblclick', (e) => { if (e.target.closest && e.target.closest('.info-btn')) return; e.preventDefault(); commit(defVal); });
         // The kerning scrub has no param default of its own: it resets to 0 (defVal) like the dblclick.
         if (Vectura.UI.attachResetHold) Vectura.UI.attachResetHold(nameEl, { reset: () => commit(defVal), label: cfg.label });
       }

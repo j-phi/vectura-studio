@@ -49,6 +49,7 @@ describe('3D rotation controls use X/Y/Z labels', () => {
       'src/config/defaults.js',
       'src/ui/ui-fill-panel.js',
       'src/ui/controls-registry.js',
+      ...fs.readdirSync(path.join(ROOT, 'src/config/param-info')).filter((f) => f.endsWith('.js')).map((f) => `src/config/param-info/${f}`),
       'src/ui/modals/info-modals.js',
     ]);
     const w = dom.window;

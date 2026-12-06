@@ -91,6 +91,7 @@ On top of the generators:
 - **Ink and paper:** ink sets, a catalog of real pens and brand papers, gradient paper, and pen-coverage compensation from a printable tone strip.
 - **Output:** Device Output for G-code, HP-GL, AxiDraw and NextDraw files with safety checks, drying-aware scheduling, Plot Preparation, per-pen plot speed, an alignment test sheet, an ink build-up heat map, and experimental EBB (AxiDraw) streaming. Plots resume from the stop point with a back-up distance, and a Plot log keeps the last 200.
 - **Drawing and presentation:** Freehand pen mode, stroke selection, broad-nib lettering, JSON path import, linked files, Snapshot Sequences, Mockup Studio, a Gallery of editable copies, a searchable Generator Field Guide, and Scene 3D multiview sheets and shared hatch.
+- **Parameter info:** every algorithm parameter has an "i" button. Hover it for a short explanation with a before and after picture where one helps; click or tap it for the details.
 - **Touch layout** for iPad and iPhone (real-device verification is still pending).
 
 The complete feature list lives in [docs/features.md](docs/features.md), and a walkthrough is in [docs/usage.md](docs/usage.md).

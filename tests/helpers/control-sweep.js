@@ -80,7 +80,13 @@
       return out;
     };
 
-    const textOf = (el) => (el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '');
+    // Info "i" buttons live inside label spans; their glyph is not part of the label.
+    const textOf = (el) => {
+      if (!el) return '';
+      const copy = el.cloneNode(true);
+      copy.querySelectorAll('.info-btn').forEach((b) => b.remove());
+      return String(copy.textContent || '').replace(/\s+/g, ' ').trim();
+    };
     const labelOf = (el) => {
       const aria = el.getAttribute('aria-label');
       if (aria) return aria;

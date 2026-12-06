@@ -856,11 +856,11 @@
     return next;
   };
 
-  const limitPaths = (paths) => {
+  const limitPaths = (paths, maxPaths = PREVIEW.maxPaths) => {
     const limited = [];
     let total = 0;
     for (const path of paths) {
-      if (limited.length >= PREVIEW.maxPaths) break;
+      if (limited.length >= maxPaths) break;
       let next = path;
       if (next.length > PREVIEW.maxPointsPerPath) {
         const step = Math.ceil(next.length / PREVIEW.maxPointsPerPath);
@@ -998,7 +998,7 @@
       const next = transformPath(path, base, bounds);
       return curveOpts ? applyCurveFit(next, curveOpts) : next;
     });
-    const limited = limitPaths(transformed);
+    const limited = limitPaths(transformed, options.maxPaths ?? PREVIEW.maxPaths);
     const useCurves = Boolean(base.curves);
     const precision = 2;
     const strokeWidth = options.strokeWidth ?? 1.2;
@@ -1061,7 +1061,7 @@
     return null;
   };
 
-  const resolvePreviewConfig = (key, ui) => {
+  const resolveLegacyPreviewConfig = (key, ui) => {
     const [group, param] = key.split('.');
     const activeLayer = ui?.app?.engine?.getActiveLayer?.();
     const activeType = activeLayer?.type || 'flowfield';
@@ -1308,34 +1308,118 @@
     };
   };
 
-  const buildPreviewPair = (key, ui) => {
+  // Copy-table lookup for the info system: the merged table lives on the
+  // InfoModals satellite; PARAM_INFO is the source it merges from.
+  const getParamInfo = (key) => (
+    Vectura.PARAM_INFO?.[key] || Vectura.UI?.Modals?.InfoModals?.INFO?.[key] || null
+  );
+
+  // Fold a Noise Rack override object into noises[0] of a params bag.
+  const applyNoiseOverrides = (params, noiseOverrides) => {
+    if (!noiseOverrides || typeof noiseOverrides !== 'object') return params;
+    const noises = Array.isArray(params.noises) && params.noises.length ? params.noises : [{}];
+    return {
+      ...params,
+      noises: noises.map((n, i) => (i === 0 ? { ...n, ...noiseOverrides } : n)),
+    };
+  };
+
+  const applyPreviewOverrides = (params, overrides) => {
+    if (!overrides) return params;
+    const { noiseOverrides, ...rest } = overrides;
+    return applyNoiseOverrides({ ...params, ...rest }, noiseOverrides);
+  };
+
+  // Resolve how to render a key's illustration. A copy-table `preview` block
+  // (src/config/param-info/*) overrides the legacy per-group heuristics:
+  //   preview.type / base / noiseOverrides / variants (see param-info/common.js).
+  const resolvePreviewConfig = (key, ui) => {
+    const legacy = resolveLegacyPreviewConfig(key, ui);
+    const info = getParamInfo(key);
+    const pv = info && info.preview;
+    if (!pv || typeof pv !== 'object') return legacy;
+    const group = key.split('.')[0];
+    const type = pv.type || legacy?.type || group;
+    const typeDefaults = ALGO_DEFAULTS && ALGO_DEFAULTS[type] ? ALGO_DEFAULTS[type] : {};
+    const sameType = legacy && legacy.type === type && legacy.baseParams;
+    let baseParams = {
+      ...(sameType ? legacy.baseParams : typeDefaults),
+      seed: 1234,
+      posX: 0,
+      posY: 0,
+      scaleX: 1,
+      scaleY: 1,
+      ...(pv.base || {}),
+    };
+    baseParams = applyNoiseOverrides(baseParams, pv.noiseOverrides);
+    const config = { type, baseParams, def: legacy?.def };
+    if (Array.isArray(pv.variants) && pv.variants.length >= 2) {
+      config.variants = pv.variants.map((v) => ({ ...v, params: applyPreviewOverrides(baseParams, v.overrides) }));
+    }
+    return config;
+  };
+
+  // Render the variants of a key's illustration: [{ label, svg }] or null.
+  const buildPreviewData = (key, ui, options = {}) => {
     const config = resolvePreviewConfig(key, ui);
-    if (!config) return '';
+    if (!config) return null;
     let variants = config.variants;
     if (!variants && config.def) variants = buildVariantsFromDef(config.def);
     if (config.customVariants) variants = config.customVariants;
-    if (!variants || variants.length < 2) return '';
-
+    if (!variants || variants.length < 2) return null;
     const items = variants.map((variant) => {
       const type = variant.type || config.type;
-      const params = variant.params || { ...config.baseParams, ...(variant.overrides || {}) };
+      const params = variant.params || applyPreviewOverrides(config.baseParams, variant.overrides);
       const svg = renderPreviewSvg(type, params, {
         margin: variant.bounds?.margin,
-        strokeWidth: variant.strokeWidth,
+        strokeWidth: variant.strokeWidth ?? options.strokeWidth,
+        maxPaths: options.maxPaths,
       });
-      return `
-        <div class="modal-illustration">
-          <div class="modal-ill-label">${variant.label}</div>
-          ${svg}
-        </div>
-      `;
+      return { label: variant.label, svg };
     });
+    return items;
+  };
 
+  const buildPreviewPair = (key, ui) => {
+    const items = buildPreviewData(key, ui);
+    if (!items) return '';
     return `
       <div class="modal-illustrations">
-        ${items.join('')}
+        ${items.map((item) => `
+        <div class="modal-illustration">
+          <div class="modal-ill-label">${escapeHtml(item.label)}</div>
+          ${item.svg}
+        </div>
+      `).join('')}
       </div>
     `;
+  };
+
+  // Compact before/after pair for the hover tooltip. Cached by key (+ theme
+  // accent + active type, which the legacy heuristics read). Returns '' when the
+  // entry is not illustrated or generation fails, so the tooltip stays text-only.
+  const tooltipPairCache = new Map();
+  const buildTooltipPair = (key, ui) => {
+    const info = getParamInfo(key);
+    if (!info || info.illustrate !== true) return '';
+    const activeType = ui?.app?.engine?.getActiveLayer?.()?.type || '';
+    const cacheKey = `${key}|${getThemeToken('--ui-accent', '')}|${activeType}`;
+    if (tooltipPairCache.has(cacheKey)) return tooltipPairCache.get(cacheKey);
+    let html = '';
+    try {
+      const items = buildPreviewData(key, ui, { strokeWidth: 1.7, maxPaths: 90 });
+      if (items) {
+        html = `<div class="info-tip-pair">${items.map((item) => `
+          <figure class="info-tip-fig">
+            ${item.svg}
+            <figcaption>${escapeHtml(item.label)}</figcaption>
+          </figure>`).join('')}</div>`;
+      }
+    } catch (err) {
+      html = '';
+    }
+    tooltipPairCache.set(cacheKey, html);
+    return html;
   };
 
   const isPrimitiveShapeLayer = (layer) => {
@@ -2037,9 +2121,13 @@
   // INFO has been relocated INTO the satellite (Meridian Unit 1.3); only the
   // remaining IIFE-locals (buildPreviewPair, escapeHtml, getEl, SETTINGS) flow
   // through the DI bag.
+  // Preview pipeline for the info system (tooltip pair, modal pair, coverage test).
+  window.Vectura.UI.previewApi = { buildPreviewData, buildTooltipPair, resolvePreviewConfig, buildPreviewPair };
   if (window.Vectura?.UI?.Modals?.InfoModals?.bind) {
     window.Vectura.UI.Modals.InfoModals.bind({
       buildPreviewPair,
+      buildPreviewData,
+      buildTooltipPair,
       escapeHtml,
       getEl,
       SETTINGS,
