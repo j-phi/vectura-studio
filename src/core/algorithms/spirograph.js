@@ -81,6 +81,7 @@
   };
 
   const MIN_SAMPLES_PER_TURN = 16;
+  const MIN_SAMPLES_PER_POINT = 24;
   const MAX_STEPS = 60000;
 
   const buildRollPath = (p, bounds, mode) => {
@@ -88,17 +89,22 @@
     const height = Math.max(4, finite(p.mainHeight, 140));
     const mainTeeth = Math.max(4, Math.round(finite(p.mainTeeth, 240)));
     const gearTeeth = Math.max(3, Math.round(finite(p.gearTeeth, 59)));
-    const loops = Math.min(80, gearTeeth / gcd(mainTeeth, gearTeeth));
+    // The curve closes only after the full period, gear / gcd(main, gear) polar loops. A cap here cut the
+    // period short and left an open tail (a chord drawn back to the start) for every ratio above it.
+    const loops = gearTeeth / gcd(mainTeeth, gearTeeth);
     const preview = Boolean(p.fastPreview || bounds.fastPreview);
     const resolution = clamp(finite(p.curveResolution, 1200), 120, 5000);
     const sign = mode === 'inside' ? -1 : 1;
-    // The pen turns |main +/- gear| / gear times per polar loop. A draft that only scales the step count
-    // by resolution leaves ~7 samples per pen turn (default preset), so the chords cut the loops into
-    // lumpy polygons with notches on the edges. Floor the count at MIN_SAMPLES_PER_TURN per pen turn.
+    // The pen turns |main +/- gear| / gear times per polar loop. A step count that only scales with
+    // resolution (and, in draft, a preview factor) leaves a few samples per pen turn, so the chords cut each
+    // loop into a polygon with notches on the edges. Floor the count at MIN_SAMPLES_PER_TURN per pen turn.
     const turnsPerLoop = Math.abs(mainTeeth + sign * gearTeeth) / gearTeeth;
     const turnFloor = Math.ceil(loops * turnsPerLoop * MIN_SAMPLES_PER_TURN);
     const scaled = Math.round(resolution * loops * (preview ? (G3?.previewDetailScale?.(bounds) ?? 0.4) * 0.6 : 1) / 8);
-    const steps = Math.min(MAX_STEPS, Math.max(90, scaled, preview ? turnFloor : 0));
+    // A polygon or star main shape swings its radius once per point per polar loop: keep samples across each.
+    const cornered = p.mainShape === 'star' || p.mainShape === 'polygon' || p.mainShape == null;
+    const loopFloor = cornered ? Math.ceil(loops * Math.max(1, Math.round(finite(p.mainPoints, 6))) * MIN_SAMPLES_PER_POINT) : 0;
+    const steps = Math.max(90, Math.min(MAX_STEPS, scaled), turnFloor, loopFloor);
     const penAngle = (finite(p.penAngle, 0) * Math.PI) / 180;
     const penPct = clamp(finite(p.penOffset, 83) / 100, 0, 2.5);
     const cx = bounds.width * 0.5;

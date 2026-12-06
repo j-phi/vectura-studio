@@ -340,6 +340,30 @@
     if (params.regionMode === 'map' && !params.regionMapSrc && !params.regionMapId) params.regionMode = 'off';
   };
 
+  // Spirograph closes after gear / gcd(main, gear) polar loops. Uniform rolls of the two tooth counts give a
+  // period of hundreds of loops (a dense unreadable mesh) and gears bigger than the main shape. Keep the gear
+  // inside the main shape and the period between 3 and 40 loops: pick a loop count L, a common factor g,
+  // then gear = g * L and main = g * m with m coprime to L.
+  const gcdInt = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const applySpirographBias = (params, random = Math.random) => {
+    const main = Math.max(4, Math.round(Number(params.mainTeeth) || 240));
+    const gear = Math.max(3, Math.round(Number(params.gearTeeth) || 59));
+    const loops = gear / gcdInt(main, gear);
+    if (gear <= main * 0.8 && loops >= 3 && loops <= 40) return;
+    const L = 3 + Math.floor(random() * 38);
+    const gMax = Math.max(1, Math.floor(Math.min(499, main * 0.8) / L));
+    const g = Math.max(1, Math.round(gMax * (0.3 + 0.7 * random())));
+    const gearTeeth = g * L;
+    let m = Math.max(1, Math.round(main / g));
+    for (let d = 0; d < 60; d++) {
+      const up = m + d; const down = m - d;
+      if (up * g <= 500 && gcdInt(up, L) === 1 && up * g > gearTeeth) { m = up; break; }
+      if (down >= 1 && down * g > gearTeeth && gcdInt(down, L) === 1) { m = down; break; }
+    }
+    params.gearTeeth = gearTeeth;
+    params.mainTeeth = Math.min(500, Math.max(4, m * g));
+  };
+
   const applyAlgorithmBias = (layer, random = Math.random) => {
     if (!layer || !layer.params) return;
     switch (layer.type) {
@@ -372,6 +396,9 @@
         break;
       case 'rainfall':
         applyRainfallBias(layer.params, random);
+        break;
+      case 'spirograph':
+        applySpirographBias(layer.params, random);
         break;
       case 'lissajous':
         applyLissajousBias(layer.params, random);
