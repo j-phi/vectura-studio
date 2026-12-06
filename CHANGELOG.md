@@ -11,6 +11,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Changed
 - **Short lane.** `test:feedback` and `test:vitest -- run` with 1 to 3 named unit or integration files no longer wait behind full suites.
 - **Local test policy.** Agents run named files locally; whole suites run in CI.
+- **Vitest workers.** Local runs use 4 workers instead of 2 (a 66-file unit sample dropped from 75 s to 47 s). CI keeps 2.
 
 ### Parameter info buttons (v1.5.80)
 
