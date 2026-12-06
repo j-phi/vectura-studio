@@ -1216,18 +1216,19 @@
       // — observed up to 7.4s locally (60s+ on CI) at resolution 215 × levels 35.
       { id: 'resolution', label: 'Resolution', type: 'range', min: 40, max: 240, step: 5, randomMax: 90, infoKey: 'topo.resolution' },
       { id: 'levels', label: 'Contour Levels', type: 'range', min: 4, max: 60, step: 1, randomMax: 20, infoKey: 'topo.levels' },
-      { id: 'levelSpread', label: 'Level Spread', type: 'range', min: 10, max: 100, step: 1, displayUnit: '%', randomMin: 40, randomMax: 100 },
-      { id: 'levelOffset', label: 'Level Offset', type: 'range', min: -50, max: 50, step: 1, displayUnit: '%', randomMin: -20, randomMax: 20 },
+      { id: 'levelSpread', label: 'Level Spread', type: 'range', min: 10, max: 100, step: 1, displayUnit: '%', randomMin: 40, randomMax: 100, infoKey: 'topo.levelSpread' },
+      { id: 'levelOffset', label: 'Level Offset', type: 'range', min: -50, max: 50, step: 1, displayUnit: '%', randomMin: -20, randomMax: 20, infoKey: 'topo.levelOffset' },
       {
         id: 'clipShape',
         label: 'Clip Shape',
         type: 'select',
+        infoKey: 'topo.clipShape',
         options: [
           { value: 'rect', label: 'Page' },
           { value: 'circle', label: 'Circle' },
         ],
       },
-      { id: 'clipRadius', label: 'Clip Radius', type: 'range', min: 5, max: 400, step: 1, displayUnit: 'mm', showIf: (p) => p.clipShape === 'circle' },
+      { id: 'clipRadius', label: 'Clip Radius', type: 'range', min: 5, max: 400, step: 1, displayUnit: 'mm', infoKey: 'topo.clipRadius', showIf: (p) => p.clipShape === 'circle' },
       /* w2-fills */
       { id: 'indexEvery', label: 'Index Every Nth', type: 'range', min: 0, max: 12, step: 1, randomMax: 0 },
       { id: 'indexPenSlot', label: 'Index Pen (0 = Same)', type: 'range', min: 0, max: 8, step: 1, randomMax: 0, showIf: (p) => Number(p.indexEvery) >= 1 || !!p.indexCoast },

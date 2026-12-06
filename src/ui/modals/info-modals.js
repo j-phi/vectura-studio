@@ -1585,6 +1585,56 @@
       title: 'Gain',
       description: 'Controls how much each octave contributes to the height field.',
     },
+    'topo.levelSpread': {
+      title: 'Level Spread',
+      description: 'Narrows the band the contour levels cover. 100% spans the whole height range; lower values pack the lines around the middle of the range.',
+    },
+    'topo.levelOffset': {
+      title: 'Level Offset',
+      description: 'Slides the whole set of contour levels up or down the height range, as a percent of that range.',
+    },
+    'topo.clipShape': {
+      title: 'Clip Shape',
+      description: 'Page keeps every contour inside the drawable area. Circle also cuts the contours to a disc around the page centre.',
+    },
+    'topo.clipRadius': {
+      title: 'Clip Radius',
+      description: 'Radius in millimetres of the disc that clips the contours when Clip Shape is Circle.',
+    },
+    'noise.waveSourceCount': {
+      title: 'Sources',
+      description: 'How many wave sources Point Waves places on the page, from 1 to 12. Each source sends out circular waves, and the waves add together.',
+      hidePreview: true,
+    },
+    'noise.waveSources': {
+      title: 'Source List',
+      description: 'Position, wavelength, phase and amplitude for each source. X and Y are percent of the drawable area and only apply to the Manual layout. Wavelength is in millimetres. Phase shifts the wave in degrees. Amplitude scales one source against the others.',
+      hidePreview: true,
+    },
+    'noise.waveArrangement': {
+      title: 'Source Layout',
+      description: 'Manual uses the X and Y of each source. Ring, Line and Grid place the sources by pattern around the page centre. Random scatters them with the noise seed.',
+    },
+    'noise.waveArrangeRadius': {
+      title: 'Layout Size',
+      description: 'How far from the page centre the Ring, Line and Grid layouts reach, as a percent of half the shorter page side.',
+    },
+    'noise.waveArrangeRotation': {
+      title: 'Layout Rotation',
+      description: 'Turns the placed sources about the page centre. It has no effect on one source in the centre.',
+    },
+    'noise.waveJitter': {
+      title: 'Placement Jitter',
+      description: 'Moves each source a random distance from its place, up to this percent of the shorter page side. The noise seed picks the offsets.',
+    },
+    'noise.waveform': {
+      title: 'Waveform',
+      description: 'Shape of each wave: Sine is smooth, Triangle has sharp crests, Square makes flat bands with hard edges, Saw ramps and drops.',
+    },
+    'noise.waveAttenuation': {
+      title: 'Attenuation',
+      description: 'Fades each wave with distance from its source. 0% keeps the waves at full strength across the page. Higher values make each source a local ripple.',
+    },
     'topo.sensitivity': {
       title: 'Sensitivity',
       description: 'Adjusts contrast in the field before extracting contours.',
