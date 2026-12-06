@@ -6,6 +6,18 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Parameter info buttons (v1.5.79)
+
+Every algorithm parameter now has an "i" button with a short explanation. Hover it for a tooltip with a before and after picture where one helps; click or tap it for the details.
+
+#### Added
+- **Parameter info.** Copy for all 1464 algorithm parameters lives in `src/config/param-info/<algorithm>.js`, with about 290 illustrated before and after pairs drawn by the real preview path. `npm run param-info:coverage` reports the numbers, and `tests/unit/param-info-coverage.test.js` holds the 100% gate.
+- **Info buttons on controls that had none.** Wavetable Edge and Vertical Noise Dampening (mode, Amount, Threshold, Feather), the Text panel number fields (V-Scale to Break Padding, 20 new entries) and the Petal Designer window (petal counts, Split Feathering, Inner = Outer and the per-ring sliders).
+- **Help.** A "Parameter info" entry in the in-app help guide.
+
+#### Fixed
+- Petalis Inner Petal Count, Outer Petal Count, Ring Spacing and Ring Offset now say they work only in Dual ring mode.
+
 ### Main CI fixes (v1.5.78)
 
 Main had been red on every push and nightly since wave 4. Four causes, all fixed.

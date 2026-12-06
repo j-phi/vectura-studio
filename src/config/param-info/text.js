@@ -124,5 +124,131 @@
       description: 'Fills the inside of each letter with a pattern such as hatch or dots. Holes in letters like O and A stay empty. Web fonts only.',
       illustrate: false,
     },
+    'text.vScale': {
+      title: 'V-Scale',
+      description: 'Stretches or squashes the letters vertically, as a percent. 100 keeps the font height; 200 doubles it.',
+      illustrate: true,
+      preview: { base, variants: [
+        { label: 'Scale 100%', overrides: { vScale: 100 } },
+        { label: 'Scale 160%', overrides: { vScale: 160 } },
+      ] },
+    },
+    'text.hScale': {
+      title: 'H-Scale',
+      description: 'Stretches or squashes the letters horizontally, as a percent. It also changes the space each letter takes. 100 keeps the font width.',
+      illustrate: true,
+      preview: { base, variants: [
+        { label: 'Scale 100%', overrides: { hScale: 100 } },
+        { label: 'Scale 160%', overrides: { hScale: 160 } },
+      ] },
+    },
+    'text.kernPairs': {
+      title: 'Kerning',
+      description: 'Adds space (positive) or removes space (negative) between the two letters at the text cursor. Click between two letters while typing to edit it.',
+      illustrate: false,
+    },
+    'text.baselineShift': {
+      title: 'Baseline',
+      description: 'Raises the whole text block by this many millimeters. Negative values lower it.',
+      illustrate: false,
+    },
+    'text.charRotation': {
+      title: 'Character Rotation',
+      description: 'Turns each letter about its own center by this angle, in degrees. At 0 the letters stay upright.',
+      illustrate: true,
+      preview: { base, variants: [
+        { label: 'Rotation 0°', overrides: { charRotation: 0 } },
+        { label: 'Rotation 25°', overrides: { charRotation: 25 } },
+      ] },
+    },
+    'text.indentLeft': {
+      title: 'Left Indent',
+      description: 'Moves every line in from the left edge, in millimeters. The text wraps earlier to make room.',
+      illustrate: false,
+    },
+    'text.indentRight': {
+      title: 'Right Indent',
+      description: 'Moves every line in from the right edge, in millimeters. The text wraps earlier to make room.',
+      illustrate: false,
+    },
+    'text.indentFirst': {
+      title: 'First-Line Indent',
+      description: 'Moves the first line of each paragraph in from the left edge, in millimeters. A paragraph ends where you press Enter.',
+      illustrate: false,
+    },
+    'text.spaceBefore': {
+      title: 'Space Before',
+      description: 'Adds vertical space above each paragraph, in millimeters. A paragraph ends where you press Enter.',
+      illustrate: false,
+    },
+    'text.spaceAfter': {
+      title: 'Space After',
+      description: 'Adds vertical space below each paragraph, in millimeters. A paragraph ends where you press Enter.',
+      illustrate: false,
+    },
+    'text.fillInset': {
+      title: 'Fill Inset Distance',
+      description: 'Pulls the fill pattern away from the letter outline by this distance, in millimeters. Only when Inset fill from edge is on.',
+      illustrate: false,
+    },
+    'text.strikethroughOffset': {
+      title: 'Strike Height',
+      description: 'Moves the strikethrough line up (positive) or down (negative), in millimeters, from the middle of the lowercase letters.',
+      illustrate: false,
+    },
+    'text.strikethroughThickness': {
+      title: 'Strike Weight',
+      description: 'Sets the strikethrough weight as a number of pen passes. At 1 the line is drawn once.',
+      illustrate: false,
+    },
+    'text.underlineOffset': {
+      title: 'Underline Position',
+      description: 'Moves the underline down (positive) or up (negative) from the baseline, in millimeters.',
+      illustrate: false,
+    },
+    'text.underlineThickness': {
+      title: 'Underline Weight',
+      description: 'Sets the underline weight as a number of pen passes. At 1 the line is drawn once.',
+      illustrate: false,
+    },
+    'text.underlineBreakGap': {
+      title: 'Underline Break Padding',
+      description: 'Sets the gap, in millimeters, left in the underline around letter parts that cross it. Only when Descender Breaks is on.',
+      illustrate: false,
+    },
+    'text.boldOffset': {
+      title: 'Bold Offset',
+      description: 'Sets the gap, in millimeters, between the two passes that make the Bold style. At 0 it uses one pen width. Built-in fonts only.',
+      illustrate: false,
+    },
+    'text.italicAngle': {
+      title: 'Italic Angle',
+      description: 'Sets the slant of the Italic style, in degrees. Negative values lean backward. Built-in fonts only.',
+      illustrate: true,
+      preview: { base, variants: [
+        { label: 'Angle 0°', overrides: { fontItalic: true, italicAngle: 0 } },
+        { label: 'Angle 25°', overrides: { fontItalic: true, italicAngle: 25 } },
+      ] },
+    },
+    'text.signatureInset': {
+      title: 'Signature Inset',
+      description: 'Sets how far the signature sits in from the sheet corner, in millimeters. Only in Signature mode.',
+      illustrate: false,
+    },
+    'text.signaturePadding': {
+      title: 'Knockout Padding',
+      description: 'Sets the clear space around each signature line, in millimeters. Lines of other layers inside it are removed. Only when the signature knocks out lines behind it.',
+      illustrate: false,
+    },
+    'text.nibWidth': {
+      title: 'Nib Width',
+      description: 'Sets the width of the flat nib, in millimeters. Strokes across the nib look this wide; strokes along it look like hairlines. Only with Broad Nib on.',
+      illustrate: false,
+    },
+    'text.nibAngle': {
+      title: 'Nib Angle',
+      description: 'Sets the angle of the flat nib, in degrees. About 40° gives the thick and thin strokes of italic hands. Only with Broad Nib on.',
+      illustrate: false,
+    },
   });
 })();

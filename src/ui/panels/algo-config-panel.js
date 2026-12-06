@@ -4157,6 +4157,7 @@
         let gestureOpen = false;
         UI.FalloffBlock.legacy.mount(host, {
           kind,
+          infoType: layer.type,
           getParams: () => layer.params,
           onWrite: (partial, { commit }) => {
             if (!gestureOpen && this.app.pushHistory) this.app.pushHistory();

@@ -17,7 +17,8 @@
  *   1. CONTROL_DEFS[type]            (src/ui/controls-registry.js, including late-appended defs)
  *   2. Noise Rack defs               (Vectura._UINoiseDefs.*_NOISE_DEFS, IMAGE_EFFECT_DEFS,
  *                                     COMMON_CONTROLS; derived key 'noise.<key>' unless explicit)
- *   3. Inline defs and literal data-info keys scraped from the panel sources
+ *   3. falloffBlock defs (wavetable) and the Text panel SCRUBS registry (scraped).
+ *   4. Inline defs and literal data-info keys scraped from the panel sources
  *      (algo-config-panel.js, noise-rack-panel.js, ui-petal-designer.js): the harmonograph
  *      pendulum list, the petalis shading list and the like, which are built inside
  *      render functions and are not reachable at runtime.
@@ -81,6 +82,26 @@ const enumerateParams = (window) => {
     const owner = name === 'COMMON_CONTROLS' ? 'common' : 'noise';
     defs.forEach((def) => { if (isParamDef(def)) add(resolve(owner, def), `noise:${name}`); });
   });
+  // Falloff blocks: one control def stands for four params (mode, Amount, Threshold, Feather) whose
+  // saved keys come from FalloffBlock.legacy.KEYS (the block's own buttons use '<type>.<key>').
+  const legacyKeys = V.UI.FalloffBlock && V.UI.FalloffBlock.legacy && V.UI.FalloffBlock.legacy.KEYS;
+  Object.entries(V.UI.CONTROL_DEFS || {}).forEach(([type, defs]) => {
+    if (type === 'expanded' || !Array.isArray(defs) || !legacyKeys) return;
+    defs.forEach((def) => {
+      const k = def && def.type === 'falloffBlock' ? legacyKeys[def.kind === 'vertical' ? 'vertical' : 'edges'] : null;
+      if (k) [k.side, k.amount, k.threshold, k.feather].forEach((id) => add(resolve(type, { id }), `falloffBlock:${type}`));
+    });
+  });
+  // Text panel scrub fields (SCRUBS registry in ui-text-panel.js): 'text.<param>', else the shared 'common.<param>'.
+  {
+    const src = fs.readFileSync(path.join(ROOT, 'src/ui/ui-text-panel.js'), 'utf8');
+    const block = (src.match(/const SCRUBS = \{([\s\S]*?)\n  \};/) || [])[1] || '';
+    const info = V.UI.Modals.InfoModals.INFO;
+    for (const m of block.matchAll(/param: '([A-Za-z0-9_]+)'/g)) {
+      const own = `text.${m[1]}`;
+      add(!info[own] && info[`common.${m[1]}`] ? `common.${m[1]}` : own, 'text-panel:scrubs');
+    }
+  }
   SOURCE_FILES.forEach((rel) => {
     const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     for (const m of src.matchAll(/infoKey:\s*'([A-Za-z0-9_]+\.[A-Za-z0-9_]+)'/g)) add(m[1], `source:${rel}`);

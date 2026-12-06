@@ -32,6 +32,11 @@ describe('param-info coverage', () => {
     expect(fraction, `uncovered (first 20 of ${missing.length}): ${missing.slice(0, 20).join(', ')}`).toBeGreaterThanOrEqual(REQUIRED_COVERAGE);
   });
 
+  test('falloff block controls are enumerated (they have no control def of their own)', () => {
+    ['edgeFade', 'edgeFadeThreshold', 'edgeFadeFeather', 'edgeFadeMode', 'verticalFade', 'verticalFadeThreshold', 'verticalFadeFeather', 'verticalFadeMode']
+      .forEach((k) => expect(cov.params.has(`wavetable.${k}`), k).toBe(true));
+  });
+
   test('every illustrate:true entry renders two non-empty, different SVGs', () => {
     const INFO = window.Vectura.UI.Modals.InfoModals.INFO;
     const { buildPreviewData } = window.Vectura.UI.previewApi;

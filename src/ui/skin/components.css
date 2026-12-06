@@ -19121,6 +19121,8 @@ body.touch-ui .pen-studio .pen-studio-matrix-row { min-height: calc(var(--touch-
 }
 .vx-root .vx-fo-inert { opacity: .45; pointer-events: none; } /* Threshold / Feather while Amount is 0 */
 .vx-root .vx-fo-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px; }
+.vx-root .vx-fo-side-row { display: flex; align-items: center; gap: 6px; }
+.vx-root .vx-fo-side-row > :first-child { flex: 1 1 auto; min-width: 0; }
 .vx-root .vx-fo-title { font-size: 12px; font-weight: 600; color: var(--ui-text); }
 /* Five modes in two even rows (3 + 2), one selected style shared with the side / axis toggles. */
 .vx-root .vx-fo-modes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; min-width: 0; }

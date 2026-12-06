@@ -67,4 +67,45 @@ describe('param info tooltips', () => {
     expect(INFO['flowfield.noiseScale']).toBe(window.Vectura.PARAM_INFO['flowfield.noiseScale']);
     expect(INFO['global.algorithm']).toBeTruthy();
   });
+
+  test('(d) wavetable falloff blocks render an info button on every control, with real copy', () => {
+    app.engine.addLayer('wavetable');
+    app.ui.buildControls();
+    const INFO = window.Vectura.UI.Modals.InfoModals.INFO;
+    const hosts = document.querySelectorAll('#dynamic-controls .algo-falloff-host');
+    expect(hosts.length).toBe(2);
+    const want = [
+      ['edgeFadeMode', 'edgeFade', 'edgeFadeThreshold', 'edgeFadeFeather'],
+      ['verticalFadeMode', 'verticalFade', 'verticalFadeThreshold', 'verticalFadeFeather'],
+    ];
+    hosts.forEach((host, i) => {
+      const keys = [...host.querySelectorAll('.info-btn')].map((b) => b.dataset.info).sort();
+      expect(keys).toEqual(want[i].map((k) => `wavetable.${k}`).sort());
+      keys.forEach((k) => expect(INFO[k] && INFO[k].description).toBeTruthy());
+    });
+  });
+
+  test('(e) text panel scrub fields carry info buttons backed by real copy', () => {
+    app.engine.addLayer('text');
+    app.ui.buildControls();
+    const INFO = window.Vectura.UI.Modals.InfoModals.INFO;
+    const scrubs = [...document.querySelectorAll('#dynamic-controls .vtp-scrub-name')];
+    expect(scrubs.length).toBeGreaterThan(20);
+    const without = scrubs.filter((n) => !n.querySelector('.info-btn')).map((n) => n.dataset.scrubname);
+    expect(without).toEqual([]);
+    scrubs.forEach((n) => {
+      const key = n.querySelector('.info-btn').dataset.info;
+      expect(INFO[key] && INFO[key].description, key).toBeTruthy();
+    });
+  });
+
+  test('(f) Petal Designer structure and ring controls carry info buttons', () => {
+    app.engine.addLayer('petalisDesigner');
+    app.ui.buildControls();
+    const root = document.querySelector('#dynamic-controls .petal-designer-inline');
+    expect(root).toBeTruthy();
+    const keys = new Set([...root.querySelectorAll('.info-btn')].map((b) => b.dataset.info));
+    ['petalis.innerCount', 'petalis.outerCount', 'petalis.profileTransitionFeather', 'petalis.innerOuterLock', 'petalis.petalScale', 'petalis.edgeWaveFreq']
+      .forEach((k) => expect(keys.has(k), k).toBe(true));
+  });
 });
