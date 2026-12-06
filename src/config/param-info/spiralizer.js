@@ -94,7 +94,7 @@
     },
     'spiralizer.helixCount': {
       title: 'Twists',
-      description: 'Sets how many strands wind around the same axis. 2 gives a DNA-style double helix. Higher values give a multi-strand cable.',
+      description: 'Sets how many strands wind around the same axis. 2 gives a DNA-style double helix. Higher values give a multi-strand cable. Only for the Helix shape.',
       illustrate: false,
     },
     'spiralizer.helixRungs': {
@@ -109,7 +109,7 @@
     },
     'spiralizer.helixGrooveOffset': {
       title: 'Groove',
-      description: 'Sets the angle between the two strands, in degrees. At 180 they sit evenly apart. Lower values open one wide and one narrow groove, as in DNA.',
+      description: 'Sets the angle between the two strands, in degrees. At 180 they sit evenly apart. Lower values open one wide and one narrow groove, as in DNA. Helix with exactly 2 strands only.',
       illustrate: false,
     },
     'spiralizer.surfaceMode': {
@@ -124,7 +124,7 @@
     },
     'spiralizer.wrapType': {
       title: 'Wrap Type',
-      description: 'Spiral winds one continuous coil around the shape. Twisted Lines draws several lines from end to end, each twisted along the way.',
+      description: 'Spiral winds one continuous coil around the shape. Twisted Lines draws several lines from end to end, each twisted along the way. Not for Helix, which always coils.',
       illustrate: true,
       preview: {
         base: { ...CYL, lineCount: 10, twistTurns: 1.5, turns: 6 },
@@ -153,7 +153,7 @@
     },
     'spiralizer.turns': {
       title: 'Turns',
-      description: 'Sets how many times the coil winds around the shape. Higher values pack the coil lines closer together.',
+      description: 'Sets how many times the coil winds around the shape. Higher values pack the coil lines closer together. Not used by Twisted Lines.',
       illustrate: true,
       preview: {
         base: SPH,
@@ -165,7 +165,7 @@
     },
     'spiralizer.twistTurns': {
       title: 'Twist Turns',
-      description: 'Sets how many turns each line twists between the two ends of the shape. Negative values twist the other way. At 0 the lines run straight.',
+      description: 'Sets how many turns each line twists between the two ends of the shape. Negative values twist the other way. At 0 the lines run straight. Only for Twisted Lines.',
       illustrate: true,
       preview: {
         base: { ...CYL, wrapType: 'twistedLines', lineCount: 12 },

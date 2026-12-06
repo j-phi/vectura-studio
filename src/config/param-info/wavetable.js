@@ -377,7 +377,7 @@
     'wavetable.noiseBlend': {
       title: 'Blend Mode',
       description:
-        'Sets how this layer combines with the layers above it. Hatching Density modes push harder where the shape is dark or light, to imitate shading.',
+        'Sets how this layer mixes with the layers above it: Additive, Subtract, Multiply, Max or Min. Hatching Density modes scale this layer by how far the layers above already push.',
       illustrate: true,
       preview: {
         type: 'wavetable',
@@ -387,17 +387,17 @@
             label: 'Additive',
             overrides: {
               noises: [
-                { enabled: true, type: 'simplex', amplitude: 9, zoom: 0.02 },
-                { enabled: true, type: 'stripes', amplitude: 5, zoom: 0.03, blend: 'add' },
+                { enabled: true, type: 'simplex', amplitude: 10, zoom: 0.012 },
+                { enabled: true, type: 'stripes', amplitude: 3, zoom: 0.08, blend: 'add' },
               ],
             },
           },
           {
-            label: 'Subtract',
+            label: 'Max',
             overrides: {
               noises: [
-                { enabled: true, type: 'simplex', amplitude: 9, zoom: 0.02 },
-                { enabled: true, type: 'stripes', amplitude: 5, zoom: 0.03, blend: 'subtract' },
+                { enabled: true, type: 'simplex', amplitude: 10, zoom: 0.012 },
+                { enabled: true, type: 'stripes', amplitude: 3, zoom: 0.08, blend: 'max' },
               ],
             },
           },

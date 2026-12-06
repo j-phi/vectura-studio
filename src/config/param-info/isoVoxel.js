@@ -46,7 +46,7 @@
     'isoVoxel.sizePct': E('Size', 'Scales the whole drawing. At 100% it fits the page edge to edge. Larger values grow past the page.'),
     'isoVoxel.offsetX': E('Offset X', 'Shifts the drawing sideways in millimeters.'),
     'isoVoxel.offsetY': E('Offset Y', 'Shifts the drawing up or down in millimeters.'),
-    'isoVoxel.hatchMode': E('Hatch Mode', 'Per Face gives each block face its own hatch angle and pen. Shared Screen Hatch draws one set of parallel lines across all faces.'),
+    'isoVoxel.hatchMode': E('Hatch Mode', 'Per Face gives the top, left and right faces and the ground shadow their own hatch angle. Shared Screen Hatch draws one set of parallel lines across all faces. Each face keeps its own pen in both modes.'),
     'isoVoxel.hatchSpacing': E('Hatch Spacing', 'Sets the distance between hatch lines in millimeters. Smaller values give denser shading.'),
     'isoVoxel.sharedAngle': E('Shared Hatch Angle', 'Sets the angle of the one hatch line set that every face uses. Only for Shared Screen Hatch.'),
     'isoVoxel.topAngle': E('Top Face Angle', 'Sets the hatch line angle on the top faces of the blocks. Only for Per Face hatching.'),

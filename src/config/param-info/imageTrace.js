@@ -64,7 +64,7 @@
     },
     'imageTrace.regionMode': {
       title: 'Paint Regions',
-      description: 'Off draws every style over the whole picture. Tone bands splits it into light, mid and shadow areas. A region map picture splits it by color. Each area gets one style.',
+      description: 'Off draws every style over the whole picture. Tone bands splits it into light, mid and shadow areas. Region map splits it by the flat colors of a second picture, up to six. Area 1 gets style 1, area 2 gets style 2, and so on.',
       illustrate: false,
     },
     'imageTrace.regionBand1': {
@@ -79,7 +79,7 @@
     },
     'imageTrace.inkSeparation': {
       title: 'Ink Separation',
-      description: 'Splits the picture into inks and draws each with its own pen. Black uses one ink. Duotone uses two. CMYK uses four. Each ink needs a pen in the Pens tab.',
+      description: 'Splits the picture into inks and draws each with its own pen. Off draws one tone. Black uses one ink, Duotone two and CMYK four. Each ink needs a pen in the Pens tab.',
       illustrate: false,
     },
     'imageTrace.registrationMarks': {
@@ -89,7 +89,7 @@
     },
     'imageTrace.coverageComp': {
       title: 'Compensate Pen Coverage',
-      description: 'Adjusts the line spacing to the width the pen really lays down on this paper, so dark areas keep their planned tone and do not clog.',
+      description: 'Adjusts line spacing to the width the pen really lays down on this paper, so dark areas keep their tone and do not clog.',
       illustrate: false,
     },
     'imageTrace.residualStack': {

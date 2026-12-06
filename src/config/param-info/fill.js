@@ -153,7 +153,7 @@
     },
     'fill.spiralTightness': {
       title: 'Spiral Tightness',
-      description: 'Sets how the spiral arms spread. At 0 the arms are evenly spaced; higher values make the gap grow toward the outside.',
+      description: 'Sets how the spiral arms spread. At 1 the arms are evenly spaced. Lower values make the gap grow toward the outside; at 0 it doubles every turn.',
       illustrate: true,
       preview: pv('spiral', { fillDensity: 0.4 }, [
         { label: 'Tightness 0', overrides: { fillSpiralTightness: 0 } },
@@ -364,9 +364,9 @@
       title: 'Source',
       description: 'Chooses what sets the mark size. Radial grows outward from the center, Linear ramps across the shape, Noise makes patches, Distance to Edge grows toward the middle.',
       illustrate: true,
-      preview: pv('halftone', { fillDensity: 7, fillHalftoneMaxR: 3 }, [
+      preview: pv('halftone', { fillDensity: 9, fillHalftoneMinR: 0.1, fillHalftoneMaxR: 4 }, [
         { label: 'Radial', overrides: { fillHalftoneSource: 'radial' } },
-        { label: 'Noise', overrides: { fillHalftoneSource: 'noise', fillHalftoneFrequency: 10 } },
+        { label: 'Linear', overrides: { fillHalftoneSource: 'linear' } },
       ]),
     },
     'fill.halftoneMinR': {

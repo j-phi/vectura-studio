@@ -83,7 +83,7 @@
     },
     'imageWeave.amplitude': {
       title: 'Amplitude',
-      description: 'Sets how far the lines wobble to each side, in millimeters. The wobble is strongest in dark areas and fades to straight lines in light areas.',
+      description: 'Sets how far the lines wobble to each side, in millimeters. The wobble is strongest in dark areas and fades to straight lines in light areas. Wobble style only.',
       illustrate: true,
       preview: {
         base: W,
@@ -95,13 +95,13 @@
     },
     'imageWeave.frequency': {
       title: 'Frequency',
-      description: 'Sets how many wobbles each line has. Higher values pack the waves closer together, most of all in dark areas.',
+      description: 'Sets how many wobbles each line has. Higher values pack the waves closer together, most of all in dark areas. Wobble style only.',
       illustrate: true,
       preview: {
-        base: { ...W, lineCount: 26 },
+        base: { ...W, lineCount: 16, amplitude: 3 },
         variants: [
+          { label: 'Frequency 150', overrides: { frequency: 150 } },
           { label: 'Frequency 600', overrides: { frequency: 600 } },
-          { label: 'Frequency 3000', overrides: { frequency: 3000 } },
         ],
       },
     },
@@ -112,12 +112,12 @@
     },
     'imageWeave.continuity': {
       title: 'Continuity',
-      description: 'None draws separate lines. Single joins all lines into one back-and-forth stroke. Double keeps the lines and links their ends in pairs. Wobble style only.',
+      description: 'None draws separate lines. Single joins all lines into one back-and-forth stroke. Double keeps the lines and joins the two ends of each line to the next line, like a ladder. Wobble style only.',
       illustrate: false,
     },
     'imageWeave.drawWhiteAreas': {
       title: 'Draw White Areas',
-      description: 'Draws lines across the white parts of the picture too. Off leaves the white parts empty, so the lines break there.',
+      description: 'Draws lines across the white parts of the picture too. Off leaves the white parts empty, so the lines break there. Wobble style only.',
       illustrate: true,
       preview: {
         base: { ...W, lineCount: 30, amplitude: 1.5 },
@@ -161,10 +161,10 @@
     },
     'imageWeave.posterLevels': {
       title: 'Posterize Levels',
-      description: `Rounds band widths to this many steps, so the picture shows flat tone levels. At 0 or 1 the widths change smoothly. ${RIB}`,
+      description: `Rounds band widths to this many steps, so the picture shows flat tone levels. The lightest step draws no band. At 0 or 1 the widths change smoothly. ${RIB}`,
       illustrate: true,
       preview: {
-        base: { ...W, ...R },
+        base: { ...W, ...R, lineCount: 14 },
         variants: [
           { label: 'Levels 0', overrides: { posterLevels: 0 } },
           { label: 'Levels 3', overrides: { posterLevels: 3 } },

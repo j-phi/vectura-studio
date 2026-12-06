@@ -97,7 +97,7 @@
     },
     'rasterPlane.horizontalLineAngle': {
       title: 'Line Angle',
-      description: 'Turns the line grid on the surface by this angle, in degrees. The relief stays in place and the lines cross it from a new direction. Relief Lines only.',
+      description: 'Turns the whole relief and its lines around the center, in degrees, like a turntable. The lines stay parallel to the relief edges. Relief Lines only.',
       illustrate: true,
       preview: {
         base: RP,
@@ -126,7 +126,7 @@
     },
     'rasterPlane.planeWidth': {
       title: 'Plane Width',
-      description: 'Sets how thick each plane is, as a percent of the gap between lines. At 100% the planes touch and form a solid block. Lower values leave gaps.',
+      description: 'Sets how thick each plane is, as a percent of the gap between lines. At 100% the planes touch and form a solid block. Lower values leave gaps. Only for Lines as Planes.',
       illustrate: true,
       preview: {
         base: { ...RP, rows: 14, horizontalLinesAsPlanes: true, seeThrough: false },
@@ -138,12 +138,12 @@
     },
     'rasterPlane.seeThrough': {
       title: 'See-Through',
-      description: 'Off hides the parts of the surface behind nearer ridges. On keeps them: as dashed lines, or as plain wires for Relief Lines.',
+      description: 'Off hides the parts of the surface behind nearer ridges. On shows them as dashed lines. Plain Relief Lines, without planes, instead draw every row in full.',
       illustrate: false,
     },
     'rasterPlane.topographyAngle': {
       title: 'Topo Angle',
-      description: 'Turns the contour lines on the surface by this angle, in degrees. Topography only.',
+      description: 'Turns the whole relief and its contour lines around the center, in degrees, like a turntable. Topography only.',
       illustrate: false,
     },
     'rasterPlane.contourSmoothing': {
@@ -232,7 +232,7 @@
     },
     'rasterPlane.depthBias': {
       title: 'Occlusion Bias',
-      description: 'Lets rows show slightly through the row in front of them. At 0 they are hidden exactly at the edge. Relief Lines only.',
+      description: 'Lets rows show slightly through the row in front of them, in screen pixels. At 0 they are hidden exactly at the edge. Relief Lines only, with See-Through off or Lines as Planes on.',
       illustrate: false,
     },
     'rasterPlane.hatchEnable': {
