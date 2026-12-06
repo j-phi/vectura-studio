@@ -33,7 +33,7 @@ Rules:
 It only reports (never deletes) dirty, locked, unmerged, or out-of-place worktrees and stray root files.
 
 Triggers:
-- `post-merge` git hook (after local merge or pull). Install with `npm run hooks:install`.
+- `post-merge` git hook (after local merge or pull). Installed by `npm run hooks:install`, which `npm install` runs automatically.
 - `SessionStart` hook in `.claude/settings.json`.
 - Manual: `npm run cleanup` / `npm run cleanup:apply`.
 

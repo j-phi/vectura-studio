@@ -110,7 +110,7 @@ The complete feature list lives in [docs/features.md](docs/features.md), and a w
 
 ```bash
 npm install
-npm run hooks:install   # one-time: pre-commit and pre-push hooks
+npm run hooks:install   # runs automatically on npm install; re-run after hook changes (pre-commit, pre-push, post-merge)
 npm run test:feedback   # fast local check; CI is the full gate
 ```
 
