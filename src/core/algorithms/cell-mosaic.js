@@ -91,15 +91,9 @@
         const merged = (layers.length ? layers : [{}]).map((nl) => ({
           ...base, ...(layers.length ? nl : { zoom: cfg.noiseScale, amplitude: 1 }), enabled: true,
         }));
-        const maxAmp = merged.reduce((s, nl) => s + Math.abs(nl.amplitude ?? 0), 0) || 1;
-        raw = (x, y) => {
-          let combined;
-          merged.forEach((nl) => {
-            const value = rack.sampleScalar(x, y, nl, { worldX: x, worldY: y }) * (nl.amplitude ?? 1);
-            combined = NR.combineBlend({ combined, value, blend: nl.blend || 'add', maxAmplitude: maxAmp });
-          });
-          return clamp(0.5 + (combined ?? 0) / maxAmp / 2, 0, 1);
-        };
+        const sampleStack = NR.createStackSampler({ layers: merged, rack });
+        const maxAmp = sampleStack.maxAmplitude;
+        raw = (x, y) => clamp(0.5 + (sampleStack(x, y) ?? 0) / maxAmp / 2, 0, 1);
       }
     }
     return (x, y) => {

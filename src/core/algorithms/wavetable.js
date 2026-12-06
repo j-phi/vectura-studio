@@ -299,68 +299,75 @@
           enabled: noiseLayer?.enabled !== false,
           blend: noiseLayer?.blend || noiseBase.blend,
         }));
-        const noiseSamplers = noiseStack
-          .filter((noiseLayer) => noiseLayer.enabled !== false)
-          .map((noiseLayer) => {
-            const angle = ((noiseLayer.angle ?? 0) * Math.PI) / 180;
-            const cosA = Math.cos(angle);
-            const sinA = Math.sin(angle);
-            const zoom = window.Vectura.NoiseRack.resolveEffectiveZoom(noiseLayer, noiseBase.zoom);
-            const freq = noiseLayer.freq ?? noiseBase.freq;
-            const amplitude = noiseLayer.amplitude ?? noiseBase.amplitude;
-            const shiftX = (noiseLayer.shiftX ?? 0) * innerW * 0.5;
-            const shiftY = (noiseLayer.shiftY ?? 0) * innerH * 0.5;
-            const tileMode = noiseLayer.tileMode || 'grid';
-            const tilePadding = noiseLayer.tilePadding ?? 0;
-            const imageWidth = Math.max(0.05, noiseLayer.imageWidth ?? freq ?? 1);
-            const imageWidthScale = 1 / imageWidth;
-            const imageHeightScale = 1 / Math.max(0.05, noiseLayer.imageHeight ?? 1);
-            const store = window.Vectura?.NOISE_IMAGES || {};
-            const imageSource = noiseLayer?.imageId ? store[noiseLayer.imageId] : null;
-            const imageAspect =
-              imageSource && imageSource.width > 0 && imageSource.height > 0
-                ? imageSource.width / imageSource.height
-                : 1;
-            const canvasAspect = Math.max(1e-6, innerW / Math.max(1e-6, innerH));
-            // Keep image sampling proportional at Noise Width=1 (no aspect stretch).
-            const aspectScaleX = canvasAspect >= imageAspect ? 1 : canvasAspect / Math.max(1e-6, imageAspect);
-            const aspectScaleY = canvasAspect >= imageAspect ? imageAspect / canvasAspect : 1;
-            return {
-              blend: noiseLayer.blend || 'add',
-              amplitude,
-              type: noiseLayer.type || 'simplex',
-              sample: (x, y) => {
-                if (noiseLayer.type === 'image' && tileMode === 'off') {
-                  const imageZoom = Math.max(0.1, zoom * 50);
-                  const u = (x - inset) / innerW - 0.5 + (noiseLayer.shiftX ?? 0);
-                  const v = (y - inset) / innerH - 0.5 + (noiseLayer.shiftY ?? 0);
-                  const ix = u * imageZoom * aspectScaleX * imageWidthScale;
-                  const iy = v * imageZoom * aspectScaleY * imageHeightScale;
-                  const rx = ix * cosA - iy * sinA;
-                  const ry = ix * sinA + iy * cosA;
-                  return rack.evaluate(rx, ry, noiseLayer, { worldX: x, worldY: y });
-                }
-                const widthScale = noiseLayer.type === 'image' ? imageWidthScale / Math.max(1e-6, imageAspect) : freq;
-                const heightScale = noiseLayer.type === 'image' ? imageHeightScale : 1;
-                const centeredX = noiseLayer.type === 'polygon' ? x - (inset + innerW * 0.5) : x;
-                const centeredY = noiseLayer.type === 'polygon' ? y - (inset + innerH * 0.5) : y;
-                const nx = (centeredX + shiftX) * zoom * widthScale;
-                const ny = (centeredY + shiftY) * zoom * heightScale;
-                const rx = nx * cosA - ny * sinA;
-                const ry = nx * sinA + ny * cosA;
-                let tx = rx;
-                let ty = ry;
-                if (tileMode && tileMode !== 'off') {
-                  const tiled = applyTile(rx, ry, tileMode, tilePadding);
-                  tx = tiled.x;
-                  ty = tiled.y;
-                  if (noiseLayer.type === 'polygon') { tx = (tiled.x - 0.5) * 2; ty = (tiled.y - 0.5) * 2; }
-                }
-                return rack.evaluate(tx, ty, noiseLayer, { worldX: x, worldY: y });
-              },
-            };
-          });
-        const maxAmp = noiseSamplers.reduce((sum, sampler) => sum + Math.abs(sampler.amplitude || 0), 0) || 1;
+        // Each layer's projection into noise space (top-down, image framing, tiling); the shared
+        // stack sampler runs the per-layer loop and the blend.
+        // ctx = { sampleX, sampleY, imageSampleX, imageSampleY }; image layers read the image pair.
+        const projectLayer = (noiseLayer) => {
+          const angle = ((noiseLayer.angle ?? 0) * Math.PI) / 180;
+          const cosA = Math.cos(angle);
+          const sinA = Math.sin(angle);
+          const zoom = window.Vectura.NoiseRack.resolveEffectiveZoom(noiseLayer, noiseBase.zoom);
+          const freq = noiseLayer.freq ?? noiseBase.freq;
+          const shiftX = (noiseLayer.shiftX ?? 0) * innerW * 0.5;
+          const shiftY = (noiseLayer.shiftY ?? 0) * innerH * 0.5;
+          const tileMode = noiseLayer.tileMode || 'grid';
+          const tilePadding = noiseLayer.tilePadding ?? 0;
+          const imageWidth = Math.max(0.05, noiseLayer.imageWidth ?? freq ?? 1);
+          const imageWidthScale = 1 / imageWidth;
+          const imageHeightScale = 1 / Math.max(0.05, noiseLayer.imageHeight ?? 1);
+          const store = window.Vectura?.NOISE_IMAGES || {};
+          const imageSource = noiseLayer?.imageId ? store[noiseLayer.imageId] : null;
+          const imageAspect =
+            imageSource && imageSource.width > 0 && imageSource.height > 0
+              ? imageSource.width / imageSource.height
+              : 1;
+          const canvasAspect = Math.max(1e-6, innerW / Math.max(1e-6, innerH));
+          // Keep image sampling proportional at Noise Width=1 (no aspect stretch).
+          const aspectScaleX = canvasAspect >= imageAspect ? 1 : canvasAspect / Math.max(1e-6, imageAspect);
+          const aspectScaleY = canvasAspect >= imageAspect ? imageAspect / canvasAspect : 1;
+          const isImage = noiseLayer.type === 'image';
+          return (_x, _y, ctx) => {
+            const x = isImage ? ctx.imageSampleX : ctx.sampleX;
+            const y = isImage ? ctx.imageSampleY : ctx.sampleY;
+            if (noiseLayer.type === 'image' && tileMode === 'off') {
+              const imageZoom = Math.max(0.1, zoom * 50);
+              const u = (x - inset) / innerW - 0.5 + (noiseLayer.shiftX ?? 0);
+              const v = (y - inset) / innerH - 0.5 + (noiseLayer.shiftY ?? 0);
+              const ix = u * imageZoom * aspectScaleX * imageWidthScale;
+              const iy = v * imageZoom * aspectScaleY * imageHeightScale;
+              const rx = ix * cosA - iy * sinA;
+              const ry = ix * sinA + iy * cosA;
+              return rack.evaluate(rx, ry, noiseLayer, { worldX: x, worldY: y });
+            }
+            const widthScale = noiseLayer.type === 'image' ? imageWidthScale / Math.max(1e-6, imageAspect) : freq;
+            const heightScale = noiseLayer.type === 'image' ? imageHeightScale : 1;
+            const centeredX = noiseLayer.type === 'polygon' ? x - (inset + innerW * 0.5) : x;
+            const centeredY = noiseLayer.type === 'polygon' ? y - (inset + innerH * 0.5) : y;
+            const nx = (centeredX + shiftX) * zoom * widthScale;
+            const ny = (centeredY + shiftY) * zoom * heightScale;
+            const rx = nx * cosA - ny * sinA;
+            const ry = nx * sinA + ny * cosA;
+            let tx = rx;
+            let ty = ry;
+            if (tileMode && tileMode !== 'off') {
+              const tiled = applyTile(rx, ry, tileMode, tilePadding);
+              tx = tiled.x;
+              ty = tiled.y;
+              if (noiseLayer.type === 'polygon') { tx = (tiled.x - 0.5) * 2; ty = (tiled.y - 0.5) * 2; }
+            }
+            return rack.evaluate(tx, ty, noiseLayer, { worldX: x, worldY: y });
+          };
+        };
+        const liveLayers = noiseStack.filter((noiseLayer) => noiseLayer.enabled !== false);
+        const sampleStack = window.Vectura.NoiseRack.createStackSampler({
+          layers: liveLayers,
+          rack,
+          project: projectLayer,
+          amplitude: (layer) => layer.amplitude ?? noiseBase.amplitude,
+          maxAmplitude:
+            liveLayers.reduce((sum, layer) => sum + Math.abs((layer.amplitude ?? noiseBase.amplitude) || 0), 0) || 1,
+        });
+        const maxAmp = sampleStack.maxAmplitude;
         maxAmpForQuantize = () => maxAmp;
         const lineStructure = [
           'horizontal',
@@ -380,18 +387,7 @@
           imageSampleX = sampleX,
           imageSampleY = sampleY
         ) => {
-          let combined;
-          noiseSamplers.forEach((sampler) => {
-            const sx = sampler.type === 'image' ? imageSampleX : sampleX;
-            const sy = sampler.type === 'image' ? imageSampleY : sampleY;
-            const value = sampler.sample(sx, sy) * sampler.amplitude;
-            combined = window.Vectura.NoiseRack.combineBlend({
-              combined,
-              value,
-              blend: sampler.blend,
-              maxAmplitude: maxAmp,
-            });
-          });
+          const combined = sampleStack(baseX, baseY, { sampleX, sampleY, imageSampleX, imageSampleY });
           return shapeNoise(combined ?? 0);
         };
         const resolveVerticalNoiseAmplitude = (noiseValue, strength = 1) => -(noiseValue * strength);

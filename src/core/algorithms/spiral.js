@@ -130,85 +130,78 @@
         const inset = bounds.truncate ? m : 0;
         const innerW = width - inset * 2;
         const innerH = height - inset * 2;
-        const noiseSamplers = noiseLayers
-          .filter((layer) => layer && layer.enabled !== false)
-          .map((noiseLayer) => {
-            const amplitude = noiseLayer.amplitude ?? 0;
-            const zoom = window.Vectura.NoiseRack.resolveEffectiveZoom(noiseLayer, noiseLayer.zoom ?? 0.02);
-            const freq = Math.max(0.1, noiseLayer.freq ?? 1);
-            const angle = ((noiseLayer.angle ?? 0) * Math.PI) / 180;
-            const shiftX = noiseLayer.shiftX ?? 0;
-            const shiftY = noiseLayer.shiftY ?? 0;
-            const tileMode = noiseLayer.tileMode || 'off';
-            const tilePadding = noiseLayer.tilePadding ?? 0;
-            const cosA = Math.cos(angle);
-            const sinA = Math.sin(angle);
-            const applyMode = noiseLayer.applyMode || 'topdown';
-            return {
-              amplitude,
-              blend: noiseLayer.blend || 'add',
-              sample: (x, y, t, r) => {
-                if (noiseLayer.type === 'image' && tileMode === 'off') {
-                  let u = (x - inset) / innerW - 0.5 + shiftX;
-                  let v = (y - inset) / innerH - 0.5 + shiftY;
-                  if (applyMode === 'linear') {
-                    u = t - 0.5 + shiftX;
-                    v = r / maxR - 0.5 + shiftY;
-                  }
-                  const imageZoom = Math.max(0.1, zoom * 50);
-                  const widthScale = 1 / Math.max(0.05, noiseLayer.imageWidth ?? freq ?? 1);
-                  const heightScale = 1 / Math.max(0.05, noiseLayer.imageHeight ?? 1);
-                  const ix = u * imageZoom * widthScale;
-                  const iy = v * imageZoom * heightScale;
-                  const rx = ix * cosA - iy * sinA;
-                  const ry = ix * sinA + iy * cosA;
-                  return rack.evaluate(rx, ry, noiseLayer, { worldX: x, worldY: y });
-                }
-                const widthScale =
-                  noiseLayer.type === 'image' ? 1 / Math.max(0.05, noiseLayer.imageWidth ?? freq ?? 1) : freq;
-                const heightScale =
-                  noiseLayer.type === 'image' ? 1 / Math.max(0.05, noiseLayer.imageHeight ?? 1) : 1;
-                const centeredX = noiseLayer.type === 'polygon' && applyMode !== 'linear' ? x - (inset + innerW * 0.5) : x;
-                const centeredY = noiseLayer.type === 'polygon' && applyMode !== 'linear' ? y - (inset + innerH * 0.5) : y;
-                let nx = (centeredX + shiftX) * zoom * widthScale;
-                let ny = (centeredY + shiftY) * zoom * heightScale;
-                if (applyMode === 'linear') {
-                  const u = t - 0.5 + shiftX;
-                  const v = r / maxR - 0.5 + shiftY;
-                  nx = u * innerW * zoom * widthScale;
-                  ny = v * innerH * zoom * heightScale;
-                }
-                const rx = nx * cosA - ny * sinA;
-                const ry = nx * sinA + ny * cosA;
-                let tx = rx;
-                let ty = ry;
-                if (tileMode && tileMode !== 'off') {
-                  const tiled = applyTile(rx, ry, tileMode, tilePadding);
-                  tx = tiled.x;
-                  ty = tiled.y;
-                  if (noiseLayer.type === 'polygon') { tx = (tiled.x - 0.5) * 2; ty = (tiled.y - 0.5) * 2; }
-                }
-                return rack.evaluate(tx, ty, noiseLayer, { worldX: x, worldY: y });
-              },
-            };
-          });
-        const maxAmp = noiseSamplers.reduce((sum, sampler) => sum + Math.abs(sampler.amplitude || 0), 0) || 1;
+        // Each layer's projection into noise space (top-down or along the spiral, image framing,
+        // tiling); the shared stack sampler runs the per-layer loop and the blend. ctx = { t, r }.
+        const projectLayer = (noiseLayer) => {
+          const zoom = window.Vectura.NoiseRack.resolveEffectiveZoom(noiseLayer, noiseLayer.zoom ?? 0.02);
+          const freq = Math.max(0.1, noiseLayer.freq ?? 1);
+          const angle = ((noiseLayer.angle ?? 0) * Math.PI) / 180;
+          const shiftX = noiseLayer.shiftX ?? 0;
+          const shiftY = noiseLayer.shiftY ?? 0;
+          const tileMode = noiseLayer.tileMode || 'off';
+          const tilePadding = noiseLayer.tilePadding ?? 0;
+          const cosA = Math.cos(angle);
+          const sinA = Math.sin(angle);
+          const applyMode = noiseLayer.applyMode || 'topdown';
+          return (x, y, { t, r }) => {
+            if (noiseLayer.type === 'image' && tileMode === 'off') {
+              let u = (x - inset) / innerW - 0.5 + shiftX;
+              let v = (y - inset) / innerH - 0.5 + shiftY;
+              if (applyMode === 'linear') {
+                u = t - 0.5 + shiftX;
+                v = r / maxR - 0.5 + shiftY;
+              }
+              const imageZoom = Math.max(0.1, zoom * 50);
+              const widthScale = 1 / Math.max(0.05, noiseLayer.imageWidth ?? freq ?? 1);
+              const heightScale = 1 / Math.max(0.05, noiseLayer.imageHeight ?? 1);
+              const ix = u * imageZoom * widthScale;
+              const iy = v * imageZoom * heightScale;
+              const rx = ix * cosA - iy * sinA;
+              const ry = ix * sinA + iy * cosA;
+              return rack.evaluate(rx, ry, noiseLayer, { worldX: x, worldY: y });
+            }
+            const widthScale =
+              noiseLayer.type === 'image' ? 1 / Math.max(0.05, noiseLayer.imageWidth ?? freq ?? 1) : freq;
+            const heightScale =
+              noiseLayer.type === 'image' ? 1 / Math.max(0.05, noiseLayer.imageHeight ?? 1) : 1;
+            const centeredX = noiseLayer.type === 'polygon' && applyMode !== 'linear' ? x - (inset + innerW * 0.5) : x;
+            const centeredY = noiseLayer.type === 'polygon' && applyMode !== 'linear' ? y - (inset + innerH * 0.5) : y;
+            let nx = (centeredX + shiftX) * zoom * widthScale;
+            let ny = (centeredY + shiftY) * zoom * heightScale;
+            if (applyMode === 'linear') {
+              const u = t - 0.5 + shiftX;
+              const v = r / maxR - 0.5 + shiftY;
+              nx = u * innerW * zoom * widthScale;
+              ny = v * innerH * zoom * heightScale;
+            }
+            const rx = nx * cosA - ny * sinA;
+            const ry = nx * sinA + ny * cosA;
+            let tx = rx;
+            let ty = ry;
+            if (tileMode && tileMode !== 'off') {
+              const tiled = applyTile(rx, ry, tileMode, tilePadding);
+              tx = tiled.x;
+              ty = tiled.y;
+              if (noiseLayer.type === 'polygon') { tx = (tiled.x - 0.5) * 2; ty = (tiled.y - 0.5) * 2; }
+            }
+            return rack.evaluate(tx, ty, noiseLayer, { worldX: x, worldY: y });
+          };
+        };
+        const liveLayers = noiseLayers.filter((layer) => layer && layer.enabled !== false);
+        const sampleStack = window.Vectura.NoiseRack.createStackSampler({
+          layers: liveLayers,
+          rack,
+          project: projectLayer,
+          amplitude: (layer) => layer.amplitude ?? 0,
+          maxAmplitude: liveLayers.reduce((sum, layer) => sum + Math.abs((layer.amplitude ?? 0) || 0), 0) || 1,
+        });
 
         for (let i = 0; i <= totalSteps; i++) {
           const t = totalSteps > 0 ? i / totalSteps : 0;
           const pulse = 1 + Math.sin(theta * (p.pulseFreq ?? 0)) * (p.pulseAmp ?? 0);
-          let combined;
           const px = scx + Math.cos(theta) * r;
           const py = scy + Math.sin(theta) * r;
-          noiseSamplers.forEach((sampler) => {
-            const value = sampler.sample(px, py, t, r) * sampler.amplitude;
-            combined = window.Vectura.NoiseRack.combineBlend({
-              combined,
-              value,
-              blend: sampler.blend,
-              maxAmplitude: maxAmp,
-            });
-          });
+          const combined = sampleStack(px, py, { t, r });
           const rMod = r * pulse + (combined ?? 0);
           spath.push({ x: scx + Math.cos(theta) * rMod, y: scy + Math.sin(theta) * rMod });
           theta += dTheta;
