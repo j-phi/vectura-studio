@@ -2955,6 +2955,8 @@
       curves: false,
       // Mesh modifier stack (Scene3D.Mesh.applyModifiers): displace, lobes, twist, bend, taper, transform. Empty = off.
       meshModifiers: [],
+      // Noise Rack rows (shared stack UI) that feed Noise Displace modifiers without their own noises.
+      noises: [],
       // Ring Lines render mode: which grid iso-lines to draw ('u' | 'v' | 'both') and every Nth one.
       ringFamily: 'u',
       ringStride: 1,

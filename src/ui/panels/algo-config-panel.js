@@ -3364,6 +3364,164 @@
         });
         return;
       }
+      // Topoform Modifiers: the Scene3D.Mesh modifier stack (mesh-modifiers.js MODIFIER_TYPES schema) as a card
+      // list. Every edit writes a fresh normalized array to layer.params.meshModifiers (one history step).
+      if (def.type === 'meshModifierList') {
+        const Mesh = window.Vectura && window.Vectura.Scene3D && window.Vectura.Scene3D.Mesh;
+        const types = (Mesh && Mesh.MODIFIER_TYPES) || [];
+        if (!types.length || typeof Mesh.normalizeModifierStack !== 'function') return;
+        const current = () => (Array.isArray(layer.params.meshModifiers) ? layer.params.meshModifiers : []);
+        const commit = (next, { rebuild = false } = {}) => {
+          if (this.app.pushHistory) this.app.pushHistory();
+          layer.params.meshModifiers = Mesh.normalizeModifierStack(next);
+          this.storeLayerParams(layer);
+          this.app.regen();
+          if (rebuild) this.buildControls();
+          this.updateFormula();
+        };
+        const edit = (id, mutate, opts) => {
+          const next = clone(current());
+          const mod = next.find((m) => m.id === id);
+          if (!mod) return;
+          mutate(mod);
+          commit(next, opts);
+        };
+
+        const list = document.createElement('div');
+        list.className = 'mm-list mb-4';
+        const header = document.createElement('div');
+        header.className = 'noise-list-header';
+        header.innerHTML = `
+          <span class="text-[10px] uppercase tracking-widest text-vectura-muted">${getDisplayLabel(def) || 'Modifier Stack'}</span>
+          <button type="button" class="mm-add text-xs border border-vectura-border px-2 py-1 hover:bg-vectura-border text-vectura-accent transition-colors" aria-expanded="false">
+            + Add Modifier
+          </button>
+        `;
+        const addBtn = header.querySelector('.mm-add');
+        const menu = document.createElement('div');
+        menu.className = 'mm-add-menu';
+        menu.hidden = true;
+        types.forEach((t) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mm-add-type';
+          b.dataset.modType = t.type;
+          b.textContent = t.type === 'displace' ? 'Noise Displace' : t.label;
+          b.onclick = () => {
+            const next = clone(current());
+            next.push({ type: t.type, enabled: true });
+            commit(next, { rebuild: true });
+          };
+          menu.appendChild(b);
+        });
+        addBtn.onclick = () => {
+          menu.hidden = !menu.hidden;
+          addBtn.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
+        };
+        list.appendChild(header);
+        list.appendChild(menu);
+
+        // Unit suffixes in the schema labels become display units: "(mm)" follows the document unit.
+        const toDef = (spec, label, extra = {}) => {
+          const unit = /\(mm\)/.test(spec.label) ? 'mm' : /\(deg\)/.test(spec.label) ? '°' : undefined;
+          const d = { id: spec.id, label, type: 'range', min: spec.min, max: spec.max, step: spec.step, ...extra };
+          if (unit) d.displayUnit = unit;
+          return d;
+        };
+        const sliderRow = (mod, spec, label, read, write) => {
+          const sdef = toDef(spec, label);
+          const control = document.createElement('div');
+          control.className = 'noise-control';
+          control.innerHTML = controlHeaderHtml(sdef);
+          const slider = createDefSlider(control, sdef, {
+            value: toDisplayValue(sdef, read()),
+            defaultValue: toDisplayValue(sdef, spec.type === 'vec3' ? spec.default[label.slice(-1).toLowerCase()] : spec.default),
+            onCommit: (nextDisplay) => edit(mod.id, (m) => write(m, fromDisplayValue(sdef, nextDisplay))),
+          });
+          const rangeEl = slider.el.querySelector('input[type="range"]');
+          if (rangeEl) rangeEl.disabled = mod.enabled === false;
+          return control;
+        };
+        const selectRow = (mod, spec) => {
+          const control = document.createElement('div');
+          control.className = 'noise-control';
+          control.innerHTML = controlHeaderHtml({ label: spec.label });
+          UI.Select(control, {
+            options: spec.options.map((o) => ({ value: o, label: String(o).replace(/^./, (c) => c.toUpperCase()) })),
+            value: mod[spec.id],
+            ariaLabel: spec.label,
+            disabled: mod.enabled === false,
+            onChange: (v) => edit(mod.id, (m) => { m[spec.id] = v; }),
+          });
+          return control;
+        };
+
+        const stackNow = current();
+        stackNow.forEach((mod, idx) => {
+          const schema = types.find((t) => t.type === mod.type);
+          if (!schema) return;
+          const card = document.createElement('div');
+          card.className = `noise-card mm-card${mod.enabled === false ? ' noise-disabled' : ''}`;
+          card.dataset.modifierId = mod.id;
+          card.dataset.modType = mod.type;
+          const headerRow = document.createElement('div');
+          headerRow.className = 'noise-header';
+          headerRow.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="noise-title">${mod.type === 'displace' ? 'Noise Displace' : schema.label}</span>
+            </div>
+            <div class="noise-actions">
+              <button type="button" class="mm-move mm-up" aria-label="Move modifier up"${idx === 0 ? ' disabled' : ''}>↑</button>
+              <button type="button" class="mm-move mm-down" aria-label="Move modifier down"${idx === stackNow.length - 1 ? ' disabled' : ''}>↓</button>
+              <label class="sw-toggle" role="switch" aria-checked="${mod.enabled !== false ? 'true' : 'false'}">
+                <input type="checkbox" ${mod.enabled !== false ? 'checked' : ''} />
+                <span class="sw-track"></span>
+                <span class="sw-thumb"></span>
+              </label>
+              <button type="button" class="noise-delete" aria-label="Delete modifier">🗑</button>
+            </div>
+          `;
+          headerRow.querySelector('input[type="checkbox"]').onchange = (e) => {
+            edit(mod.id, (m) => { m.enabled = Boolean(e.target.checked); }, { rebuild: true });
+          };
+          headerRow.querySelector('.noise-delete').onclick = () => {
+            commit(clone(current()).filter((m) => m.id !== mod.id), { rebuild: true });
+          };
+          const move = (delta) => {
+            const next = clone(current());
+            const from = next.findIndex((m) => m.id === mod.id);
+            const to = from + delta;
+            if (from < 0 || to < 0 || to >= next.length) return;
+            next.splice(to, 0, next.splice(from, 1)[0]);
+            commit(next, { rebuild: true });
+          };
+          headerRow.querySelector('.mm-up').onclick = () => move(-1);
+          headerRow.querySelector('.mm-down').onclick = () => move(1);
+          card.appendChild(headerRow);
+
+          const controls = document.createElement('div');
+          controls.className = 'noise-controls';
+          schema.params.forEach((spec) => {
+            if (spec.type === 'noises') return; // the shared Displace Noise rack below owns the rows
+            if (spec.type === 'select') {
+              controls.appendChild(selectRow(mod, spec));
+            } else if (spec.type === 'vec3') {
+              ['x', 'y', 'z'].forEach((axis) => {
+                controls.appendChild(sliderRow(mod, spec, `${spec.label.replace(/\s*\(.*\)/, '')} ${axis.toUpperCase()}`,
+                  () => mod[spec.id][axis], (m, v) => { m[spec.id] = { ...m[spec.id], [axis]: v }; }));
+              });
+            } else {
+              controls.appendChild(sliderRow(mod, spec, spec.label.replace(/\s*\((mm|deg)\)/, ''),
+                () => mod[spec.id], (m, v) => { m[spec.id] = v; }));
+            }
+          });
+          card.appendChild(controls);
+          list.appendChild(card);
+        });
+
+        target.appendChild(list);
+        return;
+      }
       if (def.type === 'modifierList') {
         if (!isPetalisLayerType(layer.type)) return;
         const modifiers = Array.isArray(layer.params.centerModifiers) ? layer.params.centerModifiers : [];

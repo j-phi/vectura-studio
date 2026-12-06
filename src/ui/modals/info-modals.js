@@ -2527,6 +2527,10 @@
     // the industry standard (Photoshop/After Effects/Blender): X tips, Y
     // turns, Z spins — matching the amber/violet/cyan rings of the on-canvas
     // rotation gizmo.
+    'topoform.modifiers': {
+      title: 'Modifier Stack',
+      description: 'Deforms the mesh before it is drawn. Add Noise Displace, Lobes, Twist, Bend, Taper or Transform. They run from top to bottom, so the order matters: use the arrows to reorder, the switch to turn one off, the bin to remove it. Noise Displace pushes the surface along its normals with the Displace Noise stack below.',
+    },
     'view3d.rotateX': {
       title: 'Rotate X',
       description: 'Tilts the object toward or away from you, rotating about the horizontal axis (also called pitch). Drag the amber ring on the on-canvas gizmo, or drag its center pad up/down.',

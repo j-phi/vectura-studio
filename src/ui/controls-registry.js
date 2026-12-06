@@ -3533,6 +3533,8 @@
     { id: 'primitiveScaleY', label: 'Scale Y', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'primitiveScaleZ', label: 'Scale Z', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'simplifyMesh', label: 'Simplify Mesh', type: 'range', min: 0, max: 1, step: 0.05, livePreview: true },
+    { type: 'section', label: 'Modifiers' },
+    { type: 'meshModifierList', id: 'meshModifiers', label: 'Modifier Stack', infoKey: 'topoform.modifiers' },
     { type: 'section', label: 'Contours' },
     { id: 'lineCount', label: 'Line Count', type: 'range', min: 2, max: 80, step: 1, showIf: (p) => p.renderMode !== 'wireframe' && p.renderMode !== 'triangleMesh' && (p.renderMode !== 'rings' || p.sourceMode === 'cube' || p.sourceMode === 'stlMesh'), livePreview: true },
     // UX7: the cutting-plane rotation wraps around a full circle, so the angle
@@ -3559,6 +3561,9 @@
     { id: 'yaw', label: 'Rotate Y', type: 'range', min: -180, max: 180, step: 1, displayUnit: '°', infoKey: 'view3d.rotateY', livePreview: true },
     { id: 'roll', label: 'Rotate Z', type: 'range', min: -180, max: 180, step: 1, displayUnit: '°', infoKey: 'view3d.rotateZ', livePreview: true },
     ...buildShadingControls(SHADING_CAPS.topoform, { sceneLightingMaster: true }),
+    // Shared Noise Rack for Noise Displace (gated in src/config/noise-relevance.js). The panel renders it last.
+    { type: 'section', label: 'Displace Noise' },
+    { type: 'noiseList', source: 'flowfield' },
   ];
 
   CONTROL_DEFS.rasterPlane = [

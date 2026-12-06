@@ -122,7 +122,14 @@
     const mesh = createPrimitiveMesh(p, detail);
     const M = Vectura.Scene3D && Vectura.Scene3D.Mesh;
     if (!M || typeof M.hasActiveModifiers !== 'function' || !M.hasActiveModifiers(p.meshModifiers)) return mesh;
-    return M.applyModifiers(mesh, p.meshModifiers, { seed: finite(p.seed, 0) });
+    // Noise source for Noise Displace: its own `noises` when non-empty (Scene3D hosts), else the layer Noise Rack.
+    const rack = Array.isArray(p.noises) && p.noises.length ? p.noises : null;
+    const stack = rack
+      ? p.meshModifiers.map((m) => (m && m.type === 'displace' && !(Array.isArray(m.noises) && m.noises.length)
+        ? { ...m, noises: rack }
+        : m))
+      : p.meshModifiers;
+    return M.applyModifiers(mesh, stack, { seed: finite(p.seed, 0) });
   };
 
   // Ring Lines draws the parametric grid iso-lines, so it needs a grid primitive. Box and STL meshes have none

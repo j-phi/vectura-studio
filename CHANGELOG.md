@@ -6,6 +6,12 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Topoform modifiers (team E4)
+
+#### Added
+- **Topoform.** A Modifiers section holds the mesh modifier stack: Noise Displace, Lobes, Twist, Bend, Taper and Transform. Add, switch off, reorder (arrows) and remove each one; every row shows its own sliders. Each edit is one undo step.
+- **Topoform.** Noise Displace uses the shared Noise Rack, shown as a Displace Noise stack when a Noise Displace modifier is on. A modifier with its own noises (future Scene 3D hosts) uses them; otherwise it uses the layer's noises.
+
 ### Main CI fixes (v1.5.78)
 
 Main had been red on every push and nightly since wave 4. Four causes, all fixed.

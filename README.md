@@ -77,7 +77,7 @@ Try the sample files in [`examples/`](examples/) (`.vectura` documents) via **Fi
 | **Rings, contours and landscapes** | Rings, Topo, Terrain, Horizon, Grid, Radial Rays |
 | **Shapes and patterns** | Petalis, Shape Pack, Pattern, Truchet Tiles, Aperiodic Tiles, Cellular Mosaic, Scale Tessellation, Isometric Voxel Field |
 | **Image and type** | Image Trace (painted regions, paper-aware tone, Reaction texture, Depth Contours, Dither Marks, Flow direction fields, Superformula Marks), Smart Trace, Dotscreen, Weave (wave shapes, spiral), Text (monoline, Google Fonts, JSON stroke fonts, nib-sized blackletter), SVG Distort |
-| **3D** | Spiralizer, Polyhedron, Topoform (including `.stl` import), Raster-Plane, Noise Torus, 3D Scene Studio |
+| **3D** | Spiralizer, Polyhedron, Topoform (including `.stl` import, Ring Lines and a modifier stack: Noise Displace, Lobes, Twist, Bend, Taper, Transform), Raster-Plane, Noise Torus, 3D Scene Studio |
 | **Code** | Code layer (p5-style and turtle sketches in a sandboxed worker, with sliders from `param()`) |
 
 **Deeper controls (wave 4).** 16 generators gained creative controls and presets: Aperiodic Tiles, Truchet Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants & L-Systems, Reaction Diffusion, Moire Curtain, Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Noise Torus, Scale Tessellation and Squiggle Spiral. New controls default to the old look. The Curve Shape generator was removed; old files open without its layers.

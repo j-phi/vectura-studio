@@ -41,6 +41,13 @@
       activate: { glyphMode: true, glyphSizeSource: 'noise-1' },
       note: 'Noise is hidden because no glyph source uses it. Turn on Glyph Mode and set a Size, Angle or Aspect Source to a Noise Channel to show and edit it.',
     },
+    // topoform.js buildMesh: the rack feeds only an enabled Noise Displace modifier (its own noises win when set).
+    topoform: {
+      applies: (p) => Array.isArray(p.meshModifiers)
+        && p.meshModifiers.some((m) => m && m.type === 'displace' && m.enabled !== false),
+      activate: { meshModifiers: [{ id: 'displace-1', type: 'displace', enabled: true, amount: 2, scale: 0.03, seed: 0, noises: [] }] },
+      note: 'Noise is hidden because no Noise Displace modifier is on. Add or enable one in Modifiers to show and edit it.',
+    },
   };
 
   /** `known:false` means "no declaration": callers must treat the noise as live. */
@@ -56,7 +63,7 @@
   Vectura.NoiseRelevance = {
     evaluate,
     declaredTypes: () => Object.keys(DECLARATIONS),
-    activateParams: (type) => ({ ...((DECLARATIONS[type] && DECLARATIONS[type].activate) || {}) }),
+    activateParams: (type) => JSON.parse(JSON.stringify((DECLARATIONS[type] && DECLARATIONS[type].activate) || {})),
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Vectura.NoiseRelevance;
 }(typeof window !== 'undefined' ? window : globalThis));
