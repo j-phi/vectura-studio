@@ -57,11 +57,21 @@
   // Run hidden-line occlusion over already-built paths whose meta carries a
   // straight 2-point screen edge plus per-endpoint camera z (depthA/depthB).
   // Paths that are not simple straight segments are passed through untouched.
+  // Consecutive segments go to occludeSegments as one batch: each call rebuilds the occluder list and every
+  // occluder's bounding box, so one call per segment cost segments x occluders of setup (5 s for a default
+  // sphere in Chrome). occludeSegments emits in segment order, so batching keeps the output order.
   const occludePaths = (paths, occluders, mode, depthBias) => {
     const out = [];
+    let batch = [];
+    const flush = () => {
+      if (!batch.length) return;
+      occludeSegments(batch, occluders, { mode, depthBias }).forEach((p) => out.push(p));
+      batch = [];
+    };
     paths.forEach((path) => {
       if (!path || !path.meta || path.meta.straight !== true || path.length !== 2 ||
           !Number.isFinite(path.meta.depthA) || !Number.isFinite(path.meta.depthB)) {
+        flush();
         out.push(path);
         return;
       }
@@ -73,8 +83,9 @@
         b: { x: path[1].x, y: path[1].y, z: path.meta.depthB },
         meta,
       };
-      occludeSegments([seg], occluders, { mode, depthBias }).forEach((p) => out.push(p));
+      batch.push(seg);
     });
+    flush();
     return out;
   };
 
@@ -568,5 +579,6 @@
       };
     },
     formula: () => 'Primitive mesh sliced by depth planes or drawn as a projected wireframe.',
+    occludePaths, // exposed for the hidden-line batching regression test
   };
 })();
