@@ -9,6 +9,7 @@
  * Public API:
  *   const tip = UI.overlays.Tooltip(host, props);
  *   tip.show(target, opts), tip.hide(), tip.update({...}), tip.destroy()
+ *   show() opts: { text } for plain text, or { html } (caller-escaped markup).
  *
  * Props:
  *   text            — string; required for show().
@@ -129,8 +130,11 @@
       if (hideTimer) { clearTimeout(hideTimer); hideTimer = 0; }
       currentTarget = target;
       const delay = Number.isFinite(opts.delay) ? opts.delay : props.delayShow;
-      el.textContent = (opts.text != null ? opts.text : props.text) || '';
-      if (opts.maxWidth) el.style.maxWidth = opts.maxWidth + 'px';
+      // html mode: the caller owns escaping (used by the info tooltip illustration).
+      if (opts.html != null) el.innerHTML = opts.html;
+      else el.textContent = (opts.text != null ? opts.text : props.text) || '';
+      el.classList.toggle('has-html', opts.html != null);
+      el.style.maxWidth = (opts.maxWidth || props.maxWidth) + 'px';
       if (showTimer) clearTimeout(showTimer);
       showTimer = setTimeout(reveal, delay);
     };
