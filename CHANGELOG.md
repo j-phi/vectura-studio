@@ -6,7 +6,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Parameter info buttons (v1.5.79)
+### Parameter info buttons (v1.5.80)
 
 Every algorithm parameter now has an "i" button with a short explanation. Hover it for a tooltip with a before and after picture where one helps; click or tap it for the details.
 
@@ -17,6 +17,10 @@ Every algorithm parameter now has an "i" button with a short explanation. Hover 
 
 #### Fixed
 - Petalis Inner Petal Count, Outer Petal Count, Ring Spacing and Ring Offset now say they work only in Dual ring mode.
+### Shared noise stack sampler (v1.5.79)
+
+#### Changed
+- **Noise Rack.** One shared stack sampler, `NoiseRack.createStackSampler`, replaces the per-layer noise loop that 21 generators copied by hand (Topo, Spiral, Rings, Rainfall, Moire, Horizon, Terrain, Wavetable, Raster Plane, Flowfield, Grid, Phylla, Cellular Mosaic, Differential Growth, Isometric Voxel Field, Noise Torus, Radial Rays, Scale Tessellation, Truchet, Petalis and the picture noise channels). Output is byte-identical: parity fixtures cover every factory Default, every bundled preset and two multi-layer blend stacks per generator.
 
 ### Main CI fixes (v1.5.78)
 
@@ -27,6 +31,11 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 - **Reaction Diffusion.** The simulation skips the container-wall checks for cells away from the wall: about 1.8x faster under test coverage, about 10% faster in the browser. Output is byte-identical.
 - **Tests.** The control-sweep roster is split into six files by measured cost, not by index, so no file runs past its 240 s timeout on CI. A guard test checks one file per shard, every algorithm swept once and no overloaded shard.
 - **Tests.** TUX-038 touch gestures aim at the label text. In the narrow Center Offset X / Y row the label wraps, so its centre was the Reset to default dot and the tap reset the value.
+
+### Start card layout (v1.5.79)
+
+#### Changed
+- **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
 
 ### Feature punchlist wave 4 (v1.5.77)
 

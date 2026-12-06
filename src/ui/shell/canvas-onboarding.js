@@ -1,7 +1,7 @@
 /**
  * Vectura Studio - empty-canvas onboarding (wave 2, workflow lane).
  *
- * An empty sheet offers four starting actions (Draw, Write, Import, Start from algorithm). Once a drawing tool is
+ * An empty sheet offers four starting actions (Start from algorithm, Import, Draw, Write). Once a drawing tool is
  * chosen and the sheet is still empty, the card collapses to a pill that spells out the exact
  * gesture for that tool (text comes from `Vectura.HINTS`, the same copy as the status bar).
  *

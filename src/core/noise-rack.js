@@ -782,6 +782,73 @@
     }
   };
 
+  // ---------------------------------------------------------------------------
+  // createStackSampler(opts) / sampleStack(layers, x, y, meta)
+  //
+  // The one shared per-layer stack loop: drop disabled layers, sample each layer
+  // (rotate / shift / zoom / evaluate), scale by its amplitude, and blend it into
+  // the running value with its own blend mode. The first layer's blend is a
+  // no-op (combineBlend returns the value when nothing is combined yet), unless
+  // the caller seeds a base value (Flow Field's base flow), in which case the
+  // first layer blends against that base.
+  //
+  // Algorithms differ only in how a layer maps a point to noise space, so that
+  // step is the `project` hook; the default is the rack's own sampleScalar.
+  //   opts.layers        rack layers (already merged with the algorithm's defaults)
+  //   opts.rack          an evaluator from createEvaluator, or opts.noise + opts.seed
+  //   opts.project       (layer, rack, index) => (x, y, ctx) => raw layer value.
+  //                      Default: rack.sampleScalar(x, y, layer, ctx || { worldX: x, worldY: y }).
+  //   opts.amplitude     (layer) => weight. Default: layer.amplitude ?? 1.
+  //   opts.maxAmplitude  hatch-blend normaliser. Default: sum |amplitude ?? 0| over
+  //                      the enabled layers, or 1 when that is 0.
+  // Returns sample(x, y, ctx, base): the blended value, or `base` (undefined by
+  // default) when no layer is enabled. `ctx` is handed to every projection
+  // unchanged. sample.layers / sample.maxAmplitude / sample.count expose the
+  // resolved stack.
+  // ---------------------------------------------------------------------------
+  const stackMaxAmplitude = (layers) =>
+    layers.reduce((sum, layer) => sum + Math.abs(layer.amplitude ?? 0), 0) || 1;
+
+  const createStackSampler = (opts = {}) => {
+    const layers = (Array.isArray(opts.layers) ? opts.layers : []).filter((layer) => layer && layer.enabled !== false);
+    const rack = opts.rack || createEvaluator({ noise: opts.noise, seed: opts.seed ?? 0 });
+    const maxAmplitude = opts.maxAmplitude !== undefined ? opts.maxAmplitude : stackMaxAmplitude(layers);
+    const amplitudeOf = typeof opts.amplitude === 'function' ? opts.amplitude : (layer) => layer.amplitude ?? 1;
+    const project = typeof opts.project === 'function'
+      ? opts.project
+      : (layer) => (x, y, ctx) => rack.sampleScalar(x, y, layer, ctx || { worldX: x, worldY: y });
+    const samplers = layers.map((layer, index) => project(layer, rack, index));
+    const amps = layers.map((layer) => amplitudeOf(layer));
+    const blends = layers.map((layer) => layer.blend || 'add');
+    const count = layers.length;
+    const sample = (x, y, ctx, base) => {
+      let combined = base;
+      for (let i = 0; i < count; i += 1) {
+        const value = samplers[i](x, y, ctx) * amps[i];
+        combined = combineBlend({ combined, value, blend: blends[i], maxAmplitude });
+      }
+      return combined;
+    };
+    sample.layers = layers;
+    sample.maxAmplitude = maxAmplitude;
+    sample.count = count;
+    sample.rack = rack;
+    return sample;
+  };
+
+  // One-shot form for a single point. `meta` carries the evaluator (meta.rack, or
+  // meta.noise + meta.seed) and any createStackSampler option; the rest of meta is
+  // passed to the default projection as the evaluate meta. Hot loops should build
+  // a sampler once with createStackSampler instead.
+  const sampleStack = (layers, x, y, meta = {}) => {
+    const { rack, noise, seed, project, amplitude, maxAmplitude, base, ...evalMeta } = meta || {};
+    const sample = createStackSampler({ layers, rack, noise, seed, project, amplitude, maxAmplitude });
+    const ctx = evalMeta.worldX !== undefined || evalMeta.worldY !== undefined
+      ? { ...evalMeta, worldX: evalMeta.worldX ?? x, worldY: evalMeta.worldY ?? y }
+      : undefined;
+    return sample(x, y, ctx, base);
+  };
+
   // Path displacement: the Noise Rack kernel extracted from svgdistort.js
   // (which stays the parity oracle). Every point moves by the stack's x/y
   // samples; the y sample reads at (x + offset, y + offset). Returns new
@@ -847,5 +914,8 @@
     defaultConfigFor,
     baseLayerShape,
     displacePaths,
+    createStackSampler,
+    sampleStack,
+    stackMaxAmplitude,
   };
 })();
