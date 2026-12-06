@@ -31,8 +31,8 @@ describe('Send to Plotter with the EBB driver (simulated)', () => {
     app = new window.Vectura.App();
     window.app = app;
     STP = window.Vectura.UI.Modals.SendToPlotter;
-    const id = app.engine.addLayer('lissajous');
-    Object.assign(app.engine.layers.find((l) => l.id === id).params, { resolution: 40, damping: 0.1 });
+    const id = app.engine.addLayer('harmonograph');
+    Object.assign(app.engine.layers.find((l) => l.id === id).params, { samples: 400 });
     app.engine.generate(id);
     app.render?.();
     click('#btn-send-to-plotter');

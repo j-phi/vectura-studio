@@ -13,7 +13,7 @@ const setup = async (page) => {
   await page.goto('/tests/fixtures/start-page/hoverfx-host.html');
   await page.evaluate(async (size) => {
     document.documentElement.style.setProperty('--tile', `${size}px`);
-    const svg = await (await fetch('/tests/fixtures/start-page/lissajous-trefoil.svg')).text();
+    const svg = await (await fetch('/tests/fixtures/start-page/trefoil.svg')).text();
     const tile = document.getElementById('tile');
     window.__handle = await window.Vectura.StartPageInk.mount(tile, { id: 'trefoil', svg }, { colorway: { paper: '#f4efe4', ink: '#7a3b1e', ink2: null, key: 'k' }, fit: 'contain' });
   }, SIZE);

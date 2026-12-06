@@ -9,7 +9,7 @@ const boot = async (page, { skin } = {}) => {
   return page.evaluate(() => {
     const { engine, renderer, ui } = window.app;
     engine.layers = [];
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     engine.activeLayerId = id;
     renderer.setSelection([id], id);
     renderer.setTool?.('select');
@@ -160,7 +160,7 @@ test('P2-2 light skin: Mirror Change type ink is dark and reads >= 4.5:1 on ever
   for (const sub of ['line', 'radial', 'arc', 'wallpaper']) {
     await page.evaluate(({ id, sub }) => {
       const a = window.app;
-      const lid = a.engine.addLayer('lissajous');
+      const lid = a.engine.addLayer('harmonograph');
       a.engine.activeLayerId = lid;
       a.renderer.setSelection([lid], lid);
       a.ui.renderLayers();

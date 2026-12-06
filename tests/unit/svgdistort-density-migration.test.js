@@ -151,7 +151,7 @@ describe('svgDistort Fill Density migration (format v5)', () => {
     expect(parsed.formatVersion).toBe(5);
     const saved = V.PresetSync.buildDoc('svgDistort', parsed, () => 1);
     expect(saved.layers[0].params.fillDensity).toBe(16);
-    expect(saved.formatVersion).toBe(5);
+    expect(saved.formatVersion).toBe(V.VECTURA_FORMAT_VERSION);
     const parsedNew = V.PresetSync.parseDoc('svgDistort', saved, 'old', 0);
     expect(parsedNew.params.fillDensity).toBe(16);
   });

@@ -115,8 +115,8 @@ describe('Layer Effects serialization (format v3)', () => {
     const layer = engine.layers.find((l) => l.id === id);
     layer.effects = [E.create('twist'), E.create('clip')];
     const ids = layer.effects.map((e) => e.id);
-    app.ui.restoreLayerParams(layer, 'lissajous');
-    expect(layer.type).toBe('lissajous');
+    app.ui.restoreLayerParams(layer, 'harmonograph');
+    expect(layer.type).toBe('harmonograph');
     expect(layer.effects.map((e) => e.id)).toEqual(ids);
     engine.generate(id);
     expect(layer._fxStages.length).toBe(2);

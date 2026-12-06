@@ -63,7 +63,7 @@ describe('TUX-054 — blob download lifetime + share sheet', () => {
     ({ window, document } = runtime);
     window.app = new window.Vectura.App();
     app = window.app;
-    app.engine.addLayer('pendula');
+    app.engine.addLayer('harmonograph');
   });
 
   afterAll(() => {

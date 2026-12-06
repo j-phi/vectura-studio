@@ -11,7 +11,13 @@ const boot = async (page, layers = 1) => {
     const { engine, renderer, ui } = window.app;
     engine.layers = [];
     const ids = [];
-    for (let i = 0; i < n; i += 1) ids.push(engine.addLayer(i % 2 ? 'rings' : 'lissajous'));
+    for (let i = 0; i < n; i += 1) ids.push(engine.addLayer(i % 2 ? 'rings' : 'harmonograph'));
+    // The canvas-handle drags below are tuned to a compact closed figure: the converted Lissajous Classic preset.
+    const classic = (window.Vectura.PRESETS || []).find((p) => p.id === 'harmonograph-lissajous-classic');
+    ids.forEach((id) => {
+      const l = engine.getLayerById(id);
+      if (l.type === 'harmonograph' && classic) { Object.assign(l.params, JSON.parse(JSON.stringify(classic.params))); engine.generate(id); }
+    });
     engine.layers.forEach((l, i) => { l.name = `Layer ${i + 1}`; });
     engine.activeLayerId = ids[0];
     renderer.setSelection([ids[0]], ids[0]);

@@ -122,6 +122,9 @@
         if (p.closeLines && path.length > 3 && HC && typeof HC.trimPathAtEndpoints === 'function') {
           path = HC.trimPathAtEndpoints(path, { x: cx, y: cy });
         }
+        // An empty plot range (Plot Start at 100, or Start >= End) leaves nothing to draw: emit no path rather
+        // than a zero-point one (the guarantee the retired Lissajous Truncate had).
+        if (path.length < 2) return [];
 
         const buildSegmentData = (path) => {
           const segs = [];

@@ -6,7 +6,7 @@ const mkEngine = (layers) => ({
   layers,
   getLayerById(id) { return this.layers.find((l) => l.id === id) || null; },
 });
-const L = (id, extra = {}) => ({ id, name: id, type: 'lissajous', parentId: null, isGroup: false, effects: [], effectsEnabled: true, effectsCollapsed: false, ...extra });
+const L = (id, extra = {}) => ({ id, name: id, type: 'harmonograph', parentId: null, isGroup: false, effects: [], effectsEnabled: true, effectsCollapsed: false, ...extra });
 const G = (id, extra = {}) => L(id, { type: 'group', isGroup: true, ...extra });
 const fx = (id, type = 'ripple', params = {}, extra = {}) => ({ id, type, enabled: true, locked: false, envelope: { strength: 100, falloffs: [] }, params, ...extra });
 

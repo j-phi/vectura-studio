@@ -48,7 +48,7 @@ describe('noise rack eye tells the truth (every noise algorithm, every entry pat
   const ENTRIES = {
     'fresh layer': async (algo) => fresh(algo),
     'switch algorithm of an existing layer': async (algo) => {
-      const l = await fresh('lissajous');
+      const l = await fresh('harmonograph');
       app.ui.buildControls();
       const sel = doc.getElementById('generator-module');
       sel.value = algo;

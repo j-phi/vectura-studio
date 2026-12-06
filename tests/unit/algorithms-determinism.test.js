@@ -5,7 +5,6 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 
 const OVERRIDES = {
   flowfield: { density: 180, maxSteps: 45, octaves: 2 },
-  lissajous: { resolution: 320 },
   harmonograph: { samples: 1200, duration: 12 },
   wavetable: { lines: 28 },
   rings: { rings: 22 },

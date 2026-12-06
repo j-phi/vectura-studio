@@ -50,7 +50,7 @@
     'lissajous-trefoil': 'harmonograph-trefoil',
   });
 
-  const clone = (value) => JSON.parse(JSON.stringify(value));
+  const clone = (value) => Vectura.Utils.clone(value);
   const num = (value, fallback) => (Number.isFinite(Number(value)) && value !== null && value !== '' ? Number(value) : fallback);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const isLegacyPresetId = (id) => typeof id === 'string' && /^(pendula|lissajous)-/.test(id);

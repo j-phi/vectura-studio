@@ -140,7 +140,7 @@ describe('Randomize never gives blank, NaN or slow output', () => {
   }, 600000);
 
   test('F4: recenterLayerIfNeeded does not regenerate when the layer is already on the paper', () => {
-    const id = app.engine.addLayer('lissajous');
+    const id = app.engine.addLayer('harmonograph');
     const layer = app.engine.layers.find((l) => l.id === id);
     app.engine.generate(layer.id);
     let generated = 0;

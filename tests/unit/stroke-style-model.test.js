@@ -34,7 +34,7 @@ describe('STR-1 stroke style model', () => {
   test('new Layer carries backward-compatible stroke style defaults', () => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.getLayerById(id);
 
     expect(layer.lineCap).toBe('round');
@@ -47,7 +47,7 @@ describe('STR-1 stroke style model', () => {
   test('exportState → importState round-trips every stroke style field', () => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.getLayerById(id);
     layer.lineCap = 'projecting';
     layer.lineJoin = 'miter';
@@ -79,7 +79,7 @@ describe('STR-1 stroke style model', () => {
   test('legacy .vectura payloads without the new fields import with defaults', () => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const state = engine.exportState();
     state.layers.forEach((entry) => {
       delete entry.lineJoin;
@@ -101,7 +101,7 @@ describe('STR-1 stroke style model', () => {
   test('importState sanitizes hostile stroke style values', () => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const state = engine.exportState();
     const entry = state.layers.find((e) => e.id === id);
     entry.lineJoin = 'zigzag';
@@ -123,7 +123,7 @@ describe('STR-1 stroke style model', () => {
   test('duplicateLayer copies the stroke style fields', () => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.getLayerById(id);
     layer.lineCap = 'projecting';
     layer.lineJoin = 'bevel';

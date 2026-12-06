@@ -23,7 +23,7 @@ describe('preset trigger label after apply', () => {
   const libs = () => win.Vectura.PresetLibraries || {};
 
   // One test per algorithm that mounts the preset gallery (3D scenes and text have their own UI).
-  const TYPES = ['attractor', 'boids', 'flowfield', 'grid', 'halftone', 'harmonograph', 'hyphae', 'imageWeave', 'lissajous', 'pendula',
+  const TYPES = ['attractor', 'boids', 'flowfield', 'grid', 'halftone', 'harmonograph', 'hyphae', 'imageWeave',
     'petalisDesigner', 'rainfall', 'rings', 'shapePack', 'spiral', 'spirograph', 'svgDistort', 'phylla', 'topo', 'wavetable', 'terrain', 'rasterPlane', 'pattern', 'squiggleSpiral', 'waveInterference'];
   it.each(TYPES)('%s: a new layer and every preset show their own name, never Custom', (type) => {
     const lib = (libs()[type] || []).filter((p) => p && p.id && p.id !== 'custom');

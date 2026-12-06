@@ -6,4 +6,4 @@
  */
 const { definePresetCorpusSuite } = require('../helpers/preset-corpus');
 
-definePresetCorpusSuite('image-and-rings', ['imageWeave', 'imageTrace', 'rings', 'harmonograph', 'topoform', 'shapePack', 'polyhedron', 'object3d', 'sceneLight3d']);
+definePresetCorpusSuite('image-and-rings', ['imageWeave', 'imageTrace', 'rings', 'topoform', 'shapePack', 'polyhedron', 'object3d', 'sceneLight3d']);

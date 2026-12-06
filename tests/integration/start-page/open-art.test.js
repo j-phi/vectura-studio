@@ -44,7 +44,7 @@ describe('StartPageOpenArt.open', () => {
 
   test('StartPageArtRenderer.presetPayload builds a loadable document without touching live settings', () => {
     const before = JSON.stringify(V.SETTINGS);
-    const preset = V.PRESETS.find((p) => p.id === 'lissajous-star');
+    const preset = V.PRESETS.find((p) => p.id === 'harmonograph-lissajous-star');
     const payload = V.StartPageArtRenderer.presetPayload(preset);
     expect(JSON.stringify(V.SETTINGS)).toBe(before);
     expect(payload.type).toBe('vectura');
@@ -109,13 +109,13 @@ describe('StartPageOpenArt.open', () => {
   });
 
   test('a studio pick opens as a new unsaved document in the colorway', async () => {
-    const preset = V.PRESETS.find((p) => p.id === 'lissajous-star');
+    const preset = V.PRESETS.find((p) => p.id === 'harmonograph-lissajous-star');
     const art = { id: `pick:${preset.id}`, kind: 'pick', name: 'Lissajous Star', presetId: preset.id };
     expect(await O.open(art, WILD, { app })).toBe(true);
     expect(V.SETTINGS.paper.color).toBe('#1f3a8a');
     expect(V.SETTINGS.pens[0].color).toBe('#e8c15a');
     expect(layerColors().every((c) => c === '#e8c15a')).toBe(true);
-    expect(app.engine.layers.some((l) => l.type === 'lissajous')).toBe(true);
+    expect(app.engine.layers.some((l) => l.type === 'harmonograph')).toBe(true);
     expect(app.isDocumentDirty()).toBe(true);
     expect(app.documentName).toBe('Lissajous Star (colorway)');
     expect(app.currentRecentId).toBeNull();

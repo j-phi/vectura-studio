@@ -167,7 +167,7 @@ describe('Stroke style SVG baselines (STR-1)', () => {
   const alignScenario = (strokeAlign) => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.getLayerById(id);
     layer.params.curves = false;
     layer.paths = [starRing()];

@@ -42,14 +42,14 @@ describe('Universal preset gallery (all algorithms)', () => {
     runtime = null;
   });
 
-  // Every non-harmonograph algorithm that ships a library renders the gallery,
+  // Every algorithm that ships a library renders the gallery,
   // each option carries a thumbnail canvas, and the groups come from the
   // universal vocabulary (≥2 distinct groups per the design contract).
   // petalisDesigner is exercised at the data layer below — its inline petal
   // designer needs canvas measurement APIs jsdom doesn't provide, so a full
   // buildControls() mount isn't representable here. terrain covers the same
   // former-<select> → gallery migration through the full DOM path.
-  const SYSTEMS = ['flowfield', 'lissajous', 'shapePack', 'rings', 'terrain'];
+  const SYSTEMS = ['flowfield', 'harmonograph', 'shapePack', 'rings', 'terrain'];
   for (const system of SYSTEMS) {
     test(`${system} renders the gallery (not a <select>) with grouped thumbnail options`, async () => {
       await mount(system);
@@ -71,7 +71,7 @@ describe('Universal preset gallery (all algorithms)', () => {
   // equals a curated preset) and the synthetic "Default" case.
   const DEFAULT_PRESET = {
     flowfield: 'flowfield-default',
-    lissajous: 'lissajous-default',
+    harmonograph: 'harmonograph-default',
     shapePack: 'shapepack-default',
     rings: 'rings-default',
     terrain: 'terrain-default',
@@ -92,19 +92,19 @@ describe('Universal preset gallery (all algorithms)', () => {
   }
 
   test('editing a param flips the trigger to Custom immediately (via regen, no rebuild); restoring it flips back', async () => {
-    await mount('lissajous');
+    await mount('harmonograph');
     const labelText = () => document.querySelector('.hg-preset-trigger-label').textContent.trim();
-    expect(labelText()).toBe('Default'); // fresh layer is on lissajous-default
+    expect(labelText()).toBe('Default'); // fresh layer is on harmonograph-default
 
     const layer = app.engine.getActiveLayer();
-    const original = layer.params.freqX;
+    const original = layer.params.duration;
     // Simulate a slider commit: mutate a param + regen (NO buildControls).
-    layer.params.freqX = original + 5;
+    layer.params.duration = original + 5;
     app.regen();
     expect(labelText()).toBe('Custom');
 
     // Restoring the exact previous value flips back to the named preset.
-    layer.params.freqX = original;
+    layer.params.duration = original;
     app.regen();
     expect(labelText()).toBe('Default');
   });
@@ -123,21 +123,21 @@ describe('Universal preset gallery (all algorithms)', () => {
     expect(groups.size).toBeGreaterThanOrEqual(2);
   });
 
-  test('clicking a non-harmonograph preset applies its params, preserves transform, sets preset id', async () => {
-    await mount('lissajous');
+  test('clicking a gallery preset applies its params, preserves transform, sets preset id', async () => {
+    await mount('harmonograph');
     const layer = app.engine.getActiveLayer();
     // Stamp a distinctive transform the apply path must preserve.
     layer.params.posX = 77;
     layer.params.posY = -33;
     layer.params.rotation = 15;
 
-    card('lissajous-clover').click();
+    card('harmonograph-clover').click();
 
     const after = app.engine.getActiveLayer().params;
-    expect(after.preset).toBe('lissajous-clover');
+    expect(after.preset).toBe('harmonograph-clover');
     // Distinctive preset params merged in.
-    expect(after.freqX).toBe(3);
-    expect(after.freqY).toBe(5);
+    expect(after.duration).toBe(1);
+    expect(after.samples).toBe(2000);
     // A defaults field the preset didn't set still comes through the base merge.
     expect(after.curves).toBe(true);
     // Transform preserved.
@@ -145,7 +145,7 @@ describe('Universal preset gallery (all algorithms)', () => {
     expect(after.posY).toBe(-33);
     expect(after.rotation).toBe(15);
     // Active option highlighted after the rebuild.
-    expect(card('lissajous-clover').classList.contains('is-active')).toBe(true);
+    expect(card('harmonograph-clover').classList.contains('is-active')).toBe(true);
   });
 
   test('rings preset apply preserves outerDiameter/centerDiameter (EXTRA_PRESERVED)', async () => {

@@ -41,10 +41,11 @@ describe('parametric shapes in the Shape flyout', () => {
   });
 
   test.each([
-    ['shape-spiral', 'spiral', { loops: 5 }],
-    ['shape-spirograph', 'spirograph', {}],
-    ['shape-lissajous', 'lissajous', {}],
-  ])('%s places a %s layer sized to the drag box, with its parameters', (tool, algo, params) => {
+    ['shape-spiral', 'spiral', 'spiral', { loops: 5 }],
+    ['shape-spirograph', 'spirograph', 'spirograph', {}],
+    // The Lissajous shape entry stays; it now places a harmonograph layer (Lissajous merged into Harmonograph).
+    ['shape-lissajous', 'lissajous', 'harmonograph', {}],
+  ])('%s (%s) places a %s layer sized to the drag box, with its parameters', (tool, _shape, algo, params) => {
     const layer = place(tool);
     expect(layer.type).toBe(algo);
     Object.entries(params).forEach(([k, v]) => expect(layer.params[k]).toBe(v));

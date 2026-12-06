@@ -110,7 +110,7 @@ describe('Panel chrome', () => {
     });
 
     test('effect card: Change type is an icon button with an accessible name and opens the type picker', async () => {
-      const layer = addAndBuild('lissajous');
+      const layer = addAndBuild('harmonograph');
       app.ui.effects.run('add', { ownerIds: [layer.id], type: 'ripple' });
       await wait();
       doc.getElementById('fx-tab-effects').click();

@@ -11,7 +11,7 @@
  * straight chords — bypassing the smooth quadratic fallback it would otherwise
  * have got.
  *
- * The observed inversion, on the stock Lissajous: Curves ON at Smoothing 0 drew
+ * The observed inversion, on the stock Harmonograph: Curves ON at Smoothing 0 drew
  * 88 smooth quadratics; the same layer at Smoothing 0.6 drew 84 straight chords
  * and 2 curves. Turning Smoothing UP made the line straighter — the exact
  * opposite of what the control says it does.
@@ -76,7 +76,7 @@ describe('the curve fit declines when it finds no curve', () => {
 
   // Drive the REAL algorithms through the REAL pipeline — the inversion was
   // measured on stock layers, and a synthetic path does not reproduce it.
-  test.each(['lissajous', 'spiral', 'harmonograph'])(
+  test.each(['spiral', 'harmonograph'])(
     '%s: raising Smoothing never makes the drawn line straighter',
     (type) => {
       const { VectorEngine } = runtime.window.Vectura;

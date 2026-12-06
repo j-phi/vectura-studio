@@ -9,7 +9,7 @@ const setup = async (page) => {
   await page.evaluate(() => {
     const { engine, ui, renderer } = window.app;
     engine.layers = [];
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     engine.getLayerById(id).name = 'Spirograph 1';
     window.Vectura.EffectsOps.addEffect(engine, [id], 'ripple', { params: { amplitude: 3.2 } });
     engine.generate(id); engine.computeAllDisplayGeometry();
@@ -47,7 +47,7 @@ test.describe('Expand and Scale effects', () => {
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.keyboard.press('Control+KeyZ');
     const undone = await state(page);
-    expect(undone.type).toBe('lissajous');
+    expect(undone.type).toBe('harmonograph');
     expect(undone.n).toBe(1);
   });
 

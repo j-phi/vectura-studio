@@ -52,7 +52,7 @@ for (const vp of VIEWPORTS) {
       await startDrag(page, badge(page, a), rowOf(page, s));
       await page.mouse.up();
       expect(await types(page, s)).toHaveLength(3);
-      // Make the copy distinguishable, then replace it from Lissajous.
+      // Make the copy distinguishable, then replace it from Harmonograph.
       await page.evaluate((i) => window.app.ui.effects.run('add', { type: 'twist', ownerIds: [i], focus: false }), s);
       await startDrag(page, badge(page, a), fxRow(page, s, 'ripple'));
       await expect.poll(() => dropLabel(page)).toBe('Copy · replace 4 effects');
@@ -99,7 +99,7 @@ for (const vp of VIEWPORTS) {
       const { a, s } = await f.evaluate(() => {
         const e = window.app.engine;
         e.layers = [];
-        const a = e.addLayer('lissajous');
+        const a = e.addLayer('harmonograph');
         const s = e.addLayer('spirograph');
         ['ripple', 'clip', 'mirror'].forEach((t) => window.app.ui.effects.run('add', { type: t, ownerIds: [a], focus: false }));
         e.activeLayerId = s; window.app.renderer.setSelection([s], s); window.app.ui.renderLayers();

@@ -106,14 +106,14 @@ describe('Harmonograph virtual plotter — reveal-only playback', () => {
   });
 });
 
-describe('Pendula virtual plotter — Motion Rack edits rebuild the static ghost (Bug A wiring)', () => {
+describe('Harmonograph virtual plotter — Motion Rack edits rebuild the static ghost (Bug A wiring)', () => {
   let runtime, window, document, app;
   beforeEach(async () => {
     runtime = await loadVecturaRuntime(FULL_STACK);
     ({ window, document } = runtime);
     window.app = new window.Vectura.App();
     app = window.app;
-    app.engine.addLayer('pendula');
+    app.engine.addLayer('harmonograph');
     app.ui.renderLayers();
     app.ui.buildControls();
   });
@@ -134,14 +134,14 @@ describe('Pendula virtual plotter — Motion Rack edits rebuild the static ghost
   });
 });
 
-describe('Pendula Motion Rack — edits update the PRIMARY canvas', () => {
+describe('Harmonograph Motion Rack — edits update the PRIMARY canvas', () => {
   let runtime, window, document, app;
   beforeEach(async () => {
     runtime = await loadVecturaRuntime(FULL_STACK);
     ({ window, document } = runtime);
     window.app = new window.Vectura.App();
     app = window.app;
-    app.engine.addLayer('pendula');
+    app.engine.addLayer('harmonograph');
     app.ui.renderLayers();
     app.ui.buildControls();
   });
@@ -166,14 +166,14 @@ describe('Pendula Motion Rack — edits update the PRIMARY canvas', () => {
   });
 });
 
-describe('Pendula virtual plotter — ghost tracks ALL param edits via regen (not just Motion Rack)', () => {
+describe('Harmonograph virtual plotter — ghost tracks ALL param edits via regen (not just Motion Rack)', () => {
   let runtime, window, app;
   beforeEach(async () => {
     runtime = await loadVecturaRuntime(FULL_STACK);
     ({ window } = runtime);
     window.app = new window.Vectura.App();
     app = window.app;
-    app.engine.addLayer('pendula');
+    app.engine.addLayer('harmonograph');
     app.ui.renderLayers();
     app.ui.buildControls();
   });

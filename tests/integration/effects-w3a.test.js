@@ -29,7 +29,7 @@ describe('Wave 3 effects A: Line style and Ribbon', () => {
   });
 
   test.each(NEW_TYPES)('%s adds from the command layer, shows in the Effects list and changes the geometry', async (type) => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     const before = JSON.stringify(engine.getLayerById(id).paths.map((p) => p.length));
     const res = cmds.run('add', { ownerIds: [id], type });
@@ -58,7 +58,7 @@ describe('Wave 3 effects A: Line style and Ribbon', () => {
 
   test.each(NEW_TYPES)('%s has a bespoke editor and every schema key is reachable', async (type) => {
     expect(V.UI.EffectEditors.has(type)).toBe(true);
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     cmds.run('add', { ownerIds: [id], type });
     const e = engine.getLayerById(id).effects.slice(-1)[0];
@@ -73,7 +73,7 @@ describe('Wave 3 effects A: Line style and Ribbon', () => {
   });
 
   test('Line style shows only the controls of the chosen style', async () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     cmds.run('add', { ownerIds: [id], type: 'linestyle' });
     const e = engine.getLayerById(id).effects.slice(-1)[0];

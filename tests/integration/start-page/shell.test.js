@@ -249,7 +249,7 @@ describe('Start Page shell', () => {
     test('opening a recent applies its stored copy', async () => {
       await boot();
       app.engine.addLayer('wavetable');
-      app.engine.addLayer('lissajous');
+      app.engine.addLayer('harmonograph');
       const expected = app.engine.layers.map((l) => l.type);
       const entry = await recordRecent('two.vectura');
       app.engine.layers = [];

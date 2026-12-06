@@ -26,7 +26,7 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
 
   test('exportState stamps the current formatVersion and registers it on the namespace', () => {
     const engine = freshEngine();
-    engine.addLayer('lissajous');
+    engine.addLayer('harmonograph');
 
     const state = engine.exportState();
     // v2 (Scene-tree Increment F): monolith scene3d layers expand to a tree on
@@ -38,7 +38,7 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
 
   test('a legacy payload without formatVersion (version 0) round-trips layers unchanged', () => {
     const engine = freshEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.getLayerById(id);
     layer.origin = { x: 12, y: 34 };
 
@@ -59,7 +59,7 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
 
   test('a payload from a future format still imports (best-effort forward compat)', () => {
     const engine = freshEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
 
     const state = engine.exportState();
     state.formatVersion = 999;

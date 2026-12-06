@@ -33,8 +33,8 @@ describe('Send to Plotter: resume with back-up, dry run, plot log', () => {
     window.app = app;
     STP = window.Vectura.UI.Modals.SendToPlotter;
     STP.simOptions = { bannerDelayMs: 10, speed: 3 };
-    const id = app.engine.addLayer('lissajous');
-    Object.assign(app.engine.layers.find((l) => l.id === id).params, { resolution: 60, damping: 0.1 });
+    const id = app.engine.addLayer('harmonograph');
+    Object.assign(app.engine.layers.find((l) => l.id === id).params, { samples: 400 });
     app.engine.generate(id);
     app.render?.();
   });

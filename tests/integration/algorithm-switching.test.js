@@ -39,7 +39,7 @@ describe('Algorithm switching', () => {
     const app = window.app;
     const moduleSelect = document.getElementById('generator-module');
     const beforeLayer = app.engine.getActiveLayer();
-    const nextType = beforeLayer.type === 'topo' ? 'lissajous' : 'topo';
+    const nextType = beforeLayer.type === 'topo' ? 'harmonograph' : 'topo';
     const beforeSignature = pathSignature(beforeLayer.paths);
     const beforeName = beforeLayer.name;
     const beforeFormula = document.getElementById('formula-display')?.textContent?.trim() || '';
