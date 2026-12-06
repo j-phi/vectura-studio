@@ -24,17 +24,8 @@
     };
     const channels = layers.map((layer) => (layer.enabled === false ? null : sampler(layer)));
     const live = layers.filter((layer) => layer.enabled !== false);
-    const maxAmp = live.reduce((sum, layer) => sum + Math.abs(layer.amplitude ?? 0), 0) || 1;
-    const combined = live.length
-      ? (x, y) => {
-        let acc;
-        live.forEach((layer) => {
-          const v = sampler(layer)(x, y) * (layer.amplitude ?? 1);
-          acc = NR.combineBlend({ combined: acc, value: v, blend: layer.blend || 'add', maxAmplitude: maxAmp });
-        });
-        return acc ?? 0;
-      }
-      : null;
+    const sampleStack = NR.createStackSampler({ layers: live, rack, project: sampler });
+    const combined = live.length ? (x, y) => sampleStack(x, y) ?? 0 : null;
     return { count: channels.length, channel: (i) => channels[i - 1] || null, combined };
   };
 
