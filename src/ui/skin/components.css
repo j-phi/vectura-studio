@@ -6284,6 +6284,44 @@ select.hg-preset-group-select option { color: var(--ui-text); background: var(--
   margin-bottom: 6px;
 }
 
+/* Info tooltip (hover on an .info-btn): title, short description, optional before/after pair. */
+.vectura-tooltip .info-tip-title {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.vectura-tooltip .info-tip-desc {
+  color: var(--ui-text-2);
+}
+
+.vectura-tooltip .info-tip-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.vectura-tooltip .info-tip-fig {
+  margin: 0;
+  width: 96px;
+}
+
+.vectura-tooltip .info-tip-fig svg {
+  display: block;
+  width: 96px;
+  height: auto;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg);
+}
+
+.vectura-tooltip .info-tip-fig figcaption {
+  margin-top: 3px;
+  font-size: 9px;
+  line-height: 1.2;
+  color: var(--ui-muted);
+  text-align: center;
+}
+
 .modal-ill-desc {
   font-size: 10px;
   line-height: 1.4;

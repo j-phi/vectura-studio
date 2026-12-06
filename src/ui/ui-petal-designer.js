@@ -2758,8 +2758,10 @@
     mountPetalProfileGallery(layer, container, def) {
       if (!layer || !container) return;
       const options = (def && def.options) || [];
-      const infoBtn = def?.infoKey
-        ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>`
+      const infoBtn = def
+        ? (window.Vectura?.UI?.infoButtonHtml
+          ? window.Vectura.UI.infoButtonHtml(layer.type, def)
+          : (def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : ''))
         : '';
       const wrap = document.createElement('div');
       wrap.className = 'petal-profile-gallery';

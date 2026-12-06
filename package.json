@@ -8,6 +8,7 @@
     "build": "bash scripts/build-dist.sh",
     "profiles:bundle": "node scripts/build-petal-profile-library.js",
     "start-page:picks": "node scripts/build-start-page-picks.js",
+    "param-info:coverage": "node scripts/param-info-coverage.js",
     "user-presets:bundle": "node scripts/build-user-presets.js && node scripts/build-user-wallpaper-recipes.js",
     "skin:new": "node scripts/skin-new.js",
     "push": "sh scripts/push-and-watch.sh",
