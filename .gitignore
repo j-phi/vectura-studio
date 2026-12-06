@@ -95,3 +95,5 @@ _def.png
 _def.svg
 .claude/
 .x_test
+# Throwaway scratch (see docs/repo-layout.md)
+/.scratch/
