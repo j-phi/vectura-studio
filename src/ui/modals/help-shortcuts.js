@@ -382,9 +382,9 @@
         <p><strong>Weave</strong> has a Wave Shape menu (Sine, Triangle, Sawtooth, Square, Small Loops) and a Layout menu
         (Rows or Spiral). Spiral draws one line that winds out from the centre you set. Second Perpendicular Set adds a
         second set of rows across the first. Set Continuity to Single to join the row ends into one line.</p>
-        <p><strong>Deeper controls.</strong> Sixteen generators have more controls: Aperiodic Tiles, Truchet
+        <p><strong>Deeper controls.</strong> Fifteen generators have more controls: Aperiodic Tiles, Truchet
         Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants &amp; L-Systems, Reaction Diffusion, Moire Curtain,
-        Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Noise Torus, Scale Tessellation
+        Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Noise Torus, Scale Tessellation
         and Squiggle Spiral. Every new control starts at the old look, so old files draw as before. Each has two or three
         new presets.</p>
         <p><strong>Aperiodic Tiles</strong> can draw much more than outlines. Turn on Star Strapwork for Islamic-style star
@@ -401,9 +401,8 @@
         Pruning removes random side branches. Leaves puts a dot or a leaf at each tip. Radial Symmetry repeats the plant
         around a centre. <strong>Reaction Diffusion.</strong> Feed / Kill Gradient changes the pattern across the container.
         Anisotropy aligns the growth into stripes along an angle. Contour Levels adds nested outlines.</p>
-        <p><strong>Moire, Wave Interference, Radial Rays, Marbling, Conformal Grid.</strong> Moire: set Warp Waveform and
-        Warp Falloff to shape the warp; use Clip Shape Circle for a lens. Wave Interference: pick a Source Layout to place all
-        sources at once; Attenuation makes ripples fade. Radial Rays: Length Lobes turns the burst into a flower; Ray Shape
+        <p><strong>Moire, Radial Rays, Marbling, Conformal Grid.</strong> Moire: set Warp Waveform and
+        Warp Falloff to shape the warp; use Clip Shape Circle for a lens. Radial Rays: Length Lobes turns the burst into a flower; Ray Shape
         Wedge draws spikes. Marbling: Symmetry with Offset X makes a bookmatched pair; Tray Clip cuts the work to a round
         tray. Conformal Grid: the Joukowski map draws flow round an airfoil; Line Style draws dashed or dotted grids.</p>
         <p><strong>Squiggle Spiral</strong> has a Spiral Shape (Circle, Square, Rose) and a Squiggle Wave (Sine, Zigzag,
@@ -437,7 +436,7 @@
           ${algoRow('Attractor',    'math',        'Strange Attractors (Lorenz, Aizawa) — chaotic systems where trajectories orbit a fractal state set.')}
           ${algoRow('Spiral',       'math',        'Archimedean spiral distorted by noise — vinyl-like grooves or organic coil patterns.')}
           ${algoRow('Wavetable',    'field',       'Terrain-like elevations by modulating line structures with one or more stacked noise sources. Envelope options: staircase (quantize), spacing laws, thickness passes, line jitter, a single-bump envelope, a polar fan and a dropout ramp.')}
-          ${algoRow('Topo',         'field',       'Contour lines extracted from a Noise Rack height field — multiple stacked layers drive the mapping modes.')}
+          ${algoRow('Topo',         'field',       'Contour lines extracted from a Noise Rack height field — multiple stacked layers drive the mapping modes. Level Spread and Level Offset choose which part of the field the lines cover, and Clip Shape Circle cuts a disc. Add a Point Waves layer to the stack for ripples: each source has its own position, wavelength, phase and amplitude, and Source Layout, Attenuation and Waveform shape them. Multiply two Point Waves layers for a lattice.')}
           ${algoRow('Grid',         'field',       'Rectilinear mesh deformed by a Noise Rack field — warp vertices or displace rows/cols for glitch effects.')}
           ${algoRow('Rainfall',     'field',       'Falling rain traces with droplet shapes, wind influence, and silhouette masking.')}
           ${algoRow('Terrain',      'field',       'Heightfield rendered as scanlines under orthographic, isometric, or perspective projection with ridges, valleys, and coastlines.')}
@@ -449,7 +448,6 @@
           ${algoRow('Stitch',       'math',        'String art: straight threads join points on two guide curves (line pair, circle, two arcs, circle + line, polygon edges). Step 2 on a circle draws a cardioid; raise Thread Skip for open weaves; Repeats rotate copies about the center.')}
           ${algoRow('Moire Curtain','field',       'Stack 2 to 4 line or circle fields and warp each with Warp Amplitude, Frequency and the noise stack. Phase per Field shifts each field so they beat against each other, and each field plots with the next pen. Set Moire Mode to Perspective Tunnel for four hatched walls, each in its own pen and angle (see the Moire Perspective Tunnel section below).')}
           ${algoRow('Squiggle Spiral','math',      'One continuous spiral with a sine squiggle. Spacing sets the gap between turns, Squiggle Frequency the waves per centimeter, Max Amplitude the biggest squiggle. Amplitude From picks what makes squiggles big: a picture\'s dark areas, a radial ramp or noise. If a Too many points hint appears, raise Spacing or lower Squiggle Frequency.')}
-          ${algoRow('Wave Interference','field',   'Each source is a ripple: Add sums them, Multiply makes a lattice. Contour Count sets how many lines are drawn, Level Spread and Level Offset which part of the field they cover. Open a source\'s section to set its position, wavelength, phase and amplitude.')}
           ${algoRow('Truchet Tiles','structural',  'Square, hex and triangle lattices of arc tiles that join into continuous tracks. Pick a tile set (quarter, nested, diagonal, woven), turn on Tube Mode for over-under gaps, and place tiles by random, stripes, radial, wave or Noise Rack fields. Split Depth subdivides tiles.')}
           ${algoRow('Aperiodic Tiles','structural','Penrose rhombs, Penrose kites and darts, and Ammann-Beenker tilings, drawn with outlines (each edge once), connected arc tracks or inset outlines. Raise Generations to fill the page.')}
           ${algoRow('Differential Growth','field', 'A loop or line that grows and folds like coral inside a circle, rectangle or page margin. Growth Iterations is how long it grows; Spacing is the gap between nodes; Repulsion, Alignment and Curl Bias shape the folds. If a Node budget hint appears, raise Max Nodes or Spacing. Turn Live off to tweak sliders, then press Generate (or G).')}

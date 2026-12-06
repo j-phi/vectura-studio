@@ -88,8 +88,13 @@
     if (!isValidBundle(bundle)) return null;
     let imported = 0;
     const systems = [];
-    for (const system of Object.keys(bundle.presets)) {
-      const incoming = Array.isArray(bundle.presets[system]) ? bundle.presets[system] : [];
+    for (const legacySystem of Object.keys(bundle.presets)) {
+      // A bundle saved before Wave Interference merged into Topo: its presets load as Topo presets.
+      const legacy = legacySystem === 'waveInterference';
+      const system = legacy ? 'topo' : legacySystem;
+      const mig = window.Vectura && window.Vectura.WaveInterferenceMigrations;
+      const raw = Array.isArray(bundle.presets[legacySystem]) ? bundle.presets[legacySystem] : [];
+      const incoming = legacy && mig ? raw.map((e) => mig.migratePresetEntry(JSON.parse(JSON.stringify(e)))) : raw;
       if (!incoming.length) continue;
       const key = PREFIX + system;
       let next;
