@@ -21,7 +21,8 @@ describe('noise stack sampler parity (b)', () => {
   test.each(TYPES)('%s draws exactly as before', (type) => {
     const cases = type === 'imageNoiseField' ? parity.imageNoiseFieldCases() : parity.cases(type);
     const { mismatches, missing } = checkCases(cases);
-    expect(mismatches).toEqual([]);
-    expect(missing).toEqual([]);
+    // Joined strings, so a CI failure names the case and both signatures.
+    expect(mismatches.join('\n')).toBe('');
+    expect(missing.join('\n')).toBe('');
   }, 300000);
 });

@@ -6,7 +6,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Wave Interference merged into Topo (v1.5.80)
+### Wave Interference merged into Topo (v1.5.81)
 
 #### Added
 - **Topo.** Level Spread and Level Offset choose which part of the field the contour levels cover (100 % and 0 draw as before). Clip Shape Circle with a Clip Radius cuts the contours to a disc about the page centre.
@@ -16,6 +16,24 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Changed
 - **Wave Interference is no longer a generator.** Its layers, groups included, open as Topo layers (format version 6). Saved user presets and preset bundles of the old system load as Topo presets. Measured against the old output, the six converted looks differ by a mean of 0.04 to 0.11 mm and a 95th percentile of 0.08 to 0.27 mm, with total line length within 1 %. The old Moire Pair drew only 24 of its 30 contours (its point budget); Topo draws all 30.
 
+
+### Local test queue throughput
+
+#### Changed
+- **Short lane.** `test:feedback` and `test:vitest -- run` with 1 to 3 named unit or integration files no longer wait behind full suites.
+- **Local test policy.** Agents run named files locally; whole suites run in CI.
+
+### Parameter info buttons (v1.5.80)
+
+Every algorithm parameter now has an "i" button with a short explanation. Hover it for a tooltip with a before and after picture where one helps; click or tap it for the details.
+
+#### Added
+- **Parameter info.** Copy for all 1464 algorithm parameters lives in `src/config/param-info/<algorithm>.js`, with about 290 illustrated before and after pairs drawn by the real preview path. `npm run param-info:coverage` reports the numbers, and `tests/unit/param-info-coverage.test.js` holds the 100% gate.
+- **Info buttons on controls that had none.** Wavetable Edge and Vertical Noise Dampening (mode, Amount, Threshold, Feather), the Text panel number fields (V-Scale to Break Padding, 20 new entries) and the Petal Designer window (petal counts, Split Feathering, Inner = Outer and the per-ring sliders).
+- **Help.** A "Parameter info" entry in the in-app help guide.
+
+#### Fixed
+- Petalis Inner Petal Count, Outer Petal Count, Ring Spacing and Ring Offset now say they work only in Dual ring mode.
 ### Shared noise stack sampler (v1.5.79)
 
 #### Changed

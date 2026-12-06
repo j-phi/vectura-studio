@@ -329,6 +329,12 @@
         <em>Draft preview</em>, <em>Refining</em> or <em>Ready</em> while a heavy layer settles.</p>
       </div>`;
 
+    const paramInfoBody = `
+      <div class="help-prose" id="help-param-info" data-help-section="param-info">
+        <p>Every algorithm parameter has a small <strong>i</strong> button. Hover it for a short explanation, with a
+        before and after picture where one helps. Tap or click it for the full details.</p>
+      </div>`;
+
     const guidedFillBody = `
       <div class="help-prose" id="help-guided-fill" data-help-section="guided-fill">
         <p>Pick <strong>Guided</strong> in the Paint Bucket, choose a Guide layer, and click a closed shape. Lines follow
@@ -472,6 +478,7 @@
       ${accordion('Influence maps', influenceBody)}
       ${accordion('Paint Bucket fills, guided fill and index contours', guidedFillBody)}
       ${accordion('Live and Generate', liveBody)}
+      ${accordion('Parameter info', paramInfoBody)}
       ${accordion('New generators (Plants, Voxel, Reaction Diffusion, Conformal, Moire tunnel)', w3GeneratorsBody)}
       ${accordion('Wave 4 generator controls (Weave, Aperiodic, Mosaic, Moire and more)', w4GeneratorsBody)}
       ${accordion('Code layer', codeLayerBody)}`;
