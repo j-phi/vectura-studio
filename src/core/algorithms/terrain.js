@@ -160,9 +160,9 @@
       const noiseStack = (Array.isArray(p.noises) && p.noises.length ? p.noises : defaultStack)
         .map((layer) => ({ ...defaultLayer, ...(layer || {}), enabled: layer?.enabled !== false }))
         .filter((layer) => layer.enabled !== false);
-      const maxAmp = noiseStack.reduce((s, l) => s + Math.abs(l.amplitude ?? 0), 0) || 1;
-
-      const rackSamplers = noiseStack.map((layer) => {
+      // Each layer's projection into noise space; the shared stack sampler runs the per-layer loop
+      // and the blend.
+      const projectLayer = (layer) => {
         const a = ((layer.angle ?? 0) * Math.PI) / 180;
         const cosA = Math.cos(a);
         const sinA = Math.sin(a);
@@ -170,24 +170,21 @@
         const freq = layer.freq ?? 1;
         const shiftX = (layer.shiftX ?? 0) * innerW * 0.5;
         const shiftY = (layer.shiftY ?? 0) * innerH * 0.5;
-        return {
-          blend: layer.blend || 'add',
-          amplitude: layer.amplitude ?? 0,
-          sample: (wx, wy) => {
-            const nx = (wx + shiftX) * zoom * freq;
-            const ny = (wy + shiftY) * zoom;
-            return rack.evaluate(nx * cosA - ny * sinA, nx * sinA + ny * cosA, layer, { worldX: wx, worldY: wy });
-          },
+        return (wx, wy) => {
+          const nx = (wx + shiftX) * zoom * freq;
+          const ny = (wy + shiftY) * zoom;
+          return rack.evaluate(nx * cosA - ny * sinA, nx * sinA + ny * cosA, layer, { worldX: wx, worldY: wy });
         };
+      };
+      const sampleStack = window.Vectura.NoiseRack.createStackSampler({
+        layers: noiseStack,
+        rack,
+        project: projectLayer,
+        amplitude: (layer) => layer.amplitude ?? 0,
       });
       const sampleRack = (wx, wy) => {
-        if (!rackSamplers.length) return 0;
-        let combined;
-        rackSamplers.forEach((s) => {
-          const value = s.sample(wx, wy) * s.amplitude;
-          combined = window.Vectura.NoiseRack.combineBlend({ combined, value, blend: s.blend, maxAmplitude: maxAmp });
-        });
-        return combined ?? 0;
+        if (!noiseStack.length) return 0;
+        return sampleStack(wx, wy) ?? 0;
       };
 
       // --- Mountain layer (ridged multifractal via NoiseRack) ---
