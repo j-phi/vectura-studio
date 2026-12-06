@@ -1,0 +1,5 @@
+#!/bin/sh
+# After a local merge/pull: remove merged worktrees, merged branches, stale scratch.
+# Safe by construction (see scripts/repo-cleanup.js). Never blocks the merge.
+node scripts/repo-cleanup.js --apply --quiet 2>/dev/null || true
+exit 0
