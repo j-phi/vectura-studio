@@ -6,6 +6,16 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Main CI fixes (v1.5.78)
+
+Main had been red on every push and nightly since wave 4. Four causes, all fixed.
+
+#### Fixed
+- **Topoform.** Hidden Lines = Remove or Dash is about 10x faster (a default sphere: 5.2 s to 0.5 s in Chrome). Segments are occluded in one batch instead of one call per segment. Output is byte-identical.
+- **Reaction Diffusion.** The simulation skips the container-wall checks for cells away from the wall: about 1.8x faster under test coverage, about 10% faster in the browser. Output is byte-identical.
+- **Tests.** The control-sweep roster is split into six files by measured cost, not by index, so no file runs past its 240 s timeout on CI. A guard test checks one file per shard, every algorithm swept once and no overloaded shard.
+- **Tests.** TUX-038 touch gestures aim at the label text. In the narrow Center Offset X / Y row the label wraps, so its centre was the Reset to default dot and the tap reset the value.
+
 ### Feature punchlist wave 4 (v1.5.77)
 
 Eleven feature lanes and four fix lanes landed: two new effects, Image Trace regions and five new styles, an ink heat map, resumable plots, per-pen speed, a Gallery and Field Guide, nib-sized blackletter faces, a shared Scene 3D hatch, deeper controls on 17 generators, and a control audit.

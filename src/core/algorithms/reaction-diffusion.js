@@ -65,6 +65,17 @@
         }
       }
     }
+    // Interior cells (in the mask, all 8 neighbours in it too) skip the zero-flux wall lookups: there each
+    // lookup picks the neighbour, so the fast path gives the same numbers in the same order. Most of the grid
+    // is interior, and the 8 per-cell branches were most of the cost (worse under coverage instrumentation).
+    const inner = new Uint8Array(n);
+    for (let y = 1; y < gh - 1; y++) {
+      for (let x = 1; x < gw - 1; x++) {
+        const i = y * gw + x;
+        if (mask[i] && mask[i - 1] && mask[i + 1] && mask[i - gw] && mask[i + gw]
+          && mask[i - gw - 1] && mask[i - gw + 1] && mask[i + gw - 1] && mask[i + gw + 1]) inner[i] = 1;
+      }
+    }
     const du = 1.0; const dv = 0.5; const F = args.feed; const K = args.kill;
     const iters = args.iterations;
     // Optional (w4-creative): per-cell feed / kill maps and anisotropic diffusion. Without them the
@@ -82,12 +93,14 @@
           const row = y * gw;
           for (let x = 1; x < gw - 1; x++) {
             const i = row + x;
-            if (!mask[i]) { u2[i] = u[i]; v2[i] = v[i]; continue; }
+            let a = i - 1; let b = i + 1; let c = i - gw; let d = i + gw;
+            let e = i - gw - 1; let f = i - gw + 1; let g = i + gw - 1; let h = i + gw + 1;
+            if (!inner[i]) {
+              if (!mask[i]) { u2[i] = u[i]; v2[i] = v[i]; continue; }
+              if (!mask[a]) a = i; if (!mask[b]) b = i; if (!mask[c]) c = i; if (!mask[d]) d = i;
+              if (!mask[e]) e = i; if (!mask[f]) f = i; if (!mask[g]) g = i; if (!mask[h]) h = i;
+            }
             const uc = u[i]; const vc = v[i];
-            const a = mask[i - 1] ? i - 1 : i; const b = mask[i + 1] ? i + 1 : i;
-            const c = mask[i - gw] ? i - gw : i; const d = mask[i + gw] ? i + gw : i;
-            const e = mask[i - gw - 1] ? i - gw - 1 : i; const f = mask[i - gw + 1] ? i - gw + 1 : i;
-            const g = mask[i + gw - 1] ? i + gw - 1 : i; const h = mask[i + gw + 1] ? i + gw + 1 : i;
             const lu = wh * (u[a] + u[b]) + wv * (u[c] + u[d]) + wd * (u[e] + u[h]) + wa * (u[f] + u[g]) - uc;
             const lv = wh * (v[a] + v[b]) + wv * (v[c] + v[d]) + wd * (v[e] + v[h]) + wa * (v[f] + v[g]) - vc;
             const Fi = fMap ? fMap[i] : F; const Ki = kMap ? kMap[i] : K;
@@ -109,13 +122,15 @@
         const row = y * gw;
         for (let x = 1; x < gw - 1; x++) {
           const i = row + x;
-          if (!mask[i]) { u2[i] = u[i]; v2[i] = v[i]; continue; }
+          let a = i - 1; let b = i + 1; let c = i - gw; let d = i + gw;
+          let e = i - gw - 1; let f = i - gw + 1; let g = i + gw - 1; let h = i + gw + 1;
+          if (!inner[i]) {
+            if (!mask[i]) { u2[i] = u[i]; v2[i] = v[i]; continue; }
+            // Zero-flux walls: a masked-out neighbour counts as the centre value.
+            if (!mask[a]) a = i; if (!mask[b]) b = i; if (!mask[c]) c = i; if (!mask[d]) d = i;
+            if (!mask[e]) e = i; if (!mask[f]) f = i; if (!mask[g]) g = i; if (!mask[h]) h = i;
+          }
           const uc = u[i]; const vc = v[i];
-          // Zero-flux walls: a masked-out neighbour counts as the centre value.
-          const a = mask[i - 1] ? i - 1 : i; const b = mask[i + 1] ? i + 1 : i;
-          const c = mask[i - gw] ? i - gw : i; const d = mask[i + gw] ? i + gw : i;
-          const e = mask[i - gw - 1] ? i - gw - 1 : i; const f = mask[i - gw + 1] ? i - gw + 1 : i;
-          const g = mask[i + gw - 1] ? i + gw - 1 : i; const h = mask[i + gw + 1] ? i + gw + 1 : i;
           const lu = 0.2 * (u[a] + u[b] + u[c] + u[d]) + 0.05 * (u[e] + u[f] + u[g] + u[h]) - uc;
           const lv = 0.2 * (v[a] + v[b] + v[c] + v[d]) + 0.05 * (v[e] + v[f] + v[g] + v[h]) - vc;
           const uvv = uc * vc * vc;

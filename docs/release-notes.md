@@ -4,6 +4,10 @@
 
 The full per-version history. A human-curated summary also lives in [CHANGELOG.md](../CHANGELOG.md).
 
+### 1.5.78 - Main CI fixes
+- **Faster.** Topoform hidden-line removal about 10x faster; Reaction Diffusion simulation faster. Both draw the same lines as before.
+- **Tests.** Control-sweep roster split by cost into six files; TUX-038 touch gestures aim at the label text, not its reset dot.
+
 ### 1.5.77 - Feature punchlist wave 4
 - **Effects.** Kaleidoscope and Sculpt brushes.
 - **Image.** Image Trace painted regions, Paper Tone, Reaction texture, Depth Contours, Dither Marks, Flow direction fields and Superformula Marks; Weave wave shapes and spiral.

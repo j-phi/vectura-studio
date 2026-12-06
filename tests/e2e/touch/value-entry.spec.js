@@ -38,6 +38,16 @@ const boot = async (page, type, params) => {
 const param = (page, id, key) => page.evaluate(({ id, key }) => window.app.engine.getLayerById(id).params[key], { id, key });
 const label = (page, text) => page.locator('#left-panel-content .control-label').filter({ hasText: new RegExp(`^\\s*${text}\\s*$`) }).first();
 const rowOf = (lbl) => lbl.locator('xpath=ancestor::div[contains(@class,"mb-4")][1]');
+// A point on the label's own text (its first line). The box centre is not safe: a modified control's label holds
+// the "Reset to default" dot (button.control-modified), and in a narrow paired row (Center Offset X / Y) the label
+// wraps so that the dot sits at the box centre. A tap there is a reset, not a tap on the label.
+const labelTextPoint = (lbl) => lbl.evaluate((el) => {
+  const text = Array.from(el.childNodes).find((n) => n.nodeType === 3 && n.textContent.trim());
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  const r = range.getClientRects()[0];
+  return { x: r.x + Math.min(r.width / 2, 20), y: r.y + r.height / 2 };
+});
 
 const inViewport = async (page, locator) => {
   const vp = page.viewportSize();
@@ -121,7 +131,7 @@ test.describe('TUX-038 value entry', () => {
         before[k] = await param(page, id, k);
         expect(before[k], `${k} starts off the default`).not.toBe(defaults[k]);
       }
-      await touch.longPress(page, lbl, 700);
+      await touch.longPress(page, await labelTextPoint(lbl), 700);
       const menu = holdMenu(page);
       await expect(menu).toBeVisible();
       for (const k of spec.keys) expect(await param(page, id, k), `${k} unchanged by the hold`).toBe(before[k]);
@@ -139,8 +149,7 @@ test.describe('TUX-038 value entry', () => {
     const { id } = await boot(page, 'rings', { rayCount: 12, offsetX: 40 });
     const lbl = label(page, 'Center Offset X');
     await lbl.scrollIntoViewIfNeeded();
-    const b = await lbl.boundingBox();
-    const p = { x: b.x + Math.min(b.width / 2, 20), y: b.y + b.height / 2, id: 0 };
+    const p = { ...(await labelTextPoint(lbl)), id: 0 };
     // start and move go in one task: as two WebKit round trips a busy runner can put the move past the 500 ms hold, and the menu
     // opens before the 10 px slop is seen (the nightly flake of issue #124). The hold under test is the 750 ms that follows.
     await touch.touchSequence(page, [{ phase: 'start', points: [p] }, { phase: 'move', points: [{ ...p, x: p.x + 14 }] }]);
@@ -154,7 +163,7 @@ test.describe('TUX-038 value entry', () => {
     const { id } = await boot(page, 'rings', { rayCount: 12, offsetX: 40 });
     const lbl = label(page, 'Center Offset X');
     await lbl.scrollIntoViewIfNeeded();
-    await touch.tap(page, lbl);
+    await touch.tap(page, await labelTextPoint(lbl));
     await sleep(700);
     await expect(holdMenu(page)).toBeHidden();
     expect(await param(page, id, 'offsetX')).toBe(40);
