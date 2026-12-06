@@ -210,6 +210,36 @@ describe('Noise stacks hide controls that have no effect', () => {
     expect(after.patternScale).toBe(3);
   });
 
+  test('Fractal keys show on fbm in the Flowfield, Grid, Phylla and Petalis-drift racks (their samplers read them)', () => {
+    const failures = [];
+    ['flowfield', 'grid', 'phylla', 'petalisDesigner'].forEach((type) => {
+      const layer = mount(type);
+      const key = type === 'petalisDesigner' ? 'driftNoises' : 'noises';
+      if (type === 'petalisDesigner' && (!Array.isArray(layer.params[key]) || !layer.params[key].length)) {
+        layer.params[key] = [{ ...window.Vectura.NoiseRack.baseLayerShape(), id: 'noise-1', enabled: true, type: 'simplex' }];
+      }
+      layer.params[key].forEach((n) => { n.type = 'fbm'; });
+      rebuild();
+      const target = cards().filter((c) => has(c, 'Octaves'));
+      if (!target.length) { failures.push(`${type}: no card shows Octaves on fbm`); return; }
+      ['Octaves', 'Lacunarity', 'Gain'].forEach((label) => {
+        if (!has(target[0], label)) failures.push(`${type}: ${label} missing on fbm`);
+      });
+    });
+    expect(failures).toEqual([]);
+  });
+
+  test('Freq shows for the image type, labelled Scale; other types keep Frequency', () => {
+    const layer = mount('wavetable');
+    setStack(layer, 1, { 0: { type: 'image' } });
+    expect(has(cards()[0], 'Scale')).toBe(true);
+    expect(has(cards()[0], 'Frequency')).toBe(false);
+    layer.params.noises[0].type = 'simplex';
+    rebuild();
+    expect(has(cards()[0], 'Frequency')).toBe(true);
+    expect(has(cards()[0], 'Scale')).toBe(false);
+  });
+
   describe('other racks', () => {
     const mountEffect = (noises) => {
       const id = app.engine.addLayer('wavetable');

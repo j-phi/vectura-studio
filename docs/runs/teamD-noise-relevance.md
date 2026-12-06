@@ -55,9 +55,16 @@ Polygon reads its own `polygon*` keys; image reads `noiseStyle`, `noiseThreshold
 
 ## Known hidden-but-relevant (left as is, flagged for Jay)
 
-- Octaves / lacunarity / gain: `sampleScalar` loops octaves for every non-fbm type, but the UI shows
-  them only for fbm. At the default (octaves 1) they have no effect.
-- Freq: hidden for `image`, but still scales image coordinates.
-- FLOWFIELD / GRID / PHYLLA / PETALIS_DRIFT lists have no octaves/lacunarity/gain even for fbm.
+- Octaves / lacunarity / gain on non-fbm types in the Wave and Topo lists: `sampleScalar` loops octaves for
+  every non-fbm type, but those lists show the three only for fbm. At the default (octaves 1) they do nothing.
+
+Resolved in the follow-up:
+- Freq on `image` now shows (the label reads "Scale" there, via the def `labelFor(noise)` hook). It scales image
+  coordinates, so the drift test checks relevant <=> output changes.
+- The FLOWFIELD / GRID / PHYLLA / PETALIS_DRIFT lists already carry always-visible Octaves / Lacunarity / Gain
+  (the earlier note was wrong). Every sampler passes the layer to `sampleScalar`, so they change fbm output in
+  flowfield, grid, phylla, svgDistort, petalis drift and the Noise displace effect. The hard-coded octaves
+  1 in grid.js:30 and petalis.js:123 are only the fallback layer; stored layers override them.
+  flowfield.js:84 pins octaves 1 on the Base Flow "drift" layer only, not on the user stack. Drift test covers all six.
 
 The encoded rule lives in `src/config/noise-relevance.js` (`controlRelevant`).

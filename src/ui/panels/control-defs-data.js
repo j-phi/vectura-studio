@@ -626,7 +626,9 @@
       max: 12.0,
       step: 0.1,
       infoKey: 'wavetable.freq',
-      showIf: (n) => n.type !== 'image',
+      // Freq scales the sample coordinates for every type, image included (sampleScalar), so it always shows.
+      // On an image it is the tiling scale of the picture, so the rack labels it "Scale" there.
+      labelFor: (n) => (n && n.type === 'image' ? 'Scale' : undefined),
     },
     {
       key: 'angle',

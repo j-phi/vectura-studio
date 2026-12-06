@@ -1865,8 +1865,8 @@
         'Noise Amplitude': 'Amplitude', 'Noise Zoom': 'Zoom', 'Noise Angle': 'Angle', 'Noise Seed': 'Seed',
         'Noise X-Shift': 'X shift', 'Noise Y-Shift': 'Y shift', 'Noise Offset X': 'X shift', 'Noise Offset Y': 'Y shift',
       };
-      const rackLabel = (def) => {
-        const raw = getDisplayLabel(def);
+      const rackLabel = (def, noise) => {
+        const raw = (def && typeof def.labelFor === 'function' && def.labelFor(noise)) || getDisplayLabel(def);
         if (RACK_LABELS[raw]) return RACK_LABELS[raw];
         return String(raw || '').replace(/(\s)([A-Z])([a-z]+)\b/g, (m, sp, c, rest) => `${sp}${c.toLowerCase()}${rest}`);
       };
@@ -1882,7 +1882,7 @@
         control.className = `noise-control noise-control--pair vx-root${defB ? '' : ' noise-control--single'}`;
         const defs = [defA, defB].filter(Boolean);
         const field = (d) => ({
-          param: d.key, label: rackLabel(d), labelHtml: `<span class="control-label mb-0">${rackLabel(d)}</span>${infoOf(d)}`,
+          param: d.key, label: rackLabel(d, noise), labelHtml: `<span class="control-label mb-0">${rackLabel(d, noise)}</span>${infoOf(d)}`,
           min: getDisplayConfig(d).min, max: getDisplayConfig(d).max, step: getDisplayConfig(d).step,
         });
         control.innerHTML = UI.PairedSlider.pairHtml({ left: field(defA), right: defB ? field(defB) : null });
@@ -1896,7 +1896,7 @@
           const inst = UI.Slider(host, {
             value: toDisplayValue(d, noise[d.key] ?? dv),
             min, max, step,
-            ariaLabel: rackLabel(d),
+            ariaLabel: rackLabel(d, noise),
             labelEl: lbl || undefined,
             format: (x) => formatDisplayValue(d, fromDisplayValue(d, x)),
             parse: (t) => parseFloat(t),

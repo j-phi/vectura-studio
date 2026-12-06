@@ -82,8 +82,10 @@
   };
   // Controls that stay hidden although they have an effect. Not drift: do not "fix" without Jay.
   const HIDDEN_BY_DESIGN = [
-    { keys: ['octaves', 'lacunarity', 'gain'], reason: 'sampleScalar loops octaves for non-fbm types, but the UI shows them only for Fractal; at octaves 1 lacunarity and gain are no-ops.' },
-    { keys: ['freq'], types: ['image'], reason: 'Image has its own Width and Height; Freq still scales image coordinates.' },
+    // Wave and Topo lists show the three only for Fractal. The Flowfield, Grid, Phylla and Petalis-drift lists
+    // (and so svgDistort and the Noise displace effect) always show them: every sampler there passes the layer
+    // to sampleScalar, so they change the output on Fractal and, through the octave loop, on other types.
+    { keys: ['octaves', 'lacunarity', 'gain'], reason: 'sampleScalar loops octaves for non-fbm types, but the Wave and Topo lists show them only for Fractal; at octaves 1 lacunarity and gain are no-ops.' },
   ];
 
   const typeUsesKey = (key, type) => {
