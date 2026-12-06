@@ -6,6 +6,14 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Start Page cover typefaces (v1.5.80)
+
+#### Fixed
+- **Start Page cover.** The Typeface setting now reaches the letters of the Name in Ink cover. Before, a skin rule set every letter button in the UI sans, so "Serif" (and every other choice) still drew Space Grotesk.
+
+#### Added
+- **Start Page settings > Typeface.** 26 faces in six groups (Sans, Serif, Slab, Display, Script, Mono). The new faces come from the same web-font catalog as the Type tool (Playfair Display, DM Serif Display, Instrument Serif, Fraunces, EB Garamond, Cormorant Garamond, Libre Baskerville, Gloock, Inter, Montserrat, Outfit, Bricolage Grotesque, Zilla Slab, Arvo, Anton, Bebas Neue, Oswald, Abril Fatface, Lobster, Dancing Script, Space Mono, IBM Plex Mono). The cover loads only the chosen face, before it measures the word. If the face does not load in 4 s, the group's system face stands in.
+
 ### Shared noise stack sampler (v1.5.79)
 
 #### Changed
