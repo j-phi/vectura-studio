@@ -35,11 +35,13 @@
   Object.assign((Vectura.PARAM_INFO = Vectura.PARAM_INFO || {}), {
     'global.algorithm': {
       title: 'Algorithm',
-      description: 'Switches the generator for the active layer. Changing this resets that layer parameters to defaults.',
+      description: 'Switches the generator used by the active layer. This resets the layer settings to the defaults of the new algorithm.',
+      illustrate: false,
     },
     'global.seed': {
       title: 'Seed',
-      description: 'Controls the random sequence used to generate the layer. Same seed equals the same output.',
+      description: 'Sets the random pattern the layer uses. The same seed gives the same result every time.',
+      illustrate: false,
     },
     'global.posX': {
       title: 'Pos X',
@@ -49,110 +51,137 @@
     'global.posY': {
       title: 'Pos Y',
       description: 'Shifts the layer vertically in millimeters.',
+      illustrate: false,
     },
     'global.scaleX': {
       title: 'Scale X',
-      description: 'Scales the layer horizontally around the center.',
+      description: 'Stretches or shrinks the layer horizontally around its center. 1 keeps the original width.',
+      illustrate: false,
     },
     'global.scaleY': {
       title: 'Scale Y',
-      description: 'Scales the layer vertically around the center.',
+      description: 'Stretches or shrinks the layer vertically around its center. 1 keeps the original height.',
+      illustrate: false,
     },
     'global.rotation': {
       title: 'Rotation',
-      description: 'Rotates the active layer around its center in degrees.',
+      description: 'Turns the active layer around its center, in degrees.',
+      illustrate: false,
     },
     'global.paperSize': {
       title: 'Paper Size',
-      description: 'Sets the paper dimensions used for bounds, centering, and export.',
+      description: 'Sets the paper size. The drawing area, centering and SVG export all use it.',
+      illustrate: false,
     },
     'global.defaultPaper': {
       title: 'Default Paper',
-      description: 'The paper new documents start on: a paper type (or the plain theme colour) and its colour. Change the paper of the open document in the Pen / Paper tab; "Apply to this document" copies the default onto it. Paper is a preview only: SVG export never includes it.',
+      description: 'Sets the paper type and color that new documents start with. Paper is a preview only, and SVG export never includes it.',
+      illustrate: false,
     },
     'global.margin': {
       title: 'Margin',
-      description: 'Keeps a safety border around the drawing area in millimeters.',
+      description: 'Sets a blank border around the drawing area, in millimeters. Art can be cropped at this border.',
+      illustrate: false,
     },
     'global.truncate': {
       title: 'Crop Art to Margins',
-      description: 'Clips strokes to stay inside the margin boundary.',
+      description: 'Hides the parts of strokes that fall outside the margin on the canvas.',
+      illustrate: false,
     },
     'global.cropExports': {
       title: 'Crop Exports to Margin',
-      description: 'Physically clips paths at the margin boundary during SVG export (recommended for plotters).',
+      description: 'Cuts paths at the margin when you export an SVG, so the plotter never draws outside it. Recommended for plotters.',
+      illustrate: false,
     },
     'global.removeHiddenGeometry': {
       title: 'Remove Hidden Geometry',
-      description: 'Exports only the visible geometry by trimming masked or frame-hidden segments instead of preserving hidden source paths.',
+      description: 'Exports only the visible lines. It trims segments hidden by masks or frames instead of keeping the hidden source paths.',
+      illustrate: false,
     },
     'global.outsideOpacity': {
       title: 'Outside Opacity',
-      description: 'Opacity for strokes drawn outside the margin when truncation is disabled.',
+      description: 'Sets how faint strokes outside the margin look on the canvas when Crop Art to Margins is off.',
+      illustrate: false,
     },
     'global.marginLineVisible': {
       title: 'Margin Outline',
-      description: 'Shows a non-exported margin boundary on the canvas.',
+      description: 'Shows the margin as a guide line on the canvas. The guide is never exported.',
+      illustrate: false,
     },
     'global.marginLineWeight': {
       title: 'Margin Line Weight',
-      description: 'Line weight for the on-canvas margin guide (mm).',
+      description: 'Sets the thickness of the margin guide line, in millimeters.',
+      illustrate: false,
     },
     'global.marginLineColor': {
       title: 'Margin Line Color',
-      description: 'Stroke color for the on-canvas margin guide.',
+      description: 'Sets the color of the margin guide line.',
+      illustrate: false,
     },
     'global.marginLineDotting': {
       title: 'Margin Line Dotting',
-      description: 'Dash length for the margin guide. Set to 0 for a solid line.',
+      description: 'Sets the dash length of the margin guide. At 0 the guide is a solid line.',
+      illustrate: false,
     },
     'global.selectionOutline': {
       title: 'Selection Outline',
-      description: 'Toggles the selection silhouette around chosen lines.',
+      description: 'Shows an outline around the lines you select, so they stand out on the canvas.',
+      illustrate: false,
     },
     'global.selectionOutlineColor': {
       title: 'Selection Outline Color',
-      description: 'Sets the color used for the selection silhouette.',
+      description: 'Sets the color of the selection outline.',
+      illustrate: false,
     },
     'global.selectionOutlineWidth': {
       title: 'Selection Outline Width',
-      description: 'Controls the thickness of the selection silhouette.',
+      description: 'Sets the thickness of the selection outline.',
+      illustrate: false,
     },
     'global.cookiePreferences': {
       title: 'Cookie Preferences',
-      description: 'Stores UI preferences in a browser cookie so they persist between visits.',
+      description: 'Lets the app save your interface choices in a browser cookie, so they stay the same on your next visit.',
+      illustrate: false,
     },
     'global.speedDown': {
       title: 'Draw Speed',
-      description: 'Used for time estimation when the pen is down.',
+      description: 'Sets the pen speed that the time estimate uses while the pen is drawing. It does not change the SVG.',
+      illustrate: false,
     },
     'global.speedUp': {
       title: 'Travel Speed',
-      description: 'Used for time estimation when the pen is up.',
+      description: 'Sets the pen speed that the time estimate uses while the pen is lifted and travelling. It does not change the SVG.',
+      illustrate: false,
     },
     'global.precision': {
       title: 'Export Precision',
-      description: 'Decimal precision for SVG coordinates. Higher values increase file size.',
+      description: 'Sets how many decimal places SVG coordinates keep. Higher values add detail but make the file larger.',
+      illustrate: false,
     },
     'global.stroke': {
       title: 'Default Stroke',
-      description: 'Sets the base line width for all layers in millimeters.',
+      description: 'Sets the base line width for all layers, in millimeters.',
+      illustrate: false,
     },
     'global.plotterOptimize': {
       title: 'Plotter Optimization',
-      description: 'Enable overlap removal and set a tolerance in millimeters for deduplicating same-pen paths.',
+      description: 'Removes overlapping paths of the same pen. The tolerance, in millimeters, sets how close two paths must be to count as the same.',
+      illustrate: false,
     },
     'common.smoothing': {
       title: 'Smoothing',
-      description: 'How much the curve rounds THROUGH bends rather than tracking them. It bends the line by moving the Bézier handles — it never moves the points the algorithm generated, so nothing is lost and it is fully reversible. 0 fits the shape faithfully, keeping genuine corners crisp; higher values dissolve fine detail and sampling noise first, so the curve flows through it.',
+      description: 'Rounds the curve through bends by moving its Bézier handles. It never moves the generated points, so you can undo it fully. At 0 the curve follows the shape closely.',
+      illustrate: false,
     },
     'common.curves': {
       title: 'Curves',
-      description: 'Fits true Bézier curves to the line instead of drawing it as straight segments. The curve passes through the generated points, and the same curve is what the canvas shows and what the plotter gets — so the preview and the SVG can never disagree. Real corners stay sharp; use Smoothing to round them.',
+      description: 'Fits Bézier curves through the generated points instead of drawing straight segments. The canvas and the SVG show the same curve. Real corners stay sharp.',
+      illustrate: false,
     },
     'common.simplify': {
       title: 'Simplify',
-      description: 'Reduces point (and anchor) density while keeping the overall form. Higher values simplify more. With Curves on it never strips the curve — the Bézier handles ARE the compact form, so it thins them rather than flattening them back to a polyline.',
+      description: 'Removes points and anchors while keeping the overall shape. Higher values remove more. With Curves on, it thins the Bézier anchors and keeps the curve.',
+      illustrate: false,
     },
     // Shared help for the View → Rotate X/Y/Z sliders on every 3D algorithm
     // (spiralizer, topoform, polyhedron, raster plane). Axis naming follows
@@ -161,15 +190,18 @@
     // rotation gizmo.
     'view3d.rotateX': {
       title: 'Rotate X',
-      description: 'Tilts the object toward or away from you, rotating about the horizontal axis (also called pitch). Drag the amber ring on the on-canvas gizmo, or drag its center pad up/down.',
+      description: 'Tips the object toward or away from you around the horizontal axis. Drag the amber ring on the canvas gizmo, or drag its center pad up or down.',
+      illustrate: false,
     },
     'view3d.rotateY': {
       title: 'Rotate Y',
-      description: 'Turns the object left or right, rotating about the vertical axis (also called yaw). Drag the violet ring on the on-canvas gizmo, or drag its center pad sideways.',
+      description: 'Turns the object left or right around the vertical axis. Drag the violet ring on the canvas gizmo, or drag its center pad sideways.',
+      illustrate: false,
     },
     'view3d.rotateZ': {
       title: 'Rotate Z',
-      description: 'Spins the object flat within the canvas, rotating about the axis pointing at you (also called roll). Drag the cyan outer ring on the on-canvas gizmo.',
+      description: 'Spins the object flat on the canvas, around the axis that points at you. Drag the cyan outer ring on the canvas gizmo.',
+      illustrate: false,
     },
   });
 })();
