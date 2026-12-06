@@ -16,7 +16,12 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 - **Tests.** The control-sweep roster is split into six files by measured cost, not by index, so no file runs past its 240 s timeout on CI. A guard test checks one file per shard, every algorithm swept once and no overloaded shard.
 - **Tests.** TUX-038 touch gestures aim at the label text. In the narrow Center Offset X / Y row the label wraps, so its centre was the Reset to default dot and the tap reset the value.
 
-### Isometric Voxel Field shading fix (v1.5.79)
+### Start card layout (v1.5.79)
+
+#### Changed
+- **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
+
+### Isometric Voxel Field shading fix (v1.5.80)
 
 #### Fixed
 - **Isometric Voxel Field.** One light model. Faces of the same orientation get the same hatch. Cast shadows are exact: they fall on the ground or on the faces under them and are hidden by blocks in front. All shadow uses the shadow hatch, drawn over the face hatch. Edges are drawn only where two surfaces meet.

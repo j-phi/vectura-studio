@@ -18,12 +18,12 @@ const emptySheet = async (page) => {
   });
 };
 
-test('empty sheet offers Draw, Write, Import, Start from algorithm; choosing a tool swaps in a gesture pill', async ({ page }) => {
+test('empty sheet offers Start from algorithm, Import, Draw, Write; choosing a tool swaps in a gesture pill', async ({ page }) => {
   await boot(page);
   await emptySheet(page);
   const root = page.locator('#canvas-onboarding');
   await expect(root).toBeVisible();
-  await expect(root.locator('[data-onboarding-action]')).toHaveText([/Draw/, /Write/, /Import/, /Start from algorithm/]);
+  await expect(root.locator('[data-onboarding-action]')).toHaveText([/Start from algorithm/, /Import/, /Draw/, /Write/]);
 
   await root.locator('[data-onboarding-action="write"]').click();
   expect(await page.evaluate(() => window.app.renderer.activeTool)).toBe('type');
@@ -76,3 +76,31 @@ test('a tool switch hides the card at once so the next canvas gesture never land
   });
   expect(hit).toBe('main-canvas');
 });
+
+for (const vp of [{ width: 1440, height: 900 }, { width: 820, height: 900 }]) {
+  test(`starting actions: algorithm upper-left, import upper-right (${vp.width}px)`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await boot(page);
+    await emptySheet(page);
+    const root = page.locator('#canvas-onboarding');
+    await expect(root.locator('.canvas-onboarding-actions')).toBeVisible();
+    const box = async (sel) => {
+      const b = await root.locator(sel).boundingBox();
+      expect(b, sel).toBeTruthy();
+      return b;
+    };
+    const wrap = await box('.canvas-onboarding-actions');
+    const algo = await box('[data-onboarding-action="algorithm"]');
+    const imp = await box('[data-onboarding-action="import"]');
+    const draw = await box('[data-onboarding-action="draw"]');
+    const write = await box('[data-onboarding-action="write"]');
+    expect(Math.abs(algo.y - imp.y)).toBeLessThanOrEqual(2);
+    expect(algo.y).toBeLessThan(draw.y);
+    expect(imp.y).toBeLessThan(write.y);
+    expect(algo.x).toBeLessThan(imp.x);
+    const mid = wrap.x + wrap.width / 2;
+    expect(algo.x + algo.width / 2).toBeLessThan(mid);
+    expect(imp.x + imp.width / 2).toBeGreaterThan(mid);
+    expect(draw.x).toBeLessThan(write.x);
+  });
+}
