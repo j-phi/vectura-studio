@@ -13,7 +13,6 @@ Where each kind of file goes. `CLAUDE.md` links here. Run `npm run cleanup` for 
 | Run logs and handoffs | `docs/runs/<slug>.md` | yes |
 | Design explorations, mockups | `design-explorations/` or `mockups/` | explorations yes, mockups no |
 | Test output | `test-results/`, `playwright-report/`, `coverage/` | no (generated) |
-| Graph output | `graphify-out/` | no (generated) |
 | Build output | `dist/` | no (generated) |
 | Presets | `user-presets/<layer_type>/` | yes |
 
