@@ -1701,6 +1701,8 @@
   <!-- Unit 1.10 (2026-05-20): `_ui-legacy.js` was deleted; its IIFE merged
        into src/ui/ui.js (the consolidated runtime UI entry). -->
 
+  <!-- noise-relevance.js owns the per-type noise key groups that control-defs-data showIf rules read at IIFE time. -->
+  <script src="./src/config/noise-relevance.js?v=1.5.79" defer></script>
   <script src="./src/ui/panels/control-defs-data.js?v=1.5.79" defer></script>
   <!-- ui-petal-designer.js binds shading/modifier factories from
        ControlDefsData at IIFE time, so it must load AFTER control-defs-data.js
@@ -1715,7 +1717,6 @@
   <script src="./src/ui/controls-registry.js?v=1.5.79" defer></script>
   <script src="./src/config/heavy-algorithms.js?v=1.5.79" defer></script>
   <script src="./src/config/seed-relevance.js?v=1.5.79" defer></script>
-  <script src="./src/config/noise-relevance.js?v=1.5.79" defer></script>
   <script src="./src/ui/param-reset.js?v=1.5.79" defer></script>
   <script src="./src/ui/live-gate.js?v=1.5.79" defer></script>
   <script src="./src/ui/preview-status.js?v=1.5.79" defer></script>
