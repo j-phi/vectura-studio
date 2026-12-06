@@ -9,12 +9,12 @@ const FULL_STACK = {
 };
 
 /*
- * Phase-3 polish for the pendula/harmonograph pendulum cards:
+ * Phase-3 polish for the harmonograph pendulum cards:
  *   - a per-pendulum mini-trace thumbnail (.pendulum-mini-trace)
  *   - a frequency-ratio readout derived from the enabled pendulums (.pendulum-freq-ratio)
  * Both must recompute when a pendulum's params commit (no rAF loop).
  */
-describe('Pendula oscillator cards — mini-trace + frequency ratio', () => {
+describe('Harmonograph oscillator cards — mini-trace + frequency ratio', () => {
   let runtime, window, document, app;
 
   beforeEach(async () => {
@@ -22,7 +22,7 @@ describe('Pendula oscillator cards — mini-trace + frequency ratio', () => {
     ({ window, document } = runtime);
     window.app = new window.Vectura.App();
     app = window.app;
-    app.engine.addLayer('pendula');
+    app.engine.addLayer('harmonograph');
     app.ui.renderLayers();
     app.ui.buildControls();
   });

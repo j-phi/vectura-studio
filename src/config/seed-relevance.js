@@ -18,7 +18,6 @@
   const DECLARATIONS = {
     // Pure closed-form curves: no rng, no noise stack.
     spirograph: [],
-    lissajous: [],
     // The dash gap jitter is the only rng draw in the harmonograph.
     harmonograph: [{ id: 'gapRandomness', seedRelevant: (p) => Number(p.gapRandomness) > 0 }],
   };

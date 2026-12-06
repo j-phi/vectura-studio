@@ -76,11 +76,11 @@ describe('Harmonograph merge migration (format v6)', () => {
     const layer = engine.getLayerById('l1');
     expect(layer.type).toBe('harmonograph');
     const p = layer.params;
-    // The app default document is Letter landscape: amplitude 0.4 * the shorter side (215.9 mm).
+    // The app default document is Letter landscape: amplitude 0.4 * the shorter side (216 mm).
     expect(p.pendulums).toHaveLength(2);
-    expect(p.pendulums[0]).toMatchObject({ enabled: true, ampX: 215.9 * 0.4, ampY: 0, phaseX: 90, freq: 3, micro: 0 });
+    expect(p.pendulums[0]).toMatchObject({ enabled: true, ampX: 216 * 0.4, ampY: 0, phaseX: 90, freq: 3, micro: 0 });
     expect(p.pendulums[0].damp).toBeCloseTo(0.004 * Math.PI * 2, 12);
-    expect(p.pendulums[1]).toMatchObject({ enabled: true, ampX: 0, ampY: 215.9 * 0.4, phaseX: 0, freq: 2, micro: 0 });
+    expect(p.pendulums[1]).toMatchObject({ enabled: true, ampX: 0, ampY: 216 * 0.4, phaseX: 0, freq: 2, micro: 0 });
     expect(p.scale).toBe(0.6);
     expect(p.closeLines).toBe(true);
     expect(p.duration).toBeCloseTo(200 / (Math.PI * 2), 9);

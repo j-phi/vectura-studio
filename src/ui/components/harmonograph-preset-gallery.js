@@ -13,7 +13,7 @@
  * generic apply path (merge params, preserve transform, storeLayerParams,
  * regen, rebuild controls). The active option carries .is-active from mount.
  *
- * Thumbnails dispatch by layer type: harmonograph/pendula use the fast
+ * Thumbnails dispatch by layer type: harmonograph uses the fast
  * HarmonographCore.evaluatePath path; every other algorithm calls its
  * window.Vectura.Algorithms[type].generate(params, rng) and strokes the
  * returned polylines fit-to-box. Generation is wrapped in try/catch so a
@@ -77,7 +77,7 @@
 
   // Harmonograph-family types use the fast analytic evaluator; everything else
   // routes through the algorithm registry's generate().
-  const HG_TYPES = new Set(['harmonograph', 'pendula']);
+  const HG_TYPES = new Set(['harmonograph']);
 
   // Per-key caps applied to a preset's params before a generic generate() so a
   // 28 px thumbnail stays cheap to draw (a fully-populated popover renders dozens

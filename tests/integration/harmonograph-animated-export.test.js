@@ -13,7 +13,7 @@ const FULL_STACK = {
  * a draw-on (SMIL) SVG, leaving the canonical plotter SVG untouched.
  * (No browser animation test surface exists — this is a structural assertion.)
  */
-describe('Pendula — animated SVG export', () => {
+describe('Harmonograph — animated SVG export', () => {
   let runtime, window, document, app;
 
   beforeEach(async () => {
@@ -21,7 +21,7 @@ describe('Pendula — animated SVG export', () => {
     ({ window, document } = runtime);
     window.app = new window.Vectura.App();
     app = window.app;
-    app.engine.addLayer('pendula');
+    app.engine.addLayer('harmonograph');
     app.ui.renderLayers();
     app.ui.buildControls();
     // stub the download plumbing so the export action runs headless

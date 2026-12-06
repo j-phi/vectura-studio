@@ -6,12 +6,8 @@
   window.Vectura.DESCRIPTIONS = {
     flowfield:
       'Particles traverse a vector field, with stacked Noise Rack layers driving angle or curl flow for organic, fluid-like textures. An always-on base flow (drift, waves or swirl) is the foundation the noise layers add on top of, so Flow Force always has a field to act on.',
-    lissajous:
-      'Parametric curves created by the intersection of two sinusoidal waves. Produces elegant, looping harmonic figures often used in signal physics.',
     harmonograph:
-      'Generates damped, multi-pendulum curves by combining decaying sine waves along the X and Y axes.',
-    pendula:
-      'A kinetic harmonograph studio — damped multi-pendulum curves you set in motion with stacked temporal LFOs (a Motion Rack) that modulate scale, drift, paper rotation, and per-pendulum frequency, detune, amplitude and phase as the virtual plotter loops.',
+      'Generates damped, multi-pendulum curves by combining decaying sine waves along the X and Y axes. A Motion Rack of temporal LFOs can modulate scale, drift, paper rotation and per-pendulum values as the virtual plotter loops.',
     wavetable:
       'Generates terrain-like elevations by modulating selectable line structures with one or more stacked noise sources.',
     rings:

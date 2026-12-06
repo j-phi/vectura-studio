@@ -14,6 +14,6 @@
     repoLabel: 'github.com/j-phi/vectura-studio',
     branch: 'main',
     // Credits roll of the retro About variant.
-    highlights: ['Flowfield', 'Boids', 'Attractors', 'Hyphae', 'Lissajous', 'Harmonograph', 'Wavetable', 'Rings', 'Topo', 'Rainfall', 'Phylla', 'Petalis', 'Spiral', 'Shape Pack', '3D Scene'],
+    highlights: ['Flowfield', 'Boids', 'Attractors', 'Hyphae', 'Harmonograph', 'Wavetable', 'Rings', 'Topo', 'Rainfall', 'Phylla', 'Petalis', 'Spiral', 'Shape Pack', '3D Scene'],
   });
 })();

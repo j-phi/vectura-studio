@@ -35,7 +35,7 @@ describe('Harmonograph virtual plotter — pop-out / pop-in', () => {
   afterEach(() => { runtime?.cleanup?.(); runtime = null; });
 
   test('a pop-out button exists in the plotter header while docked', () => {
-    const head = document.querySelector('.harmonograph-plotter-head');
+    const head = document.querySelector('.harmonograph-plotter > .harmonograph-plotter-head');
     expect(head).toBeTruthy();
     const popOut = head.querySelector('.harmonograph-plotter-popout');
     expect(popOut).toBeTruthy();
@@ -101,7 +101,7 @@ describe('Harmonograph virtual plotter — pop-out / pop-in', () => {
     const float = document.querySelector('#harmonograph-plotter-float');
     float.style.left = '300px';
     float.style.top = '120px';
-    const head = document.querySelector('.harmonograph-plotter-head');
+    const head = document.querySelector('.harmonograph-plotter > .harmonograph-plotter-head');
     const down = new window.Event('pointerdown', { bubbles: true });
     down.clientX = 320; down.clientY = 140;
     head.dispatchEvent(down);

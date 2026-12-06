@@ -84,7 +84,7 @@ describe('Harmonograph merge parity', () => {
       const fx = readFixture(oldId);
       const fromPreset = newLayerPaths(newId);
       const gen = V.Algorithms.harmonograph.generate(
-        { ...clone(fx.params), seed: 1 }, new V.SeededRNG(1), new V.SimpleNoise(1), { width: 279.4, height: 215.9 },
+        { ...clone(fx.params), seed: 1 }, new V.SeededRNG(1), new V.SimpleNoise(1), { width: 279, height: 216 },
       ).map((p) => p.map((pt) => ({ x: pt.x, y: pt.y })));
       expect(fromPreset.length).toBe(gen.length);
       fromPreset.forEach((p, i) => {

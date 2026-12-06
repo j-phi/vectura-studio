@@ -952,7 +952,7 @@
         // Draw time: the active harmonograph-family layer's duration (capped for
         // watchability), else a sensible default.
         const active = this.app.engine.getActiveLayer?.();
-        const famDur = active && (active.type === 'pendula' || active.type === 'harmonograph')
+        const famDur = active && active.type === 'harmonograph'
           ? active.params?.duration : null;
         const durationSec = Math.min(14, Math.max(3, Number.isFinite(famDur) ? famDur : 8));
 

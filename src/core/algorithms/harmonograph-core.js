@@ -100,7 +100,7 @@
   // for the "plot range" start/stop control: both generate() (main canvas) and
   // the virtual-plotter ghost consume evaluatePath, so truncating here makes the
   // range affect both. A full [0,1] window returns the input untouched so the
-  // default stays byte-identical (preserving determinism + pendula==harmonograph
+  // default stays byte-identical (preserving determinism
   // equality). Mirrors generate()'s proven slicePathByDistance, carrying t.
   const slicePathByRange = (pts, lo, hi) => {
     const n = pts.length;

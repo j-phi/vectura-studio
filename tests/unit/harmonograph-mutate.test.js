@@ -27,7 +27,7 @@ const makePendulum = (id, overrides = {}) => ({
 });
 
 const makeLayer = (extraParams = {}, pendulums = null) => ({
-  type: 'pendula',
+  type: 'harmonograph',
   params: clone({
     scale: 1,
     duration: 40,
@@ -42,7 +42,7 @@ const makeLayer = (extraParams = {}, pendulums = null) => ({
   }),
 });
 
-describe('Pendula / Harmonograph dice (randomize) bias', () => {
+describe('Harmonograph dice (randomize) bias', () => {
   test('every enabled pendulum freq lands in the tasteful set and damp in low band', () => {
     const rng = makeRandom(7);
 

@@ -9,10 +9,10 @@ const FULL_STACK = {
 };
 
 /*
- * Pendula studio UI: the harmonograph control panel + a Motion Rack, with its
+ * Harmonograph studio UI (the former Pendula studio): the harmonograph control panel + a Motion Rack, with its
  * own preset gallery (some presets ship pre-wired LFO patches).
  */
-describe('Pendula studio — controls, presets, Motion Rack', () => {
+describe('Harmonograph studio — controls, presets, Motion Rack', () => {
   let runtime, window, document, app;
 
   beforeEach(async () => {
@@ -20,7 +20,7 @@ describe('Pendula studio — controls, presets, Motion Rack', () => {
     ({ window, document } = runtime);
     window.app = new window.Vectura.App();
     app = window.app;
-    app.engine.addLayer('pendula');
+    app.engine.addLayer('harmonograph');
     app.ui.renderLayers();
     app.ui.buildControls();
   });
@@ -30,36 +30,37 @@ describe('Pendula studio — controls, presets, Motion Rack', () => {
   // The preset selector is now a compact dropdown, not a card gallery.
   const presetCard = (id) => document.querySelector(`.hg-preset-option[data-preset-id="${id}"]`);
 
-  test('the pendula preset library is filtered from PRESETS (5 presets — incl. Default)', () => {
-    const lib = window.Vectura.PresetLibraries.pendula;
-    expect(lib.length).toBe(5);
+  test('the five converted Pendula presets are in the harmonograph library', () => {
+    const lib = window.Vectura.PresetLibraries.harmonograph;
     expect(lib.map((p) => p.id)).toEqual(expect.arrayContaining([
-      'pendula-default', 'pendula-breathing-orbit', 'pendula-drift-star', 'pendula-tidal-lissajous', 'pendula-pulsing-web',
+      'harmonograph-pendula-classic', 'harmonograph-breathing-orbit', 'harmonograph-drift-star',
+      'harmonograph-tidal-lissajous', 'harmonograph-pulsing-web',
     ]));
-    expect(lib.every((p) => p.preset_system === 'pendula')).toBe(true);
+    expect(window.Vectura.PresetLibraries.pendula).toBeUndefined();
+    expect(lib.every((p) => p.preset_system === 'harmonograph')).toBe(true);
   });
 
-  test('pendula panel renders the preset dropdown, the virtual plotter, and the Motion Rack', () => {
+  test('harmonograph panel renders the preset dropdown, the virtual plotter, and the Motion Rack', () => {
     expect(document.querySelector('.hg-preset-dropdown-wrap')).toBeTruthy();
-    expect(presetCard('pendula-breathing-orbit')).toBeTruthy();
+    expect(presetCard('harmonograph-breathing-orbit')).toBeTruthy();
     expect(document.querySelector('.harmonograph-plotter')).toBeTruthy(); // reused live plotter
     expect(document.querySelector('.motion-rack')).toBeTruthy();
     expect(document.querySelector('.motion-add-lfo')).toBeTruthy();
   });
 
   test('applying a motion-bearing preset wires up a live patch (Breathing Orbit)', () => {
-    presetCard('pendula-breathing-orbit').click();
+    presetCard('harmonograph-breathing-orbit').click();
     const p = layer().params;
-    expect(p.preset).toBe('pendula-breathing-orbit');
+    expect(p.preset).toBe('harmonograph-breathing-orbit');
     expect(window.Vectura.HarmonographModulation.hasActiveEdges(p.motion)).toBe(true);
     expect(p.motion.edges[0].targetParamPath).toBe('pendulums.1.freq');
   });
 
-  test('every pendula preset evaluates to a real figure; motion ones actually evolve', () => {
+  test('every harmonograph preset evaluates to a real figure; motion ones actually evolve', () => {
     const core = window.Vectura.HarmonographCore;
     const mod = window.Vectura.HarmonographModulation;
-    window.Vectura.PresetLibraries.pendula.forEach((preset) => {
-      const params = { ...window.Vectura.ALGO_DEFAULTS.pendula, ...preset.params };
+    window.Vectura.PresetLibraries.harmonograph.forEach((preset) => {
+      const params = { ...window.Vectura.ALGO_DEFAULTS.harmonograph, ...preset.params };
       const { path } = core.evaluatePath(params, { sampleCap: 1200 });
       const xs = path.map((p) => p.x), ys = path.map((p) => p.y);
       expect(Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))).toBeGreaterThan(1);
@@ -76,7 +77,7 @@ describe('Pendula studio — controls, presets, Motion Rack', () => {
     });
   });
 
-  test('Motion Rack on a pendula layer: add LFO + assign creates an edge', () => {
+  test('Motion Rack on a harmonograph layer: add LFO + assign creates an edge', () => {
     document.querySelector('.motion-add-lfo').click();
     expect(layer().params.motion.sources.length).toBe(1);
     const tgt = document.querySelector('.motion-assign-target');
@@ -154,16 +155,16 @@ describe('Pendula studio — controls, presets, Motion Rack', () => {
     expect(layer().params.motion.edges[0].amount).toBe(originalAmount);
   });
 
-  test('Motion Rack: every control wears an info button keyed pendula.motion.*', () => {
+  test('Motion Rack: every control wears an info button keyed harmonograph.motion.*', () => {
     document.querySelector('.motion-add-lfo').click();
     const tgt = document.querySelector('.motion-assign-target');
     tgt.value = 'pendulums.0.freq';
     document.querySelector('.motion-assign-add').click();
 
-    const infoBtns = document.querySelectorAll('.motion-rack .info-btn[data-info^="pendula.motion."]');
+    const infoBtns = document.querySelectorAll('.motion-rack .info-btn[data-info^="harmonograph.motion."]');
     expect(infoBtns.length).toBeGreaterThan(0);
     const keys = new Set(Array.from(infoBtns).map((b) => b.dataset.info));
-    ['pendula.motion.rack', 'pendula.motion.addLfo', 'pendula.motion.shape', 'pendula.motion.targetParamPath']
+    ['harmonograph.motion.rack', 'harmonograph.motion.addLfo', 'harmonograph.motion.shape', 'harmonograph.motion.targetParamPath']
       .forEach((k) => expect(keys.has(k)).toBe(true));
   });
 
@@ -187,12 +188,18 @@ describe('Pendula studio — controls, presets, Motion Rack', () => {
     keys.forEach((k) => expect(INFO[k], `missing INFO entry for ${k}`).toBeTruthy());
   });
 
-  test('harmonograph is left untouched — no Motion Rack on a harmonograph layer', () => {
-    app.engine.addLayer('harmonograph');
-    app.ui.renderLayers();
-    app.ui.buildControls();
-    expect(document.querySelector('.motion-rack')).toBeNull();
-    // but its plotter still mounts
-    expect(document.querySelector('.harmonograph-plotter')).toBeTruthy();
+  test('an active LFO edge reaches the final algorithm output (motion is baked into the geometry)', () => {
+    const l = layer();
+    l.params.scale = 0.5;
+    l.params.motion = {
+      sources: [{ id: 's', shape: 'sine', syncMode: 'sync', rate: 1, depth: 1, phase: 0, polarity: 'bi', enabled: true }],
+      edges: [{ id: 'e', sourceId: 's', targetParamPath: 'scale', amount: 0.4 }],
+    };
+    app.engine.generate(l.id);
+    const withMotion = JSON.stringify(l.paths || l.sourcePaths);
+    l.params.motion = { sources: [], edges: [] };
+    app.engine.generate(l.id);
+    const without = JSON.stringify(l.paths || l.sourcePaths);
+    expect(withMotion).not.toBe(without);
   });
 });

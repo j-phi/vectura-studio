@@ -174,31 +174,6 @@
     params.trailBreaks = pickRandom(['none', 'sparse', 'regular', 'drop', 'dashes'], random) || 'drop';
   };
 
-  const applyLissajousBias = (params, random = Math.random) => {
-    const pickFreq = () => roundStep(randomInRange(1.8, 11.8, random), 0.1, 0.5, 12);
-    let freqX = pickFreq();
-    let freqY = pickFreq();
-
-    for (let i = 0; i < 12; i++) {
-      const diff = Math.abs(freqX - freqY);
-      const ratio = freqX > freqY ? freqX / Math.max(0.001, freqY) : freqY / Math.max(0.001, freqX);
-      if (diff >= 0.8 && ratio >= 1.12) break;
-      freqY = pickFreq();
-    }
-
-    if (Math.abs(freqX - freqY) < 0.8) {
-      freqY = clamp(freqX + 1.2, 0.5, 12);
-    }
-
-    params.freqX = freqX;
-    params.freqY = freqY;
-    params.resolution = roundStep(randomInRange(260, 780, random), 10, 50, 800);
-    params.phase = roundStep(randomInRange(0.4, 5.8, random), 0.1, 0, 6.28);
-    params.damping = roundStep(randomInRange(0.0002, 0.0035, random), 0.0001, 0, 0.01);
-    params.scale = roundStep(randomInRange(0.55, 1.1, random), 0.05, 0.2, 1.2);
-    params.closeLines = random() < 0.85;
-  };
-
   const applyHarmonographFamilyBias = (params, random = Math.random) => {
     if (!params || !Array.isArray(params.pendulums)) return;
 
@@ -373,11 +348,7 @@
       case 'rainfall':
         applyRainfallBias(layer.params, random);
         break;
-      case 'lissajous':
-        applyLissajousBias(layer.params, random);
-        break;
       case 'harmonograph':
-      case 'pendula':
         applyHarmonographFamilyBias(layer.params, random);
         break;
       default:
@@ -415,7 +386,7 @@
     defs.forEach((def) => {
       if (def.showIf && !def.showIf(layer.params)) return;
       if (def.randomize === false) return;
-      if ((layer.type === 'harmonograph' || layer.type === 'pendula') && def.id === 'showPendulumGuides') return;
+      if (layer.type === 'harmonograph' && def.id === 'showPendulumGuides') return;
       if (def.type === 'section' || def.type === 'file' || def.type === 'image' || def.type === 'svgImportButton') return;
       if (def.id && OUTPUT_CONTROL_KEYS.has(def.id)) return;
 

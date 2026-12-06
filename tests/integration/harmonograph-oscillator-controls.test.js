@@ -9,7 +9,7 @@ const FULL_STACK = {
 };
 
 /*
- * Pendula/harmonograph oscillator-card controls:
+ * Harmonograph oscillator-card controls:
  *   1. Pluck Pad — a drag-vector control that sets amplitude (length) and
  *      phase/release-direction (angle) for both axes at once.
  *   2. Advanced disclosure — the four numeric amp/phase controls live behind a
@@ -17,7 +17,7 @@ const FULL_STACK = {
  *   3. Per-param padlocks — a lock toggle next to each control that makes the
  *      dice/mutate (applyHarmonographFamilyBias) skip the locked param.
  */
-describe('Pendula oscillator controls — pluck pad, advanced disclosure, padlocks', () => {
+describe('Harmonograph oscillator controls — pluck pad, advanced disclosure, padlocks', () => {
   let runtime, window, document, app;
 
   beforeEach(async () => {
@@ -25,7 +25,7 @@ describe('Pendula oscillator controls — pluck pad, advanced disclosure, padloc
     ({ window, document } = runtime);
     window.app = new window.Vectura.App();
     app = window.app;
-    app.engine.addLayer('pendula');
+    app.engine.addLayer('harmonograph');
     app.ui.renderLayers();
     app.ui.buildControls();
   });
@@ -235,9 +235,9 @@ describe('Pendula oscillator controls — pluck pad, advanced disclosure, padloc
     expect(label.textContent.trim()).toBe('Release');
     const info = card.querySelector('.pendulum-pluck-pad .info-btn');
     expect(info).toBeTruthy();
-    expect(info.dataset.info).toBe('pendula.pluckPad');
+    expect(info.dataset.info).toBe('harmonograph.pluckPad');
     // and the info entry exists
-    expect(window.Vectura.UI.Modals.InfoModals.INFO['pendula.pluckPad']).toBeTruthy();
+    expect(window.Vectura.UI.Modals.InfoModals.INFO['harmonograph.pluckPad']).toBeTruthy();
   });
 
   test('an out-of-range inline value error names the allowed range', () => {
@@ -261,8 +261,8 @@ describe('Pendula oscillator controls — pluck pad, advanced disclosure, padloc
     const label = phasePad.querySelector('.pluck-pad-label .control-label');
     expect(label.textContent.trim()).toBe('Phase');
     const info = phasePad.querySelector('.info-btn');
-    expect(info.dataset.info).toBe('pendula.phasePad');
-    expect(window.Vectura.UI.Modals.InfoModals.INFO['pendula.phasePad']).toBeTruthy();
+    expect(info.dataset.info).toBe('harmonograph.phasePad');
+    expect(window.Vectura.UI.Modals.InfoModals.INFO['harmonograph.phasePad']).toBeTruthy();
   });
 
   test('the Phase pad sets phaseX/phaseY and leaves amplitude alone', () => {
