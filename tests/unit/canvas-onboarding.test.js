@@ -9,7 +9,7 @@ const load = () => loadFoundationModules([
 describe('canvas onboarding (w2 workflow)', () => {
   test('config offers exactly Draw, Write, Import and Start from algorithm', () => {
     const V = load();
-    expect(V.ONBOARDING.actions.map((a) => a.id)).toEqual(['draw', 'write', 'import', 'algorithm']);
+    expect(V.ONBOARDING.actions.map((a) => a.id)).toEqual(['algorithm', 'import', 'draw', 'write']);
     expect(V.ONBOARDING.actions.find((a) => a.id === 'algorithm').picker).toBe('algorithm'); // w3-start-algo
     expect(V.ONBOARDING.actions.find((a) => a.id === 'import').action).toBe('btn-import-svg');
     expect(V.ONBOARDING.actions.find((a) => a.id === 'write').tool).toBe('type');
