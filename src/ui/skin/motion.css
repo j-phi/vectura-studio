@@ -389,3 +389,17 @@ html[data-sp-motion="still"] .sp-hfx-glare::before, html[data-start-page-still] 
   transition: opacity 160ms ease, visibility 160ms ease;
 }
 /* === END ISO motion === */
+
+/* === algo-picker-pane motion === */
+.algo-body { transition: grid-template-columns 280ms ease; }
+.algo-edge { transition: width 280ms ease, background-color 150ms ease; }
+.algo-rail-body, .algo-rail-strip-label { transition: opacity 200ms ease, visibility 200ms ease; }
+.algo-picker.is-open .algo-pane { animation: algo-pane-in var(--motion-modal-enter-dur, 220ms) ease-out; }
+.algo-picker.is-open .algo-scrim { animation: algo-scrim-in var(--motion-modal-enter-dur, 220ms) ease-out; }
+@keyframes algo-pane-in { from { opacity: 0; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: none; } }
+@keyframes algo-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .algo-body, .algo-edge, .algo-rail-body, .algo-rail-strip-label { transition: none !important; }
+  .algo-picker.is-open .algo-pane, .algo-picker.is-open .algo-scrim { animation: none !important; }
+}
+/* === END algo-picker-pane motion === */

@@ -628,6 +628,7 @@
         plotterOptimize: SETTINGS.plotterOptimize,
         paletteId: SETTINGS.paletteId,
         layerBarPaletteId: SETTINGS.layerBarPaletteId,
+        recentAlgorithms: Array.isArray(SETTINGS.recentAlgorithms) ? SETTINGS.recentAlgorithms.slice(0, 5) : [],
         autoColorization: SETTINGS.autoColorization ? clone(SETTINGS.autoColorization) : null,
         autoColorizationCollapsed: SETTINGS.autoColorizationCollapsed,
         pensCollapsed: SETTINGS.pensCollapsed,
@@ -822,6 +823,11 @@
       SETTINGS.plotterOptimize = takeNumber('plotterOptimize', SETTINGS.plotterOptimize, 0, 100, { integer: true });
       SETTINGS.paletteId = takeSafeString('paletteId', SETTINGS.paletteId, 64);
       SETTINGS.layerBarPaletteId = takeSafeString('layerBarPaletteId', SETTINGS.layerBarPaletteId, 64);
+      // Recent algorithm types: plain identifiers only, bounded; the picker pane ignores any that are no longer valid.
+      if (Array.isArray(snapshot.recentAlgorithms)) {
+        SETTINGS.recentAlgorithms = snapshot.recentAlgorithms
+          .filter((t) => typeof t === 'string' && /^[A-Za-z0-9_]{1,48}$/.test(t)).slice(0, 5);
+      }
       if (snapshot.autoColorization && typeof snapshot.autoColorization === 'object' && !Array.isArray(snapshot.autoColorization)) {
         // Deep clone trusted as-is — schema is too freeform to enumerate here.
         // Risk surface is bounded: values are read by colorization logic that
