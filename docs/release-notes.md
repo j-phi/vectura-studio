@@ -4,7 +4,7 @@
 
 The full per-version history. A human-curated summary also lives in [CHANGELOG.md](../CHANGELOG.md).
 
-### 1.5.81 - Spirograph fix
+### 1.5.82 - Spirograph fix
 - **Spirograph Randomize.** Randomize always gives a closed curve (no more open tails or sparse meshes).
 - **Spirograph.** The draft preview keeps at least 12 samples per pen turn, so loops no longer show notches and steps on the edges. Final renders are unchanged.
 
