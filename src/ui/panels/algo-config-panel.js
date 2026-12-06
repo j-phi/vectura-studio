@@ -62,6 +62,14 @@
     { dx: '-6px',  dy: '-16px', color: 'rgba(56,189,248,0.9)',  delay: '0.05s' },
   ];
 
+  // Info button for a control def: explicit def.infoKey, else the derived '<type>.<id>' key
+  // when it exists in the copy table (Vectura.UI.infoButtonHtml, src/ui/modals/info-modals.js).
+  const infoBtnHtml = (type, def) => {
+    const fn = window.Vectura?.UI?.infoButtonHtml;
+    if (fn) return fn(type, def);
+    return def && def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+  };
+
   function fireRandSparks(x, y) {
     RAND_SPARKS.forEach(({ dx, dy, color, delay }) => {
       const s = document.createElement('span');
@@ -2358,7 +2366,7 @@
         return;
       }
       if (def.type === 'actionButton') {
-        const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+        const infoBtn = infoBtnHtml(layer.type, def);
         const wrapper = document.createElement('div');
         wrapper.className = 'mb-4';
         wrapper.innerHTML = `
@@ -2476,7 +2484,7 @@
         // kicks off its outline load (the layer re-renders when it lands).
         const Web = window.Vectura?.GoogleFonts;
         const builtins = def.builtins || [];
-        const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+        const infoBtn = infoBtnHtml(layer.type, def);
         const MAX_BROWSE = 80;    // unfiltered web list is capped — search to go deeper
         const MAX_RESULTS = 1000; // ceiling on a filtered web list (search reaches deep)
         const Stroke = window.Vectura?.StrokeFont;
@@ -2793,7 +2801,7 @@
         return;
       }
       if (def.type === 'image') {
-        const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+        const infoBtn = infoBtnHtml(layer.type, def);
         const div = document.createElement('div');
         div.className = 'mb-4';
         const idKey = def.idKey || `${def.id || 'image'}Id`;
@@ -3152,7 +3160,7 @@
           const afterCommit = () => { if (typeof onCommit === 'function') onCommit(); };
           const control = document.createElement('div');
           control.className = 'pendulum-control';
-          const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+          const infoBtn = infoBtnHtml(layer.type, def);
           const value = pendulum[def.key] ?? getPendulumDefault(idx, def.key);
           const defaultVal = getPendulumDefault(idx, def.key);
           control.innerHTML = controlHeaderHtml(def, infoBtn);
@@ -3180,7 +3188,7 @@
           const afterCommit = () => { if (typeof onCommit === 'function') onCommit(); };
           const control = document.createElement('div');
           control.className = 'pendulum-control';
-          const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+          const infoBtn = infoBtnHtml(layer.type, def);
           const value = pendulum[def.key] ?? getPendulumDefault(idx, def.key);
           const { min, max, step } = getDisplayConfig(def);
           const displayVal = clamp(toDisplayValue(def, value), min, max);
@@ -3409,7 +3417,7 @@
           control.className = 'noise-control';
           const value = modifier[def.key] ?? def.min ?? 0;
           if (modifier[def.key] === undefined) modifier[def.key] = value;
-          const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+          const infoBtn = infoBtnHtml(layer.type, def);
           control.innerHTML = controlHeaderHtml(def, infoBtn);
           // Live drag ('input') only refreshed the chip (component-owned now);
           // release/keyboard/chip-edit/dblclick-reset commit: history + regen.
@@ -3602,7 +3610,7 @@
           control.className = 'noise-control';
           const value = modifier[def.key] ?? def.min ?? 0;
           if (modifier[def.key] === undefined) modifier[def.key] = value;
-          const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+          const infoBtn = infoBtnHtml(layer.type, def);
           control.innerHTML = controlHeaderHtml(def, infoBtn);
           // Live drag ('input') only refreshed the chip (component-owned now);
           // release/keyboard/chip-edit/dblclick-reset commit: history + regen.
@@ -3795,7 +3803,7 @@
           control.className = 'noise-control';
           const value = shade[def.key] ?? def.min ?? 0;
           if (shade[def.key] === undefined) shade[def.key] = value;
-          const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+          const infoBtn = infoBtnHtml(layer.type, def);
           control.innerHTML = controlHeaderHtml(def, infoBtn);
           // Same contract as buildModifierRangeControl: commit on release only.
           // dblclick-reset targets the param's TRUE default — the value a
@@ -3824,7 +3832,7 @@
         const buildShadingAngleControl = (shade, def) => {
           const control = document.createElement('div');
           control.className = 'noise-control';
-          const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+          const infoBtn = infoBtnHtml(layer.type, def);
           const value = shade[def.key] ?? def.min ?? 0;
           if (shade[def.key] === undefined) shade[def.key] = value;
           const { min, max, step } = getDisplayConfig(def);
@@ -3859,7 +3867,7 @@
         const buildShadingSelect = (shade, def, options) => {
           const control = document.createElement('div');
           control.className = 'noise-control';
-          const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+          const infoBtn = infoBtnHtml(layer.type, def);
           let value = shade[def.key];
           if (value === undefined || value === null) {
             value = options[0]?.value;
@@ -4127,7 +4135,7 @@
       let val = layer.params[def.id];
       const div = document.createElement('div');
       div.className = 'mb-4';
-      const infoBtn = def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : '';
+      const infoBtn = infoBtnHtml(layer.type, def);
       const statsText = () => {
         const stats = layer.stats || {};
         const rawLines = stats.rawLines ?? layer.paths?.length ?? 0;
@@ -4149,6 +4157,7 @@
         let gestureOpen = false;
         UI.FalloffBlock.legacy.mount(host, {
           kind,
+          infoType: layer.type,
           getParams: () => layer.params,
           onWrite: (partial, { commit }) => {
             if (!gestureOpen && this.app.pushHistory) this.app.pushHistory();
