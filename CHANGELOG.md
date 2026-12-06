@@ -21,7 +21,7 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 #### Changed
 - **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
 
-### Noise stacks hide controls with no effect (w5)
+### Noise stacks hide controls with no effect (v1.5.80)
 
 #### Changed
 - **Noise stack Freq on Image.** Freq is no longer hidden for the Image noise type, because it scales the image coordinates. It is labelled "Scale" there. Octaves, Lacunarity and Gain were already visible for Fractal in the Flowfield, Grid, Phylla and Petalis drift racks; the drift test now proves every sampler reads them.
