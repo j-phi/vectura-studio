@@ -114,7 +114,7 @@
     polyhedron:
       'Draws polyhedral (or imported STL) face bands, edges, and vertex rings with front-face culling, opaque pruning, dashed hidden-line styling, and orthographic or perspective projection.',
     topoform:
-      'Builds primitive 3D meshes — sphere, torus, cube, cone, ellipsoid, cylinder, capsule, pyramid, superellipsoid, torus knot, or an imported STL — and renders them as projected wireframes or plane-sliced topographic contours, with curve smoothing and orthographic or perspective view.',
+      'Builds primitive 3D meshes — sphere, torus, cube, cone, ellipsoid, cylinder, capsule, pyramid, superellipsoid, torus knot, or an imported STL — and renders them as projected wireframes, plane-sliced topographic contours, or ring lines that follow the surface grid (cube and STL fall back to contours), with curve smoothing and orthographic or perspective view.',
     scene3d:
       'A 3D scene turned into plotter-ready line art. Add shapes, a light and a ground, pose the camera, and the scene draws clean outlines with hidden lines removed: silhouette, boundary and crease edges plus hatching, each assignable to its own pen.',
     object3d:

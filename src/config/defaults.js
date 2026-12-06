@@ -2953,6 +2953,11 @@
       smoothing: 0,
       simplify: 0,
       curves: false,
+      // Mesh modifier stack (Scene3D.Mesh.applyModifiers): displace, lobes, twist, bend, taper, transform. Empty = off.
+      meshModifiers: [],
+      // Ring Lines render mode: which grid iso-lines to draw ('u' | 'v' | 'both') and every Nth one.
+      ringFamily: 'u',
+      ringStride: 1,
     },
     // 3D Scene Studio (Phase 1) — CONTRACT A schema. The whole scene lives
     // JSON-safe in layer.params and regenerates from it; sceneVersion keys the

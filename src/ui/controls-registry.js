@@ -3511,8 +3511,22 @@
         { value: 'contours', label: 'Contours' },
         { value: 'wireframe', label: 'Wireframe' },
         { value: 'triangleMesh', label: 'Triangle Mesh' },
+        { value: 'rings', label: 'Ring Lines' },
       ],
     },
+    // Ring Lines draws the iso-lines of the primitive's parametric grid. Cube and STL meshes have no grid and draw Contours instead.
+    {
+      id: 'ringFamily',
+      label: 'Ring Family',
+      type: 'select',
+      options: [
+        { value: 'u', label: 'Around the tube (u)' },
+        { value: 'v', label: 'Around the loop (v)' },
+        { value: 'both', label: 'Both' },
+      ],
+      showIf: (p) => p.renderMode === 'rings',
+    },
+    { id: 'ringStride', label: 'Ring Stride', type: 'range', min: 1, max: 8, step: 1, showIf: (p) => p.renderMode === 'rings', livePreview: true },
     // Randomize cap: pyramid at detail 61 with hatching took 10 s (219 s under jsdom); 32 stays near a second.
     { id: 'primitiveDetail', label: 'Primitive Detail', type: 'range', min: 4, max: 100, step: 1, randomMax: 32, livePreview: true },
     { id: 'primitiveScaleX', label: 'Scale X', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
@@ -3520,7 +3534,7 @@
     { id: 'primitiveScaleZ', label: 'Scale Z', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'simplifyMesh', label: 'Simplify Mesh', type: 'range', min: 0, max: 1, step: 0.05, livePreview: true },
     { type: 'section', label: 'Contours' },
-    { id: 'lineCount', label: 'Line Count', type: 'range', min: 2, max: 80, step: 1, showIf: (p) => p.renderMode !== 'wireframe' && p.renderMode !== 'triangleMesh', livePreview: true },
+    { id: 'lineCount', label: 'Line Count', type: 'range', min: 2, max: 80, step: 1, showIf: (p) => p.renderMode !== 'wireframe' && p.renderMode !== 'triangleMesh' && (p.renderMode !== 'rings' || p.sourceMode === 'cube' || p.sourceMode === 'stlMesh'), livePreview: true },
     // UX7: the cutting-plane rotation wraps around a full circle, so the angle
     // dial fits better than a linear slider. (The view Rotate X/Y/Z are
     // separate controls owned elsewhere and intentionally left as ranges.)
