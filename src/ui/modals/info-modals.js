@@ -388,6 +388,18 @@
       title: 'Allow Floating Blocks',
       description: 'Off: every block is connected to the ground by touching faces. Erosion and Band Shift remove any block that would hang in the air. On: those blocks stay and float.',
     },
+    'isoVoxel.perFaceSpacing': {
+      title: 'Per-Face Spacing',
+      description: 'Off: every group uses Hatch Spacing. On: Top, Left, Right and Shadow each get their own line spacing. Tone still thins the lines of a face group.',
+    },
+    'isoVoxel.fillStyle': {
+      title: 'Face Fill Style',
+      description: 'Hatch draws the native isometric line lattice. Any other style comes from the shared fill library (the same list as the paint bucket) and fills the exact visible area of this group.',
+    },
+    'isoVoxel.cross': {
+      title: 'Cross-Hatch',
+      description: 'Adds a second pass of lines at 90 degrees to this group. For library fill styles, only line styles such as Wave take the second pass.',
+    },
     'isoVoxel.lightAzimuth': {
       title: 'Light Direction',
       description: 'Where the light comes from on screen. 0 is the top of the page, 90 is the right, 180 is the bottom, 270 is the left. The dial pin points toward the light.',

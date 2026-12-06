@@ -46,7 +46,7 @@
     /* end w2-gen-d */
     /* w3-gen-d */
     isoVoxel:
-      'An isometric field of blocks from noise, a radial tower or nested rooms, with erosion holes and band shift. Hidden faces are cut by painter order. Each face class gets its own pen and hatch angle, or one shared screen hatch, plus a long cast shadow on the ground.',
+      'An isometric field of blocks from noise, a radial tower or nested rooms, with erosion holes and band shift. Hidden faces are cut by painter order. Each face class gets its own pen and hatch angle, or one shared screen hatch, plus a long cast shadow on the ground. Each face group (top, left, right, shadow) can have its own spacing, cross-hatch and fill style from the shared fill library.',
     /* end w3-gen-d */
     /* w3-gen-e */
     conformal:

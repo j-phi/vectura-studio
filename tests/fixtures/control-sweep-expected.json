@@ -63,6 +63,7 @@
   },
   "isoVoxel": {
    "checkbox:Allow Floating Blocks#0": "the default noise field has no unsupported blocks, so allowing them changes nothing until Erosion or Band Shift is on",
+   "checkbox:Per-Face Spacing#0": "the four group spacings default to the Hatch Spacing value, so switching it on only changes output once a group spacing moves",
    "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
    "range:Simplify#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
    "select:Right Face Tone#0": "light azimuth 135 shades every right face already",

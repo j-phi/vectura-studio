@@ -2424,7 +2424,7 @@
           "mode": "radial",
           "clipShape": "circle",
           "terraceStep": 2,
-          "crossHatch": "shaded",
+          "shadowCross": true,
           "gridSize": 16,
           "maxHeight": 10
         }

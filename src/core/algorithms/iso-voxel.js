@@ -167,7 +167,24 @@
     const heightJitter = clamp(num(p.heightJitter, 0), 0, 1);
     const hatchJitter = clamp(num(p.hatchJitter, 0), 0, 45);
     const floatingBlocks = p.floatingBlocks === true;
+    // Legacy Cross-Hatch select: 'all' crosses every group, 'shaded' crosses the shadow overlay. Per-group checkboxes add to it.
     const crossHatch = ['off', 'shaded', 'all'].includes(p.crossHatch) ? p.crossHatch : 'off';
+    const crossOf = {
+      top: p.topCross === true || crossHatch === 'all',
+      left: p.leftCross === true || crossHatch === 'all',
+      right: p.rightCross === true || crossHatch === 'all',
+      shadow: p.shadowCross === true || crossHatch !== 'off',
+    };
+    // Fill style per group: 'hatch' is the native lattice hatch; any other value runs the shared pattern-fill library.
+    const styleOf = {};
+    ['top', 'left', 'right', 'shadow'].forEach((g) => {
+      const v = p[`${g}FillStyle`];
+      styleOf[g] = typeof v === 'string' && v && v !== 'hatch' && v !== 'none' ? v : 'hatch';
+    });
+    const patternGen = Vectura.AlgorithmRegistry._generatePatternFillPaths;
+    const PC = (typeof window !== 'undefined' && (window.polygonClipping || window.PolygonClipping)) || null;
+    if (typeof patternGen !== 'function') Object.keys(styleOf).forEach((g) => { styleOf[g] = 'hatch'; });
+    if (!PC) styleOf.shadow = 'hatch'; // the shadow region needs polygon booleans
 
     // Noise: the shared Noise Rack stack, or a plain hashed value noise when the rack is unavailable.
     const NoiseRack = Vectura.NoiseRack;
@@ -418,27 +435,42 @@
     const AXIS = { top: 2, left: 1, right: 0 };
     const formShadow = {};
     ['top', 'left', 'right'].forEach((cls) => { formShadow[cls] = shadeFaces && L[AXIS[cls]] <= 0.02; });
-    const shadowCross = crossHatch !== 'off';
-    const baseCross = crossHatch === 'all';
+    // Base spacing per group: the group slider when Per-Face Spacing is on, else the shared Hatch Spacing.
+    const perFaceSpacing = p.perFaceSpacing === true;
+    const SP_LABEL = { top: 'Top Spacing', left: 'Left Spacing', right: 'Right Spacing', shadow: 'Shadow Spacing' };
+    const baseSp = {};
+    ['top', 'left', 'right', 'shadow'].forEach((g) => { baseSp[g] = perFaceSpacing ? clamp(num(p[`${g}Spacing`], spacing0), 0.3, 8) : spacing0; });
 
-    // Path budget: raise spacing (never an empty result) and name the slider.
+    // Path budget: raise spacing (never an empty result) and name the slider. One factor scales every group.
     const cellMm = S;
     // Lines merge across coplanar faces now: measured paths / raw per-face estimate is 0.12 to 0.8 (0.2 to 0.35 near the budget).
     const MERGE_FACTOR = 0.45;
-    const estLines = (sp) => {
-      const per = (cellMm * 1.2) / sp;
-      return MERGE_FACTOR * faces.reduce((s, f) => {
-        let t = classFill[f.cls] ? (per / TONE_EVERY[classFill[f.cls]]) * (baseCross ? 2 : 1) : 0;
-        if (shadeFaces) t += per * (formShadow[f.cls] ? 1 : 0.25) * (shadowCross ? 2 : 1);
-        return s + t;
-      }, 0) + faces.length * 0.9 * MERGE_FACTOR;
+    const estGroups = (mult) => {
+      const est = { top: 0, left: 0, right: 0, shadow: 0 };
+      faces.forEach((f) => {
+        const g = f.cls;
+        if (styleOf[g] === 'hatch' && classFill[g]) est[g] += MERGE_FACTOR * ((cellMm * 1.2) / (baseSp[g] * mult) / TONE_EVERY[classFill[g]]) * (crossOf[g] ? 2 : 1);
+        if (shadeFaces && styleOf.shadow === 'hatch') est.shadow += MERGE_FACTOR * ((cellMm * 1.2) / (baseSp.shadow * mult)) * (formShadow[g] ? 1 : 0.25) * (crossOf.shadow ? 2 : 1);
+      });
+      return est;
     };
-    let spacing = spacing0;
-    const est0 = estLines(spacing);
+    const estLines = (mult) => {
+      const e = estGroups(mult);
+      return e.top + e.left + e.right + e.shadow + faces.length * 0.9 * MERGE_FACTOR;
+    };
+    let budgetMult = 1;
+    const est0 = estLines(1);
     if (est0 > MAX_PATHS) {
-      spacing = spacing0 * Math.min(6, est0 / MAX_PATHS);
-      notice = { control: 'hatchSpacing', message: `Isometric Voxel Field would draw about ${Math.round(est0)} lines; Hatch Spacing was raised to ${spacing.toFixed(1)} mm. Raise Hatch Spacing or lower Grid Size.` };
+      budgetMult = Math.min(6, est0 / MAX_PATHS);
+      const parts = estGroups(1);
+      const top = ['top', 'left', 'right', 'shadow'].reduce((a, g) => (parts[g] > parts[a] ? g : a), 'top');
+      const control = perFaceSpacing ? `${top}Spacing` : 'hatchSpacing';
+      const label = perFaceSpacing ? SP_LABEL[top] : 'Hatch Spacing';
+      const shown = (baseSp[perFaceSpacing ? top : 'top'] * budgetMult).toFixed(1);
+      notice = { control, message: `Isometric Voxel Field would draw about ${Math.round(est0)} lines; ${perFaceSpacing ? 'every group spacing was raised, ' + label + ' is now ' : 'Hatch Spacing was raised to '}${shown} mm. Raise ${label} or lower Grid Size.` };
     }
+    const spacingOf = {};
+    ['top', 'left', 'right', 'shadow'].forEach((g) => { spacingOf[g] = baseSp[g] * budgetMult; });
 
     const pens = resolvePens();
     const penOf = (key) => {
@@ -492,7 +524,7 @@
     // Hatch one region on the global line lattice of an angle: lines at (k + phase) * spacing, only every
     // `every`-th k. region = convex polys (lattice triangles or hulls), optionally cut to the union of
     // `pieces` (convex polys) and minus the union of `minus` (convex polys). Each line is one merged interval list.
-    const hatchRegion = (region, angDeg, phase, every, meta, penId, pieces, minus) => {
+    const hatchRegion = (region, angDeg, phase, every, meta, penId, pieces, minus, spacing) => {
       if (!region.length) return;
       const ang = angDeg * DEG;
       const dx = Math.cos(ang);
@@ -567,7 +599,7 @@
     // ---- base face hatch: every visible face of a class draws the class tone ------------------------------------
     const baseGroups = new Map();
     faces.forEach((f) => {
-      if (!f.vis.length || !classFill[f.cls]) return;
+      if (!f.vis.length || !classFill[f.cls] || styleOf[f.cls] !== 'hatch') return;
       const clsIdx = f.cls === 'top' ? 0 : f.cls === 'left' ? 1 : 2;
       const jit = hatchJitter > 0 ? hatchJitter * (hash3(f.x, f.y, f.z * 3 + clsIdx, seed + 31) * 2 - 1) : 0;
       const ang = angleOf[f.cls] + jit;
@@ -579,8 +611,8 @@
     baseGroups.forEach((g) => {
       const every = TONE_EVERY[classFill[g.cls]];
       const meta = { kind: 'hatch', face: g.cls, shaded: formShadow[g.cls] };
-      hatchRegion(g.tris, g.ang, 0, every, meta, penIds[g.cls]);
-      if (baseCross) hatchRegion(g.tris, g.ang + 90, 0, every, { ...meta, cross: true }, penIds[g.cls]);
+      hatchRegion(g.tris, g.ang, 0, every, meta, penIds[g.cls], null, null, spacingOf[g.cls]);
+      if (crossOf[g.cls]) hatchRegion(g.tris, g.ang + 90, 0, every, { ...meta, cross: true }, penIds[g.cls], null, null, spacingOf[g.cls]);
     });
 
     // ---- edges: a lattice edge is drawn where its two triangles differ in plane (or face meets ground) ---------
@@ -650,9 +682,14 @@
     // ---- one shadow treatment: an overlay of the shadow family on top of the base hatch -----------------------------
     // Lines at the shadow angle, spacing = hatch spacing, lattice shifted half a spacing so a shadow at a face's own
     // angle doubles the density instead of repeating its lines.
-    const shadowPass = (region, meta, pieces, minus) => {
-      hatchRegion(region, angleOf.shadow, 0.5, 1, meta, penIds.shadow, pieces, minus);
-      if (shadowCross) hatchRegion(region, angleOf.shadow + 90, 0.5, 1, { ...meta, cross: true }, penIds.shadow, pieces, minus);
+    const shadowJobs = [];
+    const shadowPass = (region, meta, pieces, minus, ents) => {
+      if (styleOf.shadow !== 'hatch') {
+        shadowJobs.push({ region, meta, pieces, minus, ents });
+        return;
+      }
+      hatchRegion(region, angleOf.shadow, 0.5, 1, meta, penIds.shadow, pieces, minus, spacingOf.shadow);
+      if (crossOf.shadow) hatchRegion(region, angleOf.shadow + 90, 0.5, 1, { ...meta, cross: true }, penIds.shadow, pieces, minus, spacingOf.shadow);
     };
 
     // Ground cast shadow: per-column hulls on z = 0, cut by every triangle that shows a face.
@@ -687,7 +724,7 @@
       }
       const covered = [];
       visMap.forEach((e) => covered.push(triPoly(e)));
-      shadowPass(hulls, { kind: 'shadow', on: 'ground' }, null, covered);
+      shadowPass(hulls, { kind: 'shadow', on: 'ground' }, null, covered, null);
     }
 
     // Form shadow: whole classes turned away from the light (merged per coplanar plane).
@@ -697,10 +734,10 @@
         if (!formShadow[f.cls] || !f.vis.length) return;
         const key = `${f.cls}|${f.plane}`;
         let g = formGroups.get(key);
-        if (!g) formGroups.set(key, (g = { cls: f.cls, tris: [] }));
-        f.vis.forEach((e) => g.tris.push(triPoly(e)));
+        if (!g) formGroups.set(key, (g = { cls: f.cls, tris: [], ents: [] }));
+        f.vis.forEach((e) => { g.tris.push(triPoly(e)); g.ents.push(e); });
       });
-      formGroups.forEach((g) => shadowPass(g.tris, { kind: 'shadow', on: g.cls }, null, null));
+      formGroups.forEach((g) => shadowPass(g.tris, { kind: 'shadow', on: g.cls }, null, null, g.ents));
     }
 
     // Cast shadow on lit faces (exact): for each occluding voxel, its corners are projected along -L onto the face
@@ -811,8 +848,223 @@
           })));
         });
         if (!pieces.length) return;
-        shadowPass(f.vis.map(triPoly), { kind: 'shadow', on: f.cls }, pieces, null);
+        shadowPass(f.vis.map(triPoly), { kind: 'shadow', on: f.cls }, pieces, null, f.vis);
       });
+    }
+
+
+    // ---- shared pattern-fill library: per group Fill Style other than the native hatch ------------------------------
+    // Regions are exact screen-space rings (even-odd). A face class: the union of its visible lattice triangles, found
+    // by cancelling shared directed edges (integer lattice, no polygon library). The shadow group: the union of the
+    // form-shadow triangles, the cast pieces on lit faces and the ground shadow, with the vendored polygon-clipping.
+    const LINE_LIKE = new Set(['wave', 'wavelines', 'zigzag', 'meander']);
+    const SPACING_STYLES = new Set(['hatch', 'vhatch', 'dhatch45', 'dhatch135', 'crosshatch', 'xcrosshatch', 'wave', 'wavelines', 'zigzag', 'stipple', 'dots', 'grid', 'meander', 'polygonal', 'triaxial', 'scribble']);
+    const libDensity = (style, mm) => {
+      // Mirrors the pattern engine's slider semantics: spacing fills read 16 / density mm, spiral reads 1 / density mm.
+      if (SPACING_STYLES.has(style)) return 16 / mm;
+      if (style === 'spiral') return 1 / mm;
+      if (style === 'contour') return clamp(Math.round(5.6 / mm), 3, 16);
+      if (style === 'radial') return clamp(2 / mm, 0.5, 8);
+      return 16 / mm;
+    };
+    const closeRingXY = (ring) => ring.map((q) => [q.x, q.y]).concat([[ring[0].x, ring[0].y]]);
+    const latticeRings = (ents) => {
+      const edges = new Map();
+      ents.forEach(({ t, u, w }) => {
+        const A = [u, w];
+        const B = [u, w + 2];
+        const C = [t === 0 ? u + 1 : u - 1, w + 1];
+        const ring = t === 0 ? [A, C, B] : [A, B, C];
+        for (let i = 0; i < 3; i++) {
+          const a = ring[i];
+          const b = ring[(i + 1) % 3];
+          const rk = `${b[0]},${b[1]}>${a[0]},${a[1]}`;
+          if (edges.has(rk)) edges.delete(rk);
+          else edges.set(`${a[0]},${a[1]}>${b[0]},${b[1]}`, { a, b, used: false });
+        }
+      });
+      const out = new Map();
+      edges.forEach((e) => {
+        const k = `${e.a[0]},${e.a[1]}`;
+        const list = out.get(k);
+        if (list) list.push(e);
+        else out.set(k, [e]);
+      });
+      const rings = [];
+      edges.forEach((start) => {
+        if (start.used) return;
+        const pts = [];
+        let e = start;
+        while (e) {
+          e.used = true;
+          pts.push(e.a);
+          const next = out.get(`${e.b[0]},${e.b[1]}`);
+          e = next ? next.find((x) => !x.used) : null;
+        }
+        const keep = pts.filter((q, i) => {
+          const a = pts[(i + pts.length - 1) % pts.length];
+          const b = pts[(i + 1) % pts.length];
+          return (q[0] - a[0]) * (b[1] - q[1]) - (q[1] - a[1]) * (b[0] - q[0]) !== 0;
+        });
+        if (keep.length >= 3) rings.push(keep.map(([u, w]) => latPt(u, w)));
+      });
+      return rings;
+    };
+    const ringsToMP = (rings) => (rings.length ? PC.xor(...rings.map((r) => [[closeRingXY(r)]])) : []);
+    const mpToRings = (mp) => {
+      const out = [];
+      (mp || []).forEach((poly) => poly.forEach((ring) => {
+        const r = ring.slice(0, -1).map(([x, y]) => ({ x, y }));
+        if (r.length >= 3) out.push(r);
+      }));
+      return out;
+    };
+    const polyMP = (poly) => [[closeRingXY(poly.pts)]];
+    const clipPathToPage = (pts) => {
+      const out = [];
+      // A dot is a zero-length path: keep it whole when it sits inside the page.
+      if (pts.every((q) => q.x === pts[0].x && q.y === pts[0].y)) {
+        const q = pts[0];
+        return q.x >= rectPoly.minX && q.x <= rectPoly.maxX && q.y >= rectPoly.minY && q.y <= rectPoly.maxY ? [pts] : [];
+      }
+      let cur = null;
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const l = Math.hypot(b.x - a.x, b.y - a.y);
+        if (l < 1e-9) continue;
+        const dx = (b.x - a.x) / l;
+        const dy = (b.y - a.y) / l;
+        const r = clipS(a.x, a.y, dx, dy, rectPoly, 0, l, 0);
+        if (!r) { cur = null; continue; }
+        const p0 = { x: a.x + dx * r[0], y: a.y + dy * r[0] };
+        const p1 = { x: a.x + dx * r[1], y: a.y + dy * r[1] };
+        if (cur && r[0] <= 1e-9) cur.push(p1);
+        else {
+          cur = [p0, p1];
+          out.push(cur);
+        }
+        if (r[1] < l - 1e-9) cur = null;
+      }
+      return out;
+    };
+    // One library call (plus a +90 degree pass for line styles when cross is on) over a set of even-odd rings.
+    const libEmit = (out, style, rings, angle, mm, shift, meta, penId, cross) => {
+      if (!rings.length) return;
+      const passes = cross && LINE_LIKE.has(style) ? [[angle, meta], [angle + 90, { ...meta, cross: true }]] : [[angle, meta]];
+      passes.forEach(([ang, mt]) => {
+        const a = ang * DEG;
+        const fill = {
+          fillType: style,
+          regions: rings,
+          density: libDensity(style, mm),
+          angle: ang,
+          shiftX: shift ? -Math.sin(a) * mm * 0.5 : 0,
+          shiftY: shift ? Math.cos(a) * mm * 0.5 : 0,
+          penWidth: 0.3,
+        };
+        let res = [];
+        try {
+          res = patternGen(fill) || [];
+        } catch (err) {
+          res = [];
+        }
+        res.forEach((pts) => {
+          if (!Array.isArray(pts) || pts.length < 2) return;
+          clipPathToPage(pts).forEach((piece) => {
+            piece.meta = { algorithm: 'isoVoxel', ...mt, fillStyle: style };
+            if (penId) piece.meta.penId = penId;
+            out.push(piece);
+          });
+        });
+      });
+    };
+    // Shadow regions per target (ground, top, left, right): union of the recorded jobs, exact where polygon-clipping holds.
+    const shadowBuckets = () => {
+      const buckets = new Map();
+      const add = (on, mp) => {
+        if (!mp || !mp.length) return;
+        if (!buckets.has(on)) buckets.set(on, []);
+        buckets.get(on).push(mp);
+      };
+      const loose = new Map(); // on -> rings to hatch one by one when a boolean fails
+      const addLoose = (on, rings) => {
+        if (!loose.has(on)) loose.set(on, []);
+        loose.get(on).push(...rings);
+      };
+      let silhouette = null;
+      shadowJobs.forEach((job) => {
+        const on = job.meta.on;
+        try {
+          if (on === 'ground') {
+            if (!silhouette) {
+              const all = [];
+              visMap.forEach((e) => all.push(e));
+              silhouette = ringsToMP(latticeRings(all));
+            }
+            const hullsMP = PC.union(...job.region.map(polyMP));
+            add(on, silhouette.length ? PC.difference(hullsMP, silhouette) : hullsMP);
+          } else if (!job.pieces) {
+            add(on, ringsToMP(latticeRings(job.ents)));
+          } else {
+            const faceMP = PC.union(...job.region.map(polyMP));
+            add(on, PC.intersection(faceMP, PC.union(...job.pieces.map(polyMP))));
+          }
+        } catch (err) {
+          addLoose(on, on === 'ground' ? job.region.map((q) => q.pts) : job.pieces ? job.pieces.map((q) => q.pts) : latticeRings(job.ents));
+        }
+      });
+      const result = [];
+      const ons = new Set([...buckets.keys(), ...loose.keys()]);
+      ons.forEach((on) => {
+        let rings = null;
+        let separate = loose.get(on) || [];
+        const mps = buckets.get(on) || [];
+        if (mps.length) {
+          try {
+            rings = mpToRings(PC.union(...mps));
+          } catch (err) {
+            separate = separate.concat(mpToRings(mps.reduce((acc, mp) => acc.concat(mp), [])));
+          }
+        }
+        result.push({ on, rings: rings || [], separate });
+      });
+      return result;
+    };
+    const buildLib = (mult) => {
+      const out = [];
+      ['top', 'left', 'right'].forEach((cls) => {
+        if (styleOf[cls] === 'hatch' || !classFill[cls]) return;
+        const ents = [];
+        faces.forEach((f) => { if (f.cls === cls) f.vis.forEach((e) => ents.push(e)); });
+        if (!ents.length) return;
+        const mm = spacingOf[cls] * mult * TONE_EVERY[classFill[cls]];
+        libEmit(out, styleOf[cls], latticeRings(ents), angleOf[cls], mm, false, { kind: 'hatch', face: cls, shaded: formShadow[cls] }, penIds[cls], crossOf[cls]);
+      });
+      if (styleOf.shadow !== 'hatch' && shadowJobs.length) {
+        shadowBuckets().forEach(({ on, rings, separate }) => {
+          const meta = { kind: 'shadow', on };
+          const mm = spacingOf.shadow * mult;
+          libEmit(out, styleOf.shadow, rings, angleOf.shadow, mm, true, meta, penIds.shadow, crossOf.shadow);
+          separate.forEach((ring) => libEmit(out, styleOf.shadow, [ring], angleOf.shadow, mm, true, meta, penIds.shadow, crossOf.shadow));
+        });
+      }
+      return out;
+    };
+    if (['top', 'left', 'right', 'shadow'].some((g) => styleOf[g] !== 'hatch')) {
+      let lib = buildLib(1);
+      const room = Math.max(200, MAX_PATHS - paths.length);
+      if (lib.length > room) {
+        const before = lib.length;
+        const factor = Math.min(6, before / room);
+        lib = buildLib(factor);
+        const lead = ['top', 'left', 'right', 'shadow'].find((g) => styleOf[g] !== 'hatch') || 'top';
+        notice = {
+          control: perFaceSpacing ? `${lead}Spacing` : 'hatchSpacing',
+          message: `Isometric Voxel Field fill styles would draw about ${before} paths; spacing was raised by ${factor.toFixed(1)}x. Raise ${perFaceSpacing ? SP_LABEL[lead] : 'Hatch Spacing'} or lower Grid Size.`,
+        };
+      }
+      lib.forEach((q) => paths.push(q));
     }
 
     Object.defineProperty(paths, 'projection', { value: { S, ox, oy }, enumerable: false, configurable: true, writable: true });

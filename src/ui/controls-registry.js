@@ -2814,6 +2814,10 @@
 
   /* w3-gen-d */
   const ISO_PENS = [{ value: 1, label: 'Pen 1' }, { value: 2, label: 'Pen 2' }, { value: 3, label: 'Pen 3' }, { value: 4, label: 'Pen 4' }];
+  // Fill styles come from the shared paint-bucket list (fill-control-surface.js loads first) plus the Fills B types.
+  const ISO_FILL_STYLES = (window.Vectura.UI?.FillControlSurface?.FILL_TYPE_OPTIONS || [{ value: 'hatch', label: 'Hatch' }])
+    .filter((o) => o.value !== 'none')
+    .concat(window.Vectura.FILLS_B_CONFIG?.TYPE_OPTIONS || []);
   const ISO_FILLS = [{ value: 0, label: 'Outline Only' }, { value: 1, label: 'Light (every 3rd line)' }, { value: 2, label: 'Medium (every 2nd line)' }, { value: 3, label: 'Full' }];
   CONTROL_DEFS.isoVoxel = [
     { type: 'section', label: 'Blocks' },
@@ -2862,16 +2866,19 @@
         { value: 'shared', label: 'Shared Screen Hatch' },
       ],
     },
-    { id: 'hatchSpacing', label: 'Hatch Spacing', type: 'range', min: 0.3, max: 8, step: 0.1, displayUnit: 'mm', randomMin: 0.8, randomMax: 2.5, livePreview: true },
+    { id: 'hatchSpacing', label: 'Hatch Spacing', type: 'range', min: 0.3, max: 8, step: 0.1, displayUnit: 'mm', randomMin: 0.8, randomMax: 2.5, showIf: (p) => p.perFaceSpacing !== true, livePreview: true },
+    { id: 'perFaceSpacing', label: 'Per-Face Spacing', type: 'checkbox', infoKey: 'isoVoxel.perFaceSpacing' },
     { id: 'sharedAngle', label: 'Shared Hatch Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode === 'shared', livePreview: true },
-    { id: 'topAngle', label: 'Top Face Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
-    { id: 'leftAngle', label: 'Left Face Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
-    { id: 'rightAngle', label: 'Right Face Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
-    { id: 'topFill', label: 'Top Face Tone', type: 'select', options: ISO_FILLS },
-    { id: 'leftFill', label: 'Left Face Tone', type: 'select', options: ISO_FILLS },
-    { id: 'rightFill', label: 'Right Face Tone', type: 'select', options: ISO_FILLS },
     { id: 'shadeFaces', label: 'Full Tone for Faces in Shadow', type: 'checkbox' },
     { id: 'outline', label: 'Draw Edges', type: 'checkbox' },
+    ...[['top', 'Top Face'], ['left', 'Left Face'], ['right', 'Right Face']].flatMap(([g, name]) => [
+      { type: 'section', label: name },
+      { id: `${g}FillStyle`, label: `${name} Fill`, type: 'select', options: ISO_FILL_STYLES, infoKey: 'isoVoxel.fillStyle' },
+      { id: `${g}Angle`, label: `${name} Angle`, type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
+      { id: `${g}Fill`, label: `${name} Tone`, type: 'select', options: ISO_FILLS },
+      { id: `${g}Spacing`, label: `${name} Spacing`, type: 'range', min: 0.3, max: 8, step: 0.1, displayUnit: 'mm', showIf: (p) => p.perFaceSpacing === true, livePreview: true },
+      { id: `${g}Cross`, label: `Cross-Hatch ${g.charAt(0).toUpperCase() + g.slice(1)} Faces`, type: 'checkbox', infoKey: 'isoVoxel.cross' },
+    ]),
     { type: 'section', label: 'Pens' },
     { id: 'topPen', label: 'Top Face Pen', type: 'select', options: ISO_PENS },
     { id: 'leftPen', label: 'Left Face Pen', type: 'select', options: ISO_PENS },
@@ -2882,7 +2889,11 @@
     { id: 'castShadow', label: 'Cast Shadow on Ground', type: 'checkbox' },
     { id: 'lightAzimuth', label: 'Light Direction', infoKey: 'isoVoxel.lightAzimuth', type: 'range', min: 0, max: 360, step: 5, displayUnit: '\u00b0', livePreview: true },
     { id: 'lightElevation', label: 'Light Height', type: 'range', min: 8, max: 80, step: 1, displayUnit: '\u00b0', dialMode: 'elevation', livePreview: true },
-    { id: 'shadowAngle', label: 'Shadow Hatch Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.castShadow !== false && p.hatchMode !== 'shared', livePreview: true },
+    { type: 'section', label: 'Shadow' },
+    { id: 'shadowFillStyle', label: 'Shadow Fill', type: 'select', options: ISO_FILL_STYLES, infoKey: 'isoVoxel.fillStyle' },
+    { id: 'shadowAngle', label: 'Shadow Hatch Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
+    { id: 'shadowSpacing', label: 'Shadow Spacing', type: 'range', min: 0.3, max: 8, step: 0.1, displayUnit: 'mm', showIf: (p) => p.perFaceSpacing === true, livePreview: true },
+    { id: 'shadowCross', label: 'Cross-Hatch Shadow', type: 'checkbox', infoKey: 'isoVoxel.cross' },
     { type: 'noiseList' },
   ];
   /* end w3-gen-d */
@@ -4241,15 +4252,7 @@
   ], { after: 'doorWidth' });
   addCreativeControls('isoVoxel', [
     { id: 'hatchJitter', label: 'Hatch Angle Jitter', type: 'range', min: 0, max: 45, step: 1, displayUnit: '\u00b0', randomMin: 0, randomMax: 20, livePreview: true },
-    {
-      id: 'crossHatch', label: 'Cross-Hatch', type: 'select',
-      options: [
-        { value: 'off', label: 'Off' },
-        { value: 'shaded', label: 'Full-Tone Faces' },
-        { value: 'all', label: 'All Hatched Faces' },
-      ],
-    },
-  ], { after: 'rightAngle' });
+  ], { after: 'sharedAngle' });
   /* end w4-creative:isoVoxel */
 
   // ---- noiseTorus ----
