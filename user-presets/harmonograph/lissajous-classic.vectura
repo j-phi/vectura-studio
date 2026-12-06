@@ -1,0 +1,45 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Lissajous Classic",
+  "meta": {
+    "presetId": "harmonograph-lissajous-classic",
+    "group": "Classic",
+    "system": "harmonograph",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "harmonograph",
+      "params": {
+        "samples": 7640,
+        "duration": 31.830988618379067,
+        "scale": 0.8,
+        "pendulums": [
+          {
+            "id": "pend-1",
+            "enabled": true,
+            "ampX": 86.36000000000001,
+            "ampY": 0,
+            "phaseX": 85.94366926962348,
+            "phaseY": 0,
+            "freq": 3,
+            "micro": 0,
+            "damp": 0.006283185307179587
+          },
+          {
+            "id": "pend-2",
+            "enabled": true,
+            "ampX": 0,
+            "ampY": 86.36000000000001,
+            "phaseX": 0,
+            "phaseY": 0,
+            "freq": 2,
+            "micro": 0,
+            "damp": 0.006283185307179587
+          }
+        ]
+      }
+    }
+  ]
+}

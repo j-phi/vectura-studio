@@ -1931,6 +1931,13 @@
     // Mirrors the set the engine's sanitizeImportedParams migrates.
     const SCENE_MIGRATED_TYPES = new Set(['scene3d', 'object3d', 'sceneGroup3d', 'booleanGroup3d']);
     const lookupPreset = (type, presetId) => {
+      // A retired Pendula / Lissajous preset id (an old document, a saved user preset) resolves to its
+      // Harmonograph replacement, and presets saved under the retired storage keys move across first.
+      const hm = window.Vectura && window.Vectura.HarmonographMigrations;
+      if (hm && type === 'harmonograph') {
+        if (typeof hm.migrateUserPresetStores === 'function') hm.migrateUserPresetStores();
+        presetId = hm.remapPresetId(presetId);
+      }
       const libs = (typeof window !== 'undefined' ? window : globalThis)?.Vectura?.PresetLibraries;
       const builtIn = (libs && libs[type]) || [];
       let hit = null;

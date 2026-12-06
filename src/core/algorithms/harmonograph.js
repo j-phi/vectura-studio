@@ -114,9 +114,14 @@
         // plotter preview. `buildPath` is retained below only for the optional
         // per-pendulum guide overlays.
         const HC = (typeof window !== 'undefined' ? window : globalThis)?.Vectura?.HarmonographCore;
-        const path = HC && typeof HC.evaluatePath === 'function'
+        let path = HC && typeof HC.evaluatePath === 'function'
           ? HC.evaluatePath(p, { cx, cy, samples, motion: p.motion }).path.map((pt) => ({ x: pt.x, y: pt.y }))
           : buildPath(pendulums, samples);
+        // Close lines: trim the loose start/end tails at the figure's first self-intersections.
+        // Runs after the plot-start/end slice and before thickening / render modes.
+        if (p.closeLines && path.length > 3 && HC && typeof HC.trimPathAtEndpoints === 'function') {
+          path = HC.trimPathAtEndpoints(path, { x: cx, y: cy });
+        }
 
         const buildSegmentData = (path) => {
           const segs = [];

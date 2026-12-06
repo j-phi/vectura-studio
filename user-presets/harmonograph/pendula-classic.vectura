@@ -1,0 +1,44 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Pendula Classic",
+  "meta": {
+    "presetId": "harmonograph-pendula-classic",
+    "group": "Classic",
+    "system": "harmonograph",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "harmonograph",
+      "params": {
+        "duration": 43,
+        "loopDrift": 0.0005,
+        "pendulums": [
+          {
+            "id": "pend-1",
+            "enabled": true,
+            "ampX": 100,
+            "ampY": 100,
+            "phaseX": 90,
+            "phaseY": 0,
+            "damp": 0.0008,
+            "freq": 2,
+            "micro": 0
+          },
+          {
+            "id": "pend-2",
+            "enabled": true,
+            "ampX": 40,
+            "ampY": 40,
+            "phaseX": 0,
+            "phaseY": 90,
+            "damp": 0.0008,
+            "freq": 3,
+            "micro": 0
+          }
+        ]
+      }
+    }
+  ]
+}

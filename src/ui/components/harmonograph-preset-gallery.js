@@ -192,6 +192,9 @@
   const LS_KEY = (system) => `vectura.user_presets.${system}`;
 
   const loadUserPresets = (system) => {
+    // Presets saved under the retired Pendula / Lissajous keys move to Harmonograph first.
+    const hm = window.Vectura && window.Vectura.HarmonographMigrations;
+    if (hm && typeof hm.migrateUserPresetStores === 'function') hm.migrateUserPresetStores();
     try {
       const raw = typeof localStorage !== 'undefined' && localStorage.getItem(LS_KEY(system));
       const list = raw ? JSON.parse(raw) : [];

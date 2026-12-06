@@ -439,6 +439,11 @@
   window.Vectura.REMOVED_LAYER_TYPES = {
     curveShape: 'Curve Shape',
   };
+  // Retired layer types that migrate to a replacement instead of being dropped.
+  window.Vectura.LEGACY_TYPE_MAP = {
+    pendula: 'harmonograph',
+    lissajous: 'harmonograph',
+  };
   window.Vectura.ALGO_DEFAULTS = {
     wavetable: {
       preset: 'wavetable-rolling-hills',
@@ -1450,6 +1455,8 @@
           micro: -0.01,
         },
       ],
+      motion: { sources: [], edges: [] },
+      closeLines: false,
       smoothing: 0,
       simplify: 0,
       curves: true,

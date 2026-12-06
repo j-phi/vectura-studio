@@ -169,10 +169,17 @@
     // Group entries by system so each localStorage key is read/written once.
     const bySystem = new Map();
     for (const f of files) {
-      const entry = parseDoc(f.system, f.doc, f.slug, f.mtime);
+      let system = f.system;
+      let entry = parseDoc(f.system, f.doc, f.slug, f.mtime);
       if (!entry) { out.skipped += 1; continue; }
-      if (!bySystem.has(f.system)) bySystem.set(f.system, []);
-      bySystem.get(f.system).push(entry);
+      // Pendula and Lissajous presets on disk load as Harmonograph presets.
+      const hm = (window.Vectura || {}).HarmonographMigrations;
+      if (hm && hm.LEGACY_TYPES && hm.LEGACY_TYPES[f.system]) {
+        entry = hm.migrateUserPresetEntry(f.system, entry);
+        system = hm.LEGACY_TYPES[f.system];
+      }
+      if (!bySystem.has(system)) bySystem.set(system, []);
+      bySystem.get(system).push(entry);
     }
 
     for (const [system, entries] of bySystem) {

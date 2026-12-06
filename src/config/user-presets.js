@@ -1239,6 +1239,62 @@
         }
       },
       {
+        "id": "harmonograph-breathing-orbit",
+        "name": "Breathing Orbit",
+        "preset_system": "harmonograph",
+        "group": "Evolving",
+        "params": {
+          "duration": 32,
+          "scale": 0.55,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 110,
+              "ampY": 110,
+              "phaseX": 90,
+              "phaseY": 0,
+              "damp": 0.0004,
+              "freq": 2,
+              "micro": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 22,
+              "ampY": 22,
+              "phaseX": 90,
+              "phaseY": 0,
+              "damp": 0,
+              "freq": 2,
+              "micro": 0
+            }
+          ],
+          "motion": {
+            "sources": [
+              {
+                "id": "lfo-breath",
+                "enabled": true,
+                "shape": "sine",
+                "syncMode": "sync",
+                "rate": 1,
+                "depth": 1,
+                "phase": 0,
+                "polarity": "bi"
+              }
+            ],
+            "edges": [
+              {
+                "id": "e-breath",
+                "sourceId": "lfo-breath",
+                "targetParamPath": "pendulums.1.freq",
+                "amount": 0.06
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "harmonograph-classic-3-2-star",
         "name": "Classic 3:2 Star",
         "preset_system": "harmonograph",
@@ -1275,6 +1331,133 @@
         }
       },
       {
+        "id": "harmonograph-clover",
+        "name": "Clover",
+        "preset_system": "harmonograph",
+        "group": "Geometric",
+        "params": {
+          "samples": 2000,
+          "duration": 1,
+          "scale": 0.8,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 86.36000000000001,
+              "ampY": 0,
+              "phaseX": 28.64788975654116,
+              "phaseY": 0,
+              "freq": 3,
+              "micro": 0,
+              "damp": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 86.36000000000001,
+              "phaseX": 0,
+              "phaseY": 0,
+              "freq": 5,
+              "micro": 0,
+              "damp": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-damped-knot",
+        "name": "Damped Knot",
+        "preset_system": "harmonograph",
+        "group": "Complex",
+        "params": {
+          "samples": 12000,
+          "duration": 31.830988618379067,
+          "scale": 0.8,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 86.36000000000001,
+              "ampY": 0,
+              "phaseX": 85.94366926962348,
+              "phaseY": 0,
+              "freq": 7,
+              "micro": 0,
+              "damp": 0.006283185307179587
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 86.36000000000001,
+              "phaseX": 0,
+              "phaseY": 0,
+              "freq": 5,
+              "micro": 0,
+              "damp": 0.006283185307179587
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-drift-star",
+        "name": "Drift Star",
+        "preset_system": "harmonograph",
+        "group": "Evolving",
+        "params": {
+          "samples": 7000,
+          "duration": 40,
+          "scale": 0.5,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 110,
+              "ampY": 0,
+              "phaseX": 90,
+              "phaseY": 0,
+              "damp": 0,
+              "freq": 3,
+              "micro": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 110,
+              "phaseX": 0,
+              "phaseY": 0,
+              "damp": 0,
+              "freq": 2,
+              "micro": 0
+            }
+          ],
+          "motion": {
+            "sources": [
+              {
+                "id": "lfo-drift",
+                "enabled": true,
+                "shape": "saw",
+                "syncMode": "sync",
+                "rate": 1,
+                "depth": 1,
+                "phase": 0,
+                "polarity": "uni"
+              }
+            ],
+            "edges": [
+              {
+                "id": "e-drift",
+                "sourceId": "lfo-drift",
+                "targetParamPath": "loopDrift",
+                "amount": 0.02
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "harmonograph-evolving-snake",
         "name": "Evolving Snake",
         "preset_system": "harmonograph",
@@ -1304,6 +1487,290 @@
               "phaseX": 90,
               "phaseY": 0,
               "freq": 1.1,
+              "micro": 0,
+              "damp": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-figure-eight",
+        "name": "Figure Eight",
+        "preset_system": "harmonograph",
+        "group": "Classic",
+        "params": {
+          "samples": 2000,
+          "duration": 1,
+          "scale": 0.8,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 86.36000000000001,
+              "ampY": 0,
+              "phaseX": 89.95437383553926,
+              "phaseY": 0,
+              "freq": 1,
+              "micro": 0,
+              "damp": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 86.36000000000001,
+              "phaseX": 0,
+              "phaseY": 0,
+              "freq": 2,
+              "micro": 0,
+              "damp": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-lissajous-classic",
+        "name": "Lissajous Classic",
+        "preset_system": "harmonograph",
+        "group": "Classic",
+        "params": {
+          "samples": 7640,
+          "duration": 31.830988618379067,
+          "scale": 0.8,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 86.36000000000001,
+              "ampY": 0,
+              "phaseX": 85.94366926962348,
+              "phaseY": 0,
+              "freq": 3,
+              "micro": 0,
+              "damp": 0.006283185307179587
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 86.36000000000001,
+              "phaseX": 0,
+              "phaseY": 0,
+              "freq": 2,
+              "micro": 0,
+              "damp": 0.006283185307179587
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-lissajous-star",
+        "name": "Lissajous Star",
+        "preset_system": "harmonograph",
+        "group": "Geometric",
+        "params": {
+          "samples": 2000,
+          "duration": 1,
+          "scale": 0.8,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 86.36000000000001,
+              "ampY": 0,
+              "phaseX": 57.29577951308232,
+              "phaseY": 0,
+              "freq": 4,
+              "micro": 0,
+              "damp": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 86.36000000000001,
+              "phaseX": 0,
+              "phaseY": 0,
+              "freq": 3,
+              "micro": 0,
+              "damp": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-pendula-classic",
+        "name": "Pendula Classic",
+        "preset_system": "harmonograph",
+        "group": "Classic",
+        "params": {
+          "duration": 43,
+          "loopDrift": 0.0005,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 100,
+              "ampY": 100,
+              "phaseX": 90,
+              "phaseY": 0,
+              "damp": 0.0008,
+              "freq": 2,
+              "micro": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 40,
+              "ampY": 40,
+              "phaseX": 0,
+              "phaseY": 90,
+              "damp": 0.0008,
+              "freq": 3,
+              "micro": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-pulsing-web",
+        "name": "Pulsing Web",
+        "preset_system": "harmonograph",
+        "group": "Classic",
+        "params": {
+          "samples": 8000,
+          "duration": 44,
+          "scale": 0.45,
+          "paperRotation": 0.02,
+          "loopDrift": 0.0008,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 120,
+              "ampY": 0,
+              "phaseX": 90,
+              "phaseY": 0,
+              "damp": 0.0003,
+              "freq": 5,
+              "micro": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 120,
+              "phaseX": 0,
+              "phaseY": 0,
+              "damp": 0.0003,
+              "freq": 4,
+              "micro": 0
+            },
+            {
+              "id": "pend-3",
+              "enabled": true,
+              "ampX": 36,
+              "ampY": 36,
+              "phaseX": 45,
+              "phaseY": 45,
+              "damp": 0.0006,
+              "freq": 9,
+              "micro": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-tidal-lissajous",
+        "name": "Tidal Lissajous",
+        "preset_system": "harmonograph",
+        "group": "Evolving",
+        "params": {
+          "duration": 36,
+          "scale": 0.55,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 120,
+              "ampY": 0,
+              "phaseX": 90,
+              "phaseY": 0,
+              "damp": 0,
+              "freq": 3,
+              "micro": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 90,
+              "phaseX": 0,
+              "phaseY": 0,
+              "damp": 0,
+              "freq": 4,
+              "micro": 0
+            }
+          ],
+          "motion": {
+            "sources": [
+              {
+                "id": "lfo-tide",
+                "enabled": true,
+                "shape": "sine",
+                "syncMode": "sync",
+                "rate": 1,
+                "depth": 1,
+                "phase": 0,
+                "polarity": "bi"
+              }
+            ],
+            "edges": [
+              {
+                "id": "e-tide-phase",
+                "sourceId": "lfo-tide",
+                "targetParamPath": "pendulums.1.phaseY",
+                "amount": 120
+              },
+              {
+                "id": "e-tide-amp",
+                "sourceId": "lfo-tide",
+                "targetParamPath": "pendulums.0.ampY",
+                "amount": 40
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "harmonograph-trefoil",
+        "name": "Trefoil",
+        "preset_system": "harmonograph",
+        "group": "Classic",
+        "params": {
+          "samples": 2000,
+          "duration": 1,
+          "scale": 0.8,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 86.36000000000001,
+              "ampY": 0,
+              "phaseX": 89.95437383553926,
+              "phaseY": 0,
+              "freq": 1,
+              "micro": 0,
+              "damp": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 86.36000000000001,
+              "phaseX": 0,
+              "phaseY": 0,
+              "freq": 3,
               "micro": 0,
               "damp": 0
             }

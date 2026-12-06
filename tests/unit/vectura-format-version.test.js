@@ -32,8 +32,8 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
     // v2 (Scene-tree Increment F): monolith scene3d layers expand to a tree on
     // load. v3 (Layer Effects): each layer gains `effects[]`. Non-scene payloads
     // are otherwise shape-identical across the whole chain.
-    expect(state.formatVersion).toBe(5);
-    expect(runtime.window.Vectura.VECTURA_FORMAT_VERSION).toBe(5);
+    expect(state.formatVersion).toBe(6);
+    expect(runtime.window.Vectura.VECTURA_FORMAT_VERSION).toBe(6);
   });
 
   test('a legacy payload without formatVersion (version 0) round-trips layers unchanged', () => {
@@ -49,7 +49,7 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
     engine.importState(legacy);
     const restored = engine.getLayerById(id);
     expect(restored).toBeTruthy();
-    expect(restored.type).toBe('lissajous');
+    expect(restored.type).toBe('harmonograph');
     expect(restored.origin).toEqual({ x: 12, y: 34 });
     // Params survive the legacy path identically to the versioned path.
     const versioned = freshEngine();
@@ -67,6 +67,6 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
     engine.importState(state);
     const restored = engine.getLayerById(id);
     expect(restored).toBeTruthy();
-    expect(restored.type).toBe('lissajous');
+    expect(restored.type).toBe('harmonograph');
   });
 });
