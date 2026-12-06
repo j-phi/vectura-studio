@@ -1,8 +1,8 @@
 /**
  * Vectura Studio - empty-canvas onboarding copy (wave 2, workflow lane).
  *
- * Single source of truth for the three starting actions shown on an empty sheet and for the
- * gesture pill that appears once a tool is chosen. The pill text itself is built from
+ * Single source of truth for the four starting actions shown on an empty sheet (algorithm and
+ * import on the top row, draw and write below) and for the gesture pill that appears once a tool is chosen. The pill text itself is built from
  * `Vectura.HINTS` (src/config/hints.js) so the wording never drifts from the status bar.
  * Consumed by `src/ui/shell/canvas-onboarding.js`.
  */
@@ -27,6 +27,18 @@
     },
     // `tool` + optional `penMode` select the tool; `action` names a top-menu button id to trigger.
     actions: [
+      /* w3-start-algo: `picker: 'algorithm'` opens the Add Layer algorithm list (#lvl-algo-submenu). */
+      {
+        id: 'algorithm', label: 'Start from algorithm',
+        description: 'Add a generator layer with its usual settings',
+        icon: 'algorithm', picker: 'algorithm',
+      },
+      /* end w3-start-algo */
+      {
+        id: 'import', label: 'Import',
+        description: 'Bring in an SVG or JSON path file',
+        icon: 'import', action: 'btn-import-svg',
+      },
       {
         id: 'draw', label: 'Draw',
         description: 'Sketch freehand lines and curves',
@@ -37,18 +49,6 @@
         description: 'Type text onto the sheet',
         icon: 'type', tool: 'type',
       },
-      {
-        id: 'import', label: 'Import',
-        description: 'Bring in an SVG or JSON path file',
-        icon: 'import', action: 'btn-import-svg',
-      },
-      /* w3-start-algo: `picker: 'algorithm'` opens the Add Layer algorithm list (#lvl-algo-submenu). */
-      {
-        id: 'algorithm', label: 'Start from algorithm',
-        description: 'Add a generator layer with its usual settings',
-        icon: 'algorithm', picker: 'algorithm',
-      },
-      /* end w3-start-algo */
     ],
     // Tools that are idle states, not a "chosen drawing tool": no pill for them.
     idleTools: ['select', 'direct', 'lasso', 'hand'],
