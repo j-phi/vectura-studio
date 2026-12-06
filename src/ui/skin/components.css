@@ -20506,9 +20506,9 @@ body.presentation-playing #main-canvas, body.presentation-playing #left-pane, bo
 /* end w2-workflow */
 
 /* w3-start-algo */
-/* Four starting actions in an even grid: one row on a wide sheet, two by two on a narrow one. */
-.canvas-onboarding-card { max-width: min(92%, 720px); }
-.canvas-onboarding-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); width: 100%; }
+/* Four starting actions in a fixed two-by-two grid: algorithm and import on top. */
+.canvas-onboarding-card { max-width: min(92%, 560px); }
+.canvas-onboarding-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
 .canvas-onboarding-action { min-width: 0; }
 .canvas-onboarding-action[aria-expanded="true"] { border-color: var(--ui-accent, #6aa9ff); }
 .lvl-algo-submenu[data-start-algo] .lvl-algo-sub-item:focus-visible { outline: none; background: var(--ui-accent-2); color: var(--ui-accent); border-color: var(--ui-accent); }

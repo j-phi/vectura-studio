@@ -373,17 +373,17 @@
     const NoiseRack = Vectura.NoiseRack;
     const noiseLayers = (Array.isArray(p.noises) ? p.noises : []).filter((layer) => layer && layer.enabled !== false);
     const rack = noiseLayers.length && NoiseRack && noise ? NoiseRack.createEvaluator({ noise, seed: p.seed ?? 0 }) : null;
-    const maxAmp = noiseLayers.reduce((sum, layer) => sum + Math.abs(layer.amplitude ?? 0), 0) || 1;
+    // ctx = the phase shift (mm) added to x before the layer samples.
+    const sampleStack = rack
+      ? NoiseRack.createStackSampler({
+        layers: noiseLayers,
+        rack,
+        project: (layer) => (x, y, phaseShiftMm) => rack.sampleScalar(x + phaseShiftMm, y, layer, { worldX: x, worldY: y }),
+      })
+      : null;
     const noiseAt = (x, y, phaseShiftMm) => {
-      if (!rack) return 0;
-      let combined;
-      const meta = { worldX: x, worldY: y };
-      for (let i = 0; i < noiseLayers.length; i++) {
-        const layer = noiseLayers[i];
-        const v = rack.sampleScalar(x + phaseShiftMm, y, layer, meta) * (layer.amplitude ?? 1);
-        combined = combined === undefined ? v : NoiseRack.combineBlend({ combined, value: v, blend: layer.blend || 'add', maxAmplitude: maxAmp });
-      }
-      return combined ?? 0;
+      if (!sampleStack) return 0;
+      return sampleStack(x, y, phaseShiftMm) ?? 0;
     };
 
     const pens = p.fieldPens === false ? [] : resolvePens();
