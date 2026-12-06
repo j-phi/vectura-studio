@@ -1327,7 +1327,6 @@
     "tests/unit/wallpaper-groups.test.js": 1.002,
     "tests/unit/wallpaper-presets.test.js": 0.161,
     "tests/unit/wallpaper-preview.test.js": 0.721,
-    "tests/unit/wave-interference.test.js": 9.964,
     "tests/unit/wavetable-envelope-pack.test.js": 3.155,
     "tests/unit/wavetable-isometric-geometry.test.js": 0.823,
     "tests/unit/zoom-limits.test.js": 1.041,

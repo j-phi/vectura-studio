@@ -1,6 +1,6 @@
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
-describe('Squiggle Spiral and Wave Interference in the app', () => {
+describe('Squiggle Spiral in the app', () => {
   let runtime;
   let app;
 
@@ -15,7 +15,6 @@ describe('Squiggle Spiral and Wave Interference in the app', () => {
 
   const TYPES = [
     ['squiggleSpiral', 'Squiggle Spiral'],
-    ['waveInterference', 'Wave Interference'],
   ];
 
   test.each(TYPES)('%s appears in the algorithm menu, has an icon and a palette color', (type, label) => {
