@@ -160,6 +160,7 @@
     const terraceStep = Math.round(clamp(num(p.terraceStep, 1), 1, 8));
     const heightJitter = clamp(num(p.heightJitter, 0), 0, 1);
     const hatchJitter = clamp(num(p.hatchJitter, 0), 0, 45);
+    const floatingBlocks = p.floatingBlocks === true;
     const crossHatch = ['off', 'shaded', 'all'].includes(p.crossHatch) ? p.crossHatch : 'off';
 
     // Noise: the shared Noise Rack stack, or a plain hashed value noise when the rack is unavailable.
@@ -255,6 +256,33 @@
             occ[(z * size + y) * size + x] = 1;
             count++;
           }
+        }
+      }
+      if (!floatingBlocks && count) {
+        // Keep only voxels face-connected (through occupied neighbours) to an occupied voxel on the ground layer.
+        const keep = new Uint8Array(occ.length);
+        const stack = [];
+        for (let i = 0; i < size * size; i++) {
+          if (occ[i]) { keep[i] = 1; stack.push(i); }
+        }
+        const layer = size * size;
+        while (stack.length) {
+          const i = stack.pop();
+          const z = Math.floor(i / layer);
+          const rem = i - z * layer;
+          const y = Math.floor(rem / size);
+          const x = rem - y * size;
+          const visit = (xx, yy, zz) => {
+            if (xx < 0 || yy < 0 || zz < 0 || xx >= size || yy >= size || zz >= maxH) return;
+            const k = (zz * size + yy) * size + xx;
+            if (occ[k] && !keep[k]) { keep[k] = 1; stack.push(k); }
+          };
+          visit(x + 1, y, z); visit(x - 1, y, z); visit(x, y + 1, z); visit(x, y - 1, z); visit(x, y, z + 1); visit(x, y, z - 1);
+        }
+        count = 0;
+        for (let i = 0; i < occ.length; i++) {
+          if (occ[i] && !keep[i]) occ[i] = 0;
+          else if (occ[i]) count++;
         }
       }
       return { occ, count, size };
@@ -363,9 +391,19 @@
     };
 
     // ---- light, tone, hatch families --------------------------------------------------------------------
-    const azimuth = num(p.lightAzimuth, 135) * DEG;
+    // lightAzimuth is a compass bearing on screen (0 = top, clockwise) of the side the light comes from.
+    // The screen direction (sin, -cos) is inverted through proj() to a world horizontal vector (a, b).
+    const bearing = num(p.lightAzimuth, 270) * DEG;
     const elevation = clamp(num(p.lightElevation, 28), 8, 80) * DEG;
-    const L = [Math.cos(elevation) * Math.cos(azimuth), Math.cos(elevation) * Math.sin(azimuth), Math.sin(elevation)];
+    const lsx = Math.sin(bearing);
+    const lsy = -Math.cos(bearing);
+    let la = (lsx / C30 + 2 * lsy) / 2;
+    let lb = (2 * lsy - lsx / C30) / 2;
+    const lh = Math.hypot(la, lb) || 1;
+    la /= lh;
+    lb /= lh;
+    const azimuth = Math.atan2(lb, la);
+    const L = [Math.cos(elevation) * la, Math.cos(elevation) * lb, Math.sin(elevation)];
     const NORMAL = { top: [0, 0, 1], left: [0, 1, 0], right: [1, 0, 0] };
     const blocked = (f) => {
       const nrm = NORMAL[f.cls];
@@ -621,6 +659,7 @@
       });
     }
 
+    Object.defineProperty(paths, 'occupancy', { value: { occ, n, maxH, count: grid.count }, enumerable: false, configurable: true, writable: true });
     if (notice) Object.defineProperty(paths, 'notice', { value: notice, enumerable: false, configurable: true, writable: true });
     return paths;
   };

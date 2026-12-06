@@ -38,6 +38,13 @@ describe('Isometric Voxel Field in the app', () => {
     });
   });
 
+  test('a new engine layer has Floating Blocks off and the screen-bearing light default', () => {
+    const id = app.engine.addLayer('isoVoxel');
+    const layer = app.engine.layers.find((l) => l.id === id);
+    expect(layer.params.floatingBlocks).toBe(false);
+    expect(layer.params.lightAzimuth).toBe(270);
+  });
+
   test('every control def key exists in the defaults and the Noise Rack list is last', () => {
     const { Vectura } = runtime.window;
     const defs = Vectura.UI.CONTROL_DEFS.isoVoxel;

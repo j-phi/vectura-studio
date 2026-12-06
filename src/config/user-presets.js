@@ -2343,7 +2343,8 @@
           "leftFill": 1,
           "rightFill": 2,
           "sizePct": 95,
-          "lightAzimuth": 120,
+          "lightAzimuth": 260,
+          "floatingBlocks": true,
           "lightElevation": 18
         }
       },
@@ -2366,7 +2367,8 @@
           "topFill": 0,
           "leftFill": 1,
           "rightFill": 2,
-          "lightAzimuth": 135,
+          "lightAzimuth": 270,
+          "floatingBlocks": true,
           "lightElevation": 24
         }
       },

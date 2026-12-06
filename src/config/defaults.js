@@ -1848,6 +1848,7 @@
       erosionNoise: 0.5,
       bandHeight: 3,
       bandShift: 0,
+      floatingBlocks: false,
       sizePct: 90,
       offsetX: 0,
       offsetY: 0,
@@ -1869,7 +1870,7 @@
       shadowPen: 1,
       outlinePen: 1,
       castShadow: true,
-      lightAzimuth: 135,
+      lightAzimuth: 270,
       lightElevation: 28,
       noises: [
         {

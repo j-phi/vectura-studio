@@ -384,6 +384,14 @@
       title: 'Noise Offset Y',
       description: 'Shifts a flow-field noise layer on the Y axis before sampling.',
     },
+    'isoVoxel.floatingBlocks': {
+      title: 'Allow Floating Blocks',
+      description: 'Off: every block is connected to the ground by touching faces. Erosion and Band Shift remove any block that would hang in the air. On: those blocks stay and float.',
+    },
+    'isoVoxel.lightAzimuth': {
+      title: 'Light Direction',
+      description: 'Where the light comes from on screen. 0 is the top of the page, 90 is the right, 180 is the bottom, 270 is the left. The dial pin points toward the light.',
+    },
     'flowfield.flowMode': {
       title: 'Flow Mode',
       description: 'Angle mode maps the stacked Noise Rack field directly to direction. Curl mode derives flow direction from the field gradient.',

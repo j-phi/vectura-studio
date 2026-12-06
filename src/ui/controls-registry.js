@@ -2847,6 +2847,7 @@
     { id: 'erosionNoise', label: 'Erosion Noise Mix', type: 'range', min: 0, max: 1, step: 0.05, showIf: (p) => (p.erosion || 0) > 0, livePreview: true },
     { id: 'bandHeight', label: 'Band Height', type: 'range', min: 1, max: 12, step: 1, showIf: (p) => (p.bandShift || 0) !== 0, livePreview: true },
     { id: 'bandShift', label: 'Band Shift', type: 'range', min: -4, max: 4, step: 1, livePreview: true },
+    { id: 'floatingBlocks', label: 'Allow Floating Blocks', type: 'checkbox', infoKey: 'isoVoxel.floatingBlocks' },
     { type: 'section', label: 'View' },
     { id: 'sizePct', label: 'Size', type: 'range', min: 10, max: 200, step: 1, displayUnit: '%', livePreview: true },
     { id: 'offsetX', label: 'Offset X', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
@@ -2879,8 +2880,8 @@
     { id: 'outlinePen', label: 'Edge Pen', type: 'select', options: ISO_PENS, showIf: (p) => p.outline !== false },
     { type: 'section', label: 'Light and Shadow' },
     { id: 'castShadow', label: 'Cast Shadow on Ground', type: 'checkbox' },
-    { id: 'lightAzimuth', label: 'Light Direction', type: 'range', min: 0, max: 360, step: 5, displayUnit: '\u00b0', livePreview: true },
-    { id: 'lightElevation', label: 'Light Height', type: 'range', min: 8, max: 80, step: 1, displayUnit: '\u00b0', livePreview: true },
+    { id: 'lightAzimuth', label: 'Light Direction', infoKey: 'isoVoxel.lightAzimuth', type: 'range', min: 0, max: 360, step: 5, displayUnit: '\u00b0', livePreview: true },
+    { id: 'lightElevation', label: 'Light Height', type: 'range', min: 8, max: 80, step: 1, displayUnit: '\u00b0', dialMode: 'elevation', livePreview: true },
     { id: 'shadowAngle', label: 'Shadow Hatch Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.castShadow !== false && p.hatchMode !== 'shared', livePreview: true },
     { type: 'noiseList' },
   ];
