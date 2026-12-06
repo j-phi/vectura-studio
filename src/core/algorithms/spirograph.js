@@ -80,10 +80,6 @@
     return base;
   };
 
-  const MIN_SAMPLES_PER_TURN = 16;
-  const MIN_SAMPLES_PER_POINT = 24;
-  const MAX_STEPS = 60000;
-
   const buildRollPath = (p, bounds, mode) => {
     const width = Math.max(4, finite(p.mainWidth, 140));
     const height = Math.max(4, finite(p.mainHeight, 140));
@@ -95,16 +91,19 @@
     const preview = Boolean(p.fastPreview || bounds.fastPreview);
     const resolution = clamp(finite(p.curveResolution, 1200), 120, 5000);
     const sign = mode === 'inside' ? -1 : 1;
+    const T = Vectura.AlgorithmTuning.spirograph;
     // The pen turns |main +/- gear| / gear times per polar loop. A step count that only scales with
-    // resolution (and, in draft, a preview factor) leaves a few samples per pen turn, so the chords cut each
-    // loop into a polygon with notches on the edges. Floor the count at MIN_SAMPLES_PER_TURN per pen turn.
+    // resolution leaves a few samples per pen turn, so the chords cut each loop into a polygon with notches
+    // on the edges. Floor the count per pen turn, and per polygon/star point (the radius swings once per
+    // point per polar loop). Cap the FINAL count: the floors grow with the period, which reaches 499 loops.
     const turnsPerLoop = Math.abs(mainTeeth + sign * gearTeeth) / gearTeeth;
-    const turnFloor = Math.ceil(loops * turnsPerLoop * MIN_SAMPLES_PER_TURN);
+    const turnFloor = Math.ceil(loops * turnsPerLoop * (preview ? T.draftSamplesPerTurn : T.samplesPerTurn));
     const scaled = Math.round(resolution * loops * (preview ? (G3?.previewDetailScale?.(bounds) ?? 0.4) * 0.6 : 1) / 8);
-    // A polygon or star main shape swings its radius once per point per polar loop: keep samples across each.
     const cornered = p.mainShape === 'star' || p.mainShape === 'polygon' || p.mainShape == null;
-    const loopFloor = cornered ? Math.ceil(loops * Math.max(1, Math.round(finite(p.mainPoints, 6))) * MIN_SAMPLES_PER_POINT) : 0;
-    const steps = Math.max(90, Math.min(MAX_STEPS, scaled), turnFloor, loopFloor);
+    const loopFloor = cornered
+      ? Math.ceil(loops * Math.max(1, Math.round(finite(p.mainPoints, 6))) * (preview ? T.draftSamplesPerPoint : T.samplesPerPoint))
+      : 0;
+    const steps = Math.min(preview ? T.draftMaxSteps : T.maxSteps, Math.max(90, scaled, turnFloor, loopFloor));
     const penAngle = (finite(p.penAngle, 0) * Math.PI) / 180;
     const penPct = clamp(finite(p.penOffset, 83) / 100, 0, 2.5);
     const cx = bounds.width * 0.5;

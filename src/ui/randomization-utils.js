@@ -342,26 +342,33 @@
 
   // Spirograph closes after gear / gcd(main, gear) polar loops. Uniform rolls of the two tooth counts give a
   // period of hundreds of loops (a dense unreadable mesh) and gears bigger than the main shape. Keep the gear
-  // inside the main shape and the period between 3 and 40 loops: pick a loop count L, a common factor g,
-  // then gear = g * L and main = g * m with m coprime to L.
+  // inside the main shape and the period inside the configured range: pick a loop count L, a common factor g,
+  // then gear = g * L and main = g * m, with m coprime to L and m >= L / gearMaxRatio. Limits live in
+  // AlgorithmTuning.spirograph. Pure: returns { mainTeeth, gearTeeth }.
   const gcdInt = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
-  const applySpirographBias = (params, random = Math.random) => {
-    const main = Math.max(4, Math.round(Number(params.mainTeeth) || 240));
-    const gear = Math.max(3, Math.round(Number(params.gearTeeth) || 59));
+  const spirographTeeth = (mainIn, gearIn, random = Math.random, tuning = window.Vectura.AlgorithmTuning.spirograph) => {
+    const T = tuning;
+    const main = Math.max(4, Math.min(T.mainTeethMax, Math.round(Number(mainIn) || 240)));
+    const gear = Math.max(3, Math.min(T.gearTeethMax, Math.round(Number(gearIn) || 59)));
     const loops = gear / gcdInt(main, gear);
-    if (gear <= main * 0.8 && loops >= 3 && loops <= 40) return;
-    const L = 3 + Math.floor(random() * 38);
-    const gMax = Math.max(1, Math.floor(Math.min(499, main * 0.8) / L));
-    const g = Math.max(1, Math.round(gMax * (0.3 + 0.7 * random())));
-    const gearTeeth = g * L;
-    let m = Math.max(1, Math.round(main / g));
-    for (let d = 0; d < 60; d++) {
-      const up = m + d; const down = m - d;
-      if (up * g <= 500 && gcdInt(up, L) === 1 && up * g > gearTeeth) { m = up; break; }
-      if (down >= 1 && down * g > gearTeeth && gcdInt(down, L) === 1) { m = down; break; }
+    if (gear <= main * T.gearMaxRatio && loops >= T.loopsMin && loops <= T.loopsMax) return { mainTeeth: main, gearTeeth: gear };
+    const L = T.loopsMin + Math.floor(random() * (T.loopsMax - T.loopsMin + 1));
+    const mMin = Math.ceil(L / T.gearMaxRatio);
+    // L consecutive integers hold one coprime to L, so m <= mMin + L always exists; g is the largest factor that fits.
+    const gMax = Math.max(1, Math.floor(T.mainTeethMax / (mMin + L)));
+    const g = 1 + Math.floor(random() * gMax);
+    const mCap = Math.floor(T.mainTeethMax / g);
+    const want = Math.min(mCap, Math.max(mMin, Math.round(main / g)));
+    let m = 0;
+    for (let d = 0; d <= mCap && !m; d++) {
+      if (want + d <= mCap && gcdInt(want + d, L) === 1 && want + d >= mMin) m = want + d;
+      else if (want - d >= mMin && gcdInt(want - d, L) === 1) m = want - d;
     }
-    params.gearTeeth = gearTeeth;
-    params.mainTeeth = Math.min(500, Math.max(4, m * g));
+    if (!m) { m = mMin; while (gcdInt(m, L) !== 1) m += 1; }
+    return { mainTeeth: m * g, gearTeeth: L * g };
+  };
+  const applySpirographBias = (params, random = Math.random) => {
+    Object.assign(params, spirographTeeth(params.mainTeeth, params.gearTeeth, random));
   };
 
   const applyAlgorithmBias = (layer, random = Math.random) => {
@@ -538,6 +545,7 @@
   const api = {
     randomizeLayerParams,
     applyAlgorithmBias,
+    spirographTeeth,
     applyHarmonographFamilyBias,
     randomInRange,
   };

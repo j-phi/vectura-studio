@@ -34,6 +34,28 @@
     //              intersection lattice and falls back to the plain union
     //              (today's behaviour) rather than paying O(casters x depth)
     //              booleans on a crowd scene.
+    // Spirograph. The tooth limits mirror the Main Teeth / Gear Teeth slider ranges in controls-registry.js.
+    //   mainTeethMax / gearTeethMax  slider maxima (Randomize stays inside them)
+    //   gearMaxRatio                 Randomize keeps gear teeth <= ratio x main teeth (gear stays inside the main shape)
+    //   loopsMin / loopsMax          Randomize keeps the period (gear / gcd(main, gear) polar loops) in this range
+    //   samplesPerTurn               floor of samples per pen turn (below it the chords cut loops into polygons)
+    //   samplesPerPoint              floor of samples per polygon/star point per polar loop; the draft uses the lower value
+    //   draftSamplesPerTurn          draft floor of samples per pen turn
+    //   maxSteps / draftMaxSteps     cap on the FINAL step count (floors included), so a ratio with a long period
+    //                                cannot make a path of hundreds of thousands of points
+    spirograph: Object.freeze({
+      mainTeethMax: 500,
+      gearTeethMax: 499,
+      gearMaxRatio: 0.8,
+      loopsMin: 3,
+      loopsMax: 40,
+      samplesPerTurn: 16,
+      draftSamplesPerTurn: 12,
+      samplesPerPoint: 24,
+      draftSamplesPerPoint: 4,
+      maxSteps: 24000,
+      draftMaxSteps: 12000,
+    }),
     scene3dShadowOverlap: Object.freeze({
       maxDepth: 3,
       pitchStep: 0.5,
