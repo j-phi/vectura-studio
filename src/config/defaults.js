@@ -754,6 +754,10 @@
       preset: 'topo-mountain-range',
       resolution: 120,
       levels: 30,
+      levelSpread: 100,
+      levelOffset: 0,
+      clipShape: 'rect',
+      clipRadius: 80,
       /* w2-fills: index contours (0 = off) on a second pen, optional sea-level coastline */
       indexEvery: 0,
       indexPenSlot: 0,

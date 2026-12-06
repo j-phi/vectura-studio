@@ -23,12 +23,44 @@
     return Math.max(0, Math.min(1, (t - pad) / span));
   };
 
+  // Split a polyline into runs inside a disc; `whole` is true when no point left the disc.
+  const clipToDisc = (pts, cx, cy, r) => {
+    const runs = [];
+    let run = null;
+    let whole = true;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const fx = a.x - cx;
+      const fy = a.y - cy;
+      const A = dx * dx + dy * dy;
+      const C = fx * fx + fy * fy - r * r;
+      if (A < 1e-18) { if (C > 0) { whole = false; run = null; } continue; }
+      const B = 2 * (fx * dx + fy * dy);
+      const disc = B * B - 4 * A * C;
+      if (disc < 0) { run = null; whole = false; continue; }
+      const sq = Math.sqrt(disc);
+      const t0 = Math.max(0, (-B - sq) / (2 * A));
+      const t1 = Math.min(1, (-B + sq) / (2 * A));
+      if (t0 > t1) { run = null; whole = false; continue; }
+      if (t0 > 0 || t1 < 1) whole = false;
+      const p0 = { x: a.x + dx * t0, y: a.y + dy * t0 };
+      const p1 = { x: a.x + dx * t1, y: a.y + dy * t1 };
+      if (!run || t0 > 0) { run = [p0]; runs.push(run); }
+      run.push(p1);
+    }
+    return { runs, whole };
+  };
+
   window.Vectura.AlgorithmUtils = {
     clamp,
     clamp01,
     lerp,
     frac,
     applyPad,
+    clipToDisc,
   };
 
   // Asset epoch — a counter that anything memoizing algorithm output can fold into its

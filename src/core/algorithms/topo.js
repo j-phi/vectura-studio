@@ -4,7 +4,7 @@
 (() => {
   const Vectura = (window.Vectura = window.Vectura || {});
   window.Vectura.AlgorithmRegistry = window.Vectura.AlgorithmRegistry || {};
-  const { frac, applyPad } = window.Vectura.AlgorithmUtils;
+  const { frac, applyPad, clipToDisc } = window.Vectura.AlgorithmUtils;
   window.Vectura.AlgorithmRegistry.topo = {
       generate: (p, rng, noise, bounds) => {
         const { m, width, height } = bounds;
@@ -99,7 +99,7 @@
                 if (noiseLayer.type === 'polygon') { sampleX = (tiled.x - 0.5) * 2; sampleY = (tiled.y - 0.5) * 2; }
               }
             }
-            return rack.evaluate(sampleX, sampleY, noiseLayer, { worldX, worldY });
+            return rack.evaluate(sampleX, sampleY, noiseLayer, { worldX, worldY, bounds });
           };
         };
         const sampleStack = window.Vectura.NoiseRack.createStackSampler({ layers: noiseLayers, rack, project: projectLayer });
@@ -128,8 +128,12 @@
         const thresholds = [];
         // A (near) constant field has no contours; keep the thresholds finite instead of dividing by zero.
         const span = maxVal - minVal > 1e-12 ? maxVal - minVal : 1;
+        // Level spread (10..100 %) narrows the band of levels about the field's midpoint; offset (-50..50 %)
+        // slides it. Spread 100 / offset 0 reduces to the plain even spacing (byte-identical).
+        const levelSpread = Math.max(10, Math.min(100, p.levelSpread ?? 100)) / 100;
+        const levelOffset = Math.max(-50, Math.min(50, p.levelOffset ?? 0)) / 100;
         for (let i = 1; i <= levels; i++) {
-          const t = minVal + (i / (levels + 1)) * span + thresholdOffset;
+          const t = minVal + span * ((1 - levelSpread) / 2 + (levelSpread * i) / (levels + 1)) + levelOffset * span + thresholdOffset;
           thresholds.push(t);
         }
         /* w2-fills: level numbers for index contours; optional coastline at sea level */
@@ -286,6 +290,8 @@
           14: [[3, 0]],
         };
 
+        const discClip = p.clipShape === 'circle';
+        const clipRadius = Math.max(5, Math.min(400, p.clipRadius ?? 80));
         const paths = [];
         thresholds.forEach((threshold, thresholdIndex) => {
           const segments = [];
@@ -347,6 +353,17 @@
             /* w2-fills */
             next.meta = { ...(next.meta || {}), ...thresholdMeta[thresholdIndex] };
             /* end w2-fills */
+            if (discClip) {
+              // Circular clip about the page centre, after smoothing (runs keep the contour's meta).
+              const { runs, whole } = clipToDisc(next, width / 2, height / 2, clipRadius);
+              if (whole && runs.length === 1) { paths.push(next); return; }
+              runs.forEach((run) => {
+                if (run.length < 2) return;
+                run.meta = { ...next.meta };
+                paths.push(run);
+              });
+              return;
+            }
             paths.push(next);
           });
         });
