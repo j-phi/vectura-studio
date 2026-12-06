@@ -1,14 +1,19 @@
 /**
- * Isometric Voxel Field (isoVoxel): an occupancy grid drawn as isometric blocks (w3-gen-d).
+ * Isometric Voxel Field (isoVoxel): an occupancy grid drawn as isometric blocks (w3-gen-d, shading model w5 U2).
  *
  * Standalone 2D generator with its own isometric projection. Occupancy comes from a rule (noise heightfield,
- * radial tower, nested rooms), then erosion holes and band shift. Face visibility uses painter order on the
- * convex voxel silhouettes: a face (or a hatch line on it) is cut by every nearer voxel (larger x+y+z) whose
- * hexagon covers it, so no hidden-line removal pass over the whole path set is needed.
+ * radial tower, nested rooms), then erosion holes and band shift. Everything after the projection runs on the
+ * isometric triangle lattice: every lattice point lands on a triangular lattice of side 1, a unit face is a rhombus
+ * of 2 lattice triangles, a voxel hexagon is 6. Visibility is exact per triangle (the exposed face of the voxel with
+ * the largest x+y+z), keyed by integers, so there is no painter clipping and no float tolerance.
  *
- * Hatching: per face class a pen and hatch angle, or one shared screen-space line set (one angle, one global
- * line lattice) where every face class draws the lines of its tone level. A cast shadow on the ground uses the
- * same family and is cut by the blocks. Faces in shadow (turned away from the light or blocked) get full tone.
+ * One light model. Hatch: every visible face of a class draws that class tone and angle, clipped to its visible
+ * triangles (per face class a pen and angle, or one shared screen-space line set). Edges: a lattice edge is drawn
+ * where its two triangles differ in plane (flush coplanar faces draw no edge), chained into single segments.
+ * Shadow: one overlay of the shadow hatch family (lattice shifted half a spacing) over the base hatch. It covers
+ * faces turned away from the light (form shadow), the exact cast shadow of every occluding block on lit faces
+ * (convex hulls of the block corners projected along the light onto the face plane), and the ground shadow (cut by
+ * the triangles that show a face). Test-only hook: params._occupancyOverride = { n, maxH, cells: [[x, y, z]] }.
  */
 (() => {
   const Vectura = (window.Vectura = window.Vectura || {});
@@ -142,7 +147,8 @@
     ]);
     const seed = Math.round(num(p.seed, 0));
     const modeKey = ['noise', 'radial', 'nested'].includes(p.mode) ? p.mode : 'noise';
-    const maxH = Math.round(clamp(num(p.maxHeight, 8), 1, 24));
+    const occOverride = p._occupancyOverride && Array.isArray(p._occupancyOverride.cells) ? p._occupancyOverride : null; // test-only
+    const maxH = occOverride ? Math.round(clamp(num(occOverride.maxH, 8), 1, 24)) : Math.round(clamp(num(p.maxHeight, 8), 1, 24));
     const fill = clamp(num(p.fill, 0.55), 0.05, 1);
     const falloff = clamp(num(p.radialFalloff, 1.2), 0.2, 4);
     const radialNoise = clamp(num(p.radialNoise, 0.3), 0, 1);
@@ -195,9 +201,17 @@
     };
 
     // ---- occupancy ----------------------------------------------------------------------------------
-    let n = Math.round(clamp(num(p.gridSize, 14), 4, 28));
+    let n = occOverride ? Math.round(clamp(num(occOverride.n, 8), 1, 28)) : Math.round(clamp(num(p.gridSize, 14), 4, 28));
     let notice = null;
     const build = (size) => {
+      if (occOverride) {
+        const occ = new Uint8Array(size * size * maxH);
+        let count = 0;
+        occOverride.cells.forEach(([x, y, z]) => {
+          if (x >= 0 && y >= 0 && z >= 0 && x < size && y < size && z < maxH && !occ[(z * size + y) * size + x]) { occ[(z * size + y) * size + x] = 1; count++; }
+        });
+        return { occ, count, size };
+      }
       const c = (size - 1) / 2;
       const hmap = new Int16Array(size * size);
       for (let y = 0; y < size; y++) {
@@ -303,9 +317,8 @@
     }
     const occ = grid.occ;
     const isOcc = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < n && y < n && z < maxH && occ[(z * n + y) * n + x] === 1;
-
-    // ---- exposed faces and voxels ---------------------------------------------------------------------
-    const voxels = []; // exposed voxels
+    // ---- exposed faces ----------------------------------------------------------------------------------
+    const voxels = []; // exposed voxels (for the fit)
     const faces = [];
     for (let z = 0; z < maxH; z++) {
       for (let y = 0; y < n; y++) {
@@ -315,11 +328,11 @@
           const right = !isOcc(x + 1, y, z);
           const left = !isOcc(x, y + 1, z);
           if (!top && !right && !left) continue;
-          const vi = voxels.length;
-          voxels.push({ x, y, z, sum: x + y + z, idx: vi });
-          if (top) faces.push({ cls: 'top', vi, x, y, z });
-          if (left) faces.push({ cls: 'left', vi, x, y, z });
-          if (right) faces.push({ cls: 'right', vi, x, y, z });
+          voxels.push({ x, y, z });
+          const sum = x + y + z;
+          if (top) faces.push({ cls: 'top', x, y, z, sum, plane: (z + 1) * 3, vis: [] });
+          if (left) faces.push({ cls: 'left', x, y, z, sum, plane: (y + 1) * 3 + 1, vis: [] });
+          if (right) faces.push({ cls: 'right', x, y, z, sum, plane: (x + 1) * 3 + 2, vis: [] });
         }
       }
     }
@@ -344,51 +357,38 @@
     const ox = width / 2 - ((bMinX + bMaxX) / 2) * S + num(p.offsetX, 0);
     const oy = height / 2 - ((bMinY + bMaxY) / 2) * S + num(p.offsetY, 0);
     const proj = (x, y, z) => ({ x: ox + (x - y) * C30 * S, y: oy + ((x + y) * 0.5 - z) * S });
+    // Lattice point (u, w) = (x - y, x + y - 2z) -> screen.
+    const latPt = (u, w) => ({ x: ox + u * C30 * S, y: oy + w * 0.5 * S });
 
-    // Voxel silhouettes + spatial hash on screen.
-    const cellPx = Math.max(2, S * 1.6);
-    const hashMap = new Map();
-    const hk = (gx, gy) => gx * 73856093 + gy * 19349663;
-    voxels.forEach((v, i) => {
-      v.hex = makePoly([[0, 0, 1], [1, 0, 1], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1]].map(([a, b, c]) => proj(v.x + a, v.y + b, v.z + c)));
-      const gx0 = Math.floor(v.hex.minX / cellPx);
-      const gx1 = Math.floor(v.hex.maxX / cellPx);
-      const gy0 = Math.floor(v.hex.minY / cellPx);
-      const gy1 = Math.floor(v.hex.maxY / cellPx);
-      for (let gx = gx0; gx <= gx1; gx++) {
-        for (let gy = gy0; gy <= gy1; gy++) {
-          const key = hk(gx, gy);
-          let list = hashMap.get(key);
-          if (!list) hashMap.set(key, (list = []));
-          list.push(i);
-        }
-      }
-    });
-    const seen = new Int32Array(voxels.length).fill(-1);
-    let stamp = 0;
-    const gather = (minX, minY, maxX, maxY, accept) => {
-      stamp++;
-      const out = [];
-      const gx0 = Math.floor(minX / cellPx);
-      const gx1 = Math.floor(maxX / cellPx);
-      const gy0 = Math.floor(minY / cellPx);
-      const gy1 = Math.floor(maxY / cellPx);
-      for (let gx = gx0; gx <= gx1; gx++) {
-        for (let gy = gy0; gy <= gy1; gy++) {
-          const list = hashMap.get(hk(gx, gy));
-          if (!list) continue;
-          for (let i = 0; i < list.length; i++) {
-            const idx = list[i];
-            if (seen[idx] === stamp) continue;
-            seen[idx] = stamp;
-            const v = voxels[idx];
-            if (v.hex.maxX < minX || v.hex.minX > maxX || v.hex.maxY < minY || v.hex.minY > maxY) continue;
-            if (accept(v)) out.push(v.hex);
-          }
-        }
-      }
-      return out;
+    // ---- visibility map on the isometric triangle lattice -------------------------------------------------
+    // Every lattice point lands on a triangular lattice of side 1. A unit face is a rhombus of 2 lattice triangles;
+    // a voxel hexagon is 6. Triangle R(u, w) = (u,w) (u,w+2) (u+1,w+1); L(u, w) = (u,w) (u,w+2) (u-1,w+1).
+    // The visible surface of a triangle is the exposed face of the voxel with the largest x+y+z (sums along one
+    // view ray are strictly increasing, so there are no ties). Integer keys: 3x the centroid.
+    const triKey = (t, u, w) => ((t === 0 ? 3 * u + 1 : 3 * u - 1) + 256) * 1024 + (3 * w + 3 + 512);
+    const faceTris = (f) => {
+      const u0 = f.x - f.y;
+      const s = f.x + f.y - 2 * f.z;
+      if (f.cls === 'top') return [[0, u0, s - 2], [1, u0, s - 2]];
+      if (f.cls === 'right') return [[0, u0, s], [1, u0 + 1, s - 1]];
+      return [[1, u0, s], [0, u0 - 1, s - 1]];
     };
+    const visMap = new Map();
+    faces.forEach((f, fi) => {
+      faceTris(f).forEach(([t, u, w]) => {
+        const key = triKey(t, u, w);
+        const cur = visMap.get(key);
+        if (!cur || cur.sum < f.sum) visMap.set(key, { t, u, w, fi, sum: f.sum, plane: f.plane, poly: null });
+      });
+    });
+    const triPoly = (e) => {
+      if (!e.poly) {
+        const du = e.t === 0 ? 1 : -1;
+        e.poly = makePoly([latPt(e.u, e.w), latPt(e.u, e.w + 2), latPt(e.u + du, e.w + 1)]);
+      }
+      return e.poly;
+    };
+    visMap.forEach((e) => faces[e.fi].vis.push(e));
 
     // ---- light, tone, hatch families --------------------------------------------------------------------
     // lightAzimuth is a compass bearing on screen (0 = top, clockwise) of the side the light comes from.
@@ -404,22 +404,6 @@
     lb /= lh;
     const azimuth = Math.atan2(lb, la);
     const L = [Math.cos(elevation) * la, Math.cos(elevation) * lb, Math.sin(elevation)];
-    const NORMAL = { top: [0, 0, 1], left: [0, 1, 0], right: [1, 0, 0] };
-    const blocked = (f) => {
-      const nrm = NORMAL[f.cls];
-      let px = f.x + 0.5 + nrm[0] * 0.5 + nrm[0] * 0.02;
-      let py = f.y + 0.5 + nrm[1] * 0.5 + nrm[1] * 0.02;
-      let pz = f.z + 0.5 + nrm[2] * 0.5 + nrm[2] * 0.02;
-      const step = 0.3;
-      for (let i = 0; i < 260; i++) {
-        px += L[0] * step;
-        py += L[1] * step;
-        pz += L[2] * step;
-        if (pz >= maxH || px < -1 || py < -1 || px > n + 1 || py > n + 1) return false;
-        if (isOcc(Math.floor(px), Math.floor(py), Math.floor(pz))) return true;
-      }
-      return false;
-    };
     const shared = p.hatchMode === 'shared';
     const spacing0 = clamp(num(p.hatchSpacing, 1.4), 0.3, 8);
     const classFill = { top: Math.round(clamp(num(p.topFill, 1), 0, 3)), left: Math.round(clamp(num(p.leftFill, 2), 0, 3)), right: Math.round(clamp(num(p.rightFill, 2), 0, 3)) };
@@ -430,17 +414,25 @@
       right: shared ? num(p.sharedAngle, 60) : num(p.rightAngle, 30),
       shadow: shared ? num(p.sharedAngle, 60) : num(p.shadowAngle, 30),
     };
-    faces.forEach((f) => {
-      const nrm = NORMAL[f.cls];
-      const facing = nrm[0] * L[0] + nrm[1] * L[1] + nrm[2] * L[2];
-      f.shaded = shadeFaces && (facing <= 0.02 || blocked(f));
-      f.fill = f.shaded ? 3 : classFill[f.cls];
-    });
+    // Form shadow: a face class turned away from the light is wholly in shadow.
+    const AXIS = { top: 2, left: 1, right: 0 };
+    const formShadow = {};
+    ['top', 'left', 'right'].forEach((cls) => { formShadow[cls] = shadeFaces && L[AXIS[cls]] <= 0.02; });
+    const shadowCross = crossHatch !== 'off';
+    const baseCross = crossHatch === 'all';
 
     // Path budget: raise spacing (never an empty result) and name the slider.
     const cellMm = S;
-    const crossOf = (f) => f.fill > 0 && (crossHatch === 'all' || (crossHatch === 'shaded' && f.fill === 3));
-    const estLines = (sp) => faces.reduce((s, f) => s + (f.fill ? ((cellMm * 1.2) / (sp * TONE_EVERY[f.fill])) * (crossOf(f) ? 2 : 1) : 0), 0) + faces.length * 0.9;
+    // Lines merge across coplanar faces now: measured paths / raw per-face estimate is 0.12 to 0.8 (0.2 to 0.35 near the budget).
+    const MERGE_FACTOR = 0.45;
+    const estLines = (sp) => {
+      const per = (cellMm * 1.2) / sp;
+      return MERGE_FACTOR * faces.reduce((s, f) => {
+        let t = classFill[f.cls] ? (per / TONE_EVERY[classFill[f.cls]]) * (baseCross ? 2 : 1) : 0;
+        if (shadeFaces) t += per * (formShadow[f.cls] ? 1 : 0.25) * (shadowCross ? 2 : 1);
+        return s + t;
+      }, 0) + faces.length * 0.9 * MERGE_FACTOR;
+    };
     let spacing = spacing0;
     const est0 = estLines(spacing);
     if (est0 > MAX_PATHS) {
@@ -467,108 +459,203 @@
       paths.push(path);
     };
 
-    const facePoly = (f) => {
-      const x = f.x;
-      const y = f.y;
-      const z = f.z;
-      if (f.cls === 'top') return [proj(x, y, z + 1), proj(x + 1, y, z + 1), proj(x + 1, y + 1, z + 1), proj(x, y + 1, z + 1)];
-      if (f.cls === 'right') return [proj(x + 1, y, z), proj(x + 1, y + 1, z), proj(x + 1, y + 1, z + 1), proj(x + 1, y, z + 1)];
-      return [proj(x, y + 1, z), proj(x + 1, y + 1, z), proj(x + 1, y + 1, z + 1), proj(x, y + 1, z + 1)];
+    // ---- interval helpers (sorted [s0, s1] lists along one line) ---------------------------------------------
+    const mergeIv = (list) => {
+      const sorted = list.slice().sort((a, b) => a[0] - b[0]);
+      const out = [];
+      sorted.forEach((r) => {
+        const last = out[out.length - 1];
+        if (last && r[0] <= last[1] + 1e-6) last[1] = Math.max(last[1], r[1]);
+        else out.push([r[0], r[1]]);
+      });
+      return out;
     };
-    const faceCorners3 = (f) => {
-      const x = f.x;
-      const y = f.y;
-      const z = f.z;
-      if (f.cls === 'top') return [[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]];
-      if (f.cls === 'right') return [[x + 1, y, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x + 1, y, z + 1]];
-      return [[x, y + 1, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]];
+    const intersectIv = (A, B) => {
+      const out = [];
+      let i = 0;
+      let j = 0;
+      while (i < A.length && j < B.length) {
+        const s0 = Math.max(A[i][0], B[j][0]);
+        const s1 = Math.min(A[i][1], B[j][1]);
+        if (s1 > s0) out.push([s0, s1]);
+        if (A[i][1] < B[j][1]) i++;
+        else j++;
+      }
+      return out;
+    };
+    const subtractIv = (A, B) => {
+      let out = A;
+      B.forEach(([a, b]) => { out = subtractInterval(out, a, b); });
+      return out;
     };
 
-    // Hatch the exposed faces on one global line lattice per angle.
-    const edgeMap = new Map();
-    faces.forEach((f) => {
-      const poly = makePoly(facePoly(f));
-      const own = voxels[f.vi];
-      const occluders = gather(poly.minX, poly.minY, poly.maxX, poly.maxY, (v) => v.sum > own.sum);
-      const hatchAt = (angDeg, extraMeta) => {
-        const ang = angDeg * DEG;
-        const dx = Math.cos(ang);
-        const dy = Math.sin(ang);
-        const nx = -dy;
-        const ny = dx;
-        const every = TONE_EVERY[f.fill];
+    // Hatch one region on the global line lattice of an angle: lines at (k + phase) * spacing, only every
+    // `every`-th k. region = convex polys (lattice triangles or hulls), optionally cut to the union of
+    // `pieces` (convex polys) and minus the union of `minus` (convex polys). Each line is one merged interval list.
+    const hatchRegion = (region, angDeg, phase, every, meta, penId, pieces, minus) => {
+      if (!region.length) return;
+      const ang = angDeg * DEG;
+      const dx = Math.cos(ang);
+      const dy = Math.sin(ang);
+      const nx = -dy;
+      const ny = dx;
+      const kRange = (poly) => {
         let kMin = Infinity;
         let kMax = -Infinity;
         poly.pts.forEach((q) => {
-          const k = (q.x * nx + q.y * ny) / spacing;
-          kMin = Math.min(kMin, k);
-          kMax = Math.max(kMax, k);
+          const k = (q.x * nx + q.y * ny) / spacing - phase;
+          if (k < kMin) kMin = k;
+          if (k > kMax) kMax = k;
         });
-        for (let k = Math.ceil(kMin); k <= Math.floor(kMax); k++) {
-          if (((k % every) + every) % every !== 0) continue;
-          const lx = nx * k * spacing;
-          const ly = ny * k * spacing;
-          let range = clipS(lx, ly, dx, dy, poly, -BIG, BIG, 0);
-          if (range) range = clipS(lx, ly, dx, dy, rectPoly, range[0], range[1], 0);
-          if (!range) continue;
-          let pieces = [range];
-          for (let o = 0; o < occluders.length && pieces.length; o++) {
-            const cut = clipS(lx, ly, dx, dy, occluders[o], -BIG, BIG, 0.02);
-            if (cut) pieces = subtractInterval(pieces, cut[0], cut[1]);
-          }
-          pieces.forEach(([a, b]) => emit(lx, ly, dx, dy, a, b, { kind: 'hatch', face: f.cls, shaded: f.shaded, ...extraMeta }, penIds[f.cls]));
-        }
+        return [Math.ceil(kMin), Math.floor(kMax)];
       };
-      if (f.fill) {
-        const clsIdx = f.cls === 'top' ? 0 : f.cls === 'left' ? 1 : 2;
-        const jit = hatchJitter > 0 ? hatchJitter * (hash3(f.x, f.y, f.z * 3 + clsIdx, seed + 31) * 2 - 1) : 0;
-        hatchAt(angleOf[f.cls] + jit, null);
-        if (crossOf(f)) hatchAt(angleOf[f.cls] + jit + 90, { cross: true });
-      }
-      // Edges (outline): collect once, drop edges flush between two same-class faces.
-      if (p.outline !== false) {
-        const c3 = faceCorners3(f);
-        for (let i = 0; i < 4; i++) {
-          const a = c3[i];
-          const b = c3[(i + 1) % 4];
-          const ka = a.join(',');
-          const kb = b.join(',');
-          const key = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
-          const entry = edgeMap.get(key);
-          if (entry) {
-            entry.count++;
-            entry.flush = entry.flush || entry.cls === f.cls;
-            entry.minSum = Math.min(entry.minSum, own.sum);
-            entry.owners.push(f.vi);
-          } else {
-            edgeMap.set(key, { a, b, cls: f.cls, count: 1, flush: false, minSum: own.sum, owners: [f.vi] });
+      const buckets = new Map();
+      region.forEach((poly) => {
+        const [k0, k1] = kRange(poly);
+        for (let k = k0; k <= k1; k++) {
+          if (every > 1 && ((k % every) + every) % every !== 0) continue;
+          let list = buckets.get(k);
+          if (!list) buckets.set(k, (list = []));
+          list.push(poly);
+        }
+      });
+      let cutBuckets = null;
+      if (minus && minus.length) {
+        cutBuckets = new Map();
+        minus.forEach((poly) => {
+          const [k0, k1] = kRange(poly);
+          for (let k = k0; k <= k1; k++) {
+            if (!buckets.has(k)) continue;
+            let list = cutBuckets.get(k);
+            if (!list) cutBuckets.set(k, (list = []));
+            list.push(poly);
           }
-        }
+        });
       }
-    });
-    if (p.outline !== false) {
-      edgeMap.forEach((e) => {
-        if (e.flush) return;
-        const A = proj(e.a[0], e.a[1], e.a[2]);
-        const B = proj(e.b[0], e.b[1], e.b[2]);
-        const len = Math.hypot(B.x - A.x, B.y - A.y);
-        if (len < 1e-6) return;
-        const dx = (B.x - A.x) / len;
-        const dy = (B.y - A.y) / len;
-        const ownerSet = new Set(e.owners);
-        const occluders = gather(Math.min(A.x, B.x), Math.min(A.y, B.y), Math.max(A.x, B.x), Math.max(A.y, B.y), (v) => v.sum > e.minSum && !ownerSet.has(v.idx));
-        let range = clipS(A.x, A.y, dx, dy, rectPoly, 0, len, 0);
-        if (!range) return;
-        let pieces = [range];
-        for (let o = 0; o < occluders.length && pieces.length; o++) {
-          const cut = clipS(A.x, A.y, dx, dy, occluders[o], 0, len, 0.02);
-          if (cut) pieces = subtractInterval(pieces, cut[0], cut[1]);
+      const ks = Array.from(buckets.keys()).sort((a, b) => a - b);
+      ks.forEach((k) => {
+        const lx = nx * (k + phase) * spacing;
+        const ly = ny * (k + phase) * spacing;
+        const rect = clipS(lx, ly, dx, dy, rectPoly, -BIG, BIG, 0);
+        if (!rect) return;
+        const iv = [];
+        buckets.get(k).forEach((poly) => {
+          const r = clipS(lx, ly, dx, dy, poly, -BIG, BIG, 0);
+          if (r) iv.push(r);
+        });
+        let merged = intersectIv(mergeIv(iv), [rect]);
+        if (merged.length && pieces) {
+          const pv = [];
+          pieces.forEach((poly) => {
+            const r = clipS(lx, ly, dx, dy, poly, -BIG, BIG, 0);
+            if (r) pv.push(r);
+          });
+          merged = intersectIv(merged, mergeIv(pv));
         }
-        pieces.forEach(([a, b]) => emit(A.x, A.y, dx, dy, a, b, { kind: 'outline' }, penIds.outline));
+        if (merged.length && cutBuckets && cutBuckets.has(k)) {
+          const cv = [];
+          cutBuckets.get(k).forEach((poly) => {
+            const r = clipS(lx, ly, dx, dy, poly, -BIG, BIG, 0);
+            if (r) cv.push(r);
+          });
+          merged = subtractIv(merged, mergeIv(cv));
+        }
+        merged.forEach(([a, b]) => emit(lx, ly, dx, dy, a, b, meta, penId));
+      });
+    };
+
+    // ---- base face hatch: every visible face of a class draws the class tone ------------------------------------
+    const baseGroups = new Map();
+    faces.forEach((f) => {
+      if (!f.vis.length || !classFill[f.cls]) return;
+      const clsIdx = f.cls === 'top' ? 0 : f.cls === 'left' ? 1 : 2;
+      const jit = hatchJitter > 0 ? hatchJitter * (hash3(f.x, f.y, f.z * 3 + clsIdx, seed + 31) * 2 - 1) : 0;
+      const ang = angleOf[f.cls] + jit;
+      const key = `${f.cls}|${f.plane}|${ang.toFixed(5)}`;
+      let g = baseGroups.get(key);
+      if (!g) baseGroups.set(key, (g = { cls: f.cls, ang, tris: [] }));
+      f.vis.forEach((e) => g.tris.push(triPoly(e)));
+    });
+    baseGroups.forEach((g) => {
+      const every = TONE_EVERY[classFill[g.cls]];
+      const meta = { kind: 'hatch', face: g.cls, shaded: formShadow[g.cls] };
+      hatchRegion(g.tris, g.ang, 0, every, meta, penIds[g.cls]);
+      if (baseCross) hatchRegion(g.tris, g.ang + 90, 0, every, { ...meta, cross: true }, penIds[g.cls]);
+    });
+
+    // ---- edges: a lattice edge is drawn where its two triangles differ in plane (or face meets ground) ---------
+    if (p.outline !== false) {
+      const lines = new Map(); // `${dir}:${line}` -> unit pieces [p0, p1] along the line
+      const addEdge = (ua, wa, ub, wb) => {
+        let dir;
+        let line;
+        let p0;
+        let p1;
+        if (ua === ub) {
+          dir = 0;
+          line = ua;
+          p0 = Math.min(wa, wb);
+          p1 = Math.max(wa, wb);
+        } else {
+          const [lu, lw, ru, rw] = ua < ub ? [ua, wa, ub, wb] : [ub, wb, ua, wa];
+          if (rw > lw) { dir = 1; line = lu - lw; } else { dir = 2; line = lu + lw; }
+          p0 = lu;
+          p1 = ru;
+        }
+        const key = `${dir}:${line}`;
+        let list = lines.get(key);
+        if (!list) lines.set(key, (list = { dir, line, iv: [] }));
+        list.iv.push([p0, p1]);
+      };
+      visMap.forEach((e, key) => {
+        const { t, u, w } = e;
+        // [neighbour type, nu, nw, edge a (u, w), edge b (u, w)]
+        const nb = t === 0
+          ? [[1, u, w, u, w, u, w + 2], [1, u + 1, w - 1, u, w, u + 1, w + 1], [1, u + 1, w + 1, u, w + 2, u + 1, w + 1]]
+          : [[0, u, w, u, w, u, w + 2], [0, u - 1, w - 1, u, w, u - 1, w + 1], [0, u - 1, w + 1, u, w + 2, u - 1, w + 1]];
+        nb.forEach(([nt, nu, nw, a0, a1, b0, b1]) => {
+          const nkey = triKey(nt, nu, nw);
+          const other = visMap.get(nkey);
+          if (other) {
+            if (other.plane === e.plane) return;
+            if (nkey < key) return; // drawn once, from the lower key
+          }
+          addEdge(a0, a1, b0, b1);
+        });
+      });
+      lines.forEach(({ dir, line, iv }) => {
+        mergeIv(iv).forEach(([p0, p1]) => {
+          let A;
+          let B;
+          if (dir === 0) {
+            A = latPt(line, p0);
+            B = latPt(line, p1);
+          } else if (dir === 1) {
+            A = latPt(p0, p0 - line);
+            B = latPt(p1, p1 - line);
+          } else {
+            A = latPt(p0, line - p0);
+            B = latPt(p1, line - p1);
+          }
+          const l = Math.hypot(B.x - A.x, B.y - A.y);
+          if (l < 1e-6) return;
+          const dx = (B.x - A.x) / l;
+          const dy = (B.y - A.y) / l;
+          const r = clipS(A.x, A.y, dx, dy, rectPoly, 0, l, 0);
+          if (r) emit(A.x, A.y, dx, dy, r[0], r[1], { kind: 'outline' }, penIds.outline);
+        });
       });
     }
 
-    // ---- ground cast shadow ---------------------------------------------------------------------------
+    // ---- one shadow treatment: an overlay of the shadow family on top of the base hatch -----------------------------
+    // Lines at the shadow angle, spacing = hatch spacing, lattice shifted half a spacing so a shadow at a face's own
+    // angle doubles the density instead of repeating its lines.
+    const shadowPass = (region, meta, pieces, minus) => {
+      hatchRegion(region, angleOf.shadow, 0.5, 1, meta, penIds.shadow, pieces, minus);
+      if (shadowCross) hatchRegion(region, angleOf.shadow + 90, 0.5, 1, { ...meta, cross: true }, penIds.shadow, pieces, minus);
+    };
+
+    // Ground cast shadow: per-column hulls on z = 0, cut by every triangle that shows a face.
     if (p.castShadow !== false) {
       const horiz = 1 / Math.tan(elevation);
       const dxh = Math.cos(azimuth) * horiz;
@@ -593,72 +680,142 @@
                 pts.push(proj(gx, gy, 0));
               });
             });
-            hulls.push(makePoly(hull(pts)));
+            const hp = hull(pts);
+            if (hp.length >= 3) hulls.push(makePoly(hp));
           }
         }
       }
-      const spAng = angleOf.shadow * DEG;
-      const dx = Math.cos(spAng);
-      const dy = Math.sin(spAng);
-      const nx = -dy;
-      const ny = dx;
-      const lines = new Map();
-      hulls.forEach((poly) => {
-        if (poly.pts.length < 3) return;
-        let kMin = Infinity;
-        let kMax = -Infinity;
-        poly.pts.forEach((q) => {
-          const k = (q.x * nx + q.y * ny) / spacing;
-          kMin = Math.min(kMin, k);
-          kMax = Math.max(kMax, k);
-        });
-        for (let k = Math.ceil(kMin); k <= Math.floor(kMax); k++) {
-          const lx = nx * k * spacing;
-          const ly = ny * k * spacing;
-          let range = clipS(lx, ly, dx, dy, poly, -BIG, BIG, 0);
-          if (range) range = clipS(lx, ly, dx, dy, rectPoly, range[0], range[1], 0);
-          if (!range) continue;
-          let list = lines.get(k);
-          if (!list) lines.set(k, (list = []));
-          list.push(range);
-        }
+      const covered = [];
+      visMap.forEach((e) => covered.push(triPoly(e)));
+      shadowPass(hulls, { kind: 'shadow', on: 'ground' }, null, covered);
+    }
+
+    // Form shadow: whole classes turned away from the light (merged per coplanar plane).
+    if (shadeFaces) {
+      const formGroups = new Map();
+      faces.forEach((f) => {
+        if (!formShadow[f.cls] || !f.vis.length) return;
+        const key = `${f.cls}|${f.plane}`;
+        let g = formGroups.get(key);
+        if (!g) formGroups.set(key, (g = { cls: f.cls, tris: [] }));
+        f.vis.forEach((e) => g.tris.push(triPoly(e)));
       });
-      lines.forEach((list, k) => {
-        list.sort((a, b) => a[0] - b[0]);
-        const merged = [];
-        list.forEach((r) => {
-          const last = merged[merged.length - 1];
-          if (last && r[0] <= last[1] + 1e-6) last[1] = Math.max(last[1], r[1]);
-          else merged.push([r[0], r[1]]);
-        });
-        const lx = nx * k * spacing;
-        const ly = ny * k * spacing;
-        merged.forEach(([a, b]) => {
-          const ax = lx + dx * a;
-          const ay = ly + dy * a;
-          const bx = lx + dx * b;
-          const by = ly + dy * b;
-          // Candidates along the segment (ground is behind every block that covers it on screen).
-          const total = Math.hypot(bx - ax, by - ay);
-          const steps = Math.max(1, Math.ceil(total / (cellPx * 0.5)));
-          const cand = new Set();
-          for (let i = 0; i <= steps; i++) {
-            const t = i / steps;
-            const cx = ax + (bx - ax) * t;
-            const cy = ay + (by - ay) * t;
-            gather(cx - cellPx * 0.3, cy - cellPx * 0.3, cx + cellPx * 0.3, cy + cellPx * 0.3, () => true).forEach((h) => cand.add(h));
+      formGroups.forEach((g) => shadowPass(g.tris, { kind: 'shadow', on: g.cls }, null, null));
+    }
+
+    // Cast shadow on lit faces (exact): for each occluding voxel, its corners are projected along -L onto the face
+    // plane (convex hull) and clipped to the face square, all in plane coordinates; mapped to screen afterwards.
+    if (shadeFaces) {
+      const mark = new Uint32Array(n * n * maxH);
+      let markStamp = 0;
+      const AX = { top: [2, 0, 1], right: [0, 1, 2], left: [1, 0, 2] };
+      const clipHalf = (poly, axis, val, keepGreater) => {
+        const out = [];
+        for (let i = 0; i < poly.length; i++) {
+          const a = poly[i];
+          const b = poly[(i + 1) % poly.length];
+          const da = keepGreater ? a[axis] - val : val - a[axis];
+          const db = keepGreater ? b[axis] - val : val - b[axis];
+          if (da >= 0) out.push(a);
+          if ((da >= 0) !== (db >= 0)) {
+            const t = da / (da - db);
+            out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
           }
-          let pieces = [[a, b]];
-          cand.forEach((hex) => {
-            if (!pieces.length) return;
-            const cut = clipS(lx, ly, dx, dy, hex, a, b, 0.02);
-            if (cut) pieces = subtractInterval(pieces, cut[0], cut[1]);
+        }
+        return out;
+      };
+      faces.forEach((f) => {
+        if (!f.vis.length || formShadow[f.cls]) return;
+        const [ax, ia, ib] = AX[f.cls];
+        const Ln = L[ax];
+        if (Ln <= 0.02) return;
+        const Pp = ax === 2 ? f.z + 1 : ax === 0 ? f.x + 1 : f.y + 1;
+        const org = [f.x, f.y, f.z];
+        const oa = org[ia];
+        const ob = org[ib];
+        const to3 = (a, b) => {
+          const q = [0, 0, 0];
+          q[ax] = Pp;
+          q[ia] = oa + a;
+          q[ib] = ob + b;
+          return q;
+        };
+        const sq = [to3(0, 0), to3(1, 0), to3(1, 1), to3(0, 1)];
+        // Occupied cells touched by the prism swept from the face square along +L (unit steps, 1-cell padding).
+        markStamp++;
+        const cand = [];
+        for (let t = 0; t < 400; t += 1) {
+          const mn = [Infinity, Infinity, Infinity];
+          const mx = [-Infinity, -Infinity, -Infinity];
+          sq.forEach((q) => {
+            for (let d = 0; d < 3; d++) {
+              const v = q[d] + L[d] * t;
+              if (v < mn[d]) mn[d] = v;
+              if (v > mx[d]) mx[d] = v;
+            }
           });
-          pieces.forEach(([s0, s1]) => emit(lx, ly, dx, dy, s0, s1, { kind: 'shadow' }, penIds.shadow));
+          if (mn[2] >= maxH || mx[0] < -1 || mn[0] > n + 1 || mx[1] < -1 || mn[1] > n + 1) break;
+          const x0 = Math.max(0, Math.floor(mn[0]) - 1);
+          const x1 = Math.min(n - 1, Math.floor(mx[0]) + 1);
+          const y0 = Math.max(0, Math.floor(mn[1]) - 1);
+          const y1 = Math.min(n - 1, Math.floor(mx[1]) + 1);
+          const z0 = Math.max(0, Math.floor(mn[2]) - 1);
+          const z1 = Math.min(maxH - 1, Math.floor(mx[2]) + 1);
+          for (let zz = z0; zz <= z1; zz++) {
+            for (let yy = y0; yy <= y1; yy++) {
+              for (let xx = x0; xx <= x1; xx++) {
+                const idx = (zz * n + yy) * n + xx;
+                if (!occ[idx] || mark[idx] === markStamp) continue;
+                mark[idx] = markStamp;
+                const c = [xx, yy, zz];
+                if (c[ax] + 1 <= Pp) continue; // entirely on the side away from the light
+                cand.push(c);
+              }
+            }
+          }
+        }
+        const pieces = [];
+        cand.forEach((c) => {
+          const pts = [];
+          let mnA = Infinity;
+          let mxA = -Infinity;
+          let mnB = Infinity;
+          let mxB = -Infinity;
+          for (let k = 0; k < 8; k++) {
+            const cx = [c[0] + (k & 1), c[1] + ((k >> 1) & 1), c[2] + ((k >> 2) & 1)];
+            const tt = (cx[ax] - Pp) / Ln;
+            const a = cx[ia] - tt * L[ia] - oa;
+            const b = cx[ib] - tt * L[ib] - ob;
+            pts.push({ x: a, y: b });
+            if (a < mnA) mnA = a;
+            if (a > mxA) mxA = a;
+            if (b < mnB) mnB = b;
+            if (b > mxB) mxB = b;
+          }
+          if (mxA <= 0 || mnA >= 1 || mxB <= 0 || mnB >= 1) return;
+          let poly = clipHalf(hull(pts), 'x', 0, true);
+          if (poly.length) poly = clipHalf(poly, 'x', 1, false);
+          if (poly.length) poly = clipHalf(poly, 'y', 0, true);
+          if (poly.length) poly = clipHalf(poly, 'y', 1, false);
+          if (poly.length < 3) return;
+          let area = 0;
+          for (let i = 0; i < poly.length; i++) {
+            const a = poly[i];
+            const b = poly[(i + 1) % poly.length];
+            area += a.x * b.y - b.x * a.y;
+          }
+          if (Math.abs(area) < 2e-6) return;
+          pieces.push(makePoly(poly.map((q) => {
+            const w3 = to3(q.x, q.y);
+            return proj(w3[0], w3[1], w3[2]);
+          })));
         });
+        if (!pieces.length) return;
+        shadowPass(f.vis.map(triPoly), { kind: 'shadow', on: f.cls }, pieces, null);
       });
     }
 
+    Object.defineProperty(paths, 'projection', { value: { S, ox, oy }, enumerable: false, configurable: true, writable: true });
     Object.defineProperty(paths, 'occupancy', { value: { occ, n, maxH, count: grid.count }, enumerable: false, configurable: true, writable: true });
     if (notice) Object.defineProperty(paths, 'notice', { value: notice, enumerable: false, configurable: true, writable: true });
     return paths;
