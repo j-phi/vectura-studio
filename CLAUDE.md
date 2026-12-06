@@ -61,6 +61,15 @@ The chrome-devtools MCP browser is a **singleton shared by every live session** 
 - Only clear the lock when no other session is active **and** `pgrep -f chrome-devtools-mcp/chrome-profile` shows no live process (then it really is stale).
 - If the browser is owned elsewhere, don't wait or retry-loop: verify with **Playwright** instead (already a dev dependency) — a short script or the `tests/e2e` helpers can load `http://localhost:8000`, drive the UI, and screenshot.
 
+## File Placement & Cleanup
+
+Full table and rules: [docs/repo-layout.md](docs/repo-layout.md). Short form:
+
+- Worktrees go in `.claude/worktrees/<slug>` only. Delete the worktree and branch when the branch merges.
+- Temp files go in the session scratchpad, or `.scratch/<slug>/` if they must live in the repo. Screenshots go in `screenshots/<slug>/`. Run logs go in `docs/runs/<slug>.md`.
+- Never leave images, `_*` scripts, or `tmp-*` files in the repo root.
+- Cleanup is automatic: `post-merge` hook (`npm run hooks:install`) and a SessionStart hook run `scripts/repo-cleanup.js`. Preview with `npm run cleanup`. It never removes dirty, locked, unmerged, or live-session worktrees.
+
 ## CSS & Layout Rules
 
 - Prefer container queries over viewport media queries for panel/component-level responsiveness
