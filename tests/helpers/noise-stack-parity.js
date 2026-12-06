@@ -76,6 +76,16 @@ const STACK_KEYS = {
   petalisDesigner: ['driftNoises', 'centerFilamentNoises'],
 };
 
+// type -> params that switch the noise stack on (the factory leaves it unused), so the synthetic
+// stacks also run with the stack live. Cases: <type>:<stack>:gated.
+const STACK_GATES = {
+  phylla: { noiseInf: 5 },
+  cellMosaic: { sizeField: 'noise' },
+  scaleTess: { erosion: 0.6, erosionNoise: 1 },
+  truchet: { placement: 'noise' },
+  petalisDesigner: { driftStrength: 0.8, centerType: 'filament' },
+};
+
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
 const createParity = (V) => {
@@ -100,6 +110,7 @@ const createParity = (V) => {
       .forEach((p) => out.push({ key: `${type}:${p.id}`, run: () => render(type, p.params, null) }));
     Object.entries(SYNTHETIC).forEach(([name, stack]) => {
       out.push({ key: `${type}:${name}`, run: () => render(type, null, stack) });
+      if (STACK_GATES[type]) out.push({ key: `${type}:${name}:gated`, run: () => render(type, STACK_GATES[type], stack) });
     });
     return out;
   };
