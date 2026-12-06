@@ -7,14 +7,26 @@
  * does not (gated by another setting, saturated, needs an image, a view-only control, ...). A new control that
  * does nothing, or a listed one that starts writing nothing to params, fails here.
  *
- * Shards: a test file is the CI shard unit, so the roster is split into SHARD_COUNT files by index.
+ * Shards: a test file is the CI shard unit, so the roster is split into SHARD_COUNT files. The split is by
+ * measured cost, not by index: an index split put Reaction Diffusion with four other heavy sweeps in one file,
+ * which ran past its 240 s timeout on CI. Keep SHARD_COUNT in step with the control-sweep-roster-N files.
  */
 const fs = require('fs');
 const path = require('path');
 const { loadVecturaRuntime } = require('./load-vectura-runtime');
 const { create: createSweep } = require('./control-sweep');
 
-const SHARD_COUNT = 5;
+const SHARD_COUNT = 6;
+
+// Sweep cost in seconds under coverage (local, 2026-12-05). A type not listed costs DEFAULT_COST. Refresh
+// these when a sweep gets much heavier; the split stays deterministic either way.
+const SWEEP_COST = {
+  reactionDiffusion: 59, scaleTess: 30, diffGrowth: 27, squiggleSpiral: 21, flowfield: 19, waveInterference: 18,
+  topoform: 15, petalisDesigner: 14, imageWeave: 13, moire: 10, terrain: 9, isoVoxel: 9, wavetable: 7,
+  noiseTorus: 7, rasterPlane: 7, marbling: 7, cellMosaic: 6, rings: 6, harmonograph: 5, radialRays: 5,
+  imageTrace: 5, pendula: 5,
+};
+const DEFAULT_COST = 2;
 const EXPECTED_PATH = path.join(__dirname, '..', 'fixtures', 'control-sweep-expected.json');
 
 // type -> reason. Not swept here; each has its own suite.
@@ -32,6 +44,22 @@ const SKIP = {
 
 const rosterTypes = (Vectura) => Object.keys(Vectura.ALGO_DEFAULTS).filter((t) => !SKIP[t]).sort();
 
+// Longest-first greedy: each type, heaviest first (ties by name), goes to the least-loaded shard (ties to the
+// lowest index). Deterministic for a given roster; every type lands in exactly one shard.
+const sweepCost = (t) => SWEEP_COST[t] || DEFAULT_COST;
+const assignShards = (types) => {
+  const load = new Array(SHARD_COUNT).fill(0);
+  const shardOf = {};
+  const cost = sweepCost;
+  types.slice().sort((a, b) => cost(b) - cost(a) || (a < b ? -1 : 1)).forEach((t) => {
+    let best = 0;
+    for (let s = 1; s < SHARD_COUNT; s++) if (load[s] < load[best]) best = s;
+    shardOf[t] = best;
+    load[best] += cost(t);
+  });
+  return shardOf;
+};
+
 const readExpected = () => JSON.parse(fs.readFileSync(EXPECTED_PATH, 'utf8'));
 
 const FULL_STACK = { includeRenderer: true, includeUi: true, includeApp: true, includeMain: false, useIndexHtml: true };
@@ -47,7 +75,9 @@ const defineRosterShard = (shard) => {
       runtime = await loadVecturaRuntime(FULL_STACK);
       runtime.window.app = new runtime.window.Vectura.App();
       sweep = createSweep(runtime.window);
-      types = rosterTypes(runtime.window.Vectura).filter((_, i) => i % SHARD_COUNT === shard);
+      const all = rosterTypes(runtime.window.Vectura);
+      const shardOf = assignShards(all);
+      types = all.filter((t) => shardOf[t] === shard);
     }, 60000);
     afterAll(() => { runtime?.cleanup?.(); runtime = null; });
 
@@ -74,4 +104,4 @@ const defineRosterShard = (shard) => {
   });
 };
 
-module.exports = { defineRosterShard, rosterTypes, SKIP, SHARD_COUNT, EXPECTED_PATH };
+module.exports = { defineRosterShard, rosterTypes, assignShards, sweepCost, SKIP, SHARD_COUNT, EXPECTED_PATH };
