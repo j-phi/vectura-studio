@@ -29,7 +29,7 @@ describe('param info tooltips', () => {
     expect(window.Vectura.UI.resolveInfoKey('conformal', def)).toBe('conformal.airfoilCamber');
     expect(window.Vectura.UI.infoButtonHtml('conformal', def)).toContain('data-info="conformal.airfoilCamber"');
     // No entry, no button.
-    expect(window.Vectura.UI.infoButtonHtml('conformal', { id: 'scale', label: 'Scale', type: 'range' })).toBe('');
+    expect(window.Vectura.UI.infoButtonHtml('conformal', { id: 'noSuchParamForInfo', label: 'Nothing', type: 'range' })).toBe('');
     // End to end: the real panel renders the button.
     app.engine.addLayer('conformal');
     const layer = app.engine.getActiveLayer();

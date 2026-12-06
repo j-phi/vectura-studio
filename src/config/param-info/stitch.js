@@ -240,14 +240,16 @@
     },
     'stitch.densityFalloff': {
       title: 'Density Falloff',
-      description: 'Thins threads along guide A. Positive values remove more threads toward the end; negative values remove more at the start. At 0 it is off.',
+      description: 'Removes threads at random, more at one end of guide A. Positive values thin the end; negative values thin the start. At 0 it is off.',
       illustrate: true,
       preview: {
+        // Two arcs joined by level rungs (step -1, offset points-1), so the thinning reads clearly.
         base: {
-          curveType: 'circle',
-          points: 48,
-          step: 2,
-          offset: 0,
+          curveType: 'twoArcs',
+          spread: 120,
+          points: 40,
+          step: -1,
+          offset: 39,
           stepLayers: 1,
           threadBow: 0,
           densityFalloff: 0,

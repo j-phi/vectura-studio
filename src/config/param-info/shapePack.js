@@ -13,7 +13,7 @@
     },
     'shapePack.shape': {
       title: 'Shape',
-      description: 'Chooses circles or polygons. Polygons use the Segments count and can rotate and warp with Perspective.',
+      description: 'Chooses circles or polygons. Polygons use the Segments count and Rotation Step. Both shapes warp with Perspective.',
       illustrate: false,
     },
     'shapePack.count': {
@@ -49,9 +49,9 @@
     },
     'shapePack.perspectiveType': {
       title: 'Perspective Type',
-      description: 'Warps the packed shapes by distance from an origin point. Vertical and Horizontal scale along one axis. Radial scales in all directions.',
+      description: 'Pushes the packed shapes away from an origin point and resizes them. Radial grows shapes with distance; Horizontal and Vertical grow one side and shrink the other.',
       illustrate: true,
-      preview: { base: { ...B, shape: 'polygon', segments: 6, perspective: 0.4 }, variants: [{ label: 'None', overrides: { perspectiveType: 'none' } }, { label: 'Radial', overrides: { perspectiveType: 'radial' } }] },
+      preview: { base: { ...B, count: 60, perspective: 0.5 }, variants: [{ label: 'None', overrides: { perspectiveType: 'none' } }, { label: 'Horizontal', overrides: { perspectiveType: 'horizontal' } }, { label: 'Radial', overrides: { perspectiveType: 'radial' } }] },
     },
     'shapePack.perspective': {
       title: 'Perspective Amount',

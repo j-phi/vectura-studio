@@ -189,39 +189,9 @@
     },
     'reactionDiffusion.anisotropy': {
       title: 'Anisotropy',
-      description: 'Lets the chemicals spread more easily in one direction, which stretches the pattern into stripes. At 0 they spread evenly.',
-      illustrate: true,
-      preview: {
-        base: {
-          resolution: 50,
-          iterations: 900,
-          pattern: 'maze',
-          container: 'circle',
-          containerSize: 90,
-          seedMode: 'scatter',
-          seedCount: 6,
-          seedSize: 2,
-          gradient: 'none',
-          anisotropy: 0,
-          contourLevels: 1,
-          level: 0.22,
-        },
-        variants: [
-          {
-            label: 'Anisotropy 0',
-            overrides: {
-              anisotropy: 0,
-            },
-          },
-          {
-            label: 'Anisotropy 0.5',
-            overrides: {
-              anisotropy: 0.5,
-              anisoAngle: 0,
-            },
-          },
-        ],
-      },
+      description: 'Lets the chemicals spread more easily along one axis, so the growth stretches that way. Set the axis with Anisotropy Angle. At 0 they spread evenly.',
+      // Text only: within the preview work budget the stretch is too faint to see.
+      illustrate: false,
     },
     'reactionDiffusion.anisoAngle': {
       title: 'Anisotropy Angle',

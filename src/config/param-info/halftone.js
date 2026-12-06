@@ -126,7 +126,7 @@
     },
     'halftone.dotSpinCurve': {
       title: 'Offset Curve',
-      description: 'Sets how the extra rotation grows across the picture: steadily (Linear), slowly then fast (Ease In or Exponential), or fast then slowly (Ease Out).',
+      description: 'Sets how the offset rotation grows along the Offset Direction, when Offset Amount is not 0. Linear grows steadily; Ease In and Exponential start slow; Ease Out starts fast; Ease In-Out is slow at both ends.',
       illustrate: false,
     },
     'halftone.glyphMode': {

@@ -14,7 +14,7 @@
     },
     'pendula.machineType': {
       title: 'Machine',
-      description: 'Sets the machine type. Lateral swings fade, so the line spirals to the center. Pintograph forces damping to 0, so the loops never fade.',
+      description: 'Lateral swings fade with their damping, so the line spirals to the center. Pintograph forces damping to 0, so the loops never fade.',
       illustrate: true,
       preview: {
         base: {

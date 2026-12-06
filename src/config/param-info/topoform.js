@@ -186,7 +186,7 @@
     },
     'topoform.depthBias': {
       title: 'Occlusion Bias',
-      description: 'Sets how far behind a surface a line must sit before it is hidden. Raise it if lines on the surface vanish; lower it to hide more.',
+      description: 'Sets how far behind a surface a line must sit before it is hidden. Raise it if lines on the surface vanish; lower it to hide more. Not used in Back-face mode.',
       illustrate: false,
     },
     'topoform.hatchEnable': {

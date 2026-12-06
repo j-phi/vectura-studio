@@ -36,7 +36,7 @@
     },
     'flowfield.flowMode': {
       title: 'Flow Mode',
-      description: 'Angle turns the noise value directly into a heading. Curl follows the contours of the noise, so lines circle its hills and dips.',
+      description: 'Angle turns the noise value directly into a heading. Curl steers by the slope of the noise instead, so lines gather into long, smooth streams.',
       illustrate: true,
       preview: {
         base: { ...SCENE, force: 1 },

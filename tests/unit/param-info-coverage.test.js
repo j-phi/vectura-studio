@@ -9,8 +9,8 @@
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 const { computeCoverage, FULL_STACK } = require('../../scripts/param-info-coverage');
 
-// raise to 1 when writers finish
-const REQUIRED_COVERAGE = 0.002;
+// Every user-facing algorithm param must have info copy with an explicit illustrate flag.
+const REQUIRED_COVERAGE = 1;
 
 describe('param-info coverage', () => {
   let runtime;

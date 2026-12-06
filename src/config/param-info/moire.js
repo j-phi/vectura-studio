@@ -119,7 +119,7 @@
     },
     'moire.warpFalloff': {
       title: 'Warp Falloff',
-      description: 'Fades the warp with distance from the center. Positive values calm the edges; negative values calm the center. 0 warps everywhere equally.',
+      description: 'Fades the warp with distance from the center. Positive values calm the edges; negative values calm the center. 0 warps everywhere equally. Curtain only.',
       illustrate: true,
       preview: {
         base: { ...CURTAIN, fieldCount: 1, spacing: 8, warpAmp: 10, warpFreq: 2 },
