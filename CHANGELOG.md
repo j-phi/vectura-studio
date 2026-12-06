@@ -12,6 +12,12 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Spirograph Randomize.** Every Randomize result is now a closed curve with a readable period. The generator capped the period at 80 polar loops, so most rolls (36 of 60 seeded) ended in an open tail or a sparse, notched mesh. The period is no longer capped, sampling has a floor per pen turn and per polygon corner (the final step count is capped at 24000, draft 12000), and Randomize picks a gear inside the main shape with a 3 to 40 loop period.
 - **Spirograph.** The "Draft preview" no longer shows lumpy loops with notches and steps on the edges. The draft kept only about 7 samples per pen turn in the Default preset, so the chords cut each loop into a polygon. The draft now keeps at least 12 samples per pen turn. Final renders are unchanged.
 
+### Local test queue throughput
+
+#### Changed
+- **Short lane.** `test:feedback` and `test:vitest -- run` with 1 to 3 named unit or integration files no longer wait behind full suites.
+- **Local test policy.** Agents run named files locally; whole suites run in CI.
+
 ### Parameter info buttons (v1.5.80)
 
 Every algorithm parameter now has an "i" button with a short explanation. Hover it for a tooltip with a before and after picture where one helps; click or tap it for the details.

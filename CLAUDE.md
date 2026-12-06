@@ -110,14 +110,16 @@ Node 20.19+ required; use Node 24 (`.nvmrc`, CI, golden values). `package.json` 
 
 ## Testing Matrix
 
-| Change class | Minimum checks |
+Locally, run `npm run test:feedback` and the focused files for your change. CI `ci-ok` runs everything. Do not run a whole suite (`test`, `test:unit`, `test:integration`, `test:e2e`, `test:coverage`, `test:ci`) locally; CI runs them. Run one only when the user asks or to reproduce a CI failure that focused files cannot.
+
+| Change class | Local checks (named files) |
 |---|---|
-| Core logic / algorithm behavior | `test:unit` + `test:integration` + `test:visual` |
-| Export / serialization | `test:unit` + `test:integration` + `test:e2e` |
-| UI interaction behavior | `test:integration` + `test:e2e` |
-| Rendering output or baselines | `test:visual` (+ `test:perf` for heavy paths) |
+| Core logic / algorithm behavior | Touched unit and integration files; `test:visual` if output can change |
+| Export / serialization | Touched unit and integration files; the affected e2e specs |
+| UI interaction behavior | Touched integration files; the affected e2e specs |
+| Rendering output or baselines | `test:visual` (+ the affected perf files for heavy paths) |
 | Docs-only | Link/path sanity review only |
-| Any PR / full confidence | CI `ci-ok` (local `test:ci` is optional) |
+| Any PR / full confidence | CI `ci-ok` |
 
 ## Test Performance Budget
 
@@ -125,11 +127,11 @@ Keep PR validation under 10 minutes; a test file is the unit of sharding (split 
 
 ## Shared Local Test Queue
 
-Always use the `npm run test:*` entrypoints; never run `npx vitest` or `npx playwright test` directly (it bypasses the machine-wide lock). A "Waiting for the test lock" line is normal; do not kill the holder or delete the lock. Details: [docs/claude-md-reference.md](docs/claude-md-reference.md#shared-local-test-queue) and `docs/testing.md`.
+Always use the `npm run test:*` entrypoints; never run `npx vitest` or `npx playwright test` directly (it bypasses the machine-wide lock). One to three named unit or integration files and `test:feedback` use a separate short lane, so name files instead of directories. A "Waiting for the test lock" line is normal; do not kill the holder or delete the lock. Details: [docs/claude-md-reference.md](docs/claude-md-reference.md#shared-local-test-queue) and `docs/testing.md`.
 
 ## Testing & Pre-Commit Validation (Red–Green–Refactor)
 
-**Every behavior change is covered by a test, and every test passes in CI before merge.** `ci-ok` is the full gate. Locally, run `npm run test:feedback` plus the test files you touched.
+**Every behavior change is covered by a test, and every test passes in CI before merge.** `ci-ok` is the full gate. Locally, run `npm run test:feedback` plus the test files you touched, not whole suites.
 
 For every change, follow Red–Green–Refactor:
 
@@ -139,7 +141,7 @@ For every change, follow Red–Green–Refactor:
 
 **Mandatory pre-commit checklist** — run before `git commit`:
 
-- [ ] Run `npm run test:feedback`, the touched test files, and the [Testing Matrix](#testing-matrix) suites for a broad change. After a CSS or layout change, also run the affected e2e specs.
+- [ ] Run `npm run test:feedback` and the focused files in the [Testing Matrix](#testing-matrix). After a CSS or layout change, also run the affected e2e specs.
 - [ ] Every behavior change has at least one test that **fails without the change and passes with it** (RGR proof). UI-only changes get integration or e2e coverage; renderer/algorithm changes get unit coverage.
 - [ ] When a test fails after a refactor, decide deliberately:
   - **Stale assertion** (product behavior intentionally changed) → update the test to reflect the new contract; never delete coverage to "make it pass."
@@ -147,7 +149,7 @@ For every change, follow Red–Green–Refactor:
 - [ ] No skipped or `.only` tests left in the diff.
 - [ ] If you removed a public API/method that tests called, update the tests to use the replacement API in the same commit. Don't leave orphaned `TypeError: app.ui.foo is not a function` failures for the next push.
 
-If CI on a previous commit is red, fixing it blocks any new commit on the branch. Until branch protection requires `ci-ok` (see `docs/testing.md` → "Push-Gated Follow-Ups"), also run `npm run test:ci` for broad changes.
+If CI on a previous commit is red, fixing it blocks any new commit on the branch. Branch protection requires `ci-ok`.
 
 ## Architecture
 
