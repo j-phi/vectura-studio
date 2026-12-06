@@ -74,6 +74,6 @@ describe('rainfall samples noise only through the Noise Rack', () => {
   it('still uses the Noise Rack API for stack composition', () => {
     expect(code).toMatch(/window\.Vectura\.NoiseRack/);
     expect(code).toMatch(/createEvaluator/);
-    expect(code).toMatch(/combineBlend/);
+    expect(code).toMatch(/NoiseRack\.createStackSampler/);
   });
 });
