@@ -42,7 +42,6 @@ Simultaneous development paths (parallel agents, multiple worktrees, the user ed
 
 - Parallel implementers edit **disjoint file sets** in **isolated worktrees** — never two implementers in one worktree, and never in the main worktree while the user may be editing it. Confirm disjointness in the scout phase; if a collision is found mid-work, stop and re-partition rather than both committing the shared file.
 - Sync a worktree branch to main via rebase/merge — **never `git reset --hard main`**. Get approval.
-- Treat `graphify-out/*` as generated: in any conflict take either side and regenerate; disable the graphify post-checkout/pre-commit hooks during a rebase.
 
 **Shared-file contention**
 
@@ -254,8 +253,6 @@ Always specify thoroughness when spawning Explore agents: `quick` (targeted look
 - Adversarial-review and judge subagents are encouraged after an implementer lands a unit, but the orchestrator ingests only their verdict/summary, not their full transcript.
 - The orchestrator still owns the checklist, the final live verification, and the commit-then-stop discipline.
 
-**Knowledge graph:** After `graphify .` has been run, read `graphify-out/GRAPH_REPORT.md` before any broad file search — navigate by god-nodes and community clusters rather than raw grep.
-
 ## Documentation Contracts
 
 Every PR must assess whether these docs need updates:
@@ -282,13 +279,3 @@ The README is the primary human-facing document. Follow these conventions so it 
 - **Release notes:** 3 most recent releases inline; all prior releases in `<details><summary>Older releases (0.6.x and earlier)</summary>`.
 - **Reference-only content in `<details>` panels:** project structure, architecture diagrams, workflow docs list, extension guide.
 - **Gallery near the top.** Keep the gallery table immediately after the intro paragraph.
-
-## graphify
-
-This project has a graphify knowledge graph at graphify-out/.
-
-Rules:
-- Before answering architecture or codebase questions, read graphify-out/GRAPH_REPORT.md for god nodes and community structure
-- If graphify-out/wiki/index.md exists, navigate it instead of reading raw files
-- The pre-commit hook (`scripts/hooks/pre-commit`) auto-runs graphify AST update and stages output before every commit — no manual `graphify update .` needed
-- **Exclude graphify-out from routine git output** — its generated churn is noise. Use `git status -- . ':!graphify-out'` and `git diff [--cached] -- . ':!graphify-out'` for habitual checks; only look at it when diagnosing the graphify hooks themselves

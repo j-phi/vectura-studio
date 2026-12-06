@@ -55,7 +55,7 @@ baselines, corpora, shard weights and the local test queue.
 | `npm run test:playwright -- <args>` | `playwright test` with any arguments. |
 | `npm run test:queue:status` | Shows the lock holder and the waiting runs. |
 | `npm run start-page:picks` | Not a test: regenerates the pre-rendered Start Page pick and example-plate SVGs (`assets/start-page/picks/`) and manifest. `tests/unit/start-page/art-source-prerendered.test.js` fails when they are stale. |
-| `npm run hooks:install` | Installs the `pre-commit` (graphify), `pre-push` (`test:feedback`) and `post-merge` (`repo-cleanup`) hooks. Runs automatically on `npm install` (the `prepare` script; skipped in CI and without `.git`). Re-run it after `scripts/hooks/*` changes. |
+| `npm run hooks:install` | Installs the `pre-commit` (user-presets bundle), `pre-push` (`test:feedback`) and `post-merge` (`repo-cleanup`) hooks. Runs automatically on `npm install` (the `prepare` script; skipped in CI and without `.git`). Re-run it after `scripts/hooks/*` changes. |
 
 Notes:
 - `PW_PORT` sets the Playwright dev-server port (default 4173). Set it per worktree, for example
