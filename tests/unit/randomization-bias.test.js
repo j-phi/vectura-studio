@@ -23,6 +23,19 @@ describe('Randomization bias profiles', () => {
     expect(long.params.minLength).toBeLessThanOrEqual(60);
   });
 
+  test('Flowfield bias caps Density x Max Steps so a curl field with a noise stack stays under the time budget', () => {
+    // Density 1100 x Max Steps 210 in Curl mode (4 field samples per step) with a Crackle stack took ~6 s.
+    const heavy = { type: 'flowfield', params: { flowMode: 'curl', density: 1100, maxSteps: 210, stepLen: 3.5, minSteps: 6, minLength: 30 } };
+    applyAlgorithmBias(heavy, makeRandom(7));
+    expect(heavy.params.density * heavy.params.maxSteps * 4).toBeLessThanOrEqual(350000);
+    const light = { type: 'flowfield', params: { flowMode: 'angle', density: 1100, maxSteps: 210, stepLen: 3.5 } };
+    applyAlgorithmBias(light, makeRandom(7));
+    expect(light.params.density).toBe(1100);
+    const small = { type: 'flowfield', params: { flowMode: 'curl', density: 300, maxSteps: 100, stepLen: 3.5 } };
+    applyAlgorithmBias(small, makeRandom(7));
+    expect(small.params.density).toBe(300);
+  });
+
   test('Shape Pack bias favors denser scenes', () => {
     const rng = makeRandom(101);
     const counts = [];

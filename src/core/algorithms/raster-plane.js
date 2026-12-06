@@ -2183,8 +2183,10 @@
         paths.push(pathFromSurfaceSamples(fc.concat([fc[0]]), { mode: 'bars', barFloor: true, closed: true }));
       }
       const edges = Array.from(edgeMap.values());
-      paths.push(...edges.sort((a, b) => finite(a.meta?.depth, 0) - finite(b.meta?.depth, 0)));
-      if (barHatch.length) paths.push(...barHatch);
+      // Loop, never spread: a dense prism grid has far more edges than a call can take as arguments.
+      edges.sort((a, b) => finite(a.meta?.depth, 0) - finite(b.meta?.depth, 0));
+      for (const e of edges) paths.push(e);
+      for (const h of barHatch) paths.push(h);
       return paths;
     }
 
@@ -2365,8 +2367,10 @@
         paths.push(pathFromSurfaceSamples(fc.concat([fc[0]]), { mode: 'bars', barFloor: true, closed: true }));
       }
       const edges = Array.from(edgeMap.values());
-      paths.push(...edges.sort((a, b) => finite(a.meta?.depth, 0) - finite(b.meta?.depth, 0)));
-      if (barHatch.length) paths.push(...barHatch);
+      // Loop, never spread: a dense prism grid has far more edges than a call can take as arguments.
+      edges.sort((a, b) => finite(a.meta?.depth, 0) - finite(b.meta?.depth, 0));
+      for (const e of edges) paths.push(e);
+      for (const h of barHatch) paths.push(h);
       return paths;
     }
 
