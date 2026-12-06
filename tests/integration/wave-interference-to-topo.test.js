@@ -5,7 +5,7 @@
  * waveInterference layer opens as Topo and draws the same, (3) saved presets and old type names resolve to Topo.
  *
  * Tolerance (mm, symmetric nearest-point distance of 1 mm resamples): mean <= 0.5, p95 <= 1.5, length ratio 0.9-1.1.
- * Measured at the time of writing: mean 0.04-0.12, p95 0.08-0.41, ratio 0.99-1.01 (see the per-preset table in the PR).
+ * Measured at the time of writing (mean / p95 / ratio): default 0.043/0.084/0.990, Moire Pair 0.085/0.244/1.005, Pond Drops 0.043/0.084/0.991, Ring Of Six 0.043/0.100/1.005, Standing Lattice 0.102/0.261/1.010, Triangle Grid 0.110/0.273/0.999.
  *
  * Moire Pair: the old generator trimmed it to 24 of its 30 contours (its own "too many points" notice, 150k point
  * budget); Topo draws all 30. The comparison therefore uses the first 24 Topo levels for that one preset.
@@ -25,12 +25,29 @@ const load = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
 describe('Wave Interference -> Topo', () => {
   let runtime;
   let V;
+  let savedOrientation;
+  let savedTruncate;
   beforeAll(async () => {
     runtime = await loadVecturaRuntime();
     V = runtime.window.Vectura;
+    // The fixtures were captured on a portrait A4 page, 20 mm margin, no truncate: engines below use it too (newEngine).
+    savedOrientation = V.SETTINGS.paperOrientation;
+    V.SETTINGS.paperOrientation = 'portrait';
+    savedTruncate = V.SETTINGS.truncate;
+    V.SETTINGS.truncate = false; // the capture bounds have truncate: false (no inset to the margin)
   });
-  afterAll(() => runtime.cleanup());
+  afterAll(() => {
+    V.SETTINGS.paperOrientation = savedOrientation;
+    V.SETTINGS.truncate = savedTruncate;
+    runtime.cleanup();
+  });
 
+  const newEngine = () => {
+    const e = new V.VectorEngine();
+    e.setProfile('a4');
+    expect(e.currentProfile).toMatchObject({ width: 210, height: 297 });
+    return e;
+  };
   const compare = (fx, paths, f) => {
     const keep = OLD_LEVELS_DRAWN[f];
     const sel = keep ? paths.filter((q) => q.meta && q.meta.level < keep) : paths;
@@ -67,7 +84,7 @@ describe('Wave Interference -> Topo', () => {
     const id = PRESET_OF(f);
     const preset = (V.PRESETS || []).find((p) => p.id === id && p.preset_system === 'topo');
     expect(preset).toBeTruthy();
-    const e = new V.VectorEngine();
+    const e = newEngine();
     const lid = e.addLayer('topo');
     const layer = e.layers.find((l) => l.id === lid);
     Object.assign(layer.params, clone(preset.params));
@@ -79,7 +96,7 @@ describe('Wave Interference -> Topo', () => {
 
   test.each(FIXTURES)('a v5 document with a waveInterference layer (%s) opens as Topo and draws the same', (f) => {
     const fx = load(f);
-    const e = new V.VectorEngine();
+    const e = newEngine();
     const state = {
       formatVersion: 5,
       activeLayerId: 'w1',

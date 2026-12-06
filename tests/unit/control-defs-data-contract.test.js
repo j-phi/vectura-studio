@@ -68,11 +68,11 @@ describe('control-defs-data compile gate (Meridian Unit 1.5)', () => {
 
   it('publishes the wave/noise option tables', () => {
     expect(Array.isArray(ControlDefsData.WAVE_NOISE_OPTIONS)).toBe(true);
-    expect(ControlDefsData.WAVE_NOISE_OPTIONS.length).toBe(32);
+    expect(ControlDefsData.WAVE_NOISE_OPTIONS.length).toBe(33); // + pointWave
     expect(ControlDefsData.WAVE_NOISE_OPTIONS[0]).toEqual({ value: 'billow', label: 'Billow' });
 
     expect(typeof ControlDefsData.WAVE_NOISE_DESCRIPTIONS).toBe('object');
-    expect(Object.keys(ControlDefsData.WAVE_NOISE_DESCRIPTIONS).length).toBe(32);
+    expect(Object.keys(ControlDefsData.WAVE_NOISE_DESCRIPTIONS).length).toBe(33);
     expect(ControlDefsData.WAVE_NOISE_DESCRIPTIONS.perlin).toBe('Classic Perlin gradient noise.');
 
     expect(Array.isArray(ControlDefsData.IMAGE_NOISE_STYLE_OPTIONS)).toBe(true);

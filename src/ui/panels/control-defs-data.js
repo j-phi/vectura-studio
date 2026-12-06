@@ -1217,6 +1217,7 @@
       max: 6,
       step: 1,
       infoKey: 'flowfield.octaves',
+      showIf: (n) => pointWaveShows('octaves', n),
     },
     {
       key: 'lacunarity',
@@ -1226,6 +1227,7 @@
       max: 4.0,
       step: 0.1,
       infoKey: 'flowfield.lacunarity',
+      showIf: (n) => pointWaveShows('lacunarity', n),
     },
     {
       key: 'gain',
@@ -1235,6 +1237,7 @@
       max: 0.9,
       step: 0.05,
       infoKey: 'flowfield.gain',
+      showIf: (n) => pointWaveShows('gain', n),
     },
   ];
 
@@ -1286,6 +1289,7 @@
       max: 6,
       step: 1,
       infoKey: 'grid.octaves',
+      showIf: (n) => pointWaveShows('octaves', n),
     },
     {
       key: 'lacunarity',
@@ -1295,6 +1299,7 @@
       max: 4.0,
       step: 0.1,
       infoKey: 'grid.lacunarity',
+      showIf: (n) => pointWaveShows('lacunarity', n),
     },
     {
       key: 'gain',
@@ -1304,6 +1309,7 @@
       max: 0.9,
       step: 0.05,
       infoKey: 'grid.gain',
+      showIf: (n) => pointWaveShows('gain', n),
     },
   ];
 
@@ -1355,6 +1361,7 @@
       max: 6,
       step: 1,
       infoKey: 'phylla.octaves',
+      showIf: (n) => pointWaveShows('octaves', n),
     },
     {
       key: 'lacunarity',
@@ -1364,6 +1371,7 @@
       max: 4.0,
       step: 0.1,
       infoKey: 'phylla.lacunarity',
+      showIf: (n) => pointWaveShows('lacunarity', n),
     },
     {
       key: 'gain',
@@ -1373,6 +1381,7 @@
       max: 0.9,
       step: 0.05,
       infoKey: 'phylla.gain',
+      showIf: (n) => pointWaveShows('gain', n),
     },
   ];
 
@@ -1424,6 +1433,7 @@
       max: 6,
       step: 1,
       infoKey: 'petalis.driftNoise',
+      showIf: (n) => pointWaveShows('octaves', n),
     },
     {
       key: 'lacunarity',
@@ -1433,6 +1443,7 @@
       max: 4.0,
       step: 0.1,
       infoKey: 'petalis.driftNoise',
+      showIf: (n) => pointWaveShows('lacunarity', n),
     },
     {
       key: 'gain',
@@ -1442,6 +1453,7 @@
       max: 0.9,
       step: 0.05,
       infoKey: 'petalis.driftNoise',
+      showIf: (n) => pointWaveShows('gain', n),
     },
   ];
 

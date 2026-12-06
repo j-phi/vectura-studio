@@ -347,6 +347,9 @@
         ((Algorithms && Algorithms[type]) || (ALGO_DEFAULTS && ALGO_DEFAULTS[type]))
     );
   const resolveDrawableLayerType = (type, fallback = 'flowfield') => {
+    // A generator merged into another one (LEGACY_TYPE_MAP) resolves to its replacement.
+    const mapped = (window.Vectura?.LEGACY_TYPE_MAP || {})[type];
+    if (mapped && isValidDrawableLayerType(mapped)) return mapped;
     if (isValidDrawableLayerType(type)) return type;
     if (isValidDrawableLayerType(fallback)) return fallback;
     return 'flowfield';

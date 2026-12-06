@@ -14,7 +14,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Topo presets.** Wave Interference, Moire Pair, Pond Drops, Standing Lattice, Ring Of Six and Triangle Grid are now Topo presets built on Point Waves.
 
 #### Changed
-- **Wave Interference is no longer a generator.** Its layers, groups included, open as Topo layers (format version 6). Saved user presets and preset bundles of the old system load as Topo presets. Measured against the old output, the six converted looks differ by a mean of 0.04 to 0.12 mm and a 95th percentile of 0.08 to 0.41 mm, with total line length within 1 %. The old Moire Pair drew only 24 of its 30 contours (its point budget); Topo draws all 30.
+- **Wave Interference is no longer a generator.** Its layers, groups included, open as Topo layers (format version 6). Saved user presets and preset bundles of the old system load as Topo presets. Measured against the old output, the six converted looks differ by a mean of 0.04 to 0.11 mm and a 95th percentile of 0.08 to 0.27 mm, with total line length within 1 %. The old Moire Pair drew only 24 of its 30 contours (its point budget); Topo draws all 30.
 
 ### Shared noise stack sampler (v1.5.79)
 
