@@ -6,7 +6,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Squiggle Spiral merged into Spiral (v1.5.80)
+### Squiggle Spiral merged into Spiral (v1.5.81)
 
 #### Changed
 - **Spiral.** Spiral now covers Squiggle Spiral. New controls: Spacing By (Loop Count or Line Spacing), Sample By (Angle or Arc Length) with Arc Step, a Shape section (Circle, Square, Rose, Aspect, Rotation, Extent, Center) and a Squiggle section (wave, wavelength, amplitudes, detail, direction, phase, and an amplitude source: Constant, Picture, Radial Ramp or Noise Rack) with picture tone controls. Every new control starts at the classic look, so existing Spiral files draw as before.
@@ -17,6 +17,23 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Squiggle Spiral layer type.** Old `.vectura` files (format 5 and older) open as Spiral layers, and saved or imported user presets move to Spiral. The file format is now version 6. The Wobble control has no Spiral equivalent and is dropped; only the Rose Zigzag preset used it.
 - **Squiggle noise.** The squiggle reads the shared Noise Rack, not a private noise field.
 
+### Local test queue throughput
+
+#### Changed
+- **Short lane.** `test:feedback` and `test:vitest -- run` with 1 to 3 named unit or integration files no longer wait behind full suites.
+- **Local test policy.** Agents run named files locally; whole suites run in CI.
+
+### Parameter info buttons (v1.5.80)
+
+Every algorithm parameter now has an "i" button with a short explanation. Hover it for a tooltip with a before and after picture where one helps; click or tap it for the details.
+
+#### Added
+- **Parameter info.** Copy for all 1464 algorithm parameters lives in `src/config/param-info/<algorithm>.js`, with about 290 illustrated before and after pairs drawn by the real preview path. `npm run param-info:coverage` reports the numbers, and `tests/unit/param-info-coverage.test.js` holds the 100% gate.
+- **Info buttons on controls that had none.** Wavetable Edge and Vertical Noise Dampening (mode, Amount, Threshold, Feather), the Text panel number fields (V-Scale to Break Padding, 20 new entries) and the Petal Designer window (petal counts, Split Feathering, Inner = Outer and the per-ring sliders).
+- **Help.** A "Parameter info" entry in the in-app help guide.
+
+#### Fixed
+- Petalis Inner Petal Count, Outer Petal Count, Ring Spacing and Ring Offset now say they work only in Dual ring mode.
 ### Shared noise stack sampler (v1.5.79)
 
 #### Changed

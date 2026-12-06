@@ -1584,7 +1584,7 @@
       axisSnap: true,
       close: false,
       closeFeather: 0.5,
-      // Shaped spiral (Squiggle Spiral merged in v1.5.80). Every value here keeps the classic look.
+      // Shaped spiral (Squiggle Spiral merged in v1.5.81). Every value here keeps the classic look.
       spacingMode: 'loops',
       pitch: 3,
       sampleBy: 'angle',

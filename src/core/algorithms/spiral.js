@@ -7,7 +7,7 @@
  * - Shaped: any of Line Spacing (pitch), a shape (square, rose, aspect, rotation, extent, centre),
  *   arc-length sampling, or the Squiggle carrier. It samples r = startR + pitch·θ/2π, fits the
  *   shape to the page edge (less the squiggle), and carries the squiggle with the shared path
- *   carrier (AlgorithmUtils.applyCarrier). Squiggle Spiral was merged into this path (v1.5.80).
+ *   carrier (AlgorithmUtils.applyCarrier). Squiggle Spiral was merged into this path (v1.5.81).
  *
  * The squiggle amplitude envelope reads a picture, a radial ramp or the Noise Rack (no private
  * noise). With the Noise Rack envelope the rack shapes the squiggle and no longer bends the radius.
