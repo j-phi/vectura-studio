@@ -25,7 +25,7 @@ const ALGO_TYPES = ['attractor', 'boids', 'flowfield', 'grid', 'harmonograph', '
   'halftone', 'imageWeave', 'imageTrace', 'moire', 'stitch', 'squiggleSpiral', 'waveInterference', 'text',
   // Punchlist wave 3 generators.
   'aperiodic', 'cellMosaic', 'codeSketch', 'conformal', 'diffGrowth', 'isoVoxel', 'lsystem', 'marbling',
-  'noiseTorus', 'radialRays', 'reactionDiffusion', 'scaleTess', 'smartTrace', 'truchet'];
+  'radialRays', 'reactionDiffusion', 'scaleTess', 'smartTrace', 'truchet'];
 const ROOTS = ['#gm-module-menu', '#layer-add-menu', '.vtp-fontpick-pop', '.hg-preset-popover', '.lvl-ctx-menu', '.palette-menu', '[role="menu"]', '#left-pane', '#right-pane', '#bottom-pane'];
 
 async function boot(page, baseURL) {

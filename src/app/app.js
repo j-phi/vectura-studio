@@ -180,6 +180,11 @@
   class App {
     constructor() {
       installGlobalErrorHandler();
+      // Noise Torus was removed: carry saved Noise Torus user presets over to Topoform (idempotent).
+      try {
+        const legacy = window.Vectura && window.Vectura.LegacyMigrations;
+        if (legacy && typeof localStorage !== 'undefined') legacy.migrateUserPresetStorage(localStorage);
+      } catch (_) { /* storage blocked: nothing to migrate */ }
       // Suppress CSS transitions during boot so pane-width and color vars can
       // be set from cookie/manifest without triggering the .pane width animation.
       // skinManager.activate() resets this with its own timer (60–320 ms);

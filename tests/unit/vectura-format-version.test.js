@@ -32,8 +32,8 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
     // v2 (Scene-tree Increment F): monolith scene3d layers expand to a tree on
     // load. v3 (Layer Effects): each layer gains `effects[]`. Non-scene payloads
     // are otherwise shape-identical across the whole chain.
-    expect(state.formatVersion).toBe(5);
-    expect(runtime.window.Vectura.VECTURA_FORMAT_VERSION).toBe(5);
+    expect(state.formatVersion).toBe(6);
+    expect(runtime.window.Vectura.VECTURA_FORMAT_VERSION).toBe(6);
   });
 
   test('a legacy payload without formatVersion (version 0) round-trips layers unchanged', () => {

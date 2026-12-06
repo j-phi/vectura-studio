@@ -84,9 +84,9 @@ describe('svgDistort Fill Density migration (format v5)', () => {
     return { hash: pathSignature(e.layers.find((l) => l.id === 'l1').paths), engine: e };
   };
 
-  test('format version is 5 and new saves are stamped 5', () => {
-    expect(V.VECTURA_FORMAT_VERSION).toBe(5);
-    expect(render({ fillMode: 'hatch' }, 5).engine.exportState().formatVersion).toBe(5);
+  test('format version is 6 and new saves are stamped 6', () => {
+    expect(V.VECTURA_FORMAT_VERSION).toBe(6);
+    expect(render({ fillMode: 'hatch' }, 5).engine.exportState().formatVersion).toBe(6);
   });
 
   test.each(Object.keys(DOCS))('v4 document %s renders exactly as before the fix', (key) => {
@@ -151,7 +151,7 @@ describe('svgDistort Fill Density migration (format v5)', () => {
     expect(parsed.formatVersion).toBe(5);
     const saved = V.PresetSync.buildDoc('svgDistort', parsed, () => 1);
     expect(saved.layers[0].params.fillDensity).toBe(16);
-    expect(saved.formatVersion).toBe(5);
+    expect(saved.formatVersion).toBe(6);
     const parsedNew = V.PresetSync.parseDoc('svgDistort', saved, 'old', 0);
     expect(parsedNew.params.fillDensity).toBe(16);
   });

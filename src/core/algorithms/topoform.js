@@ -136,6 +136,38 @@
   // and fall back to Contours.
   const ringsActive = (mesh, p) => p.renderMode === 'rings' && Boolean(mesh.grid && mesh.gridRemap);
 
+  // Ring Lines under hidden-line remove/dash arrive as one 2-point path per visible piece of every grid segment.
+  // Join the consecutive pieces of one ring (same family, index and dash state) into a single polyline, and close a
+  // ring whose first and last pieces meet, so a plotter lifts the pen once per visible run, not once per segment.
+  const chainRingRuns = (paths) => {
+    const sameRing = (a, b) => a && b && a.meta && b.meta && a.meta.ring && b.meta.ring
+      && a.meta.ringFamily === b.meta.ringFamily && a.meta.ringIndex === b.meta.ringIndex
+      && Boolean(a.meta.hiddenLine) === Boolean(b.meta.hiddenLine);
+    const meets = (a, b) => Math.hypot(a[a.length - 1].x - b[0].x, a[a.length - 1].y - b[0].y) < 1e-6;
+    const out = [];
+    let groupStart = 0;
+    const closeGroup = () => {
+      const first = out[groupStart];
+      const last = out[out.length - 1];
+      if (out.length - groupStart > 1 && sameRing(first, last) && meets(last, first)) {
+        last.push(...first.slice(1));
+        out.splice(groupStart, 1);
+      }
+    };
+    paths.forEach((path) => {
+      const prev = out[out.length - 1];
+      if (path && path.meta && path.meta.ring && out.length > groupStart && sameRing(prev, path)) {
+        if (meets(prev, path)) { prev.push(...path.slice(1)); return; }
+        out.push(path); return;
+      }
+      if (out.length > groupStart) closeGroup();
+      out.push(path);
+      groupStart = out.length - 1;
+    });
+    if (out.length > groupStart) closeGroup();
+    return out;
+  };
+
   const project3 = (pt, p, bounds) => {
     const rotated = rotatePoint(pt, { yaw: finite(p.yaw, -28), pitch: finite(p.pitch, 34), roll: finite(p.roll, 0) });
     return {
@@ -700,6 +732,7 @@
         const occluders = buildOccluders(mesh, mesh.vertices.map((pt) => project3(pt, p, bounds)), bounds, occCap);
         const occMode = (p.hiddenLineMode === 'dash') ? 'dash' : 'remove';
         paths = occludePaths(paths, occluders, occMode, finite(p.depthBias, 0.5));
+        if (ringsActive(mesh, p)) paths = chainRingRuns(paths);
       }
 
       paths.push(...buildSilhouette(mesh, p, bounds, flags));

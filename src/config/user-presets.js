@@ -149,13 +149,6 @@
         "params": {}
       },
       {
-        "id": "noisetorus-default",
-        "name": "Default",
-        "preset_system": "noiseTorus",
-        "group": "Classic",
-        "params": {}
-      },
-      {
         "id": "object3d-default",
         "name": "Default",
         "preset_system": "object3d",
@@ -2933,83 +2926,6 @@
           "warpAmp": 4,
           "warpFreq": 4,
           "phaseStep": 60
-        }
-      },
-      {
-        "id": "noisetorus-ghost-ring",
-        "name": "Ghost Ring",
-        "preset_system": "noiseTorus",
-        "group": "Studies",
-        "params": {
-          "hiddenBack": "show",
-          "ringCount": 60,
-          "minorRadius": 16,
-          "majorRadius": 62,
-          "noiseAmount": 0.6,
-          "noiseScale": 0.05,
-          "rotX": 75,
-          "rotY": 15,
-          "seed": 9
-        }
-      },
-      {
-        "id": "noisetorus-lobed-weave",
-        "name": "Lobed Weave",
-        "preset_system": "noiseTorus",
-        "group": "Creative",
-        "params": {
-          "lobes": 5,
-          "lobeDepth": 0.18,
-          "crossRings": true,
-          "ringCount": 64,
-          "noiseAmount": 0.15,
-          "rotX": 48
-        }
-      },
-      {
-        "id": "noisetorus-lumpy-donut",
-        "name": "Lumpy Donut",
-        "preset_system": "noiseTorus",
-        "group": "Studies",
-        "params": {
-          "ringCount": 80,
-          "noiseAmount": 0.45,
-          "noiseScale": 0.035,
-          "rotX": 58,
-          "rotZ": 25,
-          "seed": 3
-        }
-      },
-      {
-        "id": "noisetorus-parallel-bagel",
-        "name": "Parallel Bagel",
-        "preset_system": "noiseTorus",
-        "group": "Studies",
-        "params": {
-          "ringDirection": "parallel",
-          "ringCount": 40,
-          "ringSamples": 220,
-          "noiseAmount": 0.2,
-          "noiseScale": 0.03,
-          "rotX": 70,
-          "rotZ": 0,
-          "minorRadius": 28,
-          "seed": 5
-        }
-      },
-      {
-        "id": "noisetorus-twisted-ribbon",
-        "name": "Twisted Ribbon",
-        "preset_system": "noiseTorus",
-        "group": "Creative",
-        "params": {
-          "tubeAspect": 0.3,
-          "twist": 3,
-          "ringDirection": "parallel",
-          "ringCount": 36,
-          "noiseAmount": 0.1,
-          "minorRadius": 26,
-          "rotX": 58
         }
       },
       {
@@ -7507,6 +7423,289 @@
           "levels": 12,
           "sensitivity": 1.8,
           "mappingMode": "smooth"
+        }
+      },
+      {
+        "id": "topoform-noise-torus-ghost-ring",
+        "name": "Ghost Ring",
+        "preset_system": "topoform",
+        "group": "Noise Torus",
+        "params": {
+          "label": "Topoform",
+          "is3d": true,
+          "preset": "topoform-noise-torus-ghost-ring",
+          "sourceMode": "torus",
+          "renderMode": "rings",
+          "ringFamily": "u",
+          "ringStride": 2,
+          "primitiveDetail": 60,
+          "primitiveScaleX": 73.8,
+          "primitiveScaleY": 51.01,
+          "primitiveScaleZ": 51.01,
+          "hiddenLineMode": "backface",
+          "depthBias": 1.71,
+          "contourVisibility": "fullContour",
+          "showOutline": false,
+          "emphasizeOutline": false,
+          "projection": "orthographic",
+          "showCreases": false,
+          "hatchEnable": false,
+          "sceneLighting": false,
+          "specularHighlight": false,
+          "depthCue": "off",
+          "simplifyMesh": 0,
+          "contourSmoothing": 0,
+          "planeRotate": 0,
+          "planeTilt": 0,
+          "yaw": 15.5,
+          "pitch": -14.48,
+          "roll": 23.97,
+          "seed": 9,
+          "meshModifiers": [
+            {
+              "id": "displace-1",
+              "enabled": true,
+              "type": "displace",
+              "amount": 8.57,
+              "scale": 0.05601,
+              "seed": 0,
+              "noises": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "topoform-noise-torus-lobed-weave",
+        "name": "Lobed Weave",
+        "preset_system": "topoform",
+        "group": "Noise Torus",
+        "params": {
+          "label": "Topoform",
+          "is3d": true,
+          "preset": "topoform-noise-torus-lobed-weave",
+          "sourceMode": "torus",
+          "renderMode": "rings",
+          "ringFamily": "both",
+          "ringStride": 2,
+          "primitiveDetail": 64,
+          "primitiveScaleX": 63.58,
+          "primitiveScaleY": 68.12,
+          "primitiveScaleZ": 68.12,
+          "hiddenLineMode": "remove",
+          "depthBias": 2.29,
+          "contourVisibility": "visibleOnly",
+          "showOutline": false,
+          "emphasizeOutline": false,
+          "projection": "orthographic",
+          "showCreases": false,
+          "hatchEnable": false,
+          "sceneLighting": false,
+          "specularHighlight": false,
+          "depthCue": "off",
+          "simplifyMesh": 0,
+          "contourSmoothing": 0,
+          "planeRotate": 0,
+          "planeTilt": 0,
+          "yaw": 0,
+          "pitch": -42,
+          "roll": 20,
+          "seed": 1,
+          "meshModifiers": [
+            {
+              "id": "displace-1",
+              "enabled": true,
+              "type": "displace",
+              "amount": 2.861,
+              "scale": 0.0346,
+              "seed": 0,
+              "noises": []
+            },
+            {
+              "id": "radialWave-2",
+              "enabled": true,
+              "type": "radialWave",
+              "axis": "y",
+              "count": 5,
+              "amount": 8.583,
+              "phase": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "topoform-noise-torus-lumpy-donut",
+        "name": "Lumpy Donut",
+        "preset_system": "topoform",
+        "group": "Noise Torus",
+        "params": {
+          "label": "Topoform",
+          "is3d": true,
+          "preset": "topoform-noise-torus-lumpy-donut",
+          "sourceMode": "torus",
+          "renderMode": "rings",
+          "ringFamily": "u",
+          "ringStride": 2,
+          "primitiveDetail": 80,
+          "primitiveScaleX": 65.99,
+          "primitiveScaleY": 70.71,
+          "primitiveScaleZ": 70.71,
+          "hiddenLineMode": "remove",
+          "depthBias": 2.38,
+          "contourVisibility": "visibleOnly",
+          "showOutline": false,
+          "emphasizeOutline": false,
+          "projection": "orthographic",
+          "showCreases": false,
+          "hatchEnable": false,
+          "sceneLighting": false,
+          "specularHighlight": false,
+          "depthCue": "off",
+          "simplifyMesh": 0,
+          "contourSmoothing": 0,
+          "planeRotate": 0,
+          "planeTilt": 0,
+          "yaw": 0,
+          "pitch": -32,
+          "roll": 25,
+          "seed": 3,
+          "meshModifiers": [
+            {
+              "id": "displace-1",
+              "enabled": true,
+              "type": "displace",
+              "amount": 8.909,
+              "scale": 0.03889,
+              "seed": 0,
+              "noises": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "topoform-noise-torus-parallel-bagel",
+        "name": "Parallel Bagel",
+        "preset_system": "topoform",
+        "group": "Noise Torus",
+        "params": {
+          "label": "Topoform",
+          "is3d": true,
+          "preset": "topoform-noise-torus-parallel-bagel",
+          "sourceMode": "torus",
+          "renderMode": "rings",
+          "ringFamily": "v",
+          "ringStride": 2,
+          "primitiveDetail": 80,
+          "primitiveScaleX": 64.73,
+          "primitiveScaleY": 88.26,
+          "primitiveScaleZ": 88.26,
+          "hiddenLineMode": "remove",
+          "depthBias": 2.97,
+          "contourVisibility": "visibleOnly",
+          "showOutline": false,
+          "emphasizeOutline": false,
+          "projection": "orthographic",
+          "showCreases": false,
+          "hatchEnable": false,
+          "sceneLighting": false,
+          "specularHighlight": false,
+          "depthCue": "off",
+          "simplifyMesh": 0,
+          "contourSmoothing": 0,
+          "planeRotate": 0,
+          "planeTilt": 0,
+          "yaw": 0,
+          "pitch": -20,
+          "roll": 0,
+          "seed": 5,
+          "meshModifiers": [
+            {
+              "id": "displace-1",
+              "enabled": true,
+              "type": "displace",
+              "amount": 4.943,
+              "scale": 0.03399,
+              "seed": 0,
+              "noises": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "topoform-noise-torus-twisted-ribbon",
+        "name": "Twisted Ribbon",
+        "preset_system": "topoform",
+        "group": "Noise Torus",
+        "params": {
+          "label": "Topoform",
+          "is3d": true,
+          "preset": "topoform-noise-torus-twisted-ribbon",
+          "sourceMode": "torus",
+          "renderMode": "rings",
+          "ringFamily": "v",
+          "ringStride": 2,
+          "primitiveDetail": 72,
+          "primitiveScaleX": 68.6,
+          "primitiveScaleY": 86.86,
+          "primitiveScaleZ": 86.86,
+          "hiddenLineMode": "remove",
+          "depthBias": 2.92,
+          "contourVisibility": "visibleOnly",
+          "showOutline": false,
+          "emphasizeOutline": false,
+          "projection": "orthographic",
+          "showCreases": false,
+          "hatchEnable": false,
+          "sceneLighting": false,
+          "specularHighlight": false,
+          "depthCue": "off",
+          "simplifyMesh": 0,
+          "contourSmoothing": 0,
+          "planeRotate": 0,
+          "planeTilt": 0,
+          "yaw": 0,
+          "pitch": -32,
+          "roll": 20,
+          "seed": 1,
+          "meshModifiers": [
+            {
+              "id": "displace-1",
+              "enabled": true,
+              "type": "displace",
+              "amount": 2.432,
+              "scale": 0.03207,
+              "seed": 0,
+              "noises": []
+            },
+            {
+              "id": "transform-2",
+              "enabled": true,
+              "type": "transform",
+              "translate": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotate": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "scale": {
+                "x": 1,
+                "y": 0.3,
+                "z": 1
+              }
+            },
+            {
+              "id": "twist-3",
+              "enabled": true,
+              "type": "twist",
+              "axis": "y",
+              "mode": "ring",
+              "angle": -1080,
+              "ringRadius": 51.447
+            }
+          ]
         }
       },
       {

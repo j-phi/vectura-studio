@@ -21,7 +21,7 @@ const ALGO_TYPES = [
   'topoform', 'rasterPlane', 'stitch', 'moire', 'truchet', 'aperiodic', 'squiggleSpiral', 'waveInterference', 'scaleTess', 'isoVoxel', 'marbling', 'radialRays', 'imageTrace', 'smartTrace',
   /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
   /* w3-gen-b */ 'lsystem', /* end w3-gen-b */
-  /* w3-gen-a */ 'reactionDiffusion', 'noiseTorus', /* end w3-gen-a */
+  /* w3-gen-a */ 'reactionDiffusion', /* end w3-gen-a */
   'conformal', /* w3-gen-e */
 ];
 

@@ -81,9 +81,6 @@
    "select:Blend mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)",
    "select:Tile mode#0": "noise entry setting with no effect on the default stack (single layer blend, tile off, amplitude or influence 0, one octave, or the rack is unused in this mode)"
   },
-  "noiseTorus": {
-   "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)"
-  },
   "pattern": {
    "range:Fill HatchWaveDotsContourSpiralRadialPolygonalFlow FieldVoro#0": "Pattern Designer editor state (selection, gap tolerance, filter used by the picker) or seams setting with no effect on the default tile",
    "select:Filter#0": "Pattern Designer editor state (selection, gap tolerance, filter used by the picker) or seams setting with no effect on the default tile",

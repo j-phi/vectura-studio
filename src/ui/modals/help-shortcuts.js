@@ -382,9 +382,9 @@
         <p><strong>Weave</strong> has a Wave Shape menu (Sine, Triangle, Sawtooth, Square, Small Loops) and a Layout menu
         (Rows or Spiral). Spiral draws one line that winds out from the centre you set. Second Perpendicular Set adds a
         second set of rows across the first. Set Continuity to Single to join the row ends into one line.</p>
-        <p><strong>Deeper controls.</strong> Sixteen generators have more controls: Aperiodic Tiles, Truchet
+        <p><strong>Deeper controls.</strong> Fifteen generators have more controls: Aperiodic Tiles, Truchet
         Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants &amp; L-Systems, Reaction Diffusion, Moire Curtain,
-        Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Noise Torus, Scale Tessellation
+        Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Scale Tessellation
         and Squiggle Spiral. Every new control starts at the old look, so old files draw as before. Each has two or three
         new presets.</p>
         <p><strong>Aperiodic Tiles</strong> can draw much more than outlines. Turn on Star Strapwork for Islamic-style star
@@ -407,8 +407,7 @@
         Wedge draws spikes. Marbling: Symmetry with Offset X makes a bookmatched pair; Tray Clip cuts the work to a round
         tray. Conformal Grid: the Joukowski map draws flow round an airfoil; Line Style draws dashed or dotted grids.</p>
         <p><strong>Squiggle Spiral</strong> has a Spiral Shape (Circle, Square, Rose) and a Squiggle Wave (Sine, Zigzag,
-        Square, Sawtooth). <strong>Noise Torus:</strong> Tube Flatness and Twist make a flat ribbon; Cross Rings add a woven
-        grid. <strong>Scale Tessellation:</strong> Fan Direction turns all fans; Size Jitter and Turn Jitter give each scale
+        Square, Sawtooth). <strong>Scale Tessellation:</strong> Fan Direction turns all fans; Size Jitter and Turn Jitter give each scale
         its own size and tilt. <strong>Isometric Voxel Field:</strong> Footprint Shape trims the field; Terrace Step snaps
         heights into terraces; Cross-Hatch adds a second pass on shadow faces.</p>
       </div>`;
@@ -462,8 +461,7 @@
           ${algoRow('Plants &amp; L-Systems','botanical','Grows trees, shrubs, grass, ferns and recursive curves from a turtle grammar, or from your own rules. See the Plants &amp; L-Systems section below.')}
           ${algoRow('Isometric Voxel Field','structural','Isometric block fields with hidden faces removed, per-face or shared hatching and a cast shadow. See the Isometric Voxel Field section below.')}
           ${algoRow('Reaction Diffusion','field', 'Gray-Scott growth (coral, maze, spots, cells) from seeds in a container; the output is the contour line. See the Reaction Diffusion section below.')}
-          ${algoRow('Topoform',     'math',        'A 3D primitive (sphere, torus, cube, cone and more, or an STL) drawn as contours, wireframe, triangle mesh or ring lines. Modifiers deform the mesh first: add Noise Displace, Lobes, Twist, Bend, Taper or Transform, reorder them with the arrows, switch them off or remove them. Noise Displace uses the Displace Noise stack.')}
-          ${algoRow('Noise Torus',  'math',        'A lumpy donut drawn as a stack of rings, turned in 3D with the hidden back removed. Major and Minor Radius set the donut, Ring Count the number of rings, Tilt, Turn and Roll the viewpoint. Noise Amount and the Noise stack make the lumps. Hidden Back removes rings behind the surface.')}
+          ${algoRow('Topoform',     'math',        'A 3D primitive (sphere, torus, cube, cone and more, or an STL) drawn as contours, wireframe, triangle mesh or ring lines (the old Noise Torus is now a Topoform torus in Ring Lines mode; the Noise Torus presets live under Topoform). Modifiers deform the mesh first: add Noise Displace, Lobes, Twist, Bend, Taper or Transform, reorder them with the arrows, switch them off or remove them. Noise Displace uses the Displace Noise stack.')}
           ${algoRow('Conformal Grid','math',       'A line grid bent by a complex map (bipolar, elliptic, log-polar, power, inverse), drawn as lines or field dashes. See the Conformal Grid section below.')}
           ${algoRow('Code',         'structural',  'Write a p5-style or turtle sketch. It runs in a sandbox with no network or page access. See the Code layer section below.')}
           ${algoRow('SVG Distort',  'structural',  'Imports external SVG, converts fills to hatch/waveline/contour fills, then applies Noise Rack point displacement.')}

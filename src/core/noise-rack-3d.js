@@ -235,7 +235,7 @@
     return { sampleScalar3 };
   };
 
-  // Stack sampler. Mirrors noise-torus.js buildNoise: empty stack = one default layer, blend with the rack's
+  // Stack sampler. Mirrors the removed Noise Torus noise builder: empty stack = one default layer, blend with the rack's
   // combineBlend, normalise by the summed |amplitude|, clamp to [-1, 1].
   // opts: { noise, seed, zoom (default layer zoom, 0.03), normal }
   const createStackSampler3 = (layers, opts = {}) => {

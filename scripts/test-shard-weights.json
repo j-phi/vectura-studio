@@ -711,7 +711,6 @@
     "tests/unit/noise-rack-panel-compile.test.js": 0.472,
     "tests/unit/noise-rack-panel-slider.test.js": 0.758,
     "tests/unit/noise-rack.test.js": 0.046,
-    "tests/unit/noise-torus.test.js": 0.998,
     "tests/unit/obj-import.test.js": 1.047,
     "tests/unit/object3d-boolean-group.test.js": 2.593,
     "tests/unit/open-multiple-vectura.test.js": 0.521,

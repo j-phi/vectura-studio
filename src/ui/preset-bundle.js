@@ -86,6 +86,10 @@
   // each present system wholesale. Returns { imported, systems } or null on bad input.
   const importBundle = (bundle, mode = 'merge') => {
     if (!isValidBundle(bundle)) return null;
+    const legacy = Vectura.LegacyMigrations;
+    if (legacy && typeof legacy.migrateBundlePresets === 'function') {
+      bundle = { ...bundle, presets: legacy.migrateBundlePresets(bundle.presets) }; // a Noise Torus system folds into Topoform
+    }
     let imported = 0;
     const systems = [];
     for (const system of Object.keys(bundle.presets)) {

@@ -18,8 +18,6 @@
     "waveInterference.levelSpread": "a percentage of contour levels, not an angle",
     "lsystem.turnBias": "a signed -0.6..0.6 bias factor, not an angle",
     "reactionDiffusion.levelSpread": "a 0.02-0.3 level spacing, not an angle",
-    "noiseTorus.twist": "a whole number of turns, not degrees",
-    "noiseTorus.ringDirection": "select: ring direction preset",
     "hyphae.angleVar": "Wiggle: a 0-2 radian jitter strength shown as a plain amount",
     "conformal.twist": "Spiral Twist: a -2..2 complex-map exponent, not an angle",
     "scaleTess.fanTurn": "select: per-tile fan turn preset",
