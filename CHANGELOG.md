@@ -6,6 +6,22 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Parameter info buttons (v1.5.80)
+
+Every algorithm parameter now has an "i" button with a short explanation. Hover it for a tooltip with a before and after picture where one helps; click or tap it for the details.
+
+#### Added
+- **Parameter info.** Copy for all 1464 algorithm parameters lives in `src/config/param-info/<algorithm>.js`, with about 290 illustrated before and after pairs drawn by the real preview path. `npm run param-info:coverage` reports the numbers, and `tests/unit/param-info-coverage.test.js` holds the 100% gate.
+- **Info buttons on controls that had none.** Wavetable Edge and Vertical Noise Dampening (mode, Amount, Threshold, Feather), the Text panel number fields (V-Scale to Break Padding, 20 new entries) and the Petal Designer window (petal counts, Split Feathering, Inner = Outer and the per-ring sliders).
+- **Help.** A "Parameter info" entry in the in-app help guide.
+
+#### Fixed
+- Petalis Inner Petal Count, Outer Petal Count, Ring Spacing and Ring Offset now say they work only in Dual ring mode.
+### Shared noise stack sampler (v1.5.79)
+
+#### Changed
+- **Noise Rack.** One shared stack sampler, `NoiseRack.createStackSampler`, replaces the per-layer noise loop that 21 generators copied by hand (Topo, Spiral, Rings, Rainfall, Moire, Horizon, Terrain, Wavetable, Raster Plane, Flowfield, Grid, Phylla, Cellular Mosaic, Differential Growth, Isometric Voxel Field, Noise Torus, Radial Rays, Scale Tessellation, Truchet, Petalis and the picture noise channels). Output is byte-identical: parity fixtures cover every factory Default, every bundled preset and two multi-layer blend stacks per generator.
+
 ### Main CI fixes (v1.5.78)
 
 Main had been red on every push and nightly since wave 4. Four causes, all fixed.
@@ -21,7 +37,7 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 #### Changed
 - **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
 
-### Isometric Voxel Field shading fix (v1.5.80)
+### Isometric Voxel Field shading fix (v1.5.81)
 
 #### Fixed
 - **Isometric Voxel Field.** One light model. Faces of the same orientation get the same hatch. Cast shadows are exact: they fall on the ground or on the faces under them and are hidden by blocks in front. All shadow uses the shadow hatch, drawn over the face hatch. Edges are drawn only where two surfaces meet.

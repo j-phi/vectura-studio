@@ -120,7 +120,7 @@
     if (typeof SliderCtor !== 'function') return null;
     const {
       value, min, max, step, precision, unit = '', label = null, ariaLabel,
-      defaultValue, disabled = false, rangeAttrs = null, onChange, onCommit,
+      defaultValue, disabled = false, rangeAttrs = null, infoKey = null, onChange, onCommit,
     } = opts;
     const chipPrecision = Number.isFinite(precision)
       ? precision
@@ -141,6 +141,14 @@
       }
       const labelEl = document.createElement('span');
       labelEl.textContent = labelText;
+      if (infoKey) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'info-btn';
+        btn.dataset.info = infoKey;
+        btn.textContent = 'i';
+        labelEl.appendChild(btn);
+      }
       wrap.appendChild(labelEl);
     }
     const inst = SliderCtor(null, {
@@ -1248,13 +1256,13 @@
         </div>
         <div class="petal-designer-structure">
           <label class="petal-slider-label" data-petal-inner-count-wrap>
-            <span>Inner Petal Count</span>
+            <span>Inner Petal Count<button type="button" class="info-btn" data-info="petalis.innerCount">i</button></span>
           </label>
           <label class="petal-slider-label" data-petal-outer-count-wrap>
-            <span>Outer Petal Count</span>
+            <span>Outer Petal Count<button type="button" class="info-btn" data-info="petalis.outerCount">i</button></span>
           </label>
           <label class="petal-slider-label" data-petal-split-feather-wrap>
-            <span>Split Feathering</span>
+            <span>Split Feathering<button type="button" class="info-btn" data-info="petalis.profileTransitionFeather">i</button></span>
           </label>
         </div>
         <div class="petal-designer-transition">
@@ -1264,7 +1272,7 @@
               <span class="sw-track"></span>
               <span class="sw-thumb"></span>
             </label>
-            <span>Inner = Outer</span>
+            <span>Inner = Outer<button type="button" class="info-btn" data-info="petalis.innerOuterLock">i</button></span>
           </div>
         </div>
         <div class="petal-designer-visualizer">
@@ -2165,6 +2173,7 @@
                 label: decorateLabelForUnits(def.label),
                 defaultValue: adpt.toDisplay(PETAL_RING_PARAM_DEFAULTS[def.key] ?? def.min),
                 rangeAttrs: { 'data-ring-param': `${side}-${def.key}` },
+                infoKey: `petalis.${def.key}`,
                 onChange: (v) => applyParam(v, false),
                 onCommit: (v) => applyParam(v, true),
               });
@@ -2758,8 +2767,10 @@
     mountPetalProfileGallery(layer, container, def) {
       if (!layer || !container) return;
       const options = (def && def.options) || [];
-      const infoBtn = def?.infoKey
-        ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>`
+      const infoBtn = def
+        ? (window.Vectura?.UI?.infoButtonHtml
+          ? window.Vectura.UI.infoButtonHtml(layer.type, def)
+          : (def.infoKey ? `<button type="button" class="info-btn" data-info="${def.infoKey}">i</button>` : ''))
         : '';
       const wrap = document.createElement('div');
       wrap.className = 'petal-profile-gallery';

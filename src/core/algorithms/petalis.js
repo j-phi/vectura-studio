@@ -154,20 +154,13 @@
         enabled: layer?.enabled !== false,
       }))
       .filter((layer) => layer.enabled !== false);
-    const maxAmp = activeLayers.reduce((sum, layer) => sum + Math.abs(layer.amplitude ?? 0), 0) || 1;
-    return (x, y, meta = {}) => {
-      let combined;
-      activeLayers.forEach((layer) => {
-        const value = rack.sampleScalar(x, y, layer, meta) * (layer.amplitude ?? 1);
-        combined = rackApi.combineBlend({
-          combined,
-          value,
-          blend: layer.blend || 'add',
-          maxAmplitude: maxAmp,
-        });
-      });
-      return combined ?? 0;
-    };
+    // ctx = the evaluate meta, handed to every layer as is (an empty object by default).
+    const sampleStack = rackApi.createStackSampler({
+      layers: activeLayers,
+      rack,
+      project: (layer) => (x, y, meta) => rack.sampleScalar(x, y, layer, meta),
+    });
+    return (x, y, meta = {}) => sampleStack(x, y, meta) ?? 0;
   };
 
   const slicePathByPattern = (path, dash, gap) => {

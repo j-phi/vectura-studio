@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { realStackSampler } = require('../helpers/real-stack-sampler');
 
 const mockResolveZoom = (noiseDef, fallbackZoom = 1) => {
   const rawZoom = Math.max(0.0001, noiseDef?.zoom ?? fallbackZoom);
@@ -10,6 +11,7 @@ const mockResolveZoom = (noiseDef, fallbackZoom = 1) => {
 };
 
 const makeNoiseRackMock = () => ({
+  createStackSampler: realStackSampler(),
   createEvaluator({ noise }) {
     const evaluate = (x, y) => noise.noise2D(x, y);
     // Mirror the real sampleScalar FBM loop so octaves/lacunarity/gain are exercised
