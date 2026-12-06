@@ -56,23 +56,17 @@
             enabled: noiseLayer?.enabled !== false,
           }))
           .filter((noiseLayer) => noiseLayer.enabled !== false);
-        const maxAmp = noiseLayers.reduce((sum, noiseLayer) => sum + Math.abs(noiseLayer.amplitude ?? 0), 0) || 1;
-        const sampleField = (x, y) => {
-          let combined;
-          noiseLayers.forEach((noiseLayer) => {
+        // Polygon layers sample around the canvas centre.
+        const sampleStack = window.Vectura.NoiseRack.createStackSampler({
+          layers: noiseLayers,
+          rack,
+          project: (noiseLayer) => (x, y) => {
             const sampleX = noiseLayer.type === 'polygon' ? x - width / 2 : x;
             const sampleY = noiseLayer.type === 'polygon' ? y - height / 2 : y;
-            const value =
-              rack.sampleScalar(sampleX, sampleY, noiseLayer, { worldX: x, worldY: y }) * (noiseLayer.amplitude ?? 1);
-            combined = window.Vectura.NoiseRack.combineBlend({
-              combined,
-              value,
-              blend: noiseLayer.blend || 'add',
-              maxAmplitude: maxAmp,
-            });
-          });
-          return combined ?? 0;
-        };
+            return rack.sampleScalar(sampleX, sampleY, noiseLayer, { worldX: x, worldY: y });
+          },
+        });
+        const sampleField = (x, y) => sampleStack(x, y) ?? 0;
         const colW = dW / p.cols;
         const rowH = dH / p.rows;
         for (let r = 0; r <= p.rows; r++) {
