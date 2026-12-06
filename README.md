@@ -74,13 +74,13 @@ Try the sample files in [`examples/`](examples/) (`.vectura` documents) via **Fi
 | --- | --- |
 | **Fields and flow** | Flowfield, Boids, Attractors, Hyphae, Phylla, Rainfall, Differential Growth, Marbling, Reaction Diffusion, Plants & L-Systems |
 | **Curves and waves** | Lissajous, Harmonograph, Pendula, Spirograph, Spiral, Wavetable, Conformal Grid |
-| **Rings, contours and landscapes** | Rings, Topo, Terrain, Horizon, Grid, Radial Rays |
+| **Rings, contours and landscapes** | Rings, Topo (Noise Rack contours, with Point Waves for interference patterns), Terrain, Horizon, Grid, Radial Rays |
 | **Shapes and patterns** | Petalis, Shape Pack, Pattern, Truchet Tiles, Aperiodic Tiles, Cellular Mosaic, Scale Tessellation, Isometric Voxel Field |
 | **Image and type** | Image Trace (painted regions, paper-aware tone, Reaction texture, Depth Contours, Dither Marks, Flow direction fields, Superformula Marks), Smart Trace, Dotscreen, Weave (wave shapes, spiral), Text (monoline, Google Fonts, JSON stroke fonts, nib-sized blackletter), SVG Distort |
 | **3D** | Spiralizer, Polyhedron, Topoform (including `.stl` import), Raster-Plane, Noise Torus, 3D Scene Studio |
 | **Code** | Code layer (p5-style and turtle sketches in a sandboxed worker, with sliders from `param()`) |
 
-**Deeper controls (wave 4).** 16 generators gained creative controls and presets: Aperiodic Tiles, Truchet Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants & L-Systems, Reaction Diffusion, Moire Curtain, Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Noise Torus, Scale Tessellation and Squiggle Spiral. New controls default to the old look. The Curve Shape generator was removed; old files open without its layers.
+**Deeper controls (wave 4).** 15 generators gained creative controls and presets: Aperiodic Tiles, Truchet Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants & L-Systems, Reaction Diffusion, Moire Curtain, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Noise Torus, Scale Tessellation and Squiggle Spiral. New controls default to the old look. The Curve Shape generator was removed; old files open without its layers. Wave Interference is now part of Topo: add a Point Waves layer to the Noise Rack. Old files and saved presets open as Topo layers that draw nearly the same lines (format version 6).
 
 On top of the generators:
 
