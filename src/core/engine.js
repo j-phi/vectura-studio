@@ -62,7 +62,12 @@
   // v5 (SVG Distort Fill Density): the slider used to be inverted twice, so a stored value `d` drew
   // like a modern value of 64 / d. The 4 → 5 step rewrites `fillDensity` on every svgDistort layer
   // to 64 / d so saved documents render bit-identically. New documents are stamped 5.
-  const VECTURA_FORMAT_VERSION = 5;
+  //
+  // v6 (Squiggle Spiral merged into Spiral): the squiggleSpiral generator was removed. The 5 → 6 step
+  // rewrites every squiggleSpiral layer to a spiral layer with Line Spacing, arc sampling and the
+  // Squiggle carrier (SpiralMigrations.migrateSquiggleLayers). The drawing looks the same except the
+  // old Wobble (private noise), which has no Spiral equivalent. New documents are stamped 6.
+  const VECTURA_FORMAT_VERSION = 6;
   const SCENE_TREE_FORMAT_VERSION = 2;
 
   // Keyed by SOURCE version: STATE_MIGRATIONS[n] upgrades a version-n payload
@@ -88,6 +93,16 @@
       if (mig && typeof mig.migrateLegacyFillDensity === 'function') {
         const copy = JSON.parse(JSON.stringify(state));
         mig.migrateLegacyFillDensity(copy.layers);
+        return copy;
+      }
+      return state;
+    },
+    5: (state) => { // 5 → 6: squiggleSpiral layers become spiral layers with the Squiggle carrier (see above).
+      const mig = window.Vectura?.SpiralMigrations;
+      const layers = state?.layers;
+      if (mig && Array.isArray(layers) && layers.some((l) => l && l.type === 'squiggleSpiral')) {
+        const copy = JSON.parse(JSON.stringify(state));
+        mig.migrateSquiggleLayers(copy.layers, window.Vectura?.ALGO_DEFAULTS?.spiral);
         return copy;
       }
       return state;

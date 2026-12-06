@@ -1849,6 +1849,114 @@
       title: 'Close Feather',
       description: 'Controls how softly the closing curve arcs into the next loop.',
     },
+    'spiral.spacingMode': {
+      title: 'Spacing By',
+      description: 'Choose how the turns are spaced. Loop Count fits a set number of turns. Line Spacing sets the gap between turns in millimeters.',
+    },
+    'spiral.pitch': {
+      title: 'Line Spacing',
+      description: 'The gap between one turn and the next, in millimeters. The spiral grows to fill the frame.',
+    },
+    'spiral.sampleBy': {
+      title: 'Sample By',
+      description: 'Choose how points are placed. Angle uses a fixed number of points per quadrant. Arc Length places points at an even distance along the line.',
+    },
+    'spiral.arcStep': {
+      title: 'Arc Step',
+      description: 'The distance between points along the line, in millimeters. Smaller values give a smoother line and more points.',
+    },
+    'spiral.spiralShape': {
+      title: 'Spiral Shape',
+      description: 'The outline each turn follows. Choose Circle, Square or Rose.',
+    },
+    'spiral.roseLobes': {
+      title: 'Rose Lobes',
+      description: 'The number of petals on a Rose spiral.',
+    },
+    'spiral.roseDepth': {
+      title: 'Rose Depth',
+      description: 'How deep the petals cut into each turn. Zero gives a plain circle.',
+    },
+    'spiral.spiralAspect': {
+      title: 'Aspect (Squash)',
+      description: 'Squashes the spiral into an oval. One keeps it round. Lower values make it flatter.',
+    },
+    'spiral.spiralRotation': {
+      title: 'Rotation',
+      description: 'Turns the whole spiral shape by this angle.',
+    },
+    'spiral.spiralExtent': {
+      title: 'Spiral Extent',
+      description: 'How much of the spiral to draw. Lower values stop the line closer to the center.',
+    },
+    'spiral.centerX': {
+      title: 'Center X',
+      description: 'The horizontal position of the spiral center, as a percentage of the frame.',
+    },
+    'spiral.centerY': {
+      title: 'Center Y',
+      description: 'The vertical position of the spiral center, as a percentage of the frame.',
+    },
+    'spiral.carrierEnabled': {
+      title: 'Squiggle',
+      description: 'Adds a wave to the spiral line. The wave moves the line sideways as it runs along the path.',
+    },
+    'spiral.carrierWave': {
+      title: 'Squiggle Wave',
+      description: 'The shape of the wave. Choose Sine, Zigzag, Square or Sawtooth.',
+    },
+    'spiral.carrierWavelength': {
+      title: 'Wavelength',
+      description: 'The length of one wave along the line, in millimeters.',
+    },
+    'spiral.carrierAmp': {
+      title: 'Max Amplitude',
+      description: 'The largest sideways swing of the wave, in millimeters.',
+    },
+    'spiral.carrierMinAmp': {
+      title: 'Min Amplitude',
+      description: 'The smallest sideways swing of the wave, in millimeters. Light areas use this value.',
+    },
+    'spiral.carrierDetail': {
+      title: 'Squiggle Detail',
+      description: 'The number of points in each wave. Higher values give a smoother wave and more points.',
+    },
+    'spiral.carrierDirection': {
+      title: 'Direction',
+      description: 'Choose which way the wave moves the line. Across the Line pushes sideways from the path. Radial pushes toward or away from the center.',
+    },
+    'spiral.carrierPhase': {
+      title: 'Phase',
+      description: 'Shifts the wave along the line. The value is in degrees.',
+    },
+    'spiral.carrierEnvelope': {
+      title: 'Amplitude From',
+      description: 'Choose what sets the wave size. Constant uses one size. Picture makes dark areas swing more. Radial Ramp grows with distance from the center. Noise Rack uses the noise stack.',
+    },
+    'spiral.brightness': {
+      title: 'Brightness',
+      description: 'Makes the picture lighter or darker before it sets the wave size.',
+    },
+    'spiral.contrast': {
+      title: 'Contrast',
+      description: 'Increases or decreases the difference between light and dark areas of the picture.',
+    },
+    'spiral.gamma': {
+      title: 'Gamma',
+      description: 'Changes the mid tones of the picture. Values above one lighten them.',
+    },
+    'spiral.blackPoint': {
+      title: 'Black Point',
+      description: 'Picture tones below this level count as full black.',
+    },
+    'spiral.whitePoint': {
+      title: 'White Point',
+      description: 'Picture tones above this level count as full white.',
+    },
+    'spiral.invert': {
+      title: 'Invert',
+      description: 'Swaps light and dark. Light areas then swing more.',
+    },
     'grid.rows': {
       title: 'Rows',
       description: 'Number of horizontal grid lines.',

@@ -6,6 +6,17 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Squiggle Spiral merged into Spiral (v1.5.80)
+
+#### Changed
+- **Spiral.** Spiral now covers Squiggle Spiral. New controls: Spacing By (Loop Count or Line Spacing), Sample By (Angle or Arc Length) with Arc Step, a Shape section (Circle, Square, Rose, Aspect, Rotation, Extent, Center) and a Squiggle section (wave, wavelength, amplitudes, detail, direction, phase, and an amplitude source: Constant, Picture, Radial Ramp or Noise Rack) with picture tone controls. Every new control starts at the classic look, so existing Spiral files draw as before.
+- **Shared carrier.** The squiggle runs on a new shared path carrier (`AlgorithmUtils.applyCarrier`, `planCarrier`) that other algorithms can use. The point budget lowers Squiggle Detail first, then raises Wavelength.
+- **Presets.** The seven Squiggle Spiral presets are Spiral presets in the "Squiggle Spiral" group.
+
+#### Removed
+- **Squiggle Spiral layer type.** Old `.vectura` files (format 5 and older) open as Spiral layers, and saved or imported user presets move to Spiral. The file format is now version 6. The Wobble control has no Spiral equivalent and is dropped; only the Rose Zigzag preset used it.
+- **Squiggle noise.** The squiggle reads the shared Noise Rack, not a private noise field.
+
 ### Shared noise stack sampler (v1.5.79)
 
 #### Changed

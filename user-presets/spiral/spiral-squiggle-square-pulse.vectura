@@ -1,0 +1,33 @@
+{
+  "type": "vectura",
+  "name": "Square Pulse",
+  "meta": {
+    "presetId": "spiral-squiggle-square-pulse",
+    "group": "Squiggle Spiral",
+    "system": "spiral",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "spiral",
+      "params": {
+        "preset": "spiral-squiggle-square-pulse",
+        "noiseAmp": 0,
+        "noises": [],
+        "startR": 2,
+        "spacingMode": "pitch",
+        "pitch": 4.5,
+        "sampleBy": "arc",
+        "spiralShape": "square",
+        "spiralRotation": 45,
+        "carrierEnabled": true,
+        "carrierWave": "square",
+        "carrierWavelength": 3.3333333333333335,
+        "carrierAmp": 1.6,
+        "carrierMinAmp": 0.2,
+        "carrierEnvelope": "radial",
+        "curves": true
+      }
+    }
+  ]
+}
