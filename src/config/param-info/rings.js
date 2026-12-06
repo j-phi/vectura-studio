@@ -4,376 +4,557 @@
 (() => {
   const G = (typeof window !== 'undefined' ? window : globalThis);
   const Vectura = (G.Vectura = G.Vectura || {});
+  // Shared scene for the ring previews: eight plain wood rings, no bark and no noise.
+  const SCENE = { rings: 8, outerDiameter: 70, gap: 1, barkRings: 0 };
+  const FLAT = { amplitude: 0 };
   Object.assign((Vectura.PARAM_INFO = Vectura.PARAM_INFO || {}), {
     'rings.preset': {
       title: 'Style Preset',
-      description: 'Load a tree-ring style preset. Applies all parameters at once. Switch to Custom to adjust parameters manually.',
+      description: 'Loads a saved set of tree-ring values. Choose Custom to keep your own values.',
+      illustrate: false,
     },
     'rings.rings': {
       title: 'Rings',
-      description: 'Number of concentric rings to generate.',
+      description: 'Sets how many wood rings are drawn. Bark rings are added on top of this number.',
+      illustrate: false,
     },
     'rings.centerDiameter': {
       title: 'Center Diameter',
-      description: 'Inner opening diameter in canvas units (mm). Cannot exceed Outer Diameter — clamped automatically. 0 = no center hole.',
+      description: 'Sets the width of the empty hole in the middle, in millimeters. At 0 there is no hole.',
+      illustrate: false,
     },
     'rings.outerDiameter': {
       title: 'Outer Diameter',
-      description: 'Sets the outer boundary diameter in canvas units (mm). The outermost bark ring always anchors exactly here. 0 = no rings drawn. New layers default to the canvas short-edge diameter.',
+      description: 'Sets the width of the outermost ring, in millimeters. The other rings fill the space inside it.',
+      illustrate: false,
     },
     'rings.noiseProjection': {
       title: 'Noise Projection',
+      description: 'Chooses how the noise maps onto the rings: one flat field under all rings, a path along each ring, or a circle around each ring.',
       body: `
         <p class="modal-text"><strong>Top Down</strong> treats the noise as one global XY plane under the full artwork, so every ring passes through the same field.</p>
         <p class="modal-text"><strong>Concentric</strong> unwraps each ring into path space, runs noise from one end of the loop to the other, then seam-corrects the result so the ring still closes cleanly.</p>
-        <p class="modal-text"><strong>Orbit Field</strong> preserves the legacy ring-local sampler, orbiting noise around each ring instead of reading from a shared world field.</p>
+        <p class="modal-text"><strong>Orbit Field</strong> samples the noise around a circle for each ring instead of reading from a shared world field.</p>
       `,
+      illustrate: true,
+      preview: {
+        base: { ...SCENE },
+        noiseOverrides: { amplitude: 8, zoom: 0.02, ringDrift: 3 },
+        variants: [
+          { label: 'Top Down', overrides: { noiseOverrides: { applyMode: 'topdown' } } },
+          { label: 'Concentric', overrides: { noiseOverrides: { applyMode: 'concentric' } } },
+        ],
+      },
     },
     'rings.noiseType': {
       title: 'Noise Type',
-      description: 'Chooses the noise field used to perturb ring radii.',
+      description: 'Chooses the noise pattern that pushes the rings in and out.',
+      illustrate: false,
     },
     'rings.amplitude': {
       title: 'Noise Amplitude',
-      description: 'Strength of the ring displacement from the base radius.',
+      description: 'Sets how far the noise pushes the rings in or out, in millimeters. At 0 the rings are perfect circles.',
+      illustrate: false,
     },
     'rings.noiseScale': {
       title: 'Noise Scale',
-      description: 'Controls the frequency of the selected Rings noise field. For polygon noise, larger values produce a larger polygon footprint.',
+      description: 'Sets the zoom of the noise. Low values give wide, gentle waves; high values give tight, busy wobbles.',
+      illustrate: true,
+      preview: {
+        base: { ...SCENE },
+        noiseOverrides: { amplitude: 6 },
+        variants: [
+          { label: 'Scale 0.004', overrides: { noiseOverrides: { zoom: 0.004 } } },
+          { label: 'Scale 0.04', overrides: { noiseOverrides: { zoom: 0.04 } } },
+        ],
+      },
     },
     'rings.noiseOffsetX': {
       title: 'Noise Offset X',
-      description: 'Shifts the Rings noise field on the X axis before sampling.',
+      description: 'Slides the noise sideways, in millimeters, without moving the rings. The wobbles shift around the rings.',
+      illustrate: false,
     },
     'rings.noiseOffsetY': {
       title: 'Noise Offset Y',
-      description: 'Shifts the Rings noise field on the Y axis before sampling.',
+      description: 'Slides the noise up or down, in millimeters, without moving the rings. The wobbles shift around the rings.',
+      illustrate: false,
     },
     'rings.noiseLayer': {
       title: 'Ring Drift',
-      description:
-        'Offsets each ring to a different slice of the current Rings sampler. In Concentric it moves stacked rings onto neighboring path bands; in Orbit Field it shifts the legacy ring-local orbit.',
+      description: 'Moves each ring to a different part of the noise, so neighbors wobble differently. At 0 all rings wobble the same way. Not for Top Down.',
+      illustrate: false,
     },
     'rings.noisePathSpan': {
       title: 'Path Span',
-      description:
-        'Controls how much path-space is traversed over one full revolution in Concentric mode. Larger values reveal more of the noise field around each ring; smaller values stretch the same field across the loop.',
+      description: 'Sets how much of the noise one full turn of a ring covers. Higher values give more wiggles around each ring. Only for Concentric.',
+      illustrate: false,
     },
     'rings.noiseOrbitRadius': {
       title: 'Orbit Radius',
-      description: 'Sets the radius of the orbital sampling path used by Orbit Field mode.',
+      description: 'Sets the size of the circle that reads the noise around each ring. Higher values give more wiggles around each ring. Only for Orbit Field.',
+      illustrate: false,
     },
     'rings.gap': {
       title: 'Ring Gap',
-      description: 'Base spacing multiplier between rings. Combined with the inner/outer gap curve for variable spacing.',
+      description: 'Scales the space between rings. Below 1 the rings move toward the outer edge and leave the center empty. Values above 1 are scaled back to fit.',
+      illustrate: true,
+      preview: {
+        base: { ...SCENE },
+        noiseOverrides: FLAT,
+        variants: [
+          { label: 'Gap 0.5', overrides: { gap: 0.5 } },
+          { label: 'Gap 1', overrides: { gap: 1 } },
+        ],
+      },
     },
     'rings.gapCurveStart': {
       title: 'Inner Gap',
-      description: 'Gap multiplier at the innermost ring. Values above 1 make inner rings wider than the base gap, simulating fast early growth.',
+      description: 'Sets the space between the inner rings, compared with the outer rings. Higher values spread the inner rings and squeeze the outer ones.',
+      illustrate: true,
+      preview: {
+        base: { ...SCENE, gapCurveEnd: 1 },
+        noiseOverrides: FLAT,
+        variants: [
+          { label: 'Inner gap 1', overrides: { gapCurveStart: 1 } },
+          { label: 'Inner gap 3', overrides: { gapCurveStart: 3 } },
+        ],
+      },
     },
     'rings.gapCurveEnd': {
       title: 'Outer Gap',
-      description: 'Gap multiplier at the outermost non-bark ring. Values below 1 compress outer rings, simulating slower late growth.',
+      description: 'Sets the space between the outer rings, compared with the inner rings. Values below 1 squeeze the outer rings together.',
+      illustrate: false,
     },
     'rings.spacingVariance': {
       title: 'Spacing Variance',
-      description: 'Adds per-ring noise perturbation to gap width, simulating boom and stress growth years. 0 = uniform spacing.',
+      description: 'Randomly widens or narrows each gap between rings, like good and bad growth years. At 0 the spacing is even.',
+      illustrate: true,
+      preview: {
+        base: { ...SCENE },
+        noiseOverrides: FLAT,
+        variants: [
+          { label: 'Variance 0', overrides: { spacingVariance: 0 } },
+          { label: 'Variance 0.8', overrides: { spacingVariance: 0.8 } },
+        ],
+      },
     },
     'rings.barkRings': {
       title: 'Bark Rings',
-      description: 'Number of outermost rings treated as bark and compressed to the Bark Gap fraction. 0 disables the bark zone.',
+      description: 'Sets how many outer rings are drawn as bark. They sit close to the edge at the Bark Gap spacing and can take a Bark Style. At 0 there is no bark.',
+      illustrate: false,
     },
     'rings.barkGap': {
       title: 'Bark Gap',
-      description: 'Absolute spacing between bark rings in canvas units (mm). Independent of wood ring count, gap, or noise — only barkGap controls bark-ring spacing.',
+      description: 'Sets the space between bark rings, in millimeters. Higher values spread the bark rings farther apart.',
+      illustrate: false,
     },
     'rings.barkType': {
       title: 'Bark Style',
-      description: 'Surface texture applied to bark rings. Smooth = plain concentric circles (default). Each style has its own parameter set that appears below the selector.',
+      description: 'Sets the surface texture of the bark rings, such as Smooth, Furrowed or Scaly. Each style shows its own settings below.',
+      illustrate: true,
+      preview: {
+        base: { ...SCENE, rings: 5, barkRings: 4, barkGap: 3 },
+        noiseOverrides: FLAT,
+        variants: [
+          { label: 'Smooth', overrides: { barkType: 'smooth' } },
+          { label: 'Furrowed', overrides: { barkType: 'furrowed' } },
+        ],
+      },
     },
     'rings.barkRoughness': {
       title: 'Roughness',
-      description: 'Amplitude of high-frequency bumps added to each bark ring. Higher values create more jagged, irregular bark edges.',
+      description: 'Sets how tall the bumps on the bark rings are, in millimeters. Higher values make jagged, uneven bark.',
+      illustrate: false,
     },
     'rings.barkRoughnessConfinement': {
       title: 'Confinement',
-      description: 'Scales roughness displacement relative to full amplitude. Lower values tighten the bark lines closer to their nominal radius, preventing excessive spreading between rings.',
+      description: 'Holds the bark rings close to their round shape. At 0 the bumps are full size; at 1 the bark rings stay round.',
+      illustrate: false,
     },
     'rings.barkFreq': {
       title: 'Frequency',
-      description: 'Number of bump cycles around each bark ring. Low values produce large rolling waves; high values produce fine jagged serrations.',
+      description: 'Sets how many bumps appear around each bark ring. Low values give big rolling waves; high values give fine serrations.',
+      illustrate: false,
     },
     'rings.barkFurrowCount': {
       title: 'Furrow Count',
-      description: 'Number of radial grooves running around the bark zone. Grooves are placed at random angles and shared across all bark rings.',
+      description: 'Sets how many grooves cut into the bark. The grooves sit at random angles and line up across all bark rings.',
+      illustrate: false,
     },
     'rings.barkFurrowDepth': {
       title: 'Furrow Depth',
-      description: 'How deeply each groove cuts into the bark ring radius.',
+      description: 'Sets how deep each groove cuts inward, in millimeters.',
+      illustrate: false,
     },
     'rings.barkFurrowWidth': {
       title: 'Furrow Width',
-      description: 'Angular half-width of each groove as a fraction of π. Larger values make wide, shallow trenches; smaller values make narrow, knife-cut slots.',
+      description: 'Sets how wide each groove is. Low values cut narrow slots; high values cut broad trenches.',
+      illustrate: false,
     },
     'rings.barkPlateCount': {
       title: 'Plate Count',
-      description: 'Number of bark plates around the circumference. Each plate is a raised arc segment separated from its neighbors by narrow troughs.',
+      description: 'Sets how many raised plates the bark has around the circle. Each plate is a smooth arch.',
+      illustrate: false,
     },
     'rings.barkPlateRelief': {
       title: 'Plate Relief',
-      description: 'Height of each plate above the base bark radius. Higher values produce more pronounced raised plateaus.',
+      description: 'Sets how high each plate rises above the bark ring, in millimeters.',
+      illustrate: false,
     },
     'rings.barkPlateVariance': {
       title: 'Plate Variance',
-      description: 'Per-ring randomization of plate height and angular offset, so successive bark rings do not align perfectly.',
+      description: 'Varies the plate height from ring to ring. At 0 every bark ring has plates of the same height.',
+      illustrate: false,
     },
     'rings.barkPaperStrips': {
       title: 'Strip Count',
-      description: 'Number of peeling strip sections per ring. Each strip lifts away from the base radius as a smooth arc, like curling paper bark.',
+      description: 'Sets how many peeling strips each bark ring has. Each strip lifts away from the ring in a smooth arc.',
+      illustrate: false,
     },
     'rings.barkPaperPeel': {
       title: 'Peel Lift',
-      description: 'How far each strip peels outward from the base bark ring. Zero = flat; high values = pronounced curling arcs.',
+      description: 'Sets how far each strip lifts outward, in millimeters. At 0 the bark is flat.',
+      illustrate: false,
     },
     'rings.barkPaperJitter': {
       title: 'Strip Jitter',
-      description: 'Random angular offset applied to each strip boundary per ring, so strips on adjacent rings do not align.',
+      description: 'Shifts the strip edges by a random amount on each ring. At 0 the strips line up on all rings.',
+      illustrate: false,
     },
     'rings.barkFiberCount': {
       title: 'Fiber Count',
-      description: 'Number of longitudinal fiber strands modulating each bark ring. High counts produce a fine, closely-packed fibrous texture.',
+      description: 'Sets how many waves run around each bark ring. High values give a fine, close fiber texture.',
+      illustrate: false,
     },
     'rings.barkFiberAmplitude': {
       title: 'Fiber Amplitude',
-      description: 'Radial oscillation strength of each fiber strand. Higher values make each ring visibly corrugated.',
+      description: 'Sets how tall the fiber waves are, in millimeters. Higher values make the rings look more ribbed.',
+      illustrate: false,
     },
     'rings.barkFiberPhaseShift': {
       title: 'Phase Shift',
-      description: 'How much the fiber pattern rotates between successive bark rings. Values near 0.5 create a woven interlocking appearance across rings.',
+      description: 'Sets how far the waves shift from one bark ring to the next. At 0 all rings wave together; at 1 neighbors are opposite.',
+      illustrate: false,
     },
     'rings.barkScaleColumns': {
       title: 'Scale Count',
-      description: 'Number of scales around the circumference. Each scale is a one-sided raised arc, like overlapping fish scales.',
+      description: 'Sets how many scales each bark ring has. Neighboring rings are offset by half a scale.',
+      illustrate: false,
     },
     'rings.barkScaleRelief': {
       title: 'Scale Relief',
-      description: 'Height of each scale arc above the base ring radius.',
+      description: 'Sets how high each scale rises above the ring, in millimeters.',
+      illustrate: false,
     },
     'rings.barkScaleTaper': {
       title: 'Scale Taper',
-      description: 'Controls the sharpness of the scale shape. Lower values produce flatter, broader scales; higher values produce more pointed tips.',
+      description: 'Multiplies the scale height. Lower values flatten the scales; 1 gives full height.',
+      illustrate: false,
     },
     'rings.barkCrackDensity': {
       title: 'Crack Count',
-      description: 'Number of V-notch cracks cut into the bark ring circumference. Cracks appear at random angles and span all bark rings.',
+      description: 'Sets how many V-shaped notches cut into the bark. The notches sit at random angles and line up across all bark rings.',
+      illustrate: false,
     },
     'rings.barkCrackDepth': {
       title: 'Crack Depth',
-      description: 'How deeply each crack cuts inward from the base bark ring radius.',
+      description: 'Sets how deep each notch cuts inward, in millimeters.',
+      illustrate: false,
     },
     'rings.barkCrackWidth': {
       title: 'Crack Width',
-      description: 'Angular half-width of each crack as a fraction of π. Narrow values produce sharp fissures; wider values produce broad valleys.',
+      description: 'Sets how wide each notch is. Low values give sharp, narrow cracks; high values give broad valleys.',
+      illustrate: false,
     },
     'rings.barkLenticleCount': {
       title: 'Lenticle Count',
-      description: 'Number of lens-shaped pore depressions per ring. Lenticels are evenly spaced with a small per-ring angular stagger.',
+      description: 'Sets how many lens-shaped bumps each bark ring has. They are evenly spaced and line up across rings.',
+      illustrate: false,
     },
     'rings.barkLenticleDepth': {
       title: 'Lenticle Depth',
-      description: 'How deeply each lenticle presses inward from the ring surface.',
+      description: 'Sets how far each bump pushes outward, in millimeters.',
+      illustrate: false,
     },
     'rings.barkLenticleWidth': {
       title: 'Lenticle Width',
-      description: 'Angular width of each lenticle opening. Smaller values produce narrow slots; larger values produce wide oval indentations.',
+      description: 'Sets how wide each bump is. Low values give narrow ridges; high values give wide ovals.',
+      illustrate: false,
     },
     'rings.barkWeaveFreq': {
       title: 'Weave Frequency',
-      description: 'Number of oscillation cycles projected along the weave axis. Higher values tighten the weave grid.',
+      description: 'Sets how many waves run around each bark ring. Higher values make a tighter weave.',
+      illustrate: false,
     },
     'rings.barkWeaveAmplitude': {
       title: 'Weave Amplitude',
-      description: 'Radial oscillation strength of each ring in the woven pattern. Alternating rings go in opposite phase, producing an interlocking herringbone.',
+      description: 'Sets how tall the waves are, in millimeters. Neighboring rings wave in opposite directions, which makes an interlocking pattern.',
+      illustrate: false,
     },
     'rings.barkWeaveAngle': {
       title: 'Weave Angle',
-      description: 'Direction of the weave axis (0–180°). Rotating this changes the orientation of the diagonal pattern.',
+      description: 'Sets how much each bark ring shifts against the one before it, from 0 to 180 degrees. This tilts the diagonal weave.',
+      illustrate: false,
     },
     'rings.breakCount': {
       title: 'Break Count',
-      description: 'Number of radial breaks — narrow gaps cut through all rings at random angles, like axe splits in a cross-section. 0 = no breaks.',
+      description: 'Sets how many narrow gaps cut through the rings at random angles, like splits in a log. At 0 there are no breaks.',
+      illustrate: true,
+      preview: {
+        base: { ...SCENE },
+        noiseOverrides: FLAT,
+        variants: [
+          { label: 'Breaks 0', overrides: { breakCount: 0 } },
+          { label: 'Breaks 4', overrides: { breakCount: 4, breakWidthMin: 10, breakWidthMax: 16 } },
+        ],
+      },
     },
     'rings.breakRadius': {
       title: 'Break Radius',
-      description: 'Radial range (as % of total radius) within which breaks can appear. Drag the min and max handles to restrict breaks to a ring zone.',
+      description: 'Sets how far each break cuts inward from the outer edge, as a percent of the radius. Only the upper handle changes the result.',
+      illustrate: false,
     },
     'rings.breakLengthVariance': {
       title: 'Radius Variance',
-      description: 'Randomly varies how far each break extends across the radius range. 0 = all breaks span the full range; 1 = high length variation.',
+      description: 'Randomly makes some breaks reach deeper toward the center. At 0 all breaks reach the same depth.',
+      illustrate: false,
     },
     'rings.breakNoiseSeed': {
       title: 'Break Seed',
-      description: 'Seed for break placement, independent of the global seed. Change this to reposition breaks without affecting rings, rays, or knots.',
+      description: 'Sets the random pattern for break placement. Change it to move the breaks without changing other features. At 0 the layer seed is used.',
+      illustrate: false,
     },
     'rings.breakWidth': {
       title: 'Break Width',
-      description: 'Angular width of each break gap in degrees. Drag min/max handles to set the range — each break draws a random width from that range.',
+      description: 'Sets the width of each break in degrees. Each break picks a random width between the two handles.',
+      illustrate: false,
     },
     'rings.breakWidthVariance': {
       title: 'Width Variance',
-      description: 'Randomly varies the angular width of each break within the Break Width range. 0 = all breaks are the same width.',
+      description: 'Randomly widens or narrows each break within the width range. At 0 the widths are not varied further.',
+      illustrate: false,
     },
     'rings.centerDrift': {
       title: 'Center Drift',
-      description: 'Maximum pixels of random walk applied to each successive ring center, simulating eccentric off-center growth.',
+      description: 'Moves the center of each ring a small random step from the one before, up to this many millimeters. This makes the growth look off-center.',
+      illustrate: true,
+      preview: {
+        base: { ...SCENE },
+        noiseOverrides: FLAT,
+        variants: [
+          { label: 'Drift 0', overrides: { centerDrift: 0 } },
+          { label: 'Drift 5', overrides: { centerDrift: 5 } },
+        ],
+      },
     },
     'rings.biasStrength': {
       title: 'Bias Strength',
-      description: 'Elliptical deformation strength (0–1). One side of the ring grows wider, like a tree on a slope or in prevailing wind.',
+      description: 'Stretches one side of the rings outward, like a tree on a slope or in wind. At 0 the rings are centered.',
+      illustrate: true,
+      preview: {
+        base: { ...SCENE },
+        noiseOverrides: FLAT,
+        variants: [
+          { label: 'Bias 0', overrides: { biasStrength: 0 } },
+          { label: 'Bias 0.4', overrides: { biasStrength: 0.4 } },
+        ],
+      },
     },
     'rings.biasAngle': {
       title: 'Bias Direction',
-      description: 'Compass direction (degrees) of the wider side of the elliptical bias.',
+      description: 'Sets which side of the rings is wider, in degrees. Only for Bias Strength above 0.',
+      illustrate: false,
     },
     'rings.rayCount': {
       title: 'Medullary Rays',
-      description: 'Number of short radial grain segments scattered across the cross-section, simulating medullary ray cells visible in wood.',
+      description: 'Sets how many short straight lines cross the rings, like the grain lines seen in wood.',
+      illustrate: false,
     },
     'rings.rayLength': {
       title: 'Ray Length',
-      description: 'Length of each medullary ray expressed in ring-gap units. 2.5 means each ray spans roughly 2.5 inter-ring spacings.',
+      description: 'Sets the shortest and longest ray, counted in ring gaps. A value of 2.5 spans about 2.5 gaps.',
+      illustrate: false,
     },
     'rings.rayInnerFraction': {
       title: 'Ray Start',
-      description: 'Radial fraction (0–0.7) where rays begin. 0 starts rays at the center; 0.15 starts them 15% of the way from center to edge.',
+      description: 'Sets how far from the center rays can begin, as a fraction of the outer radius. At 0 they can start at the center.',
+      illustrate: false,
     },
     'rings.raySeed': {
       title: 'Ray Seed',
-      description: 'Seed for medullary ray placement, independent of the global seed. Changing this repositions rays without affecting rings or knots.',
+      description: 'Sets the random pattern for ray placement. Change it to move the rays without changing other features.',
+      illustrate: false,
     },
     'rings.rayLengthVariance': {
       title: 'Length Variance',
-      description: 'Random variation in individual ray lengths (0 = uniform, 1 = high variation around the base Ray Length).',
+      description: 'Randomly makes some rays longer or shorter. At 0 the lengths only follow the Ray Length range.',
+      illustrate: false,
     },
     'rings.knotCount': {
       title: 'Knot Count',
-      description: 'Number of knot distortions, placed randomly by seed. Knots warp rings inward or outward where a branch once attached.',
+      description: 'Sets how many knots bend the rings, like the spot where a branch once grew. Each knot is placed at random.',
+      illustrate: true,
+      preview: {
+        base: { ...SCENE, rings: 12 },
+        noiseOverrides: FLAT,
+        variants: [
+          { label: 'Knots 0', overrides: { knotCount: 0 } },
+          { label: 'Knots 3', overrides: { knotCount: 3, knotIntensity: 0.8, knotSeed: 7 } },
+        ],
+      },
     },
     'rings.knotSeed': {
       title: 'Knot Seed',
-      description: 'Seed for knot placement, independent of the global seed. Change this to reposition knots without affecting rings, rays, or breaks.',
+      description: 'Sets the random pattern for knot placement. Change it to move the knots without changing other features. At 0 the layer seed is used.',
+      illustrate: false,
     },
     'rings.knotIntensity': {
       title: 'Knot Strength',
-      description: 'Maximum radial warp of a knot, in multiples of the average ring gap. Higher values create more dramatic bulges.',
+      description: 'Sets how far each knot pushes the rings sideways. Higher values give bigger bulges.',
+      illustrate: false,
     },
     'rings.knotStrengthVariance': {
       title: 'Knot Strength Variance',
-      description: 'Random variation in strength across individual knots (0 = all equal, 1 = high variation).',
+      description: 'Randomly makes some knots stronger or weaker. At 0 all knots have the same strength.',
+      illustrate: false,
     },
     'rings.knotDirection': {
       title: 'Knot Direction',
-      description: 'Outer: rings bulge outward. Inner: rings indent inward. Both: each knot randomly picks a direction.',
+      description: 'Outer pushes the rings outward. Inner pushes them inward. Both pairs an outward and an inward push at each knot.',
+      illustrate: false,
     },
     'rings.knotSpread': {
       title: 'Knot Size',
-      description: 'Angular width (degrees) of each knot\'s influence zone. Larger values create wider, softer distortions.',
+      description: 'Sets how wide each knot is around the circle, in degrees. Larger values spread the bulge over more of each ring.',
+      illustrate: false,
     },
     'rings.knotSizeVariance': {
       title: 'Knot Size Variance',
-      description: 'Random variation in angular size across individual knots (0 = all equal, 1 = high variation).',
+      description: 'Randomly makes some knots wider or narrower. At 0 all knots have the same width.',
+      illustrate: false,
     },
     'rings.knotSize': {
       title: 'Knot Ring Reach',
-      description: 'How many ring-gap widths each knot\'s warp extends radially. Higher values spread the distortion across more rings.',
+      description: 'Sets how many rings a knot reaches in and out. Higher values bend more rings around each knot.',
+      illustrate: false,
     },
     'rings.vMarkCount': {
       title: 'V-Mark Count',
-      description: 'Number of V-marking distortions. V-marks create sharp inward chevron dips where bark inclusions compressed the growth rings.',
+      description: 'Sets how many sharp V-shaped dips are cut into the rings, like a mark left by bark growing into the wood.',
+      illustrate: false,
     },
     'rings.vMarkDepth': {
       title: 'V-Mark Depth',
-      description: 'Maximum inward displacement at the tip of each V-mark, in canvas units. Higher values make the V more pronounced.',
+      description: 'Sets how far the tip of each V dips inward, in millimeters.',
+      illustrate: false,
     },
     'rings.vMarkSpread': {
       title: 'V-Mark Spread',
-      description: 'Angular half-width of each V-mark in degrees. Smaller values produce a sharper, more pointed V; larger values widen it.',
+      description: 'Sets the half-width of each V in degrees. Small values give a sharp point; large values give a wide V.',
+      illustrate: false,
     },
     'rings.vMarkSize': {
       title: 'V-Mark Ring Reach',
-      description: 'Radial extent of each V-mark across ring layers. Higher values spread the V across more rings.',
+      description: 'Sets how far in and out from its center ring each V reaches, as a percent of the outer radius. Higher values dent more rings.',
+      illustrate: false,
     },
     'rings.vMarkSeed': {
       title: 'V-Mark Seed',
-      description: 'Seed for V-mark placement, independent of the global seed. Change this to reposition V-marks without affecting other features.',
+      description: 'Sets the random pattern for V-mark placement. Change it to move the marks without changing other features.',
+      illustrate: false,
     },
     'rings.scarCount': {
       title: 'Scar Count',
-      description: 'Number of healed wound scars. Scars create inward depressions that narrow and shallow toward outer rings as the tree heals over time.',
+      description: 'Sets how many healed wounds mark the rings. A scar dents the rings from the wound outward and fades as the rings close over it.',
+      illustrate: false,
     },
     'rings.scarDepth': {
       title: 'Scar Depth',
-      description: 'Maximum inward depth of the scar at the wound ring, in canvas units. Depth decreases toward outer rings as healing progresses.',
+      description: 'Sets how far the scar dents the wound ring inward, in millimeters. The dent gets smaller on outer rings. It cannot pass a neighbor ring.',
+      illustrate: false,
     },
     'rings.scarWidth': {
       title: 'Scar Width',
-      description: 'Angular width of the scar at the wound ring, in degrees. Narrows progressively toward outer rings as the tree closes over the wound.',
+      description: 'Sets the width of the scar at the wound ring, in degrees. The scar narrows on outer rings.',
+      illustrate: false,
     },
     'rings.scarSize': {
       title: 'Healing Rate',
-      description: 'Number of rings over which the scar fully heals. Lower values produce rapid closure; higher values leave a long trailing scar.',
+      description: 'Sets how many rings the scar takes to heal. Low values close fast; high values leave a long trailing scar.',
+      illustrate: false,
     },
     'rings.scarSeed': {
       title: 'Scar Seed',
-      description: 'Seed for scar placement, independent of the global seed. Change this to reposition scars without affecting other features.',
+      description: 'Sets the random pattern for scar placement. Change it to move the scars without changing other features.',
+      illustrate: false,
     },
     'rings.thickRingCount': {
       title: 'Cluster Count',
-      description: 'Number of thick-ring clusters — zones where rings grow tightly together, simulating drought or stress years visible as dense banding.',
+      description: 'Sets how many zones of tightly packed rings appear, like dry years in a tree. At 0 there are none.',
+      illustrate: false,
     },
     'rings.thickRingDensity': {
       title: 'Compression',
-      description: 'How tightly rings are compressed within each cluster (0 = no compression, 1 = rings nearly touching). Other rings spread to compensate.',
+      description: 'Sets how tightly the rings press together in each cluster. At 0 there is no squeeze; at 1 the rings nearly touch.',
+      illustrate: false,
     },
     'rings.thickRingWidth': {
       title: 'Cluster Width',
-      description: 'Number of rings on each side of the cluster center that are compressed. Higher values create wider, more gradual compression bands.',
+      description: 'Sets how many rings on each side of a cluster center are squeezed. Higher values make wider, softer bands.',
+      illustrate: false,
     },
     'rings.thickRingSeed': {
       title: 'Cluster Seed',
-      description: 'Seed for thick-ring cluster placement, independent of the global seed. Change this to redistribute clusters without affecting other features.',
+      description: 'Sets the random pattern for cluster placement. Change it to move the clusters without changing other features.',
+      illustrate: false,
     },
     'rings.crackCount': {
       title: 'Crack Count',
-      description: 'Number of radial cracks radiating inward from the outer bark — called radial shakes or heart checks in lumber science.',
+      description: 'Sets how many wedge-shaped cracks run inward from the outer edge, like splits in dried wood. The rings break at each crack.',
+      illustrate: true,
+      preview: {
+        base: { ...SCENE },
+        noiseOverrides: FLAT,
+        variants: [
+          { label: 'Cracks 0', overrides: { crackCount: 0 } },
+          { label: 'Cracks 3', overrides: { crackCount: 3, crackDepth: 0.6, crackSpread: 10 } },
+        ],
+      },
     },
     'rings.crackDepth': {
       title: 'Crack Depth',
-      description: 'How far each crack penetrates inward as a fraction of the outer radius (0 = surface only, 1 = nearly to center).',
+      description: 'Sets how far each crack reaches inward, as a fraction of the outer radius. At 1 it nearly reaches the center.',
+      illustrate: false,
     },
     'rings.crackSpread': {
       title: 'Crack Width',
-      description: 'Angular width of each crack opening at the outer edge, in degrees. The crack tapers to a point as it goes inward.',
+      description: 'Sets the width of each crack at the outer edge, in degrees. The crack narrows to a point as it goes inward.',
+      illustrate: false,
     },
     'rings.crackNoise': {
       title: 'Crack Roughness',
-      description: 'Amount of lateral wobble along each crack arm, for an organic hand-split appearance. 0 = straight geometric lines.',
+      description: 'Adds side-to-side wobble to the crack edges. At 0 the edges are straight.',
+      illustrate: false,
     },
     'rings.crackSeed': {
       title: 'Crack Seed',
-      description: 'Seed for crack placement, independent of the global seed. Change this to reposition cracks without affecting other features.',
+      description: 'Sets the random pattern for crack placement. Change it to move the cracks without changing other features.',
+      illustrate: false,
     },
     'rings.crackOutline': {
       title: 'Crack Outline',
-      description: 'When enabled, draws each crack as a single closed outline path instead of two separate arm strokes.',
+      description: 'Draws a closed outline around each crack wedge. Off leaves only the gap in the rings.',
+      illustrate: false,
     },
     'rings.offsetX': {
       title: 'Ring Offset X',
-      description: 'Moves the ring stack horizontally before transforms.',
+      description: 'Moves the center of the rings sideways, in millimeters.',
+      illustrate: false,
     },
     'rings.offsetY': {
       title: 'Ring Offset Y',
-      description: 'Moves the ring stack vertically before transforms.',
+      description: 'Moves the center of the rings up or down, in millimeters.',
+      illustrate: false,
     },
   });
 })();

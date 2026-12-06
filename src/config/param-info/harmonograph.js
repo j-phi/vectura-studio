@@ -7,139 +7,559 @@
   Object.assign((Vectura.PARAM_INFO = Vectura.PARAM_INFO || {}), {
     'harmonograph.preset': {
       title: 'Preset',
-      description: 'Loads a complete harmonograph recipe — every pendulum, frequency ratio, and damping value at once — as a starting point. Pick one that is close to what you want, then tune from there; classic ratios like 3:2 and 4:3 are where the most pleasing figures live.',
+      description: 'Loads a saved set of pendulums and render settings. Pick one close to what you want, then adjust it.',
+      illustrate: false
     },
     'harmonograph.renderMode': {
       title: 'Render Mode',
-      description: 'Decides how the traced path is drawn: a continuous Line, broken Dashes, a Point Field of dots, or short Segments. The same underlying figure can read as a crisp line drawing or a soft stippled field depending on which you choose.',
+      description: 'Sets how the path is drawn: a solid Line, a Dashed Line, a Point Field of dots, or short Segments.',
+      illustrate: true,
+      preview: {
+        base: {
+          renderMode: 'line',
+          samples: 1500,
+          duration: 8,
+          scale: 0.3,
+          paperRotation: 0,
+          widthMultiplier: 1,
+          loopDrift: 0,
+          settleThreshold: 0,
+          plotStart: 0,
+          plotEnd: 100,
+          showPendulumGuides: false,
+          pendulums: [
+            {
+              id: 'pend-1',
+              enabled: true,
+              ampX: 100,
+              ampY: 100,
+              phaseX: 90,
+              phaseY: 0,
+              damp: 0.15,
+              freq: 1,
+              micro: 0
+            }
+          ],
+          dashLength: 4,
+          dashGap: 3,
+          pointStride: 6,
+          pointSize: 0.5
+        },
+        variants: [
+          { label: 'Line', overrides: { renderMode: 'line' } },
+          { label: 'Dashed Line', overrides: { renderMode: 'dashed' } },
+          { label: 'Point Field', overrides: { renderMode: 'points' } }
+        ]
+      }
     },
     'harmonograph.samples': {
       title: 'Samples',
-      description: 'How many points are computed along the pen path. More samples render the curve smoothly and capture fine detail in fast-moving sections; fewer samples draw faster and can leave tight loops looking faceted.',
+      description: 'Sets how many points are calculated along the path. Higher values give smoother curves. Lower values draw faster but can show corners in tight loops.',
+      illustrate: false
     },
     'harmonograph.duration': {
       title: 'Duration',
-      description: 'How long the simulated pendulums are left to swing, in seconds. Because the swing decays over time, a longer duration lets the figure spiral further inward and lay down more overlapping loops before it settles to the center.',
+      description: 'Sets how many seconds the pendulums swing. A longer time adds more loops. With damping, the line spirals further toward the center.',
+      illustrate: false
     },
     'harmonograph.scale': {
       title: 'Scale',
-      description: 'Sizes the whole figure up or down on the page without changing its shape. Use it to fit the drawing comfortably inside your margins.',
+      description: 'Enlarges or shrinks the whole figure without changing its shape. It multiplies every pendulum amplitude.',
+      illustrate: false
     },
     'harmonograph.paperRotation': {
       title: 'Paper Rotation',
-      description: 'Slowly turns the paper under the pen as it draws, in revolutions per second — exactly like a real harmonograph turntable. Even a gentle rate twists clean Lissajous loops into the dense, rosette-like spirals that make the machine special; small whole-number ratios against the pendulum frequencies give the cleanest results.',
+      description: 'Turns the paper under the pen, in turns per second. Negative values turn the other way. At 0 the paper stays still, and a small value twists the figure into rosettes.',
+      illustrate: true,
+      preview: {
+        base: {
+          renderMode: 'line',
+          samples: 3000,
+          duration: 12,
+          scale: 0.18,
+          paperRotation: 0,
+          widthMultiplier: 1,
+          loopDrift: 0,
+          settleThreshold: 0,
+          plotStart: 0,
+          plotEnd: 100,
+          showPendulumGuides: false,
+          pendulums: [
+            {
+              id: 'pend-1',
+              enabled: true,
+              ampX: 100,
+              ampY: 100,
+              phaseX: 90,
+              phaseY: 0,
+              damp: 0,
+              freq: 3,
+              micro: 0
+            },
+            {
+              id: 'pend-2',
+              enabled: true,
+              ampX: 100,
+              ampY: 100,
+              phaseX: 0,
+              phaseY: 90,
+              damp: 0,
+              freq: 2,
+              micro: 0
+            }
+          ]
+        },
+        variants: [
+          { label: 'Rotation 0', overrides: { paperRotation: 0 } },
+          { label: 'Rotation 0.05', overrides: { paperRotation: 0.05 } }
+        ]
+      }
     },
     'harmonograph.dashLength': {
       title: 'Dash Length',
-      description: 'Length of each inked dash when drawing in Dashed mode (mm). Longer dashes feel like a solid line with breathing room; shorter ones read as a fine stitched trail.',
+      description: 'Sets the length of each drawn dash in millimeters. Only for Dashed Line.',
+      illustrate: false
     },
     'harmonograph.dashGap': {
       title: 'Dash Gap',
-      description: 'The blank space between dashes (mm). Widen it for an airy, dotted-line feel; tighten it toward zero for an almost-continuous stroke.',
+      description: 'Sets the empty space between dashes in millimeters. Near 0 the dashes almost touch. Only for Dashed Line.',
+      illustrate: false
     },
     'harmonograph.pointStride': {
       title: 'Point Stride',
-      description: 'In Point Field mode, plots only every Nth sample as a dot. Raise it to thin the stipple into sparse constellations; lower it to pack the dots into a dense, tonal field.',
+      description: 'Draws one dot for every N path points. Higher values space the dots further apart. Only for Point Field.',
+      illustrate: false
     },
     'harmonograph.pointSize': {
       title: 'Point Size',
-      description: 'Radius of each plotted dot in the Point Field (mm). Small points keep the figure delicate; larger ones build weight and read almost like a brushed tone.',
+      description: 'Sets the radius of each dot in millimeters. Only for Point Field.',
+      illustrate: false
     },
     'harmonograph.segmentStride': {
       title: 'Segment Stride',
-      description: 'Spacing between the short tick-marks drawn in Segments mode. Larger strides scatter the segments sparsely along the path; smaller strides line them up into a near-continuous dashed feel.',
+      description: 'Spaces the short segments by N path points. Higher values leave larger gaps between them. Only for Segments.',
+      illustrate: false
     },
     'harmonograph.segmentLength': {
       title: 'Segment Length',
-      description: 'How long each individual tick-mark is in Segments mode (mm). Short segments read as crisp tally marks following the curve; longer ones start to merge back into a flowing line.',
+      description: 'Sets the length of each short segment in millimeters. Each segment follows the path direction. Only for Segments.',
+      illustrate: false
     },
     'harmonograph.gapSize': {
       title: 'Gap Size',
-      description: 'Adds extra breathing room between elements in Dashed, Point, or Segment modes (mm). A quick way to loosen up a pattern that feels too dense without touching its underlying spacing.',
+      description: 'Adds extra space between marks, in millimeters. Only for Dashed Line, Point Field and Segments.',
+      illustrate: false
     },
     'harmonograph.gapOffset': {
       title: 'Gap Offset',
-      description: 'Slides the whole dash/point/segment pattern forward along the path. Useful for nudging marks off an awkward alignment so they fall where you want them.',
+      description: 'Moves the start of the mark pattern along the path, in millimeters. Only for Dashed Line, Point Field and Segments.',
+      illustrate: false
     },
     'harmonograph.gapRandomness': {
       title: 'Spacing Randomness',
-      description: 'Loosens the perfectly even spacing between marks (0 = mechanical and regular, 1 = freely scattered). A touch of randomness gives the broken-line modes a more hand-made, organic rhythm.',
+      description: 'Varies the spacing between marks at random. 0 gives even spacing; 1 changes each gap by up to its own size. Only for Dashed Line, Point Field and Segments.',
+      illustrate: false
     },
     'harmonograph.widthMultiplier': {
       title: 'Line Thickness',
-      description: 'Builds a heavier line by stacking several parallel passes of the pen — the way a plotter fakes a thick stroke from a thin nib. Higher values give bolder, more present lines at the cost of extra plot time.',
+      description: 'Draws the line as several passes side by side, 0.35 mm apart. 1 is a single line. Higher values give a bolder line and a longer plot.',
+      illustrate: false
     },
     'harmonograph.thickeningMode': {
       title: 'Thickening Mode',
-      description: 'Arranges the stacked thickness passes. Parallel keeps them an even distance apart for a clean uniform weight; Sinusoidal lets the spacing swell and pinch along the path for a calligraphic, ribbon-like line.',
+      description: 'Sets how the extra passes sit. Parallel keeps them evenly spaced. Sinusoidal makes each pass wobble slightly, so the lines weave. Only when Line Thickness is above 1.',
+      illustrate: false
     },
     'harmonograph.loopDrift': {
       title: 'Anti-Loop Drift',
-      description: 'Adds a slow, continuous frequency drift so the figure never quite retraces the same loop twice. With it the overlapping passes fan out into a richer web instead of stacking exactly on top of one another.',
+      description: 'Raises every pendulum frequency a little more as time passes. The loops no longer retrace the same path, so they fan out. 0 turns it off.',
+      illustrate: true,
+      preview: {
+        base: {
+          renderMode: 'line',
+          samples: 3000,
+          duration: 12,
+          scale: 0.18,
+          paperRotation: 0,
+          widthMultiplier: 1,
+          loopDrift: 0,
+          settleThreshold: 0,
+          plotStart: 0,
+          plotEnd: 100,
+          showPendulumGuides: false,
+          pendulums: [
+            {
+              id: 'pend-1',
+              enabled: true,
+              ampX: 100,
+              ampY: 100,
+              phaseX: 90,
+              phaseY: 0,
+              damp: 0,
+              freq: 3,
+              micro: 0
+            },
+            {
+              id: 'pend-2',
+              enabled: true,
+              ampX: 100,
+              ampY: 100,
+              phaseX: 0,
+              phaseY: 90,
+              damp: 0,
+              freq: 2,
+              micro: 0
+            }
+          ]
+        },
+        variants: [
+          { label: 'Drift 0', overrides: { loopDrift: 0 } },
+          { label: 'Drift 0.02', overrides: { loopDrift: 0.02 } }
+        ]
+      }
     },
     'harmonograph.settleThreshold': {
       title: 'Settle Cutoff',
-      description: 'Stops drawing once the decaying swing shrinks below this distance from the center (mm), trimming the long fade into a tiny knot at the middle. Set it to 0 to let the figure spiral all the way down.',
+      description: 'Stops the line once the pen stays within this distance of the center, in millimeters. 0 draws the whole path. It only matters when damping shrinks the swing.',
+      illustrate: true,
+      preview: {
+        base: {
+          renderMode: 'line',
+          samples: 3000,
+          duration: 60,
+          scale: 0.3,
+          paperRotation: 0,
+          widthMultiplier: 1,
+          loopDrift: 0,
+          settleThreshold: 0,
+          plotStart: 0,
+          plotEnd: 100,
+          showPendulumGuides: false,
+          pendulums: [
+            {
+              id: 'pend-1',
+              enabled: true,
+              ampX: 100,
+              ampY: 100,
+              phaseX: 90,
+              phaseY: 0,
+              damp: 0.02,
+              freq: 0.25,
+              micro: 0
+            }
+          ]
+        },
+        variants: [
+          { label: 'Cutoff 0', overrides: { settleThreshold: 0 } },
+          { label: 'Cutoff 22 mm', overrides: { settleThreshold: 22 } }
+        ]
+      }
     },
     'harmonograph.showPendulumGuides': {
       title: 'Pendulum Guides',
-      description: 'Overlays a helper trace for each pendulum so you can see how the individual swings combine into the final figure — a teaching aid for reading the machine, not part of the export.',
+      description: 'Shows the path of each pendulum on its own, on top of the figure. Use it to see how the swings add together.',
+      illustrate: false
     },
     'harmonograph.pendulumGuideColor': {
       title: 'Guide Color',
-      description: 'Color of the pendulum helper overlay. Pick something that contrasts with your line so the guides stay easy to read against the figure.',
+      description: 'Sets the color of the pendulum guide lines. Only when Show Guides is on.',
+      illustrate: false
     },
     'harmonograph.pendulumGuideWidth': {
       title: 'Guide Thickness',
-      description: 'Line weight of the pendulum helper overlay (mm). Keep it thin so the guides inform without crowding the artwork.',
+      description: 'Sets the line weight of the pendulum guide lines in millimeters. Only when Show Guides is on.',
+      illustrate: false
     },
     'harmonograph.pluckPad': {
       title: 'Release',
-      description: 'Drag to "release" this pendulum: the handle is its swing amplitude on the X (horizontal) and Y (vertical) axes at once. Far from the center is a big swing; out along one axis swings mostly that way; the center is no swing at all. It only sets the swing size — the phase (timing) that gives the figure its shape stays under Advanced, and the exact X/Y numbers live there too.',
+      description: 'Sets this pendulum amplitude on both axes at once. Horizontal position sets the X swing, and vertical position sets the Y swing. The center means no swing.',
+      illustrate: false
     },
     'harmonograph.phasePad': {
       title: 'Phase',
-      description: 'The companion to the Release pad: the handle sets this pendulum\'s phase (the point in its swing where it starts) on both axes at once — horizontal is Phase X, vertical is Phase Y, each running 0° to 360° across the pad (centre = 180°). The offset between the two is what turns a flat line into an ellipse or a circle, so sweeping the handle reshapes the figure without changing its size. The exact degrees live under Advanced.',
+      description: 'Sets this pendulum phase on both axes at once, from 0 to 360 degrees. Horizontal position sets Phase X, and vertical position sets Phase Y.',
+      illustrate: false
     },
     'harmonograph.ampX': {
       title: 'Amplitude X',
-      description: 'How far this pendulum swings the pen left-to-right — the size of its release. Larger amplitudes throw the figure wider across the page on the horizontal axis; a value of 0 takes this pendulum out of the X motion entirely.',
+      description: 'Sets how far this pendulum swings the pen left and right. 0 removes its horizontal motion. Scale multiplies this value.',
+      illustrate: false
     },
     'harmonograph.ampY': {
       title: 'Amplitude Y',
-      description: 'How far this pendulum swings the pen up-and-down — its vertical release size. Pairing a large X amplitude with a small Y (or vice versa) is what stretches a circle into an ellipse or a flat ribbon.',
+      description: 'Sets how far this pendulum swings the pen up and down. 0 removes its vertical motion. Scale multiplies this value.',
+      illustrate: false
     },
     'harmonograph.phaseX': {
       title: 'Phase X',
-      description: 'Where in its swing the X oscillator starts, in degrees — the direction the pendulum was released. Shifting it slides the figure between open and pinched forms; a 90° offset between X and Y is the classic way to turn a line into a circle.',
+      description: 'Sets the point in the swing where the X motion starts, in degrees. A 90 degree gap between Phase X and Phase Y turns a line into a circle.',
+      illustrate: false
     },
     'harmonograph.phaseY': {
       title: 'Phase Y',
-      description: 'The starting point of the Y swing, in degrees. On a real harmonograph the relative phase of the pendulums changes every time you release them — sweep it to find the "eye"-shaped figures that live between the clean poses.',
+      description: 'Sets the point in the swing where the Y motion starts, in degrees. Equal phases draw a diagonal line; a 90 degree gap draws a circle.',
+      illustrate: true,
+      preview: {
+        base: {
+          renderMode: 'line',
+          samples: 2500,
+          duration: 10,
+          scale: 0.3,
+          paperRotation: 0,
+          widthMultiplier: 1,
+          loopDrift: 0,
+          settleThreshold: 0,
+          plotStart: 0,
+          plotEnd: 100,
+          showPendulumGuides: false,
+          pendulums: [
+            {
+              id: 'pend-1',
+              enabled: true,
+              ampX: 100,
+              ampY: 100,
+              phaseX: 90,
+              phaseY: 0,
+              damp: 0,
+              freq: 2,
+              micro: 0
+            }
+          ]
+        },
+        variants: [
+          {
+            label: 'Phase Y 0',
+            overrides: {
+              pendulums: [
+                {
+                  id: 'pend-1',
+                  enabled: true,
+                  ampX: 100,
+                  ampY: 100,
+                  phaseX: 90,
+                  phaseY: 0,
+                  damp: 0,
+                  freq: 2,
+                  micro: 0
+                }
+              ]
+            }
+          },
+          {
+            label: 'Phase Y 90',
+            overrides: {
+              pendulums: [
+                {
+                  id: 'pend-1',
+                  enabled: true,
+                  ampX: 100,
+                  ampY: 100,
+                  phaseX: 90,
+                  phaseY: 90,
+                  damp: 0,
+                  freq: 2,
+                  micro: 0
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     'harmonograph.freq': {
       title: 'Frequency',
-      description: 'How fast this pendulum swings — on a real machine, set by the length of the rod (shorter swings faster). The ratios between pendulum frequencies define the figure: simple ones like 2:1, 3:2, and 4:3 produce the recognizable star and petal shapes, while off-ratios drift toward chaos.',
+      description: 'Sets how many swings this pendulum makes each second. The ratios between pendulums shape the figure. Simple ratios such as 3:2 give clean loops.',
+      illustrate: false
     },
     'harmonograph.micro': {
       title: 'Micro Tuning',
-      description: 'A tiny detune added on top of this pendulum\'s Frequency — a small ± nudge, not an absolute frequency (it ranges only about −0.2 to +0.2). It is the secret to lush figures: with the frequencies sitting on a clean ratio the loops close into a static shape, but a Micro Tuning of just 0.001 makes them slowly precess and bloom. To change the actual pitch, use Frequency instead.',
+      description: 'Adds a tiny offset to this pendulum frequency, from -0.2 to 0.2. On a clean ratio the loops close; a small offset makes them slowly turn and fill in.',
+      illustrate: true,
+      preview: {
+        base: {
+          renderMode: 'line',
+          samples: 4000,
+          duration: 30,
+          scale: 0.18,
+          paperRotation: 0,
+          widthMultiplier: 1,
+          loopDrift: 0,
+          settleThreshold: 0,
+          plotStart: 0,
+          plotEnd: 100,
+          showPendulumGuides: false,
+          pendulums: [
+            {
+              id: 'pend-1',
+              enabled: true,
+              ampX: 100,
+              ampY: 100,
+              phaseX: 90,
+              phaseY: 0,
+              damp: 0,
+              freq: 3,
+              micro: 0
+            },
+            {
+              id: 'pend-2',
+              enabled: true,
+              ampX: 100,
+              ampY: 100,
+              phaseX: 0,
+              phaseY: 90,
+              damp: 0,
+              freq: 2,
+              micro: 0
+            }
+          ]
+        },
+        variants: [
+          {
+            label: 'Micro 0',
+            overrides: {
+              pendulums: [
+                {
+                  id: 'pend-1',
+                  enabled: true,
+                  ampX: 100,
+                  ampY: 100,
+                  phaseX: 90,
+                  phaseY: 0,
+                  damp: 0,
+                  freq: 3,
+                  micro: 0
+                },
+                {
+                  id: 'pend-2',
+                  enabled: true,
+                  ampX: 100,
+                  ampY: 100,
+                  phaseX: 0,
+                  phaseY: 90,
+                  damp: 0,
+                  freq: 2,
+                  micro: 0
+                }
+              ]
+            }
+          },
+          {
+            label: 'Micro 0.02',
+            overrides: {
+              pendulums: [
+                {
+                  id: 'pend-1',
+                  enabled: true,
+                  ampX: 100,
+                  ampY: 100,
+                  phaseX: 90,
+                  phaseY: 0,
+                  damp: 0,
+                  freq: 3,
+                  micro: 0
+                },
+                {
+                  id: 'pend-2',
+                  enabled: true,
+                  ampX: 100,
+                  ampY: 100,
+                  phaseX: 0,
+                  phaseY: 90,
+                  damp: 0,
+                  freq: 2,
+                  micro: 0.02
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     'harmonograph.damp': {
       title: 'Damping',
-      description: 'How quickly this pendulum loses energy and its swing shrinks toward the center — the source of the harmonograph\'s signature inward spiral. Low damping spreads the figure into many wide overlapping loops; high damping pulls it tight and quickly to rest. Different damping per pendulum gives the figure its organic, lopsided decay.',
+      description: 'Sets how fast this pendulum swing shrinks. At 0 the swing never fades. Higher values pull the line into a spiral toward the center.',
+      illustrate: true,
+      preview: {
+        base: {
+          renderMode: 'line',
+          samples: 3000,
+          duration: 60,
+          scale: 0.3,
+          paperRotation: 0,
+          widthMultiplier: 1,
+          loopDrift: 0,
+          settleThreshold: 0,
+          plotStart: 0,
+          plotEnd: 100,
+          showPendulumGuides: false,
+          pendulums: [
+            {
+              id: 'pend-1',
+              enabled: true,
+              ampX: 100,
+              ampY: 100,
+              phaseX: 90,
+              phaseY: 0,
+              damp: 0.02,
+              freq: 0.25,
+              micro: 0
+            }
+          ]
+        },
+        variants: [
+          {
+            label: 'Damping 0',
+            overrides: {
+              pendulums: [
+                {
+                  id: 'pend-1',
+                  enabled: true,
+                  ampX: 100,
+                  ampY: 100,
+                  phaseX: 90,
+                  phaseY: 0,
+                  damp: 0,
+                  freq: 0.25,
+                  micro: 0
+                }
+              ]
+            }
+          },
+          {
+            label: 'Damping 0.02',
+            overrides: {
+              pendulums: [
+                {
+                  id: 'pend-1',
+                  enabled: true,
+                  ampX: 100,
+                  ampY: 100,
+                  phaseX: 90,
+                  phaseY: 0,
+                  damp: 0.02,
+                  freq: 0.25,
+                  micro: 0
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     'harmonograph.enabled': {
       title: 'Pendulum On/Off',
-      description: 'Mutes or activates this pendulum without deleting it. Switch one off to hear what it was contributing, or to stage a build-up — turn pendulums on one at a time to watch a simple loop grow into a complex figure.',
+      description: 'Turns this pendulum on or off. An off pendulum adds nothing to the figure but keeps its settings.',
+      illustrate: false
     },
     'harmonograph.plotStart': {
       title: 'Plot Start',
-      description: 'Trims the start of the drawn line: nothing is inked before this point along the figure\'s path (as a percent of total length). Leave it at 0% to draw from the very beginning, or raise it to skip past the wide opening loops and start mid-figure. It affects both the main canvas and the virtual plotter.',
+      description: 'Skips the first part of the line. The value is a percent of the path length. At 0% the line starts at the beginning.',
+      illustrate: false
     },
     'harmonograph.plotEnd': {
       title: 'Plot End',
-      description: 'Trims the end of the drawn line: nothing is inked after this point along the figure\'s path (as a percent of total length). Leave it at 100% to draw the whole figure, or pull it in to stop before the long fade into the center. Together with Plot Start it acts as a window onto any slice of the path — and applies to both the main canvas and the virtual plotter.',
+      description: 'Cuts off the last part of the line. The value is a percent of the path length. At 100% the whole path is drawn.',
+      illustrate: false
     },
   });
 })();
