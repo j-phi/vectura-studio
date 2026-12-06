@@ -16,7 +16,7 @@ const loadNoiseRack = () => {
       lerp: (a, b, t) => a + (b - a) * t,
       frac: (v) => v - Math.floor(v),
       applyPad: (t) => t,
-    } } } },
+    } } },
     Math,
   };
   vm.createContext(context);
