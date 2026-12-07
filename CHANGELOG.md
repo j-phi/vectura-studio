@@ -17,6 +17,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Config.** `src/config/algorithm-tags.js`: one intent and one or two traits plus a "Good for" line for every visible algorithm. A unit test fails when a new algorithm is left untagged. `SETTINGS.recentAlgorithms` (max 5) keeps the Recently used row.
 - **Tests.** Unit tests for tags, filtering, starter looks and live colours. The `start-from-algorithm` e2e spec now drives the pane, including geometry checks for the centred Preview label and Start button text.
 
+### Iso Voxel Randomize slowness (main CI red)
+
+#### Fixed
+- **Iso Voxel.** A Randomize roll with non-hatch Fill Styles (for example Dots, Weave, Maze) and Shade Faces on took about 8 s of CPU. The cast shadow on a lit face ran a general polygon boolean, and one near-degenerate shadow piece made polygon-clipping spin for about 0.7 s before it threw, twice per layer. Shadow pieces and face triangles are convex, so they are now clipped directly and only a small per-face union is left to polygon-clipping. Default and the hatch styles are unchanged.
+
 ### Truchet blank-canvas fix
 
 #### Fixed
