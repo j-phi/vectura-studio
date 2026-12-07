@@ -17,6 +17,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Config.** `src/config/algorithm-tags.js`: one intent and one or two traits plus a "Good for" line for every visible algorithm. A unit test fails when a new algorithm is left untagged. `SETTINGS.recentAlgorithms` (max 5) keeps the Recently used row.
 - **Tests.** Unit tests for tags, filtering, starter looks and live colours. The `start-from-algorithm` e2e spec now drives the pane, including geometry checks for the centred Preview label and Start button text.
 
+### Truchet blank-canvas fix
+
+#### Fixed
+- **Truchet Tiles.** Tile Drop, Track Drop and Min Track Length no longer erase a coarse lattice. A hex lattice at Tile Size 45.5 has about 8 tiles, and a Tile Drop of 24 removed all of them, so Randomize drew a blank canvas. The drops now keep the tile with the lowest drop hash and the longest track. Output is unchanged whenever the drops leave something.
+
 ### Spirograph fix (v1.5.84)
 
 #### Fixed
