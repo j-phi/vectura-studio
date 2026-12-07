@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "source": {
-    "description": "Hosted V8 coverage per-file durations from Vitest blob reports (file result.duration incl. hooks + collect/setup/env/prepare): mean of runs 46476346807; 60 wave 2 files added from a local Vitest blob run (non-coverage, LD_LIBRARY_PATH Linux VM), refresh from hosted coverage blobs after merge; 11 wave 3 files added from hosted coverage blobs of run 47122181373, 36 wave 4 files from a local Vitest blob run (non-coverage), refresh from hosted coverage blobs after merge",
-    "fileCount": 1331,
-    "fileDurationSumSeconds": 11613,
+    "description": "Hosted V8 coverage per-file durations from Vitest blob reports (file result.duration incl. hooks + collect/setup/env/prepare): mean of runs 46476346807; 60 wave 2 files added from a local Vitest blob run (non-coverage, LD_LIBRARY_PATH Linux VM), refresh from hosted coverage blobs after merge; 11 wave 3 files added from hosted coverage blobs of run 47122181373, 36 wave 4 files from a local Vitest blob run (non-coverage), refresh from hosted coverage blobs after merge; 2 algorithm picker files set to the median of runtime-loading unit tests (1.279 s), refresh from hosted coverage blobs after merge",
+    "fileCount": 1333,
+    "fileDurationSumSeconds": 11616,
     "unweightedFilePolicy": "median of measured files in the same tests/<dir>/, else the global median"
   },
   "weightsSeconds": {
@@ -500,6 +500,8 @@
     "tests/unit/3d-rotation-gizmo-tooltips.test.js": 0.823,
     "tests/unit/3d-rotation-xyz-labels.test.js": 0.414,
     "tests/unit/3d-shading-capability.test.js": 0.454,
+    "tests/unit/algorithm-picker-pane.test.js": 1.279,
+    "tests/unit/algorithm-tags.test.js": 1.279,
     "tests/unit/algorithms-determinism.test.js": 6.163,
     "tests/unit/align-ops.test.js": 0.038,
     "tests/unit/anchor-rebuild.test.js": 0.079,
