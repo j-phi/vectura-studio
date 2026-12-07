@@ -441,6 +441,7 @@
   };
   // Retired layer types that migrate to a replacement instead of being dropped.
   window.Vectura.LEGACY_TYPE_MAP = {
+    waveInterference: 'topo',
     pendula: 'harmonograph',
     lissajous: 'harmonograph',
   };
@@ -759,6 +760,10 @@
       preset: 'topo-mountain-range',
       resolution: 120,
       levels: 30,
+      levelSpread: 100,
+      levelOffset: 0,
+      clipShape: 'rect',
+      clipRadius: 80,
       /* w2-fills: index contours (0 = off) on a second pen, optional sea-level coastline */
       indexEvery: 0,
       indexPenSlot: 0,
@@ -2085,81 +2090,6 @@
       curves: false,
     },
     /* end w2-image-c */
-    waveInterference: {
-      label: 'Wave Interference',
-      is3d: false,
-      preset: 'waveinterference-default',
-      sourceCount: 3,
-      combine: 'add',
-      contourCount: 14,
-      levelSpread: 90,
-      levelOffset: 0,
-      contourSmoothing: 2,
-      resolution: 160,
-      s1x: 28,
-      s1y: 32,
-      s1wavelength: 38,
-      s1phase: 0,
-      s1amplitude: 1,
-      s2x: 72,
-      s2y: 38,
-      s2wavelength: 44,
-      s2phase: 60,
-      s2amplitude: 1,
-      s3x: 50,
-      s3y: 72,
-      s3wavelength: 52,
-      s3phase: 120,
-      s3amplitude: 1,
-      s4x: 17,
-      s4y: 44,
-      s4wavelength: 33,
-      s4phase: 188,
-      s4amplitude: 1,
-      s5x: 79,
-      s5y: 32,
-      s5wavelength: 40,
-      s5phase: 235,
-      s5amplitude: 1,
-      s6x: 41,
-      s6y: 83,
-      s6wavelength: 47,
-      s6phase: 282,
-      s6amplitude: 1,
-      s7x: 34,
-      s7y: 20,
-      s7wavelength: 54,
-      s7phase: 329,
-      s7amplitude: 1,
-      s8x: 82,
-      s8y: 62,
-      s8wavelength: 36,
-      s8phase: 16,
-      s8amplitude: 1,
-      s9x: 19,
-      s9y: 63,
-      s9wavelength: 43,
-      s9phase: 63,
-      s9amplitude: 1,
-      s10x: 64,
-      s10y: 19,
-      s10wavelength: 50,
-      s10phase: 110,
-      s10amplitude: 1,
-      s11x: 60,
-      s11y: 82,
-      s11wavelength: 32,
-      s11phase: 157,
-      s11amplitude: 1,
-      s12x: 21,
-      s12y: 33,
-      s12wavelength: 39,
-      s12phase: 204,
-      s12amplitude: 1,
-      smoothing: 0,
-      simplify: 0,
-      curves: true,
-    },
     text: {
       label: 'Text',
       hidden: true,
@@ -3630,8 +3560,8 @@
         polyhedron: '#F472B6', topoform: '#06B6D4', rasterPlane: '#F59E0B',
         scene3d: '#0EA5E9',
         text: '#A3E635', halftone: '#FB7185', imageWeave: '#5EEAD4', imageTrace: '#5EEAD4',
-        waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#2DD4BF', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */ conformal: '#E879F9', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#2DD4BF', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */ conformal: '#E879F9', /* w3-gen-e */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#A1A1AA',
       },
     },
@@ -3650,8 +3580,8 @@
         polyhedron: '#FF00AA', topoform: '#00B8D4', rasterPlane: '#FFD600',
         scene3d: '#536DFE',
         text: '#76FF03', halftone: '#FF4081', imageWeave: '#18FFFF', imageTrace: '#18FFFF',
-        waveInterference: '#00B0FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#00BFA5', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#00B0FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#00BFA5', /* w2-gen-d */ conformal: '#D500F9', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#00BFA5', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#00BFA5', /* w2-gen-d */ conformal: '#D500F9', /* w3-gen-e */
         _group: '#78909C', _pen: '#B0BEC5', _default: '#BDBDBD',
       },
     },
@@ -3670,8 +3600,8 @@
         polyhedron: '#F9A8D4', topoform: '#67E8F9', rasterPlane: '#FDE68A',
         scene3d: '#7DD3FC',
         text: '#BEF264', halftone: '#FDA4AF', imageWeave: '#A5F3FC', imageTrace: '#A5F3FC',
-        waveInterference: '#7DD3FC', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#5EEAD4', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#7DD3FC', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#5EEAD4', /* w2-gen-d */ conformal: '#F0ABFC', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#5EEAD4', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#5EEAD4', /* w2-gen-d */ conformal: '#F0ABFC', /* w3-gen-e */
         _group: '#9CA3AF', _pen: '#D1D5DB', _default: '#E5E7EB',
       },
     },
@@ -3690,8 +3620,8 @@
         polyhedron: '#E11D48', topoform: '#CA8A04', rasterPlane: '#FBBF24',
         scene3d: '#64748B',
         text: '#A3E635', halftone: '#F43F5E', imageWeave: '#0D9488', imageTrace: '#0D9488',
-        waveInterference: '#0284C7', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#0F766E', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#0284C7', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#0F766E', /* w2-gen-d */ conformal: '#A21CAF', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#0F766E', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#0F766E', /* w2-gen-d */ conformal: '#A21CAF', /* w3-gen-e */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#78716C',
       },
     },
@@ -3710,8 +3640,8 @@
         polyhedron: '#F472B6', topoform: '#06B6D4', rasterPlane: '#FACC15',
         scene3d: '#1D4ED8',
         text: '#5EEAD4', halftone: '#C084FC', imageWeave: '#67E8F9', imageTrace: '#67E8F9',
-        waveInterference: '#22D3EE', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#2DD4BF', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#22D3EE', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */ conformal: '#E879F9', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#2DD4BF', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */ conformal: '#E879F9', /* w3-gen-e */
         _group: '#64748B', _pen: '#94A3B8', _default: '#6366F1',
       },
     },
@@ -3730,8 +3660,8 @@
         polyhedron: '#FB7185', topoform: '#38BDF8', rasterPlane: '#F59E0B',
         scene3d: '#60A5FA',
         text: '#FCD34D', halftone: '#F43F5E', imageWeave: '#22D3EE', imageTrace: '#22D3EE',
-        waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#99F6E4', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#99F6E4', /* w2-gen-d */ conformal: '#F5D0FE', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#99F6E4', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#99F6E4', /* w2-gen-d */ conformal: '#F5D0FE', /* w3-gen-e */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#F97316',
       },
     },
@@ -3750,8 +3680,8 @@
         polyhedron: '#F9A8D4', topoform: '#22D3EE', rasterPlane: '#BEF264',
         scene3d: '#38BDF8',
         text: '#65A30D', halftone: '#FCD34D', imageWeave: '#5EEAD4', imageTrace: '#5EEAD4',
-        waveInterference: '#06B6D4', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#14B8A6', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#06B6D4', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#14B8A6', /* w2-gen-d */ conformal: '#C026D3', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#14B8A6', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#14B8A6', /* w2-gen-d */ conformal: '#C026D3', /* w3-gen-e */
         _group: '#6B7280', _pen: '#A1A1AA', _default: '#22C55E',
       },
     },
@@ -3770,8 +3700,8 @@
         polyhedron: '#A1A1AA', topoform: '#71717A', rasterPlane: '#F4F4F5',
         scene3d: '#8E8E96',
         text: '#E4E4E7', halftone: '#D4D4D8', imageWeave: '#71717A', imageTrace: '#71717A',
-        waveInterference: '#D4D4D8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#A8A29E', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#D4D4D8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#A8A29E', /* w2-gen-d */ conformal: '#A8A29E', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#A8A29E', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#A8A29E', /* w2-gen-d */ conformal: '#A8A29E', /* w3-gen-e */
         _group: '#6B7280', _pen: '#A1A1AA', _default: '#A1A1AA',
       },
     },
@@ -3790,8 +3720,8 @@
         polyhedron: '#FF6B9D', topoform: '#40C4FF', rasterPlane: '#FFD600',
         scene3d: '#448AFF',
         text: '#76FF03', halftone: '#FF4081', imageWeave: '#18FFFF', imageTrace: '#18FFFF',
-        waveInterference: '#40C4FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#1DE9B6', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#40C4FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#1DE9B6', /* w2-gen-d */ conformal: '#EA80FC', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', noiseTorus: '#FBBF24', /* end w3-gen-a */ scaleTess: '#1DE9B6', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#1DE9B6', /* w2-gen-d */ conformal: '#EA80FC', /* w3-gen-e */
         _group: '#78909C', _pen: '#B0BEC5', _default: '#FF6B9D',
       },
     },
@@ -3873,13 +3803,6 @@
     });
     /* end w4-creative:moire */
 
-    // ---- waveInterference ----
-    /* w4-creative:waveInterference */
-    addCreative('waveInterference', {
-      waveform: 'sine', attenuation: 0, arrangement: 'manual', arrangeRadius: 60, arrangeRotation: 0,
-      placementJitter: 0, clipShape: 'rect', clipRadius: 80,
-    });
-    /* end w4-creative:waveInterference */
 
     // ---- radialRays ----
     /* w4-creative:radialRays */

@@ -63,6 +63,7 @@
     { value: 'marble', label: 'Marble' },
     { value: 'moire', label: 'Moire' },
     { value: 'perlin', label: 'Perlin' },
+    { value: 'pointWave', label: 'Point Waves' },
     { value: 'polygon', label: 'Polygon' },
     { value: 'pulse', label: 'Pulse' },
     { value: 'radial', label: 'Radial' },
@@ -98,6 +99,7 @@
     marble: 'Swirled marble streaks from sine warping.',
     moire: 'Interference waves with repeating offsets.',
     perlin: 'Classic Perlin gradient noise.',
+    pointWave: 'Rings of interfering waves from point sources placed on the page.',
     polygon: 'Centered polygon field with adjustable edges.',
     pulse: 'Radial pulse rings that expand outward.',
     radial: 'Circular waves emanating from the center.',
@@ -128,7 +130,7 @@
     { id: 'fractal', label: 'Fractal', types: ['fbm', 'ridged', 'turbulence', 'grain'] },
     { id: 'cellular', label: 'Cellular', types: ['cellular', 'voronoi', 'crackle', 'facet', 'polygon'] },
     { id: 'pattern', label: 'Pattern', types: ['stripes', 'checker', 'zigzag', 'sawtooth', 'triangle', 'steps', 'crosshatch', 'weave'] },
-    { id: 'waves', label: 'Waves', types: ['radial', 'ripple', 'pulse', 'spiral', 'swirl', 'moire'] },
+    { id: 'waves', label: 'Waves', types: ['pointWave', 'radial', 'ripple', 'pulse', 'spiral', 'swirl', 'moire'] },
     { id: 'warp', label: 'Warp', types: ['domain', 'warp', 'marble'] },
     { id: 'image', label: 'Image', types: ['image', 'imageSource'] },
   ];
@@ -158,6 +160,17 @@
     steps: { span: 3, stepsCount: 5 },
     crosshatch: { span: 4, warpStrength: 0 },
     weave: { span: 6, warpStrength: 0 },
+    // Point Waves read page millimetres, not noise space: three sources placed inside the 64 x 40 thumbnail
+    // window (the panel hands the evaluator matching bounds) so the interference rings are visible.
+    pointWave: {
+      span: 1,
+      waveSourceCount: 3,
+      waveSources: [
+        { x: 28, y: 38, wavelength: 13, phase: 0, amplitude: 1 },
+        { x: 72, y: 34, wavelength: 15, phase: 60, amplitude: 1 },
+        { x: 50, y: 78, wavelength: 17, phase: 120, amplitude: 1 },
+      ],
+    },
     radial: { span: 1.7, center: true, warpStrength: 0 },
     ripple: { span: 1.1, center: true, warpStrength: 0 },
     pulse: { span: 6, warpStrength: 0 },
@@ -527,6 +540,12 @@
   ];
   const IMAGE_NOISE_DEFAULT_AMPLITUDE = 1.7;
 
+  // Point Waves relevance: the rule lives in config/noise-relevance.js (loaded after this file), called lazily.
+  const pointWaveShows = (key, n) => {
+    const R = Vectura.NoiseRelevance;
+    return R && R.pointWaveKeyRelevant ? R.pointWaveKeyRelevant(key, n && n.type, n) : (n && n.type) === 'pointWave';
+  };
+
   const WAVE_NOISE_DEFS = [
     {
       key: 'type',
@@ -813,6 +832,104 @@
       step: 0.1,
       showIf: (n) => n.type === 'polygon',
     },
+    // Point Waves (type 'pointWave'): sources placed in page millimetres. Relevance lives in
+    // Vectura.NoiseRelevance.pointWaveKeyRelevant (config/noise-relevance.js loads after this file, so the
+    // call is lazy; the fallback is the plain type check).
+    {
+      key: 'waveSourceCount',
+      defaultValue: 3,
+      label: 'Sources',
+      type: 'range',
+      min: 1,
+      max: 12,
+      step: 1,
+      rebuildOnCommit: true,
+      infoKey: 'noise.waveSourceCount',
+      showIf: (n) => pointWaveShows('waveSourceCount', n),
+    },
+    {
+      key: 'waveArrangement',
+      label: 'Source Layout',
+      type: 'select',
+      options: [
+        { value: 'manual', label: 'Manual' },
+        { value: 'ring', label: 'Ring' },
+        { value: 'line', label: 'Line' },
+        { value: 'grid', label: 'Grid' },
+        { value: 'random', label: 'Random' },
+      ],
+      infoKey: 'noise.waveArrangement',
+      showIf: (n) => pointWaveShows('waveArrangement', n),
+    },
+    {
+      key: 'waveArrangeRadius',
+      defaultValue: 60,
+      label: 'Layout Size',
+      type: 'range',
+      min: 0,
+      max: 150,
+      step: 1,
+      displayUnit: '%',
+      infoKey: 'noise.waveArrangeRadius',
+      showIf: (n) => pointWaveShows('waveArrangeRadius', n) && (n.waveArrangement || 'manual') !== 'manual' && n.waveArrangement !== 'random',
+    },
+    {
+      key: 'waveArrangeRotation',
+      defaultValue: 0,
+      label: 'Layout Rotation',
+      type: 'range',
+      min: -180,
+      max: 180,
+      step: 1,
+      displayUnit: '°',
+      infoKey: 'noise.waveArrangeRotation',
+      showIf: (n) => pointWaveShows('waveArrangeRotation', n),
+    },
+    {
+      key: 'waveJitter',
+      defaultValue: 0,
+      label: 'Placement Jitter',
+      type: 'range',
+      min: 0,
+      max: 50,
+      step: 1,
+      displayUnit: '%',
+      infoKey: 'noise.waveJitter',
+      showIf: (n) => pointWaveShows('waveJitter', n),
+    },
+    {
+      key: 'waveform',
+      label: 'Waveform',
+      type: 'select',
+      options: [
+        { value: 'sine', label: 'Sine' },
+        { value: 'triangle', label: 'Triangle' },
+        { value: 'square', label: 'Square' },
+        { value: 'saw', label: 'Saw' },
+      ],
+      infoKey: 'noise.waveform',
+      showIf: (n) => pointWaveShows('waveform', n),
+    },
+    {
+      key: 'waveAttenuation',
+      defaultValue: 0,
+      label: 'Attenuation',
+      type: 'range',
+      min: 0,
+      max: 100,
+      step: 1,
+      displayUnit: '%',
+      infoKey: 'noise.waveAttenuation',
+      showIf: (n) => pointWaveShows('waveAttenuation', n),
+    },
+    {
+      // Per-source X / Y / Wavelength / Phase / Amplitude: a nested editor, rendered by noise-rack-panel.js.
+      key: 'waveSources',
+      label: 'Source List',
+      type: 'pointWaveSources',
+      infoKey: 'noise.waveSources',
+      showIf: (n) => pointWaveShows('waveSources', n),
+    },
     // Fractal's own controls. Every algorithm that reads the rack honours them for type 'fbm'
     // (NoiseRack.evaluate runs the octave loop), so they show wherever Fractal can be picked.
     // Derived lists that already author their own always-visible Octaves/Lacunarity/Gain drop these
@@ -849,6 +966,25 @@
     },
   ];
   const FRACTAL_NOISE_KEYS = ['octaves', 'lacunarity', 'gain'];
+
+  // Generic keys Point Waves ignores (it reads page millimetres) hide for that type; the key list lives in
+  // NoiseRelevance (POINT_WAVE_IGNORED_KEYS). Every derived list clones these defs, so the rule reaches all
+  // of them. Defs the type owns already carry their own showIf above.
+  WAVE_NOISE_DEFS.forEach((def) => {
+    if (/^wave(?:[A-Z]|form$)/.test(def.key)) return;
+    const prev = def.showIf;
+    def.showIf = (n) => {
+      const R = Vectura.NoiseRelevance;
+      if (R && R.pointWaveKeyRelevant && !R.pointWaveKeyRelevant(def.key, n && n.type, n)) return false;
+      return !prev || prev(n);
+    };
+  });
+  // Seed also drives Point Waves' random layout and jitter.
+  WAVE_NOISE_DEFS.forEach((def) => {
+    if (def.key !== 'seed') return;
+    const prev = def.showIf;
+    def.showIf = (n) => (prev ? prev(n) : false) || (n.type === 'pointWave' && ((n.waveArrangement || 'manual') === 'random' || Number(n.waveJitter) > 0));
+  });
 
   const cloneNoiseDef = (def, overrides = {}) => ({
     ...def,
@@ -1073,6 +1209,7 @@
       max: 6,
       step: 1,
       infoKey: 'flowfield.octaves',
+      showIf: (n) => pointWaveShows('octaves', n),
     },
     {
       key: 'lacunarity',
@@ -1082,6 +1219,7 @@
       max: 4.0,
       step: 0.1,
       infoKey: 'flowfield.lacunarity',
+      showIf: (n) => pointWaveShows('lacunarity', n),
     },
     {
       key: 'gain',
@@ -1091,6 +1229,7 @@
       max: 0.9,
       step: 0.05,
       infoKey: 'flowfield.gain',
+      showIf: (n) => pointWaveShows('gain', n),
     },
   ];
 
@@ -1142,6 +1281,7 @@
       max: 6,
       step: 1,
       infoKey: 'grid.octaves',
+      showIf: (n) => pointWaveShows('octaves', n),
     },
     {
       key: 'lacunarity',
@@ -1151,6 +1291,7 @@
       max: 4.0,
       step: 0.1,
       infoKey: 'grid.lacunarity',
+      showIf: (n) => pointWaveShows('lacunarity', n),
     },
     {
       key: 'gain',
@@ -1160,6 +1301,7 @@
       max: 0.9,
       step: 0.05,
       infoKey: 'grid.gain',
+      showIf: (n) => pointWaveShows('gain', n),
     },
   ];
 
@@ -1211,6 +1353,7 @@
       max: 6,
       step: 1,
       infoKey: 'phylla.octaves',
+      showIf: (n) => pointWaveShows('octaves', n),
     },
     {
       key: 'lacunarity',
@@ -1220,6 +1363,7 @@
       max: 4.0,
       step: 0.1,
       infoKey: 'phylla.lacunarity',
+      showIf: (n) => pointWaveShows('lacunarity', n),
     },
     {
       key: 'gain',
@@ -1229,6 +1373,7 @@
       max: 0.9,
       step: 0.05,
       infoKey: 'phylla.gain',
+      showIf: (n) => pointWaveShows('gain', n),
     },
   ];
 
@@ -1280,6 +1425,7 @@
       max: 6,
       step: 1,
       infoKey: 'petalis.driftNoise',
+      showIf: (n) => pointWaveShows('octaves', n),
     },
     {
       key: 'lacunarity',
@@ -1289,6 +1435,7 @@
       max: 4.0,
       step: 0.1,
       infoKey: 'petalis.driftNoise',
+      showIf: (n) => pointWaveShows('lacunarity', n),
     },
     {
       key: 'gain',
@@ -1298,6 +1445,7 @@
       max: 0.9,
       step: 0.05,
       infoKey: 'petalis.driftNoise',
+      showIf: (n) => pointWaveShows('gain', n),
     },
   ];
 

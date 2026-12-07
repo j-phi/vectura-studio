@@ -29,9 +29,9 @@ describe('Harmonograph merge migration (format v7)', () => {
     })),
   });
 
-  test('format version is 7 and LEGACY_TYPE_MAP covers pendula and lissajous (not REMOVED_LAYER_TYPES)', () => {
-    expect(V.VECTURA_FORMAT_VERSION).toBe(7);
-    expect(V.LEGACY_TYPE_MAP).toEqual({ pendula: 'harmonograph', lissajous: 'harmonograph' });
+  test('format version is 8 and LEGACY_TYPE_MAP covers pendula and lissajous (not REMOVED_LAYER_TYPES)', () => {
+    expect(V.VECTURA_FORMAT_VERSION).toBe(8);
+    expect(V.LEGACY_TYPE_MAP).toEqual({ waveInterference: 'topo', pendula: 'harmonograph', lissajous: 'harmonograph' });
     expect(V.REMOVED_LAYER_TYPES.pendula).toBeUndefined();
     expect(V.REMOVED_LAYER_TYPES.lissajous).toBeUndefined();
   });
@@ -130,7 +130,7 @@ describe('Harmonograph merge migration (format v7)', () => {
     engine.layers = [];
     const id = engine.addLayer('harmonograph');
     const state = engine.exportState();
-    expect(state.formatVersion).toBe(7);
+    expect(state.formatVersion).toBe(8);
     // A v7 doc that happens to carry a lissajous-typed layer must NOT be rewritten by the migration.
     const v7 = stateWith([{ id: 'x', type: 'harmonograph', name: 'H', params: clone(state.layers[0].params) }], 7);
     const out = V.VectorEngine && freshEngine();
@@ -234,6 +234,6 @@ describe('Harmonograph merge migration (format v7)', () => {
     expect(engine.getLayerById('p1').type).toBe('harmonograph');
     expect(engine.getLayerById('l1').type).toBe('harmonograph');
     expect(engine.getLayerById('s1').type).toBe('spiral');
-    expect(engine.exportState().formatVersion).toBe(7);
+    expect(engine.exportState().formatVersion).toBe(8);
   });
 });

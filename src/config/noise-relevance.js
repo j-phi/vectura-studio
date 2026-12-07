@@ -48,6 +48,26 @@
     },
   };
 
+
+  // ---- Point Waves (noise type 'pointWave') -------------------------------------------------------------
+  // The type reads page millimetres and its own source list. POINT_WAVE_KEYS matter only for that type;
+  // POINT_WAVE_IGNORED_KEYS are generic rack keys it never reads, so their controls hide for it.
+  // `pointWaveKeyRelevant(key, noiseType)` answers for one control: true for any other key.
+  const POINT_WAVE_KEYS = [
+    'waveSourceCount', 'waveSources', 'waveArrangement', 'waveArrangeRadius', 'waveArrangeRotation',
+    'waveJitter', 'waveform', 'waveAttenuation',
+  ];
+  const POINT_WAVE_IGNORED_KEYS = [
+    'zoom', 'freq', 'angle', 'shiftX', 'shiftY', 'tileMode', 'tilePadding', 'patternScale', 'warpStrength',
+    'octaves', 'lacunarity', 'gain',
+  ];
+  const pointWaveKeyRelevant = (key, noiseType) => {
+    const isPointWave = (noiseType || 'simplex') === 'pointWave';
+    if (POINT_WAVE_KEYS.includes(key)) return isPointWave;
+    if (POINT_WAVE_IGNORED_KEYS.includes(key)) return !isPointWave;
+    return true;
+  };
+
   /** `known:false` means "no declaration": callers must treat the noise as live. */
   const evaluate = (type, params) => {
     const rule = Object.prototype.hasOwnProperty.call(DECLARATIONS, type) ? DECLARATIONS[type] : null;
@@ -127,6 +147,9 @@
     BLEND_BASE,
     HIDDEN_BY_DESIGN,
     declaredTypes: () => Object.keys(DECLARATIONS),
+    POINT_WAVE_KEYS,
+    POINT_WAVE_IGNORED_KEYS,
+    pointWaveKeyRelevant,
     activateParams: (type) => ({ ...((DECLARATIONS[type] && DECLARATIONS[type].activate) || {}) }),
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Vectura.NoiseRelevance;

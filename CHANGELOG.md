@@ -6,6 +6,32 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Wave Interference merged into Topo (v1.5.89)
+
+#### Added
+- **Topo.** Level Spread and Level Offset choose which part of the field the contour levels cover (100 % and 0 draw as before). Clip Shape Circle with a Clip Radius cuts the contours to a disc about the page centre.
+- **Noise Rack.** A new layer type, Point Waves: sums circular waves from 1 to 12 point sources. Each source has X, Y, Wavelength, Phase and Amplitude. Source Layout (manual, ring, line, grid, random), Layout Size, Rotation, Placement Jitter, Waveform and Attenuation shape them. Two Point Waves layers blended with Multiply draw a lattice.
+- **Topo presets.** Wave Interference, Moire Pair, Pond Drops, Standing Lattice, Ring Of Six and Triangle Grid are now Topo presets built on Point Waves.
+
+#### Changed
+- **Wave Interference is no longer a generator.** Its layers, groups included, open as Topo layers (format version 8). Saved user presets and preset bundles of the old system load as Topo presets. Measured against the old output, the six converted looks differ by a mean of 0.04 to 0.11 mm and a 95th percentile of 0.08 to 0.27 mm, with total line length within 1 %. The old Moire Pair drew only 24 of its 30 contours (its point budget); Topo draws all 30.
+
+### Pendula and Lissajous merged into Harmonograph (v1.5.87)
+
+#### Changed
+- **Harmonograph.** Harmonograph now has everything Pendula and Lissajous had. The panel adds a Machine select (Lateral or Pintograph), the Motion Rack (LFOs and macros) above the Virtual Plotter, and Close Lines (trims the loose tails at the first crossings). The Plot range in the Virtual Plotter replaces Lissajous Truncate Start and Truncate End.
+- **Presets.** The 11 Pendula and Lissajous presets are now Harmonograph presets: Pendula Classic, Breathing Orbit, Drift Star, Pulsing Web, Tidal Lissajous, Lissajous Classic, Clover, Damped Knot, Figure Eight, Lissajous Star and Trefoil. A Lissajous figure is two pendulums, one per axis. The undamped figures draw one closed loop, not 31 retraced loops, so the line on screen is lighter.
+- **Shape tool.** Shape > Lissajous places a Harmonograph layer.
+
+#### Removed
+- **Pendula and Lissajous algorithms.** Format version 7 converts them on open: a Pendula layer becomes a Harmonograph layer with the same values; a Lissajous layer becomes a two-pendulum Harmonograph sized to the document paper. Saved user presets of both types convert when they load. Parity tests compare every converted preset with the old output (largest gap 0.21 mm).
+
+### Iso Voxel fills fast under V8 coverage
+
+#### Fixed
+- **Iso Voxel.** The Contour and Wave shadow-fill cost test and the Randomize roll budget failed on the `main` coverage shards (6.2 s and 2.0 s against 1.5 s). V8 coverage counts every `if`, `?:`, `&&` and `||` block, so the per-cell loops of the Contour fill ran about 8x slower than the same loops with the branches folded into `Math.min`. The chamfer distance passes, the level bucketing and the Wave segment clip are now branch-free, and the grid is seeded with typed-array fills. The Contour roll takes 0.83 s under coverage (was 2.2 s on a local run) and the Wave roll 0.69 s (was 0.80 s). The output is byte-identical.
+- **Tests.** `iso-voxel-randomize-cost` scales its 1500 ms budget by 4x under coverage (6000 ms), the same `isCoverageRun()` rule and ratio as `randomize-never-blank`. Uninstrumented runs keep 1500 ms.
+
 ### Algorithm picker pane (v1.5.88)
 
 #### Changed
@@ -70,16 +96,6 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Removed
 - **Squiggle Spiral layer type.** Old `.vectura` files (format 5 and older) open as Spiral layers, and saved or imported user presets move to Spiral. The file format is now version 6. The Wobble control has no Spiral equivalent and is dropped; only the Rose Zigzag preset used it.
 - **Squiggle noise.** The squiggle reads the shared Noise Rack, not a private noise field.
-
-### Pendula and Lissajous merged into Harmonograph (v1.5.87)
-
-#### Changed
-- **Harmonograph.** Harmonograph now has everything Pendula and Lissajous had. The panel adds a Machine select (Lateral or Pintograph), the Motion Rack (LFOs and macros) above the Virtual Plotter, and Close Lines (trims the loose tails at the first crossings). The Plot range in the Virtual Plotter replaces Lissajous Truncate Start and Truncate End.
-- **Presets.** The 11 Pendula and Lissajous presets are now Harmonograph presets: Pendula Classic, Breathing Orbit, Drift Star, Pulsing Web, Tidal Lissajous, Lissajous Classic, Clover, Damped Knot, Figure Eight, Lissajous Star and Trefoil. A Lissajous figure is two pendulums, one per axis. The undamped figures draw one closed loop, not 31 retraced loops, so the line on screen is lighter.
-- **Shape tool.** Shape > Lissajous places a Harmonograph layer.
-
-#### Removed
-- **Pendula and Lissajous algorithms.** Format version 7 converts them on open: a Pendula layer becomes a Harmonograph layer with the same values; a Lissajous layer becomes a two-pendulum Harmonograph sized to the document paper. Saved user presets of both types convert when they load. Parity tests compare every converted preset with the old output (largest gap 0.21 mm).
 
 ### Local test queue throughput
 
