@@ -33,8 +33,8 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
     // load. v3 (Layer Effects): each layer gains `effects[]`. Non-scene payloads
     // are otherwise shape-identical across the whole chain.
     // v6: Squiggle Spiral layers become Spiral layers on load (see spiral-squiggle-migration.test.js).
-    expect(state.formatVersion).toBe(6);
-    expect(runtime.window.Vectura.VECTURA_FORMAT_VERSION).toBe(6);
+    expect(runtime.window.Vectura.VECTURA_FORMAT_VERSION).toBeGreaterThanOrEqual(6);
+    expect(state.formatVersion).toBe(runtime.window.Vectura.VECTURA_FORMAT_VERSION);
   });
 
   test('a legacy payload without formatVersion (version 0) round-trips layers unchanged', () => {

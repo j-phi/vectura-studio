@@ -114,9 +114,9 @@ describe('Noise Torus -> Topoform conversion', () => {
       return { state, id };
     };
 
-    test('the format version is 6', () => {
-      expect(V.VECTURA_FORMAT_VERSION).toBe(6);
-      expect(newEngine().exportState().formatVersion).toBe(6);
+    test('the format version covers the Noise Torus step (8 -> 9)', () => {
+      expect(V.VECTURA_FORMAT_VERSION).toBeGreaterThanOrEqual(9);
+      expect(newEngine().exportState().formatVersion).toBe(V.VECTURA_FORMAT_VERSION);
     });
 
     test.each(fixtures.map((fx) => [fx.presetId, fx]))('%s imports as a topoform layer with a close drawing', (_name, fx) => {
