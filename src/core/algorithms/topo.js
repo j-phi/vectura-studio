@@ -48,8 +48,6 @@
           }))
           .filter((noiseLayer) => noiseLayer.enabled !== false);
 
-        const maxAmp = noiseLayers.reduce((sum, noiseLayer) => sum + Math.abs(noiseLayer.amplitude ?? 0), 0) || 1;
-
         // Every noise layer hidden: contour a gentle built-in base field instead of a flat one (a flat
         // field puts every level outside the field and draws nothing). Only used when no layer is active,
         // so any layer stack with an active noise is untouched.
@@ -63,23 +61,19 @@
           );
         };
 
-        const sampleFieldNoise = (worldX, worldY) => {
-          if (!noiseLayers.length) return sampleBaseField(worldX, worldY);
-          let combined;
-          noiseLayers.forEach((noiseLayer) => {
-            const zoom = window.Vectura.NoiseRack.resolveEffectiveZoom(noiseLayer, 0.003);
-            const freq = Math.max(0.05, noiseLayer.freq ?? 1);
-            const angle = ((noiseLayer.angle ?? 0) * Math.PI) / 180;
-            const cosA = Math.cos(angle);
-            const sinA = Math.sin(angle);
-            const shiftX = noiseLayer.shiftX ?? 0;
-            const shiftY = noiseLayer.shiftY ?? 0;
-            const dx = worldX - width / 2 + shiftX;
-            const dy = worldY - height / 2 + shiftY;
-            const rx = dx * cosA - dy * sinA;
-            const ry = dx * sinA + dy * cosA;
-            const tileMode = noiseLayer.tileMode || 'off';
-            const tilePadding = noiseLayer.tilePadding ?? 0;
+        // Each layer's projection into noise space (Topo's own centring, image framing and tiling);
+        // the shared stack sampler runs the per-layer loop and the blend.
+        const projectLayer = (noiseLayer) => {
+          const zoom = window.Vectura.NoiseRack.resolveEffectiveZoom(noiseLayer, 0.003);
+          const freq = Math.max(0.05, noiseLayer.freq ?? 1);
+          const angle = ((noiseLayer.angle ?? 0) * Math.PI) / 180;
+          const cosA = Math.cos(angle);
+          const sinA = Math.sin(angle);
+          const shiftX = noiseLayer.shiftX ?? 0;
+          const shiftY = noiseLayer.shiftY ?? 0;
+          const tileMode = noiseLayer.tileMode || 'off';
+          const tilePadding = noiseLayer.tilePadding ?? 0;
+          return (worldX, worldY) => {
             let sampleX;
             let sampleY;
             if (noiseLayer.type === 'image' && tileMode === 'off') {
@@ -105,15 +99,14 @@
                 if (noiseLayer.type === 'polygon') { sampleX = (tiled.x - 0.5) * 2; sampleY = (tiled.y - 0.5) * 2; }
               }
             }
-            const value = rack.evaluate(sampleX, sampleY, noiseLayer, { worldX, worldY }) * (noiseLayer.amplitude ?? 1);
-            combined = window.Vectura.NoiseRack.combineBlend({
-              combined,
-              value,
-              blend: noiseLayer.blend || 'add',
-              maxAmplitude: maxAmp,
-            });
-          });
-          return combined ?? 0;
+            return rack.evaluate(sampleX, sampleY, noiseLayer, { worldX, worldY });
+          };
+        };
+        const sampleStack = window.Vectura.NoiseRack.createStackSampler({ layers: noiseLayers, rack, project: projectLayer });
+
+        const sampleFieldNoise = (worldX, worldY) => {
+          if (!noiseLayers.length) return sampleBaseField(worldX, worldY);
+          return sampleStack(worldX, worldY) ?? 0;
         };
 
         const field = Array.from({ length: rows + 1 }, () => new Array(cols + 1).fill(0));

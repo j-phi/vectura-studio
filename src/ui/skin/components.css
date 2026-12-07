@@ -6284,6 +6284,44 @@ select.hg-preset-group-select option { color: var(--ui-text); background: var(--
   margin-bottom: 6px;
 }
 
+/* Info tooltip (hover on an .info-btn): title, short description, optional before/after pair. */
+.vectura-tooltip .info-tip-title {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.vectura-tooltip .info-tip-desc {
+  color: var(--ui-text-2);
+}
+
+.vectura-tooltip .info-tip-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.vectura-tooltip .info-tip-fig {
+  margin: 0;
+  width: 96px;
+}
+
+.vectura-tooltip .info-tip-fig svg {
+  display: block;
+  width: 96px;
+  height: auto;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg);
+}
+
+.vectura-tooltip .info-tip-fig figcaption {
+  margin-top: 3px;
+  font-size: 9px;
+  line-height: 1.2;
+  color: var(--ui-muted);
+  text-align: center;
+}
+
 .modal-ill-desc {
   font-size: 10px;
   line-height: 1.4;
@@ -17933,6 +17971,9 @@ body.touch-ui .wordmark-btn { display: inline-flex; align-items: center; min-hei
 .sp-word-row { display: flex; align-items: flex-end; white-space: nowrap; width: max-content; max-width: none; line-height: 1; font-family: var(--font-ui); font-weight: 700; }
 .sp-lt { position: relative; display: inline-block; line-height: 1; border-radius: 2px; cursor: pointer; padding: 0; }
 .sp-lt .sp-word { display: inline-block; font-size: inherit; }
+/* The letter buttons take the cover typeface from their row; the skin's `[data-ui-skin] button { font-family }` would
+   otherwise set every typeface in the UI sans. */
+[data-ui-skin] .sp-word-row .sp-lt { font-family: inherit; font-weight: inherit; }
 /* Letters are never a solid placeholder: the hairline outline (canvas) leads, then the art plots inside the glyphs. */
 .sp-lt .sp-vw, .sp-lt .sp-vw .sp-word-text { color: transparent; }
 .sp-lt .sp-vw.sp-ink-error .sp-word-text { color: color-mix(in srgb, var(--sp-ph, var(--ui-text-2)) 55%, var(--ui-text-2)); }
@@ -19083,6 +19124,8 @@ body.touch-ui .pen-studio .pen-studio-matrix-row { min-height: calc(var(--touch-
 }
 .vx-root .vx-fo-inert { opacity: .45; pointer-events: none; } /* Threshold / Feather while Amount is 0 */
 .vx-root .vx-fo-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px; }
+.vx-root .vx-fo-side-row { display: flex; align-items: center; gap: 6px; }
+.vx-root .vx-fo-side-row > :first-child { flex: 1 1 auto; min-width: 0; }
 .vx-root .vx-fo-title { font-size: 12px; font-weight: 600; color: var(--ui-text); }
 /* Five modes in two even rows (3 + 2), one selected style shared with the side / axis toggles. */
 .vx-root .vx-fo-modes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; min-width: 0; }
@@ -20506,9 +20549,9 @@ body.presentation-playing #main-canvas, body.presentation-playing #left-pane, bo
 /* end w2-workflow */
 
 /* w3-start-algo */
-/* Four starting actions in an even grid: one row on a wide sheet, two by two on a narrow one. */
-.canvas-onboarding-card { max-width: min(92%, 720px); }
-.canvas-onboarding-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); width: 100%; }
+/* Four starting actions in a fixed two-by-two grid: algorithm and import on top. */
+.canvas-onboarding-card { max-width: min(92%, 560px); }
+.canvas-onboarding-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
 .canvas-onboarding-action { min-width: 0; }
 .canvas-onboarding-action[aria-expanded="true"] { border-color: var(--ui-accent, #6aa9ff); }
 .lvl-algo-submenu[data-start-algo] .lvl-algo-sub-item:focus-visible { outline: none; background: var(--ui-accent-2); color: var(--ui-accent); border-color: var(--ui-accent); }

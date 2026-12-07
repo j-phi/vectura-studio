@@ -10,12 +10,53 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 #### Changed
 - **Noise Torus is now Topoform.** The Noise Torus generator is removed. Its five presets (Ghost Ring, Lobed Weave, Lumpy Donut, Parallel Bagel, Twisted Ribbon) are Topoform presets in the group Noise Torus: a torus drawn as Ring Lines, deformed by Noise Displace, Lobes, a Transform scale (tube flatness) and a ring Twist. Each one stays close to the old drawing (mean nearest-point distance 0.2 to 0.6 percent of the drawing diagonal; the noise field differs, so the lumps are not identical). Hidden Back = Show becomes Hidden Lines = Backface with Full Contour, so the back rings draw dashed.
-- **Files.** The file format is now version 6. A Noise Torus layer in an older file opens as a Topoform layer with the same look; its Noise Rack rows and layer transform carry over. Saved Noise Torus user presets and preset bundles move to Topoform. `Vectura.LEGACY_TYPE_MAP` names the replacement.
+- **Files.** The file format is now version 9. A Noise Torus layer in an older file opens as a Topoform layer with the same look; its Noise Rack rows and layer transform carry over. Saved Noise Torus user presets and preset bundles move to Topoform. `Vectura.LEGACY_TYPE_MAP` names the replacement.
 - **Topoform.** Ring Lines under Hidden Lines = Remove or Dash now draw each visible run of a ring as one polyline, not one path per mesh segment (a Lumpy Donut: 2,500 paths down to 116). The shape is the same.
 
 #### Added
 - **Topoform.** A Modifiers section holds the mesh modifier stack: Noise Displace, Lobes, Twist, Bend, Taper and Transform. Add, switch off, reorder (arrows) and remove each one; every row shows its own sliders. Each edit is one undo step.
 - **Topoform.** Noise Displace uses the shared Noise Rack, shown as a Displace Noise stack when a Noise Displace modifier is on. A modifier with its own noises (future Scene 3D hosts) uses them; otherwise it uses the layer's noises.
+
+### Start Page cover typefaces (v1.5.82)
+
+#### Fixed
+- **Start Page cover.** The Typeface setting now reaches the letters of the Name in Ink cover. Before, a skin rule set every letter button in the UI sans, so "Serif" (and every other choice) still drew Space Grotesk.
+
+#### Added
+- **Start Page settings > Typeface.** 26 faces in six groups (Sans, Serif, Slab, Display, Script, Mono). The new faces come from the same web-font catalog as the Type tool (Playfair Display, DM Serif Display, Instrument Serif, Fraunces, EB Garamond, Cormorant Garamond, Libre Baskerville, Gloock, Inter, Montserrat, Outfit, Bricolage Grotesque, Zilla Slab, Arvo, Anton, Bebas Neue, Oswald, Abril Fatface, Lobster, Dancing Script, Space Mono, IBM Plex Mono). The cover loads only the chosen face, before it measures the word. If the face does not load in 4 s, the group's system face stands in.
+### Squiggle Spiral merged into Spiral (v1.5.81)
+
+#### Changed
+- **Spiral.** Spiral now covers Squiggle Spiral. New controls: Spacing By (Loop Count or Line Spacing), Sample By (Angle or Arc Length) with Arc Step, a Shape section (Circle, Square, Rose, Aspect, Rotation, Extent, Center) and a Squiggle section (wave, wavelength, amplitudes, detail, direction, phase, and an amplitude source: Constant, Picture, Radial Ramp or Noise Rack) with picture tone controls. Every new control starts at the classic look, so existing Spiral files draw as before.
+- **Shared carrier.** The squiggle runs on a new shared path carrier (`AlgorithmUtils.applyCarrier`, `planCarrier`) that other algorithms can use. The point budget lowers Squiggle Detail first, then raises Wavelength.
+- **Presets.** The seven Squiggle Spiral presets are Spiral presets in the "Squiggle Spiral" group.
+
+#### Removed
+- **Squiggle Spiral layer type.** Old `.vectura` files (format 5 and older) open as Spiral layers, and saved or imported user presets move to Spiral. The file format is now version 6. The Wobble control has no Spiral equivalent and is dropped; only the Rose Zigzag preset used it.
+- **Squiggle noise.** The squiggle reads the shared Noise Rack, not a private noise field.
+
+### Local test queue throughput
+
+#### Changed
+- **Short lane.** `test:feedback` and `test:vitest -- run` with 1 to 3 named unit or integration files no longer wait behind full suites.
+- **Local test policy.** Agents run named files locally; whole suites run in CI.
+- **Vitest workers.** Local runs use 4 workers instead of 2 (a 66-file unit sample dropped from 75 s to 47 s). CI keeps 2.
+
+### Parameter info buttons (v1.5.80)
+
+Every algorithm parameter now has an "i" button with a short explanation. Hover it for a tooltip with a before and after picture where one helps; click or tap it for the details.
+
+#### Added
+- **Parameter info.** Copy for all 1464 algorithm parameters lives in `src/config/param-info/<algorithm>.js`, with about 290 illustrated before and after pairs drawn by the real preview path. `npm run param-info:coverage` reports the numbers, and `tests/unit/param-info-coverage.test.js` holds the 100% gate.
+- **Info buttons on controls that had none.** Wavetable Edge and Vertical Noise Dampening (mode, Amount, Threshold, Feather), the Text panel number fields (V-Scale to Break Padding, 20 new entries) and the Petal Designer window (petal counts, Split Feathering, Inner = Outer and the per-ring sliders).
+- **Help.** A "Parameter info" entry in the in-app help guide.
+
+#### Fixed
+- Petalis Inner Petal Count, Outer Petal Count, Ring Spacing and Ring Offset now say they work only in Dual ring mode.
+### Shared noise stack sampler (v1.5.79)
+
+#### Changed
+- **Noise Rack.** One shared stack sampler, `NoiseRack.createStackSampler`, replaces the per-layer noise loop that 21 generators copied by hand (Topo, Spiral, Rings, Rainfall, Moire, Horizon, Terrain, Wavetable, Raster Plane, Flowfield, Grid, Phylla, Cellular Mosaic, Differential Growth, Isometric Voxel Field, Noise Torus, Radial Rays, Scale Tessellation, Truchet, Petalis and the picture noise channels). Output is byte-identical: parity fixtures cover every factory Default, every bundled preset and two multi-layer blend stacks per generator.
 
 ### Main CI fixes (v1.5.78)
 
@@ -26,6 +67,11 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 - **Reaction Diffusion.** The simulation skips the container-wall checks for cells away from the wall: about 1.8x faster under test coverage, about 10% faster in the browser. Output is byte-identical.
 - **Tests.** The control-sweep roster is split into six files by measured cost, not by index, so no file runs past its 240 s timeout on CI. A guard test checks one file per shard, every algorithm swept once and no overloaded shard.
 - **Tests.** TUX-038 touch gestures aim at the label text. In the narrow Center Offset X / Y row the label wraps, so its centre was the Reset to default dot and the tap reset the value.
+
+### Start card layout (v1.5.79)
+
+#### Changed
+- **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
 
 ### Feature punchlist wave 4 (v1.5.77)
 

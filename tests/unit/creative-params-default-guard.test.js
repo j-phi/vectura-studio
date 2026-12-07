@@ -20,7 +20,7 @@ const FIXED_SEED = 4242;
 
 const TYPES = [
   'aperiodic', 'truchet', 'cellMosaic', 'conformal', 'diffGrowth', 'isoVoxel', 'lsystem',
-  'marbling', 'moire', 'radialRays', 'reactionDiffusion', 'scaleTess', 'squiggleSpiral',
+  'marbling', 'moire', 'radialRays', 'reactionDiffusion', 'scaleTess',
   'stitch', 'waveInterference',
 ];
 

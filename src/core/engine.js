@@ -63,10 +63,15 @@
   // like a modern value of 64 / d. The 4 → 5 step rewrites `fillDensity` on every svgDistort layer
   // to 64 / d so saved documents render bit-identically. New documents are stamped 5.
   //
-  // v6 (Noise Torus -> Topoform): the Noise Torus generator was removed. The 5 -> 6 step rewrites every
+  // v6 (Squiggle Spiral merged into Spiral): the squiggleSpiral generator was removed. The 5 → 6 step
+  // rewrites every squiggleSpiral layer to a spiral layer with Line Spacing, arc sampling and the
+  // Squiggle carrier (SpiralMigrations.migrateSquiggleLayers). The drawing looks the same except the
+  // old Wobble (private noise), which has no Spiral equivalent. New documents are stamped 6.
+  //
+  // v9 (Noise Torus -> Topoform): the Noise Torus generator was removed. The 8 -> 9 step rewrites every
   // `noiseTorus` layer to a `topoform` layer (Ring Lines + mesh modifiers) through LegacyMigrations.
-  // New documents are stamped 6.
-  const VECTURA_FORMAT_VERSION = 6;
+  // Steps 6 -> 7 and 7 -> 8 belong to other changes. New documents are stamped 9.
+  const VECTURA_FORMAT_VERSION = 9;
   const SCENE_TREE_FORMAT_VERSION = 2;
 
   // Keyed by SOURCE version: STATE_MIGRATIONS[n] upgrades a version-n payload
@@ -96,7 +101,18 @@
       }
       return state;
     },
-    5: (state) => { // 5 → 6: Noise Torus layers become Topoform Ring Lines layers (see above).
+    5: (state) => { // 5 → 6: squiggleSpiral layers become spiral layers with the Squiggle carrier (see above).
+      const mig = window.Vectura?.SpiralMigrations;
+      const layers = state?.layers;
+      if (mig && Array.isArray(layers) && layers.some((l) => l && l.type === 'squiggleSpiral')) {
+        const copy = JSON.parse(JSON.stringify(state));
+        mig.migrateSquiggleLayers(copy.layers, window.Vectura?.ALGO_DEFAULTS?.spiral);
+        return copy;
+      }
+      return state;
+    },
+    // Keys 6 and 7 belong to other changes; the migrate loop skips a missing step.
+    8: (state) => { // 8 → 9: Noise Torus layers become Topoform Ring Lines layers (see above).
       const mig = window.Vectura?.LegacyMigrations;
       if (mig && typeof mig.migrateNoiseTorusLayers === 'function' && (state?.layers || []).some((l) => l && l.type === 'noiseTorus')) {
         const copy = JSON.parse(JSON.stringify(state));

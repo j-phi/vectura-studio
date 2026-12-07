@@ -1,0 +1,30 @@
+{
+  "type": "vectura",
+  "name": "Vortex Portrait",
+  "meta": {
+    "presetId": "spiral-squiggle-vortex-portrait",
+    "group": "Squiggle Spiral",
+    "system": "spiral",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "spiral",
+      "params": {
+        "preset": "spiral-squiggle-vortex-portrait",
+        "noiseAmp": 0,
+        "noises": [],
+        "startR": 2,
+        "spacingMode": "pitch",
+        "pitch": 2.6,
+        "sampleBy": "arc",
+        "carrierEnabled": true,
+        "carrierWavelength": 2,
+        "carrierAmp": 1.2,
+        "carrierEnvelope": "image",
+        "contrast": 10,
+        "curves": true
+      }
+    }
+  ]
+}

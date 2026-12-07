@@ -329,6 +329,12 @@
         <em>Draft preview</em>, <em>Refining</em> or <em>Ready</em> while a heavy layer settles.</p>
       </div>`;
 
+    const paramInfoBody = `
+      <div class="help-prose" id="help-param-info" data-help-section="param-info">
+        <p>Every algorithm parameter has a small <strong>i</strong> button. Hover it for a short explanation, with a
+        before and after picture where one helps. Tap or click it for the full details.</p>
+      </div>`;
+
     const guidedFillBody = `
       <div class="help-prose" id="help-guided-fill" data-help-section="guided-fill">
         <p>Pick <strong>Guided</strong> in the Paint Bucket, choose a Guide layer, and click a closed shape. Lines follow
@@ -384,8 +390,7 @@
         second set of rows across the first. Set Continuity to Single to join the row ends into one line.</p>
         <p><strong>Deeper controls.</strong> Fifteen generators have more controls: Aperiodic Tiles, Truchet
         Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants &amp; L-Systems, Reaction Diffusion, Moire Curtain,
-        Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Scale Tessellation
-        and Squiggle Spiral. Every new control starts at the old look, so old files draw as before. Each has two or three
+        Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field and Scale Tessellation. Every new control starts at the old look, so old files draw as before. Each has two or three
         new presets.</p>
         <p><strong>Aperiodic Tiles</strong> can draw much more than outlines. Turn on Star Strapwork for Islamic-style star
         patterns and set Contact Angle to change the star family. Use Clip Shape, Lens and Warp to compose a medallion or a
@@ -406,8 +411,8 @@
         sources at once; Attenuation makes ripples fade. Radial Rays: Length Lobes turns the burst into a flower; Ray Shape
         Wedge draws spikes. Marbling: Symmetry with Offset X makes a bookmatched pair; Tray Clip cuts the work to a round
         tray. Conformal Grid: the Joukowski map draws flow round an airfoil; Line Style draws dashed or dotted grids.</p>
-        <p><strong>Squiggle Spiral</strong> has a Spiral Shape (Circle, Square, Rose) and a Squiggle Wave (Sine, Zigzag,
-        Square, Sawtooth). <strong>Scale Tessellation:</strong> Fan Direction turns all fans; Size Jitter and Turn Jitter give each scale
+        <p><strong>Spiral</strong> now includes the old Squiggle Spiral. Its Shape section sets Circle, Square or Rose, and its
+        Squiggle section sets the wave. Its presets are in the Squiggle Spiral group. <strong>Scale Tessellation:</strong> Fan Direction turns all fans; Size Jitter and Turn Jitter give each scale
         its own size and tilt. <strong>Isometric Voxel Field:</strong> Footprint Shape trims the field; Terrace Step snaps
         heights into terraces; Cross-Hatch adds a second pass on shadow faces.</p>
       </div>`;
@@ -434,7 +439,7 @@
           ${algoRow('Harmonograph', 'math',        'Damped multi-pendulum curves combining decaying sine waves on the X and Y axes. The Virtual Plotter is reveal-only — the figure is static, and Play traces the pen over it 0→100% on a loop.')}
           ${algoRow('Pendula',      'math',        'A kinetic-harmonograph studio: a Motion Rack of drag-assigned temporal LFOs (sine/triangle/saw/square/sample-hold/random) baked into the figure, plus Lateral (damped) and Pintograph (non-decaying loop) machine types and animated SVG export.')}
           ${algoRow('Attractor',    'math',        'Strange Attractors (Lorenz, Aizawa) — chaotic systems where trajectories orbit a fractal state set.')}
-          ${algoRow('Spiral',       'math',        'Archimedean spiral distorted by noise — vinyl-like grooves or organic coil patterns.')}
+          ${algoRow('Spiral',       'math',        'Archimedean spiral distorted by noise — vinyl-like grooves or organic coil patterns. Line Spacing and Arc sampling set an even pitch. Shape (Circle, Square, Rose) and the Squiggle section add a picture-driven wave; this is the old Squiggle Spiral, and its presets are in the Squiggle Spiral group. If a Too many points hint appears, raise Pitch or lower Squiggle Detail.')}
           ${algoRow('Wavetable',    'field',       'Terrain-like elevations by modulating line structures with one or more stacked noise sources. Envelope options: staircase (quantize), spacing laws, thickness passes, line jitter, a single-bump envelope, a polar fan and a dropout ramp.')}
           ${algoRow('Topo',         'field',       'Contour lines extracted from a Noise Rack height field — multiple stacked layers drive the mapping modes.')}
           ${algoRow('Grid',         'field',       'Rectilinear mesh deformed by a Noise Rack field — warp vertices or displace rows/cols for glitch effects.')}
@@ -447,7 +452,6 @@
           ${algoRow('ShapePack',    'structural',  'Non-overlapping circles or polygons — supports perspective warping for angular composition.')}
           ${algoRow('Stitch',       'math',        'String art: straight threads join points on two guide curves (line pair, circle, two arcs, circle + line, polygon edges). Step 2 on a circle draws a cardioid; raise Thread Skip for open weaves; Repeats rotate copies about the center.')}
           ${algoRow('Moire Curtain','field',       'Stack 2 to 4 line or circle fields and warp each with Warp Amplitude, Frequency and the noise stack. Phase per Field shifts each field so they beat against each other, and each field plots with the next pen. Set Moire Mode to Perspective Tunnel for four hatched walls, each in its own pen and angle (see the Moire Perspective Tunnel section below).')}
-          ${algoRow('Squiggle Spiral','math',      'One continuous spiral with a sine squiggle. Spacing sets the gap between turns, Squiggle Frequency the waves per centimeter, Max Amplitude the biggest squiggle. Amplitude From picks what makes squiggles big: a picture\'s dark areas, a radial ramp or noise. If a Too many points hint appears, raise Spacing or lower Squiggle Frequency.')}
           ${algoRow('Wave Interference','field',   'Each source is a ripple: Add sums them, Multiply makes a lattice. Contour Count sets how many lines are drawn, Level Spread and Level Offset which part of the field they cover. Open a source\'s section to set its position, wavelength, phase and amplitude.')}
           ${algoRow('Truchet Tiles','structural',  'Square, hex and triangle lattices of arc tiles that join into continuous tracks. Pick a tile set (quarter, nested, diagonal, woven), turn on Tube Mode for over-under gaps, and place tiles by random, stripes, radial, wave or Noise Rack fields. Split Depth subdivides tiles.')}
           ${algoRow('Aperiodic Tiles','structural','Penrose rhombs, Penrose kites and darts, and Ammann-Beenker tilings, drawn with outlines (each edge once), connected arc tracks or inset outlines. Raise Generations to fill the page.')}
@@ -473,6 +477,7 @@
       ${accordion('Influence maps', influenceBody)}
       ${accordion('Paint Bucket fills, guided fill and index contours', guidedFillBody)}
       ${accordion('Live and Generate', liveBody)}
+      ${accordion('Parameter info', paramInfoBody)}
       ${accordion('New generators (Plants, Voxel, Reaction Diffusion, Conformal, Moire tunnel)', w3GeneratorsBody)}
       ${accordion('Wave 4 generator controls (Weave, Aperiodic, Mosaic, Moire and more)', w4GeneratorsBody)}
       ${accordion('Code layer', codeLayerBody)}`;

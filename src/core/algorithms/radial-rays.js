@@ -139,17 +139,10 @@
     const NoiseRack = Vectura.NoiseRack;
     const noiseLayers = (Array.isArray(p.noises) ? p.noises : []).filter((layer) => layer && layer.enabled !== false);
     const rack = noiseLayers.length && NoiseRack && noise ? NoiseRack.createEvaluator({ noise, seed: p.seed ?? 0 }) : null;
-    const maxAmp = noiseLayers.reduce((sum, layer) => sum + Math.abs(layer.amplitude ?? 0), 0) || 1;
+    const sampleStack = rack ? NoiseRack.createStackSampler({ layers: noiseLayers, rack }) : null;
     const noiseAt = (x, y) => {
-      if (!rack) return 0;
-      let combined;
-      const meta = { worldX: x, worldY: y };
-      for (let i = 0; i < noiseLayers.length; i++) {
-        const layer = noiseLayers[i];
-        const v = rack.sampleScalar(x, y, layer, meta) * (layer.amplitude ?? 1);
-        combined = combined === undefined ? v : NoiseRack.combineBlend({ combined, value: v, blend: layer.blend || 'add', maxAmplitude: maxAmp });
-      }
-      return combined ?? 0;
+      if (!sampleStack) return 0;
+      return sampleStack(x, y) ?? 0;
     };
 
     // Ring radial layout: [inner, outer] per ring following the gap law.

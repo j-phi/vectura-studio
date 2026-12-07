@@ -2,7 +2,7 @@
  * ToneStyles "spiral" — one Archimedean spiral (radius grows `spacingMm` per turn) carrying a sine
  * squiggle whose amplitude follows the picture's tone: dark = big swing, white = plain (or no) line.
  *
- * The standalone "Squiggle Spiral" layer type does the same idea with its own picture controls; it is
+ * The Spiral layer's Squiggle section does the same idea with its own picture controls; it is
  * not a ToneStyle, so it cannot join the Image Trace style stack. This style is the stackable version
  * and reads the layer's tone map (with masks and pens). Amplitude is capped so neighbouring turns stay
  * at least the pen clamp apart: pitch >= clamp + 2 x amplitude. The line is sampled densely (the layer's

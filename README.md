@@ -80,7 +80,7 @@ Try the sample files in [`examples/`](examples/) (`.vectura` documents) via **Fi
 | **3D** | Spiralizer, Polyhedron, Topoform (including `.stl` import, Ring Lines and a modifier stack: Noise Displace, Lobes, Twist, Bend, Taper, Transform), Raster-Plane, 3D Scene Studio |
 | **Code** | Code layer (p5-style and turtle sketches in a sandboxed worker, with sliders from `param()`) |
 
-**Deeper controls (wave 4).** 15 generators gained creative controls and presets: Aperiodic Tiles, Truchet Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants & L-Systems, Reaction Diffusion, Moire Curtain, Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field, Scale Tessellation and Squiggle Spiral. New controls default to the old look. The Curve Shape generator was removed; old files open without its layers. The Noise Torus generator is now a Topoform torus in Ring Lines mode: its five presets live under Topoform (group Noise Torus), and old files with a Noise Torus layer open as a Topoform layer.
+**Deeper controls (wave 4).** 15 generators gained creative controls and presets: Aperiodic Tiles, Truchet Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants & L-Systems, Reaction Diffusion, Moire Curtain, Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field and Scale Tessellation. New controls default to the old look. The Curve Shape generator was removed; old files open without its layers. **Squiggle Spiral was merged into Spiral:** Spiral now has Line Spacing, Arc Length sampling, a Shape section (Circle, Square, Rose) and a Squiggle section. The old presets are in Spiral under "Squiggle Spiral". Old files and saved presets open as Spiral. The old Wobble control is gone. The Noise Torus generator is now a Topoform torus in Ring Lines mode: its five presets live under Topoform (group Noise Torus), and old files with a Noise Torus layer open as a Topoform layer.
 
 On top of the generators:
 
@@ -91,6 +91,7 @@ On top of the generators:
 - **Ink and paper:** ink sets, a catalog of real pens and brand papers, gradient paper, and pen-coverage compensation from a printable tone strip.
 - **Output:** Device Output for G-code, HP-GL, AxiDraw and NextDraw files with safety checks, drying-aware scheduling, Plot Preparation, per-pen plot speed, an alignment test sheet, an ink build-up heat map, and experimental EBB (AxiDraw) streaming. Plots resume from the stop point with a back-up distance, and a Plot log keeps the last 200.
 - **Drawing and presentation:** Freehand pen mode, stroke selection, broad-nib lettering, JSON path import, linked files, Snapshot Sequences, Mockup Studio, a Gallery of editable copies, a searchable Generator Field Guide, and Scene 3D multiview sheets and shared hatch.
+- **Parameter info:** every algorithm parameter has an "i" button. Hover it for a short explanation with a before and after picture where one helps; click or tap it for the details.
 - **Touch layout** for iPad and iPhone (real-device verification is still pending).
 
 The complete feature list lives in [docs/features.md](docs/features.md), and a walkthrough is in [docs/usage.md](docs/usage.md).

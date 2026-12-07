@@ -80,6 +80,13 @@
     return f;
   }
 
+  // Info button for a falloff control. o.infoKeys maps a control (side, amount, feather, threshold) to a
+  // param-info key; hosts that pass no keys (effects) render no buttons.
+  const infoBtn = (o, control) => {
+    const key = o.infoKeys && o.infoKeys[control];
+    return key ? `<button type="button" class="info-btn" data-info="${esc(key)}">i</button>` : '';
+  };
+
   const clone = (list) => list.map((f) => ({ ...f, noise: f.noise ? window.Vectura.Utils.clone(f.noise) : f.noise }));
 
   function cardHtml(f, o, index) {
@@ -90,7 +97,7 @@
     const remove = `<button type="button" class="vx-icon-btn vx-icon-danger vx-fo-remove" data-fo-remove aria-label="Remove falloff ${index + 1}" title="Remove"><svg><use href="#mp-ic-trash"/></svg></button>`;
     const P = UI.PairedSlider;
     const sides = SIDES[f.mode]
-      ? UI.PictureToggle.html({ param: 'side', value: f.side || 'both', options: SIDES[f.mode], variant: 'text' })
+      ? `<div class="vx-fo-side-row">${UI.PictureToggle.html({ param: 'side', value: f.side || 'both', options: SIDES[f.mode], variant: 'text' })}${infoBtn(o, 'side')}</div>`
       : (f.mode === 'band'
         ? UI.PictureToggle.html({ param: 'axis', value: f.axis === 'y' ? 'y' : 'x', options: AXES, variant: 'text' })
         : '');
@@ -99,8 +106,8 @@
       ? P.pairHtml({ left: { param: 'from', label: rl[0], min: 0, max: 100, fmt: 'pct' }, right: { param: 'to', label: rl[1], min: 0, max: 100, fmt: 'pct' } })
       : '';
     // Feather pairs with Amount; Threshold gets its own row.
-    const amount = P.pairHtml({ left: { param: 'amount', label: 'Amount', min: 0, max: 100, fmt: 'pct' }, right: { param: 'feather', label: 'Feather', min: 0, max: 100, fmt: 'pct' } });
-    const feather = P.fieldHtml({ param: 'threshold', label: 'Threshold', min: 0, max: 100, fmt: 'pct' });
+    const amount = P.pairHtml({ left: { param: 'amount', label: 'Amount', labelHtml: `Amount${infoBtn(o, 'amount')}`, min: 0, max: 100, fmt: 'pct' }, right: { param: 'feather', label: 'Feather', labelHtml: `Feather${infoBtn(o, 'feather')}`, min: 0, max: 100, fmt: 'pct' } });
+    const feather = P.fieldHtml({ param: 'threshold', label: 'Threshold', labelHtml: `Threshold${infoBtn(o, 'threshold')}`, min: 0, max: 100, fmt: 'pct' });
     const noiseCtl = f.mode === 'noise'
       ? P.pairHtml({ left: { param: 'scale', label: 'Scale', min: 1, max: 200, step: 1 }, right: { param: 'seed', label: 'Seed', min: 0, max: 9999, step: 1 } })
       : '';
@@ -136,6 +143,7 @@
       allowInvert: opts.allowInvert !== false,
       allowRotation: opts.allowRotation !== false,
       addLabel: opts.addLabel || 'Add falloff',
+      infoKeys: opts.infoKeys || null,
     };
     let list = clone(Array.isArray(opts.falloffs) ? opts.falloffs : []);
     const emit = (commit) => {
@@ -254,10 +262,14 @@
     },
     mount(host, opts = {}) {
       const kind = opts.kind;
+      const k = KEYS[kind];
+      const infoKeys = opts.infoType
+        ? { amount: `${opts.infoType}.${k.amount}`, threshold: `${opts.infoType}.${k.threshold}`, feather: `${opts.infoType}.${k.feather}`, side: `${opts.infoType}.${k.side}` }
+        : null;
       const emit = (list, commit) => { if (opts.onWrite) opts.onWrite(legacy.write(kind, list, opts.getParams && opts.getParams()), { commit }); };
       return mount(host, {
         falloffs: legacy.read(kind, opts.getParams ? opts.getParams() : {}),
-        lockedMode: kind, multi: false, removable: true, allowInvert: false, allowRotation: false,
+        lockedMode: kind, infoKeys, multi: false, removable: true, allowInvert: false, allowRotation: false,
         addLabel: opts.addLabel || (kind === 'edges' ? 'Add edge falloff' : 'Add vertical falloff'),
         onChange: (list) => emit(list, false),
         onCommit: (list) => emit(list, true),
