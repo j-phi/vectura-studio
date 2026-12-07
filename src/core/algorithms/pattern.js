@@ -3020,13 +3020,37 @@
     return out;
   };
 
+  // Per-ring bounding boxes, so a segment skips every ring it cannot touch. Many-ring
+  // composites (Isometric Voxel Field fills) cost O(segments x all edges) without it.
+  const _ringBoxes = new WeakMap();
+  const ringBox = (poly) => {
+    let box = _ringBoxes.get(poly);
+    if (box && box.n === poly.length) return box;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < poly.length; i++) {
+      const q = poly[i];
+      if (q.x < x0) x0 = q.x;
+      if (q.x > x1) x1 = q.x;
+      if (q.y < y0) y0 = q.y;
+      if (q.y > y1) y1 = q.y;
+    }
+    box = { x0, y0, x1, y1, n: poly.length };
+    _ringBoxes.set(poly, box);
+    return box;
+  };
+
   const clipSegmentToComposite = (p0, p1, regions) => {
     const dx = p1.x - p0.x, dy = p1.y - p0.y;
     const ts = [0, 1];
+    const sx0 = Math.min(p0.x, p1.x) - 1e-6, sx1 = Math.max(p0.x, p1.x) + 1e-6;
+    const sy0 = Math.min(p0.y, p1.y) - 1e-6, sy1 = Math.max(p0.y, p1.y) + 1e-6;
     for (const poly of regions) {
+      const box = ringBox(poly);
+      if (box.x1 < sx0 || box.x0 > sx1 || box.y1 < sy0 || box.y0 > sy1) continue;
       const n = poly.length;
       for (let i = 0; i < n; i++) {
         const a = poly[i], b = poly[(i + 1) % n];
+        if ((a.x < sx0 && b.x < sx0) || (a.x > sx1 && b.x > sx1) || (a.y < sy0 && b.y < sy0) || (a.y > sy1 && b.y > sy1)) continue;
         const ex = b.x - a.x, ey = b.y - a.y;
         const denom = dx * ey - dy * ex;
         if (Math.abs(denom) < 1e-10) continue;

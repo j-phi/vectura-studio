@@ -1,6 +1,6 @@
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
-describe('Squiggle Spiral and Wave Interference in the app', () => {
+describe('Wave Interference in the app', () => {
   let runtime;
   let app;
 
@@ -14,7 +14,6 @@ describe('Squiggle Spiral and Wave Interference in the app', () => {
   afterAll(() => { runtime?.cleanup?.(); runtime = null; });
 
   const TYPES = [
-    ['squiggleSpiral', 'Squiggle Spiral'],
     ['waveInterference', 'Wave Interference'],
   ];
 

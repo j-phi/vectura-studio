@@ -6,6 +6,24 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Squiggle Spiral merged into Spiral (v1.5.81)
+
+#### Changed
+- **Spiral.** Spiral now covers Squiggle Spiral. New controls: Spacing By (Loop Count or Line Spacing), Sample By (Angle or Arc Length) with Arc Step, a Shape section (Circle, Square, Rose, Aspect, Rotation, Extent, Center) and a Squiggle section (wave, wavelength, amplitudes, detail, direction, phase, and an amplitude source: Constant, Picture, Radial Ramp or Noise Rack) with picture tone controls. Every new control starts at the classic look, so existing Spiral files draw as before.
+- **Shared carrier.** The squiggle runs on a new shared path carrier (`AlgorithmUtils.applyCarrier`, `planCarrier`) that other algorithms can use. The point budget lowers Squiggle Detail first, then raises Wavelength.
+- **Presets.** The seven Squiggle Spiral presets are Spiral presets in the "Squiggle Spiral" group.
+
+#### Removed
+- **Squiggle Spiral layer type.** Old `.vectura` files (format 5 and older) open as Spiral layers, and saved or imported user presets move to Spiral. The file format is now version 6. The Wobble control has no Spiral equivalent and is dropped; only the Rose Zigzag preset used it.
+- **Squiggle noise.** The squiggle reads the shared Noise Rack, not a private noise field.
+
+### Local test queue throughput
+
+#### Changed
+- **Short lane.** `test:feedback` and `test:vitest -- run` with 1 to 3 named unit or integration files no longer wait behind full suites.
+- **Local test policy.** Agents run named files locally; whole suites run in CI.
+- **Vitest workers.** Local runs use 4 workers instead of 2 (a 66-file unit sample dropped from 75 s to 47 s). CI keeps 2.
+
 ### Parameter info buttons (v1.5.80)
 
 Every algorithm parameter now has an "i" button with a short explanation. Hover it for a tooltip with a before and after picture where one helps; click or tap it for the details.
@@ -37,7 +55,7 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 #### Changed
 - **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
 
-### Isometric Voxel Field shading fix (v1.5.81)
+### Isometric Voxel Field shading fix (v1.5.82)
 
 #### Fixed
 - **Isometric Voxel Field.** One light model. Faces of the same orientation get the same hatch. Cast shadows are exact: they fall on the ground or on the faces under them and are hidden by blocks in front. All shadow uses the shadow hatch, drawn over the face hatch. Edges are drawn only where two surfaces meet.

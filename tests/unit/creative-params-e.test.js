@@ -1,5 +1,5 @@
 /**
- * w4-creative batch e: creative-depth params for isoVoxel, noiseTorus, scaleTess, squiggleSpiral.
+ * w4-creative batch e: creative-depth params for isoVoxel, noiseTorus, scaleTess and the Spiral shape/squiggle params.
  * One file per batch (a test file is the shard unit); each former per-type file is one block below.
  */
 
@@ -284,17 +284,19 @@
   });
 }
 
-// ---- squiggleSpiral ----
+// ---- spiral shape + squiggle (formerly squiggleSpiral) ----
 {
   /**
-   * w4-creative (batch e): Squiggle Spiral creative-depth params.
-   * Spiral Shape (circle / square / rose), Rose Lobes / Depth, Aspect, Rotation, Spiral Extent, Squiggle Wave, Wobble.
+   * w4-creative (batch e): Spiral shape + squiggle params (the old Squiggle Spiral, merged v1.5.80).
+   * Spiral Shape (circle / square / rose), Rose Lobes / Depth, Aspect, Rotation, Spiral Extent, Squiggle Wave.
    */
   const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
   const BOUNDS = { width: 300, height: 300, m: 20, dW: 260, dH: 260, truncate: true };
 
-  describe('squiggleSpiral creative params', () => {
+  const SQ = { spacingMode: 'pitch', sampleBy: 'arc', carrierEnabled: true, pitch: 3, startR: 2, noises: [], noiseAmp: 0 };
+
+  describe('spiral shape and squiggle params', () => {
     let rt;
     let V;
     beforeAll(async () => {
@@ -304,8 +306,8 @@
     afterAll(() => rt.cleanup());
 
     const gen = (ov = {}) => {
-      const p = { ...JSON.parse(JSON.stringify(V.ALGO_DEFAULTS.squiggleSpiral)), amplitudeSource: 'radial', ...ov };
-      return V.Algorithms.squiggleSpiral.generate(p, new V.SeededRNG(1), new V.SimpleNoise(1), BOUNDS);
+      const p = { ...JSON.parse(JSON.stringify(V.ALGO_DEFAULTS.spiral)), ...SQ, carrierEnvelope: 'radial', ...ov };
+      return V.AlgorithmRegistry.spiral.generate(p, new V.SeededRNG(1), new V.SimpleNoise(1), BOUNDS);
     };
     const C = 150;
     const ext = (path) => {
@@ -316,7 +318,7 @@
     };
     // Offset of each point from the plain Archimedean base (radius minus r0 + k * unwrapped angle).
     const radialOffsets = (path, p) => {
-      const k = p.spacing / (Math.PI * 2);
+      const k = p.pitch / (Math.PI * 2);
       let theta = 0;
       let prev = Math.atan2(path[0].y - C, path[0].x - C);
       return path.map((q, i) => {
@@ -328,13 +330,13 @@
           theta += d;
         }
         prev = a;
-        return Math.hypot(q.x - C, q.y - C) - (p.startRadius + k * theta);
+        return Math.hypot(q.x - C, q.y - C) - (p.startR + k * theta);
       });
     };
 
-    test('defaults are present and equal the old behaviour', () => {
-      const d = V.ALGO_DEFAULTS.squiggleSpiral;
-      expect(d).toMatchObject({ spiralShape: 'circle', spiralAspect: 1, spiralRotation: 0, spiralExtent: 100, squiggleWave: 'sine', wobble: 0 });
+    test('defaults are present and keep the classic look', () => {
+      const d = V.ALGO_DEFAULTS.spiral;
+      expect(d).toMatchObject({ spiralShape: 'circle', spiralAspect: 1, spiralRotation: 0, spiralExtent: 100, carrierWave: 'sine', carrierEnabled: false });
     });
 
     test('Spiral Shape square: the outer turns reach the corners (both axes far out at once)', () => {
@@ -342,34 +344,34 @@
         const { mx } = ext(path);
         return path.filter((q) => Math.abs(q.x - C) > mx * 0.85 && Math.abs(q.y - C) > mx * 0.85).length;
       };
-      const [circle] = gen({ maxAmplitude: 0 });
-      const [square] = gen({ maxAmplitude: 0, spiralShape: 'square' });
+      const [circle] = gen({ carrierAmp: 0 });
+      const [square] = gen({ carrierAmp: 0, spiralShape: 'square' });
       expect(corner(circle)).toBe(0);
       expect(corner(square)).toBeGreaterThan(20);
       square.forEach((q) => { expect(q.x).toBeGreaterThanOrEqual(19.9); expect(q.x).toBeLessThanOrEqual(280.1); });
     });
 
     test('Rose shape: lobes and depth change the outline', () => {
-      const [a] = gen({ maxAmplitude: 0, spiralShape: 'rose', roseLobes: 3 });
-      const [b] = gen({ maxAmplitude: 0, spiralShape: 'rose', roseLobes: 7 });
-      const [c] = gen({ maxAmplitude: 0, spiralShape: 'rose', roseLobes: 7, roseDepth: 0.5 });
+      const [a] = gen({ carrierAmp: 0, spiralShape: 'rose', roseLobes: 3 });
+      const [b] = gen({ carrierAmp: 0, spiralShape: 'rose', roseLobes: 7 });
+      const [c] = gen({ carrierAmp: 0, spiralShape: 'rose', roseLobes: 7, roseDepth: 0.5 });
       expect(a.length).not.toBe(b.length);
       expect(JSON.stringify(b.slice(0, 400))).not.toBe(JSON.stringify(c.slice(0, 400)));
     });
 
     test('Aspect squashes y; Rotation 90 turns the squash to x', () => {
-      const [flat] = gen({ maxAmplitude: 0, spiralAspect: 0.5 });
+      const [flat] = gen({ carrierAmp: 0, spiralAspect: 0.5 });
       const e = ext(flat);
       expect(e.my / e.mx).toBeGreaterThan(0.45);
       expect(e.my / e.mx).toBeLessThan(0.55);
-      const [turned] = gen({ maxAmplitude: 0, spiralAspect: 0.5, spiralRotation: 90 });
+      const [turned] = gen({ carrierAmp: 0, spiralAspect: 0.5, spiralRotation: 90 });
       const t = ext(turned);
       expect(t.mx / t.my).toBeLessThan(0.55);
     });
 
     test('Spiral Extent 50 stops the spiral at about half the radius', () => {
-      const [full] = gen({ maxAmplitude: 0 });
-      const [half] = gen({ maxAmplitude: 0, spiralExtent: 50 });
+      const [full] = gen({ carrierAmp: 0 });
+      const [half] = gen({ carrierAmp: 0, spiralExtent: 50 });
       const rFull = Math.max(...full.map((q) => Math.hypot(q.x - C, q.y - C)));
       const rHalf = Math.max(...half.map((q) => Math.hypot(q.x - C, q.y - C)));
       expect(rHalf / rFull).toBeGreaterThan(0.45);
@@ -377,10 +379,10 @@
     });
 
     test('Squiggle Wave: square spends most samples at full swing, sine and zigzag do not', () => {
-      const base = { spacing: 20, startRadius: 10, maxAmplitude: 2, minAmplitude: 2, frequency: 2, detail: 24 };
+      const base = { pitch: 20, startR: 10, carrierAmp: 2, carrierMinAmp: 2, carrierWavelength: 5, carrierDetail: 24, carrierEnvelope: 'none' };
       const share = (wave) => {
-        const p = { ...V.ALGO_DEFAULTS.squiggleSpiral, ...base, squiggleWave: wave };
-        const [path] = gen({ ...base, squiggleWave: wave });
+        const p = { ...V.ALGO_DEFAULTS.spiral, ...SQ, ...base, carrierWave: wave };
+        const [path] = gen({ ...base, carrierWave: wave });
         const offs = radialOffsets(path, p).slice(50);
         return offs.filter((o) => Math.abs(o) > 1.8).length / offs.length;
       };
@@ -393,14 +395,6 @@
       expect(sine).toBeLessThan(0.4);
       expect(tri).toBeLessThan(0.16);
       expect(saw).toBeLessThan(0.16);
-    });
-
-    test('Wobble bends the base spiral off the Archimedean radius', () => {
-      const base = { spacing: 6, maxAmplitude: 0 };
-      const p = { ...V.ALGO_DEFAULTS.squiggleSpiral, ...base };
-      const maxOff = (ov) => Math.max(...radialOffsets(gen({ ...base, ...ov })[0], p).map(Math.abs));
-      expect(maxOff({})).toBeLessThan(0.05);
-      expect(maxOff({ wobble: 2 })).toBeGreaterThan(0.8);
     });
   });
 }

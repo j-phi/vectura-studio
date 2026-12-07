@@ -16,7 +16,7 @@ Keep PR validation under 10 minutes. Rules and history: [docs/test-performance-l
 
 ## Shared Local Test Queue
 
-Every heavy test command runs through `scripts/test-queue.js`, a machine-wide lock shared by **all** worktrees, clones, and Claude sessions (lock dir `~/.cache/vectura-studio/test-queue`). Only one Vitest/Playwright run executes at a time; the others wait and print who holds the lock.
+Every heavy test command runs through `scripts/test-queue.js`, a machine-wide lock shared by **all** worktrees, clones, and Claude sessions (lock dir `~/.cache/vectura-studio/test-queue`). Each lane runs one command at a time; the others wait and print who holds the lock. The short lane takes `test:feedback` and `test:vitest -- run` with one to three named unit or integration files; everything else is heavy.
 
 - **Always use the npm entrypoints** (`npm run test:feedback`, `test:unit`, `test:integration`, `test:e2e`, `test:visual`, `test:perf`, `test:ci`, `test:coverage`, `test:update`, `test:vitest`, `test:playwright`). **Never run `npx vitest`, `npx playwright test`, or `node_modules/.bin/{vitest,playwright}` directly** — that bypasses the queue and starves the other sessions. Env-var prefixes still work: `PRESET_CORPUS_RT=all npm run test:vitest -- run <file>`.
 - A "Waiting for the test lock held by PID …" line is normal. Do not kill the holder, delete the lock, or set `VECTURA_TEST_QUEUE_DISABLE=1` to skip the line. Check `npm run test:queue:status`. Stale locks (dead or reused PID) are recovered automatically.
