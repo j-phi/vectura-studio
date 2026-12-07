@@ -36,6 +36,19 @@ describe('Randomization bias profiles', () => {
     expect(small.params.density).toBe(300);
   });
 
+  test('Raster-Plane bias caps Rows x Columns x Sides for bars so a heptagon grid stays under the time budget', () => {
+    const dense = { type: 'rasterPlane', params: { mode: 'bars', barRows: 31, barColumns: 34, barSides: 7 } };
+    applyAlgorithmBias(dense, makeRandom(7));
+    expect(dense.params.barRows * dense.params.barColumns * 7).toBeLessThanOrEqual(3500);
+    expect(dense.params.barRows).toBeGreaterThanOrEqual(2);
+    const small = { type: 'rasterPlane', params: { mode: 'bars', barRows: 20, barColumns: 20, barSides: 4 } };
+    applyAlgorithmBias(small, makeRandom(7));
+    expect([small.params.barRows, small.params.barColumns]).toEqual([20, 20]);
+    const lines = { type: 'rasterPlane', params: { mode: 'lines', barRows: 40, barColumns: 40, barSides: 8 } };
+    applyAlgorithmBias(lines, makeRandom(7));
+    expect(lines.params.barRows).toBe(40);
+  });
+
   test('Shape Pack bias favors denser scenes', () => {
     const rng = makeRandom(101);
     const counts = [];

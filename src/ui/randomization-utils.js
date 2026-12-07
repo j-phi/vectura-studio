@@ -265,6 +265,21 @@
     if (visible(edge) < 8) params.tileScale = Math.max(2, Math.sqrt((AREA * frac * cls) / (8 * 0.9)));
   };
 
+  // Bars draw about Rows x Columns x Sides walls. 31 x 34 heptagons (7378) took 2.3 s here and 4.4 s on a CI runner,
+  // over the 3 s budget. Keep the product near 3500 by shrinking the grid (Rows and Columns together).
+  const RASTER_BARS_WALL_BUDGET = 3500;
+  const applyRasterPlaneBias = (params) => {
+    if (params.mode !== 'bars') return;
+    const rows = Number.isFinite(params.barRows) ? params.barRows : 0;
+    const cols = Number.isFinite(params.barColumns) ? params.barColumns : 0;
+    const sides = Math.max(4, Number.isFinite(params.barSides) ? params.barSides : 4);
+    const walls = rows * cols * sides;
+    if (!rows || !cols || walls <= RASTER_BARS_WALL_BUDGET) return;
+    const k = Math.sqrt(RASTER_BARS_WALL_BUDGET / walls);
+    params.barRows = Math.max(2, Math.floor(rows * k));
+    params.barColumns = Math.max(2, Math.floor(cols * k));
+  };
+
   const FLOWFIELD_SAMPLE_BUDGET = 350000;
   const applyFlowfieldBias = (params) => {
     const maxSteps = Number.isFinite(params.maxSteps) ? params.maxSteps : 200;
@@ -369,6 +384,9 @@
     switch (layer.type) {
       case 'flowfield':
         applyFlowfieldBias(layer.params);
+        break;
+      case 'rasterPlane':
+        applyRasterPlaneBias(layer.params);
         break;
       case 'aperiodic':
         applyAperiodicBias(layer.params);
