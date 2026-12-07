@@ -68,6 +68,12 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 #### Changed
 - **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
 
+### Noise stacks hide controls with no effect (v1.5.86)
+
+#### Changed
+- **Noise stack Freq on Image.** Freq is no longer hidden for the Image noise type, because it scales the image coordinates. It is labelled "Scale" there. Octaves, Lacunarity and Gain were already visible for Fractal in the Flowfield, Grid, Phylla and Petalis drift racks; the drift test now proves every sampler reads them.
+- **Noise stack.** Every noise stack hides the controls that cannot change the output. Blend Mode is hidden on the first enabled noise (nothing to combine with), except on Flowfield while Base Flow is set. Tile Mode shows for the Image type and for Wavetable, Rainfall, Spiral, Topography and Raster Plane. Tile Padding shows only there. Seed, Pattern Scale, Warp Strength, Cell Scale, Cell Jitter and Step Count show only for the noise types that read them (Facet no longer shows Seed; Radial shows Seed; Triangle shows Pattern Scale). Hidden values keep their saved numbers, and Randomize skips hidden controls. The rule is `Vectura.NoiseRelevance.controlRelevant` in `src/config/noise-relevance.js`; `noise-relevance.js` now loads before `control-defs-data.js`. Guard tests: `noise-control-relevance-drift.test.js`, `noise-stack-control-relevance.test.js`.
+
 ### Isometric Voxel Field shading fix (v1.5.84)
 
 #### Fixed

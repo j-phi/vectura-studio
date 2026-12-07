@@ -197,26 +197,16 @@
     { value: 'noisy', label: 'Noisy' },
   ];
 
-  const WAVE_PATTERN_TYPES = [
-    'stripes',
-    'marble',
-    'checker',
-    'zigzag',
-    'ripple',
-    'spiral',
-    'crosshatch',
-    'pulse',
-    'swirl',
-    'radial',
-    'weave',
-    'moire',
-    'sawtooth',
-    'dunes',
-  ];
-  const WAVE_CELL_TYPES = ['cellular', 'voronoi', 'crackle'];
-  const WAVE_STEP_TYPES = ['steps', 'facet'];
+  // The per-type key groups live in src/config/noise-relevance.js (single source; it loads before this file).
+  // These aliases keep the old exports. The showIf rules below call typeUsesKey, never a local list.
+  const NOISE_REL = (typeof window !== 'undefined' && window.Vectura && window.Vectura.NoiseRelevance) || null;
+  const noiseGroup = (key) => ((NOISE_REL && NOISE_REL.TYPE_KEY_GROUPS && NOISE_REL.TYPE_KEY_GROUPS[key]) || []).slice();
+  const typeUsesKey = (key, type) => (NOISE_REL ? NOISE_REL.typeUsesKey(key, type) : true);
+  const WAVE_PATTERN_TYPES = ((NOISE_REL && NOISE_REL.PATTERN_TYPES) || []).slice();
+  const WAVE_CELL_TYPES = noiseGroup('cellularScale');
+  const WAVE_STEP_TYPES = noiseGroup('stepsCount');
   const WAVE_WARP_TYPES = ['warp', 'domain'];
-  const WAVE_SEEDED_TYPES = ['steps', 'value', 'perlin', 'facet'];
+  const WAVE_SEEDED_TYPES = noiseGroup('seed');
 
   const WAVE_NOISE_BLEND_OPTIONS = [
     { value: 'add', label: 'Additive' },
@@ -636,7 +626,9 @@
       max: 12.0,
       step: 0.1,
       infoKey: 'wavetable.freq',
-      showIf: (n) => n.type !== 'image',
+      // Freq scales the sample coordinates for every type, image included (sampleScalar), so it always shows.
+      // On an image it is the tiling scale of the picture, so the rack labels it "Scale" there.
+      labelFor: (n) => (n && n.type === 'image' ? 'Scale' : undefined),
     },
     {
       key: 'angle',
@@ -691,7 +683,7 @@
       max: 6,
       step: 0.05,
       infoKey: 'wavetable.noisePatternScale',
-      showIf: (n) => WAVE_PATTERN_TYPES.includes(n.type),
+      showIf: (n) => typeUsesKey('patternScale', n.type),
     },
     {
       key: 'warpStrength',
@@ -701,7 +693,7 @@
       max: 3,
       step: 0.05,
       infoKey: 'wavetable.noiseWarpStrength',
-      showIf: (n) => WAVE_WARP_TYPES.includes(n.type),
+      showIf: (n) => typeUsesKey('warpStrength', n.type),
     },
     {
       key: 'cellularScale',
@@ -711,7 +703,7 @@
       max: 6,
       step: 0.1,
       infoKey: 'wavetable.noiseCellScale',
-      showIf: (n) => WAVE_CELL_TYPES.includes(n.type),
+      showIf: (n) => typeUsesKey('cellularScale', n.type),
     },
     {
       key: 'cellularJitter',
@@ -721,7 +713,7 @@
       max: 1,
       step: 0.05,
       infoKey: 'wavetable.noiseCellJitter',
-      showIf: (n) => WAVE_CELL_TYPES.includes(n.type),
+      showIf: (n) => typeUsesKey('cellularJitter', n.type),
     },
     {
       key: 'stepsCount',
@@ -731,7 +723,7 @@
       max: 16,
       step: 1,
       infoKey: 'wavetable.noiseSteps',
-      showIf: (n) => WAVE_STEP_TYPES.includes(n.type),
+      showIf: (n) => typeUsesKey('stepsCount', n.type),
     },
     {
       key: 'seed',
@@ -741,7 +733,7 @@
       max: 9999,
       step: 1,
       infoKey: 'wavetable.noiseSeed',
-      showIf: (n) => WAVE_SEEDED_TYPES.includes(n.type),
+      showIf: (n) => typeUsesKey('seed', n.type),
     },
     {
       key: 'polygonRadius',
