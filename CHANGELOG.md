@@ -6,6 +6,13 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Start Page cover typefaces (v1.5.82)
+
+#### Fixed
+- **Start Page cover.** The Typeface setting now reaches the letters of the Name in Ink cover. Before, a skin rule set every letter button in the UI sans, so "Serif" (and every other choice) still drew Space Grotesk.
+
+#### Added
+- **Start Page settings > Typeface.** 26 faces in six groups (Sans, Serif, Slab, Display, Script, Mono). The new faces come from the same web-font catalog as the Type tool (Playfair Display, DM Serif Display, Instrument Serif, Fraunces, EB Garamond, Cormorant Garamond, Libre Baskerville, Gloock, Inter, Montserrat, Outfit, Bricolage Grotesque, Zilla Slab, Arvo, Anton, Bebas Neue, Oswald, Abril Fatface, Lobster, Dancing Script, Space Mono, IBM Plex Mono). The cover loads only the chosen face, before it measures the word. If the face does not load in 4 s, the group's system face stands in.
 ### Squiggle Spiral merged into Spiral (v1.5.81)
 
 #### Changed
@@ -55,7 +62,7 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 #### Changed
 - **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
 
-### Isometric Voxel Field shading fix (v1.5.82)
+### Isometric Voxel Field shading fix (v1.5.84)
 
 #### Fixed
 - **Isometric Voxel Field.** One light model. Faces of the same orientation get the same hatch. Cast shadows are exact: they fall on the ground or on the faces under them and are hidden by blocks in front. All shadow uses the shadow hatch, drawn over the face hatch. Edges are drawn only where two surfaces meet.
