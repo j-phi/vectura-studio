@@ -6,6 +6,12 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Iso Voxel fills fast under V8 coverage
+
+#### Fixed
+- **Iso Voxel.** The Contour and Wave shadow-fill cost test and the Randomize roll budget failed on the `main` coverage shards (6.2 s and 2.0 s against 1.5 s). V8 coverage counts every `if`, `?:`, `&&` and `||` block, so the per-cell loops of the Contour fill ran about 8x slower than the same loops with the branches folded into `Math.min`. The chamfer distance passes, the level bucketing and the Wave segment clip are now branch-free, and the grid is seeded with typed-array fills. The Contour roll takes 0.83 s under coverage (was 2.2 s on a local run) and the Wave roll 0.69 s (was 0.80 s). The output is byte-identical.
+- **Tests.** `iso-voxel-randomize-cost` scales its 1500 ms budget by 4x under coverage (6000 ms), the same `isCoverageRun()` rule and ratio as `randomize-never-blank`. Uninstrumented runs keep 1500 ms.
+
 ### Iso Voxel Randomize run 8 slowness
 
 #### Fixed

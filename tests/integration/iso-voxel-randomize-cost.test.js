@@ -7,8 +7,12 @@
  * This pins their CPU cost and the exact geometry digest, so a speed-up cannot change the art.
  */
 const crypto = require('crypto');
-const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
+const { loadVecturaRuntime, isCoverageRun } = require('../helpers/load-vectura-runtime');
 const CASES = require('./fixtures/iso-voxel-randomize-cost-cases.json');
+
+// V8 coverage instrumentation makes these loops several times slower (the same 4x ratio randomize-never-blank
+// uses: 3000 -> 12000), so the coverage shards get a 4x budget. Uninstrumented runs keep 1500 ms.
+const BUDGET_MS = isCoverageRun() ? 6000 : 1500;
 
 const cpuMs = (fn) => {
   const start = process.cpuUsage();
@@ -35,7 +39,7 @@ describe('Iso Voxel heavy Randomize rolls stay cheap', () => {
       const ms = cpuMs(() => app.engine.generate(id));
       const hash = crypto.createHash('md5').update(JSON.stringify(layer.paths.map((p) => Array.from(p, (q) => [q.x, q.y])))).digest('hex');
       expect(hash).toBe(digest);
-      expect(ms).toBeLessThan(1500);
+      expect(ms).toBeLessThan(BUDGET_MS);
     });
   });
 });
