@@ -695,11 +695,9 @@
       const tile = e.target.closest('.algo-tile');
       if (!tile) return;
       const type = tile.dataset.type;
-      if (!S.railOpen) startType(type); else select(type);
-    });
-    list.addEventListener('dblclick', (e) => {
-      const tile = e.target.closest('.algo-tile');
-      if (tile && S.railOpen) startType(tile.dataset.type);
+      // Rail open: the first click previews, the second click of a double click (or a double tap,
+      // which browsers also count in e.detail) starts. Rail collapsed: one click starts.
+      if (!S.railOpen || e.detail >= 2) startType(type); else select(type);
     });
     list.addEventListener('pointerover', (e) => {
       if (e.pointerType !== 'mouse' || !S.railOpen) return;
