@@ -249,6 +249,38 @@
 
   // Traces shorter than minSteps / minLength are discarded, so keep both well under what the
   // layer can actually trace (maxSteps x stepLen). Drawn independently they blanked 37% of runs.
+  // Aperiodic Tiles lays about (page area / tile area) tiles, then a clip shape, a class filter and Drop Tiles remove
+  // most of them. With under ~8 left the layer can draw nothing, so Randomize keeps the expected count up: first by
+  // not dropping tiles, then by shrinking Tile Scale. Rough numbers on purpose (a 240 x 176 mm drawing area).
+  const applyAperiodicBias = (params) => {
+    const AREA = 240 * 176;
+    const edge = Number.isFinite(params.tileScale) ? params.tileScale : 14;
+    const shape = params.clipShape && params.clipShape !== 'page';
+    const r = ((Number.isFinite(params.clipSize) ? params.clipSize : 90) / 100) * 88;
+    const frac = shape ? Math.min(1, (Math.PI * r * r) / AREA) : 1;
+    const cls = params.showClasses === 'large' || params.showClasses === 'small' ? 0.5 : 1;
+    const visible = (e) => (AREA / (e * e * 0.9)) * frac * cls;
+    const drop = Number.isFinite(params.dropChance) ? params.dropChance / 100 : 0;
+    if (visible(edge) * (1 - drop) < 8 && drop > 0) params.dropChance = 0;
+    if (visible(edge) < 8) params.tileScale = Math.max(2, Math.sqrt((AREA * frac * cls) / (8 * 0.9)));
+  };
+
+  // Bars draw about Rows x Columns x Sides walls. 31 x 34 heptagons (7378) took 2.3 s here and 4.4 s on a CI runner,
+  // over the 3 s budget. Keep the product near 3500 by shrinking the grid (Rows and Columns together).
+  const RASTER_BARS_WALL_BUDGET = 3500;
+  const applyRasterPlaneBias = (params) => {
+    if (params.mode !== 'bars') return;
+    const rows = Number.isFinite(params.barRows) ? params.barRows : 0;
+    const cols = Number.isFinite(params.barColumns) ? params.barColumns : 0;
+    const sides = Math.max(4, Number.isFinite(params.barSides) ? params.barSides : 4);
+    const walls = rows * cols * sides;
+    if (!rows || !cols || walls <= RASTER_BARS_WALL_BUDGET) return;
+    const k = Math.sqrt(RASTER_BARS_WALL_BUDGET / walls);
+    params.barRows = Math.max(2, Math.floor(rows * k));
+    params.barColumns = Math.max(2, Math.floor(cols * k));
+  };
+
+  const FLOWFIELD_SAMPLE_BUDGET = 350000;
   const applyFlowfieldBias = (params) => {
     const maxSteps = Number.isFinite(params.maxSteps) ? params.maxSteps : 200;
     const stepLen = Number.isFinite(params.stepLen) ? params.stepLen : 4;
@@ -265,6 +297,13 @@
       params.minSteps = Math.max(2, Math.min(params.minSteps, Math.floor(60 / stepLen)));
     }
     if (Number.isFinite(params.minLength)) params.minLength = Math.min(params.minLength, 60);
+    // Work is about Density x Max Steps field samples, and Curl takes four per step. A Crackle stack at
+    // 1100 x 210 in Curl mode took ~6 s. Lower Density (not Max Steps, which sets the look) to keep it near 2 s.
+    const curl = params.flowMode === 'curl' || (params.flowMode === undefined && params.noiseType === 'curl');
+    if (Number.isFinite(params.density)) {
+      const cap = Math.max(50, Math.floor(FLOWFIELD_SAMPLE_BUDGET / (Math.max(1, maxSteps) * (curl ? 4 : 1))));
+      params.density = Math.min(params.density, cap);
+    }
   };
 
   // The faces / edges / vertices toggles are the whole drawing: all three off is a blank layer.
@@ -376,6 +415,12 @@
     switch (layer.type) {
       case 'flowfield':
         applyFlowfieldBias(layer.params);
+        break;
+      case 'rasterPlane':
+        applyRasterPlaneBias(layer.params);
+        break;
+      case 'aperiodic':
+        applyAperiodicBias(layer.params);
         break;
       case 'polyhedron':
         applyPolyhedronBias(layer.params);

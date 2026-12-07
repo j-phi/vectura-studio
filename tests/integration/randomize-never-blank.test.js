@@ -136,7 +136,7 @@ describe('Randomize never gives blank, NaN or slow output', () => {
       }
     }
     if (soft.length) console.warn(`Randomize soft failures (depend on other units):\n${soft.join('\n')}`);
-    expect(failures).toEqual([]);
+    expect(failures, failures.join('\n')).toEqual([]);
   }, 600000);
 
   test('F4: recenterLayerIfNeeded does not regenerate when the layer is already on the paper', () => {
