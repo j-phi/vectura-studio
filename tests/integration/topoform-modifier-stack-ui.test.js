@@ -59,6 +59,22 @@ describe('Topoform modifier stack panel', () => {
     expect(document.querySelector('#dynamic-controls .noise-list:not(.mm-list):not(.fx-noise-list)')).toBeNull();
   });
 
+  test('Twist shows Ring radius only in ring mode (schema showIf)', () => {
+    mount();
+    addType('twist');
+    const labels = () => [...cardOf('twist').querySelectorAll('.noise-control .control-label')].map((n) => n.textContent.trim());
+    expect(labels()).not.toContain('Ring radius (0 = auto)');
+    const sel = cardOf('twist').querySelector('select[aria-label="Mode"]');
+    sel.value = 'ring';
+    sel.dispatchEvent(new window.Event('change', { bubbles: true }));
+    expect(stack()[0].mode).toBe('ring');
+    expect(labels()).toContain('Ring radius (0 = auto)');
+    const sel2 = cardOf('twist').querySelector('select[aria-label="Mode"]');
+    sel2.value = 'linear';
+    sel2.dispatchEvent(new window.Event('change', { bubbles: true }));
+    expect(labels()).not.toContain('Ring radius (0 = auto)');
+  });
+
   test('adds every modifier type through the menu, normalized with fresh ids', () => {
     mount();
     const labels = [...(list().querySelector('.mm-add-menu')?.querySelectorAll('.mm-add-type') || [])].map((b) => b.textContent.trim());

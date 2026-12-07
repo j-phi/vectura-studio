@@ -3459,7 +3459,7 @@
             value: mod[spec.id],
             ariaLabel: spec.label,
             disabled: mod.enabled === false,
-            onChange: (v) => edit(mod.id, (m) => { m[spec.id] = v; }),
+            onChange: (v) => edit(mod.id, (m) => { m[spec.id] = v; }, { rebuild: true }), // another row may depend on this value (showIf)
           });
           return control;
         };
@@ -3511,6 +3511,7 @@
           controls.className = 'noise-controls';
           schema.params.forEach((spec) => {
             if (spec.type === 'noises') return; // the shared Displace Noise rack below owns the rows
+            if (spec.showIf && !Object.keys(spec.showIf).every((k) => [].concat(spec.showIf[k]).includes(mod[k]))) return;
             if (spec.type === 'select') {
               controls.appendChild(selectRow(mod, spec));
             } else if (spec.type === 'vec3') {

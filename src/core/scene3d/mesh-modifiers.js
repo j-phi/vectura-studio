@@ -38,7 +38,7 @@
 
   // ── Schema (UI-facing) ──
   const axisParam = (def = 'y') => ({ id: 'axis', label: 'Axis', type: 'select', options: AXES, default: def });
-  const num = (id, label, min, max, step, def) => ({ id, label, type: 'number', min, max, step, default: def });
+  const num = (id, label, min, max, step, def, extra = {}) => ({ id, label, type: 'number', min, max, step, default: def, ...extra });
   const MODIFIER_TYPES = Object.freeze([
     {
       type: 'displace',
@@ -67,7 +67,8 @@
         axisParam('y'),
         num('angle', 'Angle (deg)', -7200, 7200, 1, 90),
         { id: 'mode', label: 'Mode', type: 'select', options: ['linear', 'ring'], default: 'linear' },
-        num('ringRadius', 'Ring radius (0 = auto)', 0, 1000, 0.1, 0),
+        // showIf: { <otherParamId>: <value | [values]> } hides the row unless the modifier matches (the panel rebuilds on a select change).
+        num('ringRadius', 'Ring radius (0 = auto)', 0, 1000, 0.1, 0, { showIf: { mode: 'ring' } }),
       ],
     },
     {
