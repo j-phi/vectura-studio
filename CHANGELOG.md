@@ -6,6 +6,13 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Start Page cover typefaces (v1.5.84)
+
+#### Fixed
+- **Start Page cover.** The Typeface setting now reaches the letters of the Name in Ink cover. Before, a skin rule set every letter button in the UI sans, so "Serif" (and every other choice) still drew Space Grotesk.
+
+#### Added
+- **Start Page settings > Typeface.** 26 faces in six groups (Sans, Serif, Slab, Display, Script, Mono). The new faces come from the same web-font catalog as the Type tool (Playfair Display, DM Serif Display, Instrument Serif, Fraunces, EB Garamond, Cormorant Garamond, Libre Baskerville, Gloock, Inter, Montserrat, Outfit, Bricolage Grotesque, Zilla Slab, Arvo, Anton, Bebas Neue, Oswald, Abril Fatface, Lobster, Dancing Script, Space Mono, IBM Plex Mono). The cover loads only the chosen face, before it measures the word. If the face does not load in 4 s, the group's system face stands in.
 ### Squiggle Spiral merged into Spiral (v1.5.81)
 
 #### Changed
@@ -17,7 +24,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Squiggle Spiral layer type.** Old `.vectura` files (format 5 and older) open as Spiral layers, and saved or imported user presets move to Spiral. The file format is now version 6. The Wobble control has no Spiral equivalent and is dropped; only the Rose Zigzag preset used it.
 - **Squiggle noise.** The squiggle reads the shared Noise Rack, not a private noise field.
 
-### Pendula and Lissajous merged into Harmonograph (v1.5.82)
+### Pendula and Lissajous merged into Harmonograph (v1.5.84)
 
 #### Changed
 - **Harmonograph.** Harmonograph now has everything Pendula and Lissajous had. The panel adds a Machine select (Lateral or Pintograph), the Motion Rack (LFOs and macros) above the Virtual Plotter, and Close Lines (trims the loose tails at the first crossings). The Plot range in the Virtual Plotter replaces Lissajous Truncate Start and Truncate End.

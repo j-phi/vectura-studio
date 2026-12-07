@@ -42,6 +42,25 @@ describe('cover type preference', () => {
     expect(SP.ADMIN.lockCoverType).toBe(true);
     expect(SP.coverType({ coverFont: 'serif', coverScale: 50 })).toMatchObject({ id: 'mono', scale: 90 });
   });
+  it('offers the Type tool web faces, grouped, with a real generic per group', () => {
+    const SP = load();
+    const F = SP.COVER_FONTS;
+    expect(F.length).toBeGreaterThanOrEqual(18);
+    expect(new Set(F.map((f) => f.id)).size).toBe(F.length);
+    const GENERIC = { Sans: 'sans-serif', Serif: 'serif', Slab: 'serif', Display: 'sans-serif', Script: 'cursive', Mono: 'monospace' };
+    F.forEach((f) => {
+      expect(Object.keys(GENERIC)).toContain(f.group);
+      expect(f.css.trim().endsWith(GENERIC[f.group])).toBe(true);
+      if (f.slug) {
+        expect(f.slug).toMatch(/^[a-z0-9-]+$/);
+        expect(f.css.startsWith(`"${f.family}"`)).toBe(true);
+      }
+    });
+    // "Serif" is a serif typeface, never a sans fallback
+    expect(F.find((f) => f.id === 'serif')).toMatchObject({ group: 'Serif' });
+    expect(F.filter((f) => f.group === 'Serif').length).toBeGreaterThanOrEqual(4);
+    expect(SP.coverType({ coverFont: 'playfair' })).toMatchObject({ id: 'playfair', slug: 'playfair-display' });
+  });
   it('ignores a malformed admin block', () => {
     const SP = load({ coverFont: 'nope', coverScale: 'big', lockCoverType: 'yes' });
     expect(SP.ADMIN).toMatchObject({ coverFont: 'grotesk', coverScale: 100, lockCoverType: false });
