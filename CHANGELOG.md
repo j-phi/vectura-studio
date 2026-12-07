@@ -6,7 +6,13 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Start Page cover typefaces (v1.5.84)
+### Spirograph fix (v1.5.84)
+
+#### Fixed
+- **Spirograph Randomize.** Every Randomize result is now a closed curve with a readable period. The generator capped the period at 80 polar loops, so most rolls (36 of 60 seeded) ended in an open tail or a sparse, notched mesh. The period is no longer capped, sampling has a floor per pen turn and per polygon corner (the final step count is capped at 24000, draft 12000), and Randomize picks a gear inside the main shape with a 3 to 40 loop period.
+- **Spirograph.** The "Draft preview" no longer shows lumpy loops with notches and steps on the edges. The draft kept only about 7 samples per pen turn in the Default preset, so the chords cut each loop into a polygon. The draft now keeps at least 12 samples per pen turn. Final renders are unchanged.
+
+### Start Page cover typefaces (v1.5.82)
 
 #### Fixed
 - **Start Page cover.** The Typeface setting now reaches the letters of the Name in Ink cover. Before, a skin rule set every letter button in the UI sans, so "Serif" (and every other choice) still drew Space Grotesk.
@@ -24,7 +30,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Squiggle Spiral layer type.** Old `.vectura` files (format 5 and older) open as Spiral layers, and saved or imported user presets move to Spiral. The file format is now version 6. The Wobble control has no Spiral equivalent and is dropped; only the Rose Zigzag preset used it.
 - **Squiggle noise.** The squiggle reads the shared Noise Rack, not a private noise field.
 
-### Pendula and Lissajous merged into Harmonograph (v1.5.84)
+### Pendula and Lissajous merged into Harmonograph (v1.5.85)
 
 #### Changed
 - **Harmonograph.** Harmonograph now has everything Pendula and Lissajous had. The panel adds a Machine select (Lateral or Pintograph), the Motion Rack (LFOs and macros) above the Virtual Plotter, and Close Lines (trims the loose tails at the first crossings). The Plot range in the Virtual Plotter replaces Lissajous Truncate Start and Truncate End.
