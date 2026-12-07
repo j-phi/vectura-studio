@@ -68,6 +68,17 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 #### Changed
 - **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
 
+### Isometric Voxel Field shading fix (v1.5.84)
+
+#### Fixed
+- **Isometric Voxel Field.** One light model. Faces of the same orientation get the same hatch. Cast shadows are exact: they fall on the ground or on the faces under them and are hidden by blocks in front. All shadow uses the shadow hatch, drawn over the face hatch. Edges are drawn only where two surfaces meet.
+- **Isometric Voxel Field.** Blocks no longer float. Erosion and Band Shift could leave blocks with no support. The new Allow Floating Blocks option (off by default) keeps them. The Eroded Tower and Impossible Cube Field presets turn it on.
+- **Isometric Voxel Field.** Light Direction is now the on-screen direction the light comes from (the dial matches the picture). Light Height has a protractor dial that shows the real angle. Old files with a light direction draw with the light from a different side.
+
+#### Added
+- **Isometric Voxel Field.** Older documents keep their light: the saved world azimuth converts once to the new screen bearing when the file loads.
+- **Isometric Voxel Field.** Per-face spacing, cross-hatch and fill style for top, left, right and shadow. Fill styles come from the shared paint-bucket fill library.
+
 ### Feature punchlist wave 4 (v1.5.77)
 
 Eleven feature lanes and four fix lanes landed: two new effects, Image Trace regions and five new styles, an ink heat map, resumable plots, per-pen speed, a Gallery and Field Guide, nib-sized blackletter faces, a shared Scene 3D hatch, deeper controls on 17 generators, and a control audit.
