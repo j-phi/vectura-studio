@@ -88,21 +88,19 @@ test.describe('ipad-number-keyboard: a number field keeps focus when the keyboar
     test.skip(!IPAD_SIZED(testInfo.project.name), 'iPad-sized projects only: a phone is a phone layout with or without the keyboard');
   });
 
-  test('algorithm slider value box and noise rack value box', async ({ page }, testInfo) => {
-    await boot(page, 'flowfield');
-    const sliders = [
-      ['algorithm slider value box', '#dynamic-controls .slider-val[inputmode="decimal"]'],
-      ['noise rack value box', '[id^="noise-body-"] .slider-val[inputmode="decimal"]'],
-    ];
-    for (const [label, sel] of sliders) {
+  // One test per field: a starved CI runner once spent the whole 60 s budget on the pair (issue 230).
+  for (const [label, sel] of [
+    ['algorithm slider value box', '#dynamic-controls .slider-val[inputmode="decimal"]'],
+    ['noise rack value box', '[id^="noise-body-"] .slider-val[inputmode="decimal"]'],
+  ]) {
+    test(label, async ({ page }, testInfo) => {
+      await boot(page, 'flowfield');
       const original = await markField(page, sel);
       expect(original, `${label}: a visible field exists (${sel})`).not.toBeNull();
       const r = await tapOpenKeyboardAndType(page, testInfo, '37');
       expectKept(r, label, original);
-      await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
-      await page.waitForTimeout(250);
-    }
-  });
+    });
+  }
 
   test('Marbling gesture number field', async ({ page }, testInfo) => {
     await boot(page, 'marbling');
