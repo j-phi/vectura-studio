@@ -69,6 +69,45 @@
     return { pts, sgn: area >= 0 ? 1 : -1, minX, minY, maxX, maxY };
   };
 
+  // Sutherland-Hodgman: the part of convex polygon `subject` (point list) inside convex poly `clip` (makePoly result).
+  // Exact for convex inputs, never throws and costs O(n*m), unlike a general boolean (a lone degenerate cast-shadow
+  // piece made polygon-clipping spin for ~0.7 s and then throw).
+  const convexIntersect = (subject, clip) => {
+    let out = subject;
+    const c = clip.pts;
+    for (let i = 0; i < c.length && out.length; i++) {
+      const a = c[i];
+      const b = c[(i + 1) % c.length];
+      const side = (q) => clip.sgn * ((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x));
+      const next = [];
+      for (let j = 0; j < out.length; j++) {
+        const p0 = out[j];
+        const p1 = out[(j + 1) % out.length];
+        const d0 = side(p0);
+        const d1 = side(p1);
+        if (d0 >= 0) next.push(p0);
+        if ((d0 >= 0) !== (d1 >= 0)) {
+          const t = d0 / (d0 - d1);
+          next.push({ x: p0.x + (p1.x - p0.x) * t, y: p0.y + (p1.y - p0.y) * t });
+        }
+      }
+      out = next;
+    }
+    return out.length >= 3 ? out : [];
+  };
+
+  const snapRing = (pts) => {
+    const out = [];
+    pts.forEach((q) => {
+      const x = Math.round(q.x * 1e4) / 1e4;
+      const y = Math.round(q.y * 1e4) / 1e4;
+      const last = out[out.length - 1];
+      if (!last || last.x !== x || last.y !== y) out.push({ x, y });
+    });
+    while (out.length > 1 && out[0].x === out[out.length - 1].x && out[0].y === out[out.length - 1].y) out.pop();
+    return out;
+  };
+
   // Cyrus-Beck on the line o + s*d (unit d). Returns [s0, s1] or null. tol > 0 shrinks the polygon inward.
   const clipS = (ox, oy, dx, dy, poly, s0, s1, tol) => {
     const pts = poly.pts;
@@ -1009,8 +1048,15 @@
           } else if (!job.pieces) {
             add(on, ringsToMP(latticeRings(job.ents)));
           } else {
-            const faceMP = PC.union(...job.region.map(polyMP));
-            add(on, PC.intersection(faceMP, PC.union(...job.pieces.map(polyMP))));
+            // Pieces are convex and a face region is one or two convex triangles: clip piece by piece (robust, cheap),
+            // then union the clipped parts of this face only.
+            const parts = [];
+            job.pieces.forEach((piece) => job.region.forEach((tri) => {
+              // Snap to 1e-4 mm so shared and near-shared edges coincide exactly (float slivers make the sweep line spin).
+              const part = snapRing(convexIntersect(piece.pts, tri));
+              if (part.length >= 3 && makePoly(part).sgn !== 0) parts.push(polyMP({ pts: part }));
+            }));
+            if (parts.length) add(on, PC.union(...parts));
           }
         } catch (err) {
           addLoose(on, on === 'ground' ? job.region.map((q) => q.pts) : job.pieces ? job.pieces.map((q) => q.pts) : latticeRings(job.ents));
