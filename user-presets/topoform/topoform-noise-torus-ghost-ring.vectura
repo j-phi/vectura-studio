@@ -1,0 +1,59 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Ghost Ring",
+  "meta": {
+    "presetId": "topoform-noise-torus-ghost-ring",
+    "group": "Noise Torus",
+    "system": "topoform",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "topoform",
+      "params": {
+        "label": "Topoform",
+        "is3d": true,
+        "preset": "topoform-noise-torus-ghost-ring",
+        "sourceMode": "torus",
+        "renderMode": "rings",
+        "ringFamily": "u",
+        "ringStride": 2,
+        "primitiveDetail": 60,
+        "primitiveScaleX": 73.8,
+        "primitiveScaleY": 51.01,
+        "primitiveScaleZ": 51.01,
+        "hiddenLineMode": "backface",
+        "depthBias": 1.71,
+        "contourVisibility": "fullContour",
+        "showOutline": false,
+        "emphasizeOutline": false,
+        "projection": "orthographic",
+        "showCreases": false,
+        "hatchEnable": false,
+        "sceneLighting": false,
+        "specularHighlight": false,
+        "depthCue": "off",
+        "simplifyMesh": 0,
+        "contourSmoothing": 0,
+        "planeRotate": 0,
+        "planeTilt": 0,
+        "yaw": 15.5,
+        "pitch": -14.48,
+        "roll": 23.97,
+        "seed": 9,
+        "meshModifiers": [
+          {
+            "id": "displace-1",
+            "enabled": true,
+            "type": "displace",
+            "amount": 8.57,
+            "scale": 0.05601,
+            "seed": 0,
+            "noises": []
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -21570,6 +21570,32 @@ body.touch-ui #right-pane .paper-custom-bar > .paper-texture-btn { flex: 1 1 aut
 /* Ink sheet (opened from a pen's ink button): row labels and readouts at the parameter panel's text size on touch. */
 body.touch-ui .ink-pop :is(.ink-row-label, .ink-slider-value, .ink-speed-unit, .ink-speed-mms, .ink-note) { font-size: var(--font-size-sm); }
 /* end pen-menu-ipad */
+/* w5-e4: Topoform Modifiers (meshModifierList). Add menu = a wrapping row of small type buttons; the up/down buttons
+ * sit in the shared .noise-actions row, so a card header keeps the title, two arrows, the switch and the bin on one line. */
+[data-ui-skin] .mm-list { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+[data-ui-skin] .mm-list .noise-list-header { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-sm); margin-bottom: var(--spacing-xs); }
+[data-ui-skin] .mm-add {
+  height: 26px; padding: 0 var(--spacing-sm); background: none; border: 1px solid var(--ui-border);
+  border-radius: var(--radius-sm); color: var(--ui-accent); font-size: var(--font-size-xs); font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+}
+[data-ui-skin] .mm-add:hover { background: var(--ui-ctrl); border-color: var(--ui-accent); }
+@media (pointer: coarse) { [data-ui-skin] #left-pane .mm-add { min-height: var(--touch-target-min); box-sizing: border-box; } }
+[data-ui-skin] .mm-add-menu { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); margin: 0 0 var(--spacing-sm); }
+[data-ui-skin] .mm-add-menu[hidden] { display: none; }
+[data-ui-skin] .mm-add-type {
+  font-size: var(--font-size-sm); padding: 3px 8px; border: 1px solid var(--ui-border); background: transparent;
+  color: var(--ui-accent); cursor: pointer;
+}
+[data-ui-skin] .mm-add-type:hover { background: var(--ui-border); }
+[data-ui-skin] .mm-move {
+  min-width: 22px; height: 22px; line-height: 1; border: 1px solid var(--ui-border); background: transparent;
+  color: var(--ui-text, inherit); cursor: pointer; padding: 0;
+}
+[data-ui-skin] .mm-move:hover:not(:disabled) { background: var(--ui-border); }
+[data-ui-skin] .mm-move:disabled { opacity: 0.3; cursor: default; }
+body.touch-ui .mm-add-type, body.touch-ui .mm-move { min-height: var(--touch-target-min, 44px); min-width: var(--touch-target-min, 44px); }
+/* end w5-e4 */
 
 /* Point Waves source list (noise rack): one collapsible card per source. */
 [data-ui-skin] .noise-control--pw-sources { gap: var(--spacing-xs); }

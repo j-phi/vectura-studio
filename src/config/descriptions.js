@@ -63,8 +63,6 @@
     /* w3-gen-a */
     reactionDiffusion:
       'A Gray-Scott two-chemical growth simulation. Seeds inside a circle, rectangle or page margin grow into coral, maze, spots or dividing cells. Iterations picks the moment to keep, and the output is the contour line of the pattern. Heavy runs go to a background worker.',
-    noiseTorus:
-      'A lumpy donut drawn as a stack of rings, rotated in 3D with the hidden back removed. Radii, ring count, noise amount and rotation shape it; the Noise Rack stack makes the lumps.',
     /* end w3-gen-a */
     phylla:
       'Arranges points in a spiral pattern based on the golden angle, with stacked Noise Rack fields adding controlled organic drift.',
@@ -106,7 +104,7 @@
     polyhedron:
       'Draws polyhedral (or imported STL) face bands, edges, and vertex rings with front-face culling, opaque pruning, dashed hidden-line styling, and orthographic or perspective projection.',
     topoform:
-      'Builds primitive 3D meshes — sphere, torus, cube, cone, ellipsoid, cylinder, capsule, pyramid, superellipsoid, torus knot, or an imported STL — and renders them as projected wireframes or plane-sliced topographic contours, with curve smoothing and orthographic or perspective view.',
+      'Builds primitive 3D meshes — sphere, torus, cube, cone, ellipsoid, cylinder, capsule, pyramid, superellipsoid, torus knot, or an imported STL — and renders them as projected wireframes, plane-sliced topographic contours, or ring lines that follow the surface grid (cube and STL fall back to contours), with curve smoothing and orthographic or perspective view. A Modifiers stack (Noise Displace, Lobes, Twist, Bend, Taper, Transform) deforms the mesh before it is drawn.',
     scene3d:
       'A 3D scene turned into plotter-ready line art. Add shapes, a light and a ground, pose the camera, and the scene draws clean outlines with hidden lines removed: silhouette, boundary and crease edges plus hatching, each assignable to its own pen.',
     object3d:

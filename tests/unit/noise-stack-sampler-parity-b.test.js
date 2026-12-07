@@ -7,7 +7,7 @@
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 const { createParity, checkCases } = require('../helpers/noise-stack-parity');
 
-const TYPES = ['flowfield', 'grid', 'phylla', 'cellMosaic', 'diffGrowth', 'isoVoxel', 'noiseTorus', 'radialRays', 'scaleTess', 'truchet', 'petalisDesigner', 'imageNoiseField'];
+const TYPES = ['flowfield', 'grid', 'phylla', 'cellMosaic', 'diffGrowth', 'isoVoxel', 'radialRays', 'scaleTess', 'truchet', 'petalisDesigner', 'imageNoiseField'];
 
 describe('noise stack sampler parity (b)', () => {
   let rt;

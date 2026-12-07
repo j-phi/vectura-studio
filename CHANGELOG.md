@@ -6,6 +6,17 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Topoform modifiers (team E4)
+
+#### Changed
+- **Noise Torus is now Topoform.** The Noise Torus generator is removed. Its five presets (Ghost Ring, Lobed Weave, Lumpy Donut, Parallel Bagel, Twisted Ribbon) are Topoform presets in the group Noise Torus: a torus drawn as Ring Lines, deformed by Noise Displace, Lobes, a Transform scale (tube flatness) and a ring Twist. Each one stays close to the old drawing (mean nearest-point distance 0.2 to 0.6 percent of the drawing diagonal; the noise field differs, so the lumps are not identical). Hidden Back = Show becomes Hidden Lines = Backface with Full Contour, so the back rings draw dashed.
+- **Files.** The file format is now version 9. A Noise Torus layer in an older file opens as a Topoform layer with the same look; its Noise Rack rows and layer transform carry over. Saved Noise Torus user presets and preset bundles move to Topoform. `Vectura.LEGACY_TYPE_MAP` names the replacement.
+- **Topoform.** Ring Lines under Hidden Lines = Remove or Dash now draw each visible run of a ring as one polyline, not one path per mesh segment (a Lumpy Donut: 2,500 paths down to 116). The shape is the same.
+
+#### Added
+- **Topoform.** A Modifiers section holds the mesh modifier stack: Noise Displace, Lobes, Twist, Bend, Taper and Transform. Add, switch off, reorder (arrows) and remove each one; every row shows its own sliders. Each edit is one undo step.
+- **Topoform.** Noise Displace uses the shared Noise Rack, shown as a Displace Noise stack when a Noise Displace modifier is on. A modifier with its own noises (future Scene 3D hosts) uses them; otherwise it uses the layer's noises.
+
 ### Wave Interference merged into Topo (v1.5.89)
 
 #### Added

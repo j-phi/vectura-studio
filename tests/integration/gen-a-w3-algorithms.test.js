@@ -1,6 +1,6 @@
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
-describe('Reaction Diffusion and Noise Torus in the app (w3 gen-a)', () => {
+describe('Reaction Diffusion in the app (w3 gen-a)', () => {
   let runtime;
   let app;
   beforeAll(async () => {
@@ -12,7 +12,7 @@ describe('Reaction Diffusion and Noise Torus in the app (w3 gen-a)', () => {
   });
   afterAll(() => { runtime?.cleanup?.(); runtime = null; });
 
-  const TYPES = [['reactionDiffusion', 'Reaction Diffusion'], ['noiseTorus', 'Noise Torus']];
+  const TYPES = [['reactionDiffusion', 'Reaction Diffusion']];
 
   test.each(TYPES)('%s is in the menu, has a palette color and is a heavy (Live/Generate) algorithm', (type, label) => {
     const { document, Vectura } = runtime.window;
@@ -43,15 +43,11 @@ describe('Reaction Diffusion and Noise Torus in the app (w3 gen-a)', () => {
     });
   });
 
-  test('reactionDiffusion draws closed contour loops; noiseTorus draws more than one ring path', () => {
+  test('reactionDiffusion draws closed contour loops', () => {
     const rdId = app.engine.addLayer('reactionDiffusion');
     const rd = app.engine.layers.find((l) => l.id === rdId);
     app.engine.generate(rd.id);
     expect(rd.paths.length).toBeGreaterThan(1);
-    const torusId = app.engine.addLayer('noiseTorus');
-    const torus = app.engine.layers.find((l) => l.id === torusId);
-    app.engine.generate(torus.id);
-    expect(torus.paths.length).toBeGreaterThan(10);
   });
 
   test.each(TYPES)('every %s control def key exists in the defaults', (type) => {

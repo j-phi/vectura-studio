@@ -736,7 +736,6 @@
     "tests/unit/noise-stack-sampler-parity-a.test.js": 23.432,
     "tests/unit/noise-stack-sampler-parity-b.test.js": 58.981,
     "tests/unit/noise-stack-sampler.test.js": 0.043,
-    "tests/unit/noise-torus.test.js": 2.139,
     "tests/unit/obj-import.test.js": 0.897,
     "tests/unit/object3d-boolean-group.test.js": 2.591,
     "tests/unit/open-multiple-vectura.test.js": 0.637,

@@ -248,5 +248,20 @@
       description: 'Adds a second set of hatch lines, at a right angle, on the darkest faces. Only when Lambert Hatching is on.',
       illustrate: false,
     },
+    'topoform.ringFamily': {
+      title: 'Ring Family',
+      description: 'Picks which set of rings to draw. Around the tube (u) and Around the loop (v) give one set each. Both draws the two sets as a woven grid. Only for Ring Lines.',
+      illustrate: false,
+    },
+    'topoform.ringStride': {
+      title: 'Ring Stride',
+      description: 'Draws every Nth ring and skips the rest. 1 draws all rings. Only for Ring Lines.',
+      illustrate: false,
+    },
+    'topoform.modifiers': {
+      title: 'Modifier Stack',
+      description: 'Deforms the mesh before it is drawn. Add Noise Displace, Lobes, Twist, Bend, Taper or Transform. They run from top to bottom, so the order matters. Use the arrows to reorder, the switch to turn one off and the bin to remove it. Noise Displace pushes the surface along its normals with the Displace Noise stack.',
+      illustrate: false,
+    },
   });
 })();
