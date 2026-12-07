@@ -12,6 +12,17 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Iso Voxel.** The Contour and Wave shadow-fill cost test and the Randomize roll budget failed on the `main` coverage shards (6.2 s and 2.0 s against 1.5 s). V8 coverage counts every `if`, `?:`, `&&` and `||` block, so the per-cell loops of the Contour fill ran about 8x slower than the same loops with the branches folded into `Math.min`. The chamfer distance passes, the level bucketing and the Wave segment clip are now branch-free, and the grid is seeded with typed-array fills. The Contour roll takes 0.83 s under coverage (was 2.2 s on a local run) and the Wave roll 0.69 s (was 0.80 s). The output is byte-identical.
 - **Tests.** `iso-voxel-randomize-cost` scales its 1500 ms budget by 4x under coverage (6000 ms), the same `isCoverageRun()` rule and ratio as `randomize-never-blank`. Uninstrumented runs keep 1500 ms.
 
+### Algorithm picker pane (v1.5.88)
+
+#### Changed
+- **Start from algorithm.** The button on the empty-sheet card now opens a near-full-window picker instead of a small dropdown. It has a search field, All / 2D / 3D / Image tabs with live counts, a Tags popover (Intent and Traits chips with live counts, OR within a group, AND across groups) and removable tag chips. A Recently used row heads the grid, then one tile grid per category (5 columns, 7 when the preview rail is collapsed). Each tile shows the algorithm's own icon and colour (the same palette as the Add Layer menu, read each time the pane opens), a real render of its default preset, and up to two tags.
+- **Preview rail.** Click a tile to preview, double-click or Start to add the layer. The rail shows a large preview, the real description, a "Good for" line, all tags and up to three Starter looks. Starter looks are real saved presets: a click adds the layer from that preset, in one undo step. Collapse the rail (Preview button or the strip) and one click starts. Under 1000 px wide the rail starts collapsed. Esc closes the Tags popover first, then the pane, and focus returns to the card button.
+- **Add path.** Add Layer > Algorithm Layer and the pane share one function, `ui.addAlgorithmLayer(type, { presetId })`.
+
+#### Added
+- **Config.** `src/config/algorithm-tags.js`: one intent and one or two traits plus a "Good for" line for every visible algorithm. A unit test fails when a new algorithm is left untagged. `SETTINGS.recentAlgorithms` (max 5) keeps the Recently used row.
+- **Tests.** Unit tests for tags, filtering, starter looks and live colours. The `start-from-algorithm` e2e spec now drives the pane, including geometry checks for the centred Preview label and Start button text.
+
 ### Iso Voxel Randomize run 8 slowness
 
 #### Fixed
