@@ -10,7 +10,7 @@ const cards = (page) => page.evaluate(() => Array.from(document.querySelectorAll
 const layerRows = (page, id) => page.evaluate((i) => Array.from(document.querySelectorAll(`#layer-list [data-drop-layer="${i}"].l6-fxr`)).map((r) => r.dataset.type), id);
 const meta = (page, i) => page.locator('#left-section-effects .vx-row[data-fx-type]').nth(i).locator('.vx-row-meta');
 
-const openLissajous = async (page) => {
+const openHarmonograph = async (page) => {
   const ids = await boot(page);
   await rowOf(page, ids.a).locator('.lvl-name').click();
   await page.click('#fx-tab-effects');
@@ -23,7 +23,7 @@ for (const vp of VIEWPORTS) {
     test.use({ viewport: { width: vp.width, height: vp.height } });
 
     test('12. drag the Clip card above Ripple: card order and Layers rows both read Clip, Ripple, Mirror; d changes only once Clip is enabled', async ({ page }) => {
-      const { a } = await openLissajous(page);
+      const { a } = await openHarmonograph(page);
       // Clip is off, so reordering it changes the order but not the output.
       const off = await sig(page, a);
       const g = await center(meta(page, 1));
@@ -57,7 +57,7 @@ for (const vp of VIEWPORTS) {
 
     test('13. reorder while the pane scrolls: auto-scroll engages and the last card lands at index 0', async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: 560 });
-      const { a } = await openLissajous(page);
+      const { a } = await openHarmonograph(page);
       for (const label of ['Jitter', 'Twist', 'Taper', 'Noise displace']) {
         await page.click('#left-section-effects .vx-stack-add');
         await page.click(`.fx-add-item:text-is("${label}")`);
@@ -85,7 +85,7 @@ for (const vp of VIEWPORTS) {
     });
 
     test('14. Alt+ArrowDown on the Ripple card: Ripple second, focus stays, no nudge; Backspace deletes the effect, not the layer', async ({ page }) => {
-      const { a } = await openLissajous(page);
+      const { a } = await openHarmonograph(page);
       const pos = await page.evaluate((i) => { const p = window.app.engine.getLayerById(i).params; return [p.posX, p.posY]; }, a);
       const n = await page.evaluate(() => window.app.engine.layers.length);
       await page.locator('#left-section-effects .vx-row[data-fx-type="ripple"]').focus();
@@ -102,7 +102,7 @@ for (const vp of VIEWPORTS) {
     });
 
     test('14b. the same keyboard reorder works from a Layers effect row (Alt+ArrowDown), views stay synced', async ({ page }) => {
-      const { a } = await openLissajous(page);
+      const { a } = await openHarmonograph(page);
       await fxRow(page, a, 'ripple').focus();
       await page.keyboard.press('Alt+ArrowDown');
       await expect.poll(() => types(page, a)).toEqual(['clip', 'ripple', 'mirror']);

@@ -138,7 +138,7 @@ describe('History entries for pen drags and regen()', () => {
   describe('regen() history control', () => {
     test('app.regen() with default args does NOT push history (preserves convention)', () => {
       const app = window.app;
-      app.engine.addLayer('lissajous');
+      app.engine.addLayer('harmonograph');
       const before = app.history.length;
       app.regen();
       expect(app.history.length).toBe(before);
@@ -146,7 +146,7 @@ describe('History entries for pen drags and regen()', () => {
 
     test('app.regen({ pushHistory: true }) pushes exactly one history entry', () => {
       const app = window.app;
-      app.engine.addLayer('lissajous');
+      app.engine.addLayer('harmonograph');
       const before = app.history.length;
       app.regen({ pushHistory: true });
       expect(app.history.length).toBe(before + 1);

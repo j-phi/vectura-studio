@@ -147,7 +147,7 @@ describe('effects time-sliced release', () => {
 
     test('small layers decline (the caller then runs the synchronous pass)', () => {
       const engine = new V.VectorEngine();
-      const id = engine.addLayer('lissajous');
+      const id = engine.addLayer('harmonograph');
       const layer = engine.layers.find((l) => l.id === id);
       engine.generate(id);
       layer.effects = [mk('ripple')];

@@ -1,4 +1,4 @@
-// layer-effects W5 (POL): the last legacy angle dials (Pendula / Harmonograph pendulum Phase X/Y, Petalis
+// layer-effects W5 (POL): the last legacy angle dials (Harmonograph pendulum Phase X/Y, Petalis
 // shading Hatch Angle) are the shared DialSlider. Same saved keys and values, one undo per commit, the
 // pendulum card's linked views (mini trace, pads) still refresh, disabled cards stay inert.
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
@@ -29,7 +29,7 @@ describe('pendulum and petalis shading angles are the shared DialSlider', () => 
     return state;
   };
 
-  for (const type of ['pendula', 'harmonograph']) {
+  for (const type of ['harmonograph']) {
     test(`${type}: pendulum Phase X / Phase Y are compass DialSliders; no legacy dial remains`, async () => {
       await setup(type);
       const card = document.querySelector('#dynamic-controls .pendulum-card');
@@ -48,7 +48,7 @@ describe('pendulum and petalis shading angles are the shared DialSlider', () => 
   }
 
   test('pendulum Phase X commits one undoable value under the same key and refreshes the linked phase pad', async () => {
-    await setup('pendula');
+    await setup('harmonograph');
     const pend = layer().params.pendulums[0];
     const before = pend.phaseX;
     const card = document.querySelector('#dynamic-controls .pendulum-card');
@@ -70,7 +70,7 @@ describe('pendulum and petalis shading angles are the shared DialSlider', () => 
   });
 
   test('a disabled pendulum keeps its Phase dials inert', async () => {
-    await setup('pendula');
+    await setup('harmonograph');
     layer().params.pendulums[0].enabled = false;
     app.ui.buildControls();
     const card = document.querySelector('#dynamic-controls .pendulum-card');

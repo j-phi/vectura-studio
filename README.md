@@ -73,7 +73,7 @@ Try the sample files in [`examples/`](examples/) (`.vectura` documents) via **Fi
 | Family | Algorithms |
 | --- | --- |
 | **Fields and flow** | Flowfield, Boids, Attractors, Hyphae, Phylla, Rainfall, Differential Growth, Marbling, Reaction Diffusion, Plants & L-Systems |
-| **Curves and waves** | Lissajous, Harmonograph, Pendula, Spirograph, Spiral, Wavetable, Conformal Grid |
+| **Curves and waves** | Harmonograph (with Lissajous figures, Motion Rack and Pintograph machine), Spirograph, Spiral, Wavetable, Conformal Grid |
 | **Rings, contours and landscapes** | Rings, Topo, Terrain, Horizon, Grid, Radial Rays |
 | **Shapes and patterns** | Petalis, Shape Pack, Pattern, Truchet Tiles, Aperiodic Tiles, Cellular Mosaic, Scale Tessellation, Isometric Voxel Field |
 | **Image and type** | Image Trace (painted regions, paper-aware tone, Reaction texture, Depth Contours, Dither Marks, Flow direction fields, Superformula Marks), Smart Trace, Dotscreen, Weave (wave shapes, spiral), Text (monoline, Google Fonts, JSON stroke fonts, nib-sized blackletter), SVG Distort |

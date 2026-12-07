@@ -41,7 +41,7 @@ for (const vp of VIEWPORTS) {
     }, id);
     const childCount = (page, id) => page.evaluate((i) => window.app.engine.layers.filter((c) => c.parentId === i).length, id);
 
-    test('25. Expand effects on Lissajous (Ripple + Clip): no badge, no effects, the ink is unchanged (split into line layers); Undo restores', async ({ page }) => {
+    test('25. Expand effects on Harmonograph (Ripple + Clip): no badge, no effects, the ink is unchanged (split into line layers); Undo restores', async ({ page }) => {
       const { a } = await boot(page);
       await page.evaluate((i) => {
         const l = window.app.engine.getLayerById(i);
@@ -157,7 +157,7 @@ for (const vp of VIEWPORTS) {
       const s1 = await snap();
       expect(s1.a).not.toBe(s0.a);
       expect(s1.rows).not.toEqual(s0.rows);
-      // 2. paste: Copy effects on Lissajous, Paste effects on Spirograph
+      // 2. paste: Copy effects on Harmonograph, Paste effects on Spirograph
       await rightClick(page, rowOf(page, a).locator('.lvl-name'));
       await cmd(menuEl(page), 'fx-copy-list').click();
       await rightClick(page, rowOf(page, s).locator('.lvl-name'));
@@ -165,7 +165,7 @@ for (const vp of VIEWPORTS) {
       const s2 = await snap();
       expect(s2.s).not.toBe(s1.s);
       expect(s2.rows.length).toBe(6);
-      // 3. reorder: drag the Mirror row above Clip within Lissajous
+      // 3. reorder: drag the Mirror row above Clip within Harmonograph
       const p = await center(fxRow(page, a, 'mirror'));
       await page.mouse.move(p.x, p.y);
       await page.mouse.down();

@@ -214,7 +214,7 @@
     let plotStartInit = clamp(layer?.params?.plotStart ?? 0, 0, 100);
     let plotEndInit = clamp(layer?.params?.plotEnd ?? 100, 0, 100);
     if (plotEndInit < plotStartInit + PLOT_MIN_GAP) plotEndInit = Math.min(100, plotStartInit + PLOT_MIN_GAP);
-    const infoPrefix = layer?.type === 'pendula' ? 'pendula' : 'harmonograph';
+    const infoPrefix = 'harmonograph';
     let drawable = data.path.length > 1;
     const wrapper = document.createElement('div');
     wrapper.className = 'harmonograph-plotter mb-4';

@@ -137,7 +137,7 @@ describe('Start Page P0 review fixes', () => {
       app.engine.addLayer('wavetable');
       await save();
       expect(app.recents.list().length).toBe(1);
-      app.engine.addLayer('lissajous');
+      app.engine.addLayer('harmonograph');
       await save();
       expect(app.recents.list().length).toBe(1);
       await app.newCanvas({ paper: 'A4', confirm: false });
@@ -152,7 +152,7 @@ describe('Start Page P0 review fixes', () => {
       await boot();
       app.engine.addLayer('wavetable');
       const entry = await recordRecent('one.vectura');
-      app.engine.addLayer('lissajous'); // unsaved change
+      app.engine.addLayer('harmonograph'); // unsaved change
       expect(app.isDocumentDirty()).toBe(true);
       const pending = app.recents.open(entry.id);
       await tick();

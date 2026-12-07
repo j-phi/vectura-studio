@@ -20,7 +20,7 @@ const ALL = process.env.PRESET_CORPUS_RT === 'all';
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
 const allIds = presetIdsFor(['attractor', 'boids', 'flowfield', 'grid', 'halftone', 'harmonograph', 'hyphae',
-  'imageWeave', 'lissajous', 'pendula', 'petalisDesigner', 'polyhedron', 'rainfall', 'rasterPlane', 'rings',
+  'imageWeave', 'petalisDesigner', 'polyhedron', 'rainfall', 'rasterPlane', 'rings',
   'shapePack', 'spiral', 'spiralizer', 'spirograph', 'svgDistort', 'terrain', 'text', 'topoform', 'phylla',
   'topo', 'wavetable']);
 
@@ -98,7 +98,7 @@ describe(`Layer Effects x preset corpus (${ALL ? 'every bundled preset' : 'first
 
         // 3. switch the algorithm: effects kept.
         const select = ctx.window.document.getElementById('generator-module');
-        const next = type === 'lissajous' ? 'spirograph' : 'lissajous';
+        const next = type === 'harmonograph' ? 'spirograph' : 'harmonograph';
         select.value = next;
         select.onchange({ target: select });
         layer = layerOf(id);

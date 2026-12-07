@@ -31,7 +31,6 @@
     boids: 'Boids',
     attractor: 'Attractor',
     hyphae: 'Hyphae',
-    lissajous: 'Lissajous',
     stitch: 'Stitch',
     moire: 'Moire',
     /* w3-gen-c */ codeSketch: 'Code', /* end w3-gen-c */
@@ -40,7 +39,6 @@
     aperiodic: 'Aperiodic', /* end w2-gen-a */
     /* w3-gen-a */ reactionDiffusion: 'Reaction Diffusion', noiseTorus: 'Noise Torus', /* end w3-gen-a */
     harmonograph: 'Harmonograph',
-    pendula: 'Pendula',
     wavetable: 'Wavetable',
     rings: 'Rings',
     topo: 'Topo',

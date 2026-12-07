@@ -29,7 +29,7 @@ describe('removed generator: Curve Shape', () => {
 
   test('a document with a curveShape layer opens without throwing; the layer is skipped and reported', () => {
     const engine = new V.VectorEngine();
-    const keepId = engine.addLayer('lissajous');
+    const keepId = engine.addLayer('harmonograph');
     const state = engine.exportState();
     const keep = state.layers.find((l) => l.id === keepId);
     state.layers.push({
@@ -43,7 +43,7 @@ describe('removed generator: Curve Shape', () => {
 
     const fresh = new V.VectorEngine();
     expect(() => fresh.importState(state)).not.toThrow();
-    expect(fresh.layers.map((l) => l.type)).toEqual(['lissajous']);
+    expect(fresh.layers.map((l) => l.type)).toEqual(['harmonograph']);
     expect(fresh.layers.some((l) => l.id === 'legacy-curve-shape')).toBe(false);
     expect(fresh.activeLayerId).toBe(keepId);
     expect(fresh.removedLayersReport).toEqual([{ id: 'legacy-curve-shape', type: 'curveShape', label: 'Curve Shape', name: 'My Star' }]);
@@ -51,7 +51,7 @@ describe('removed generator: Curve Shape', () => {
 
   test('a document without removed types leaves no report', () => {
     const engine = new V.VectorEngine();
-    engine.addLayer('lissajous');
+    engine.addLayer('harmonograph');
     const fresh = new V.VectorEngine();
     fresh.importState(engine.exportState());
     expect(fresh.removedLayersReport).toBeNull();

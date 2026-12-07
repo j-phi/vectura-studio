@@ -9,8 +9,8 @@ const { PROJECTS } = require('./viewports');
 // the on-screen keyboard. The keyboard is a fake window.visualViewport (helpers/text-panel-setup).
 // Finger-only (no mouse). Opens through the real gallery pip so the real preset store is exercised.
 const EVIDENCE = evidenceDir('TUX-049');
-const SEED_ID = 'user-lissajous-tux049';
-const STORE_KEY = 'vectura.user_presets.lissajous';
+const SEED_ID = 'user-harmonograph-tux049';
+const STORE_KEY = 'vectura.user_presets.harmonograph';
 // Desktop (fine pointer, 1600x1000) footer sizes measured on the base before TUX-049.
 // Pre-change desktop footer, recorded on the base. Heights and the box model are exact. Widths follow the label's text, which
 // renders 2-3 px wider on Linux (38.7 / 54.7 on macOS, 41 / 56 on Linux), so a width is checked as the text width plus the
@@ -40,13 +40,13 @@ const rect = (page, sel) => page.evaluate((s) => {
 const openSheet = async (page, testInfo) => {
   // A user-origin preset in the real store, so the Save-as-new / Update segment renders.
   await page.evaluate(({ id, key }) => {
-    const id0 = window.app.engine.addLayer('lissajous');
+    const id0 = window.app.engine.addLayer('harmonograph');
     window.app.engine.activeLayerId = id0;
     const layer = window.app.engine.getActiveLayer();
     const base = JSON.parse(JSON.stringify(layer.params));
-    localStorage.setItem(key, JSON.stringify([{ id, name: 'Seed 049', preset_system: 'lissajous', group: 'User', params: base, savedAt: 1 }]));
+    localStorage.setItem(key, JSON.stringify([{ id, name: 'Seed 049', preset_system: 'harmonograph', group: 'User', params: base, savedAt: 1 }]));
     layer.params.preset = id;
-    layer.params.freqX = (layer.params.freqX || 1) + 5; // diverge: the save pip appears
+    layer.params.duration = (layer.params.duration || 1) + 5; // diverge: the save pip appears
     window.app.regen();
     window.app.ui.renderLayers && window.app.ui.renderLayers();
     window.app.ui.buildControls();

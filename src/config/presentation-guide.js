@@ -40,7 +40,7 @@
       // Anything not listed here is stable.
       generatorBadges: Object.freeze({
         truchet: 'beta', aperiodic: 'beta', reactionDiffusion: 'beta', noiseTorus: 'beta', marbling: 'beta',
-        radialRays: 'beta', smartTrace: 'beta', pendula: 'beta',
+        radialRays: 'beta', smartTrace: 'beta',
         codeSketch: 'experimental', scene3d: 'experimental', object3d: 'experimental',
         booleanGroup3d: 'experimental', polyhedron: 'experimental', topoform: 'experimental',
       }),

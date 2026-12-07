@@ -5960,7 +5960,7 @@
           // hasn't reached, truncate the in-progress one by arc length), THEN
           // split each revealed path into point-count chunks so the gradient
           // sweeps across a single very-long path (e.g. one 6000-point
-          // Pendula/Attractor trace) the same way it already does across many
+          // Harmonograph/Attractor trace) the same way it already does across many
           // short ones — see Renderer.buildLineSortGradientChunks.
           const revealedItems = [];
           overlayItems.forEach((item) => {
@@ -20478,7 +20478,7 @@
   // Draw-Order overlay gradient: colour is keyed on where each path sits among
   // its siblings (index/total). That works well for algorithms that emit many
   // short strokes (flowfield, boids, hyphae — hundreds/thousands of paths), but
-  // single-stroke algorithms (Pendula/Harmonograph, Attractor) emit their ENTIRE
+  // single-stroke algorithms (Harmonograph, Attractor) emit their ENTIRE
   // drawing as one (however long) optimized path — index/total then collapses
   // to a single flat colour and the gradient's far stop never appears. Splitting
   // each path into point-count-sized runs gives the gradient somewhere to sweep
@@ -20489,7 +20489,7 @@
   // same GeometryUtils.flattenSmoothedPath helper Renderer.sliceRevealPath uses
   // to truncate the in-progress reveal tip — then chunked like any other
   // polyline. Leaving them whole used to be "fine" for multi-path layers, but
-  // Harmonograph/Pendula default to curves:true AND emit a single anchored
+  // Harmonograph defaults to curves:true AND emit a single anchored
   // path: left whole, that lone path became the only chunk, collapsing the
   // WHOLE drawing to the gradient's flat midpoint colour (t=0.5) the moment
   // drawProgress reached 1 (the raw anchored path, not yet stripped/truncated

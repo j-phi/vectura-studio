@@ -366,7 +366,7 @@ test.describe('Vectura smoke interactions', () => {
     await expect(page.locator('#layer-list [data-lvl-id]')).toHaveCount(initialLayers + 1);
 
     const initialGeometry = await captureActiveLayerGeometry(page);
-    const nextType = initialGeometry.type === 'topo' ? 'lissajous' : 'topo';
+    const nextType = initialGeometry.type === 'topo' ? 'harmonograph' : 'topo';
     await ensurePaneOpen(page, 'left');
     await page.selectOption('#generator-module', nextType);
     await expect.poll(async () => (await captureActiveLayerGeometry(page)).type).toBe(nextType);

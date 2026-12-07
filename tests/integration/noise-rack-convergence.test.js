@@ -51,7 +51,6 @@ const SOURCE_FILE_FOR = {
   spiral: 'spiral.js',
   boids: 'boids.js',
   attractor: 'attractor.js',
-  lissajous: 'lissajous.js',
   harmonograph: 'harmonograph.js',
   rainfall: 'rainfall.js',
   phylla: 'phylla.js',

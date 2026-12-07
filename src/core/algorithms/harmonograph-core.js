@@ -100,7 +100,7 @@
   // for the "plot range" start/stop control: both generate() (main canvas) and
   // the virtual-plotter ghost consume evaluatePath, so truncating here makes the
   // range affect both. A full [0,1] window returns the input untouched so the
-  // default stays byte-identical (preserving determinism + pendula==harmonograph
+  // default stays byte-identical (preserving determinism
   // equality). Mirrors generate()'s proven slicePathByDistance, carrying t.
   const slicePathByRange = (pts, lo, hi) => {
     const n = pts.length;
@@ -276,5 +276,171 @@
     return finalize(path);
   };
 
-  Vectura.HarmonographCore = { evaluatePath, normalizePendulums };
+  // ── closeLines: trim the dangling tails of an open figure at its first self-intersections ──
+  // Ported from the retired Lissajous generator. Applied to the main line path by harmonograph.js.
+  const EPSILON = 1e-6;
+  const INTERSECTION_EPSILON = 1e-4;
+  const ENVELOPE_BINS = 144;
+
+  const pointEquals = (a, b, epsilon = EPSILON) =>
+    !!a
+    && !!b
+    && Math.abs(a.x - b.x) <= epsilon
+    && Math.abs(a.y - b.y) <= epsilon;
+
+  const segmentIntersection = (a, b, c, d) => {
+    const den = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x);
+    if (Math.abs(den) < EPSILON) return null;
+    const t = ((c.x - a.x) * (d.y - c.y) - (c.y - a.y) * (d.x - c.x)) / den;
+    const u = ((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / den;
+    if (
+      t <= INTERSECTION_EPSILON
+      || t >= 1 - INTERSECTION_EPSILON
+      || u <= INTERSECTION_EPSILON
+      || u >= 1 - INTERSECTION_EPSILON
+    ) return null;
+    return {
+      x: a.x + t * (b.x - a.x),
+      y: a.y + t * (b.y - a.y),
+      t,
+      u,
+    };
+  };
+
+  const pointInPolygon = (point, polygon = []) => {
+    if (!point || !Array.isArray(polygon) || polygon.length < 3) return false;
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const a = polygon[i];
+      const b = polygon[j];
+      if (!a || !b) continue;
+      const dy = b.y - a.y;
+      const safeDy = Math.abs(dy) < EPSILON ? (dy < 0 ? -EPSILON : EPSILON) : dy;
+      const intersects =
+        (a.y > point.y) !== (b.y > point.y)
+        && point.x < ((b.x - a.x) * (point.y - a.y)) / safeDy + a.x;
+      if (intersects) inside = !inside;
+    }
+    return inside;
+  };
+
+  const buildEnvelope = (path, center) => {
+    if (!Array.isArray(path) || path.length < 3) return [];
+    const bins = Array.from({ length: ENVELOPE_BINS }, () => null);
+    path.forEach((point) => {
+      if (!point) return;
+      const dx = point.x - center.x;
+      const dy = point.y - center.y;
+      const radius = Math.hypot(dx, dy);
+      if (radius <= EPSILON) return;
+      const angle = Math.atan2(dy, dx);
+      const normalized = angle < 0 ? angle + Math.PI * 2 : angle;
+      const bin = Math.min(ENVELOPE_BINS - 1, Math.floor((normalized / (Math.PI * 2)) * ENVELOPE_BINS));
+      const current = bins[bin];
+      if (!current || radius > current.radius) {
+        bins[bin] = {
+          x: center.x + Math.cos(angle) * radius,
+          y: center.y + Math.sin(angle) * radius,
+          radius,
+        };
+      }
+    });
+    let lastKnown = -1;
+    for (let i = 0; i < bins.length; i++) {
+      if (bins[i]) lastKnown = i;
+      else if (lastKnown >= 0) bins[i] = { ...bins[lastKnown] };
+    }
+    lastKnown = -1;
+    for (let i = bins.length - 1; i >= 0; i--) {
+      if (bins[i]) lastKnown = i;
+      else if (lastKnown >= 0) bins[i] = { ...bins[lastKnown] };
+    }
+    const envelope = bins.filter(Boolean).map((entry) => ({ x: entry.x, y: entry.y }));
+    if (envelope.length >= 3 && !pointEquals(envelope[0], envelope[envelope.length - 1])) {
+      envelope.push({ ...envelope[0] });
+    }
+    return envelope;
+  };
+
+  const classifyEndpoint = (path, center, endpointIndex) => {
+    const envelope = buildEnvelope(path, center);
+    if (envelope.length < 4) return false;
+    const endpoint = path[endpointIndex];
+    const neighbor = path[endpointIndex === 0 ? 1 : endpointIndex - 1];
+    if (!endpoint || !neighbor) return false;
+    const probe = {
+      x: endpoint.x + (neighbor.x - endpoint.x) * 0.15,
+      y: endpoint.y + (neighbor.y - endpoint.y) * 0.15,
+    };
+    return pointInPolygon(probe, envelope);
+  };
+
+  const findStartTailCut = (path, inside) => {
+    if (!Array.isArray(path) || path.length < 4) return null;
+    const segmentCount = path.length - 1;
+    for (let segIndex = 0; segIndex < segmentCount; segIndex++) {
+      const segStart = path[segIndex];
+      const segEnd = path[segIndex + 1];
+      const segmentHits = [];
+      for (let bodySegIndex = segIndex + 2; bodySegIndex < segmentCount; bodySegIndex++) {
+        const hit = segmentIntersection(segStart, segEnd, path[bodySegIndex], path[bodySegIndex + 1]);
+        if (!hit) continue;
+        segmentHits.push({
+          x: hit.x,
+          y: hit.y,
+          segIndex,
+          bodySegIndex,
+          t: hit.t,
+        });
+      }
+      segmentHits.sort((a, b) => a.t - b.t);
+      if (segmentHits.length) return inside ? segmentHits[segmentHits.length - 1] : segmentHits[0];
+    }
+    return null;
+  };
+
+  const findEndTailCut = (path, inside) => {
+    if (!Array.isArray(path) || path.length < 4) return null;
+    const segmentCount = path.length - 1;
+    for (let segIndex = segmentCount - 1; segIndex >= 0; segIndex--) {
+      const segStart = path[segIndex];
+      const segEnd = path[segIndex + 1];
+      const segmentHits = [];
+      for (let bodySegIndex = 0; bodySegIndex <= segIndex - 2; bodySegIndex++) {
+        const hit = segmentIntersection(segStart, segEnd, path[bodySegIndex], path[bodySegIndex + 1]);
+        if (!hit) continue;
+        segmentHits.push({
+          x: hit.x,
+          y: hit.y,
+          segIndex,
+          bodySegIndex,
+          t: hit.t,
+        });
+      }
+      segmentHits.sort((a, b) => b.t - a.t);
+      if (segmentHits.length) return inside ? segmentHits[segmentHits.length - 1] : segmentHits[0];
+    }
+    return null;
+  };
+
+  const trimPathAtEndpoints = (path, center) => {
+    if (!Array.isArray(path) || path.length < 4) return path;
+    const startCut = findStartTailCut(path, classifyEndpoint(path, center, 0));
+    const endCut = findEndTailCut(path, classifyEndpoint(path, center, path.length - 1));
+    if (!startCut && !endCut) return path;
+
+    const startIndex = startCut ? startCut.segIndex + 1 : 0;
+    const endIndex = endCut ? endCut.segIndex : path.length - 1;
+    if (startIndex > endIndex) return path;
+
+    const trimmed = [];
+    if (startCut) trimmed.push({ x: startCut.x, y: startCut.y });
+    for (let i = startIndex; i <= endIndex; i++) trimmed.push({ ...path[i] });
+    if (endCut) trimmed.push({ x: endCut.x, y: endCut.y });
+
+    const deduped = trimmed.filter((point, index, list) => index === 0 || !pointEquals(point, list[index - 1]));
+    return deduped.length >= 2 ? deduped : path;
+  };
+
+  Vectura.HarmonographCore = { evaluatePath, normalizePendulums, trimPathAtEndpoints };
 })();

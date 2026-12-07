@@ -60,7 +60,7 @@ const useEffectsCommandsFixture = (bind) => {
     s.engine = s.app.engine;
     const a = s.engine.addLayer('wavetable');
     const b = s.engine.addLayer('rings');
-    const c = s.engine.addLayer('lissajous');
+    const c = s.engine.addLayer('harmonograph');
     s.ids = { a, b, c };
     ensureEffectsPersist(s.engine);
     s.app.renderer.setSelection([a], a);

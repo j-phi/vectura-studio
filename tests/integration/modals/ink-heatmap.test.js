@@ -32,8 +32,8 @@ describe('w4 ink heat map', () => {
     V = window.Vectura;
     app = new V.App();
     window.app = app;
-    const id = app.engine.addLayer('lissajous');
-    Object.assign(app.engine.layers.find((l) => l.id === id).params, { resolution: 60, damping: 0.1 });
+    const id = app.engine.addLayer('harmonograph');
+    Object.assign(app.engine.layers.find((l) => l.id === id).params, { samples: 400 });
     app.engine.generate(id);
     app.render?.();
   });

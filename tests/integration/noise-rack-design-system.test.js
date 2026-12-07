@@ -138,7 +138,7 @@ describe('Noise rack: Mirror design system (F2)', () => {
 
   describe('Rack inside Noise displace', () => {
     test('same frame and vocabulary; Frequency/Octaves and Lacunarity/Gain pair up; framed as one Noise field', async () => {
-      const id = await boot('lissajous');
+      const id = await boot('harmonograph');
       app.ui.effects.run('add', { ownerIds: [id], type: 'noise' });
       await wait();
       const eid = app.engine.getLayerById(id).effects[0].id;

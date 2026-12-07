@@ -35,7 +35,7 @@ describe('STR-3 dash stays render-side in the display pipeline', () => {
   test('toggling dash leaves display geometry path/point counts unchanged', () => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.getLayerById(id);
     layer.params.seed = 7;
     engine.generate(id);
@@ -56,7 +56,7 @@ describe('STR-3 dash stays render-side in the display pipeline', () => {
   test('display path geometry is byte-identical with and without dash', () => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.getLayerById(id);
     layer.params.seed = 11;
     engine.generate(id);

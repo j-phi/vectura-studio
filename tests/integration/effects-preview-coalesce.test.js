@@ -18,7 +18,7 @@ describe('drag preview coalescing', () => {
   afterEach(() => { cmds?.dispose?.(); runtime?.cleanup?.(); });
 
   test('many moves in one frame cost one leading and one trailing regeneration; release is one full pass', async () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     window.Vectura.EffectsOps.addEffect(engine, [id], 'ripple');
     engine.generate(id); engine.computeAllDisplayGeometry();
     const fx = engine.getLayerById(id).effects[0];

@@ -14,7 +14,7 @@ test.describe('Layer Effects P3 polish', () => {
     await page.evaluate(() => {
       const { engine, ui, renderer } = window.app;
       engine.layers = [];
-      const a = engine.addLayer('lissajous');
+      const a = engine.addLayer('harmonograph');
       ui.effects.run('add', { type: 'ripple', ownerIds: [a], focus: false });
       renderer.setSelection([a], a); engine.activeLayerId = a; ui.renderLayers();
     });

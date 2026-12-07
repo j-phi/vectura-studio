@@ -31,9 +31,9 @@ describe('Plot simulation panel', () => {
     app = new window.Vectura.App();
     window.app = app;
     STP = window.Vectura.UI.Modals.SendToPlotter;
-    const lissId = app.engine.addLayer('lissajous');
-    Object.assign(app.engine.layers.find((l) => l.id === lissId).params, { resolution: 60, damping: 0.1 });
-    app.engine.generate(lissId);
+    const hId = app.engine.addLayer('harmonograph');
+    Object.assign(app.engine.layers.find((l) => l.id === hId).params, { samples: 400 });
+    app.engine.generate(hId);
     app.render?.();
     app.ui.refreshTopMenuItemStates?.();
     click('#btn-send-to-plotter');

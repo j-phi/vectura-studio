@@ -1,0 +1,66 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Breathing Orbit",
+  "meta": {
+    "presetId": "harmonograph-breathing-orbit",
+    "group": "Evolving",
+    "system": "harmonograph",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "harmonograph",
+      "params": {
+        "duration": 32,
+        "scale": 0.55,
+        "pendulums": [
+          {
+            "id": "pend-1",
+            "enabled": true,
+            "ampX": 110,
+            "ampY": 110,
+            "phaseX": 90,
+            "phaseY": 0,
+            "damp": 0.0004,
+            "freq": 2,
+            "micro": 0
+          },
+          {
+            "id": "pend-2",
+            "enabled": true,
+            "ampX": 22,
+            "ampY": 22,
+            "phaseX": 90,
+            "phaseY": 0,
+            "damp": 0,
+            "freq": 2,
+            "micro": 0
+          }
+        ],
+        "motion": {
+          "sources": [
+            {
+              "id": "lfo-breath",
+              "enabled": true,
+              "shape": "sine",
+              "syncMode": "sync",
+              "rate": 1,
+              "depth": 1,
+              "phase": 0,
+              "polarity": "bi"
+            }
+          ],
+          "edges": [
+            {
+              "id": "e-breath",
+              "sourceId": "lfo-breath",
+              "targetParamPath": "pendulums.1.freq",
+              "amount": 0.06
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

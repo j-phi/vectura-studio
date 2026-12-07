@@ -13,7 +13,7 @@ describe('Hide all effects with group effects', () => {
 
   const build = (withEffects) => {
     const engine = new V.VectorEngine();
-    const a = engine.addLayer('lissajous');
+    const a = engine.addLayer('harmonograph');
     const b = engine.addLayer('spirograph');
     [a, b].forEach((id) => { engine.layers.find((l) => l.id === id).params.curves = true; engine.generate(id); });
     if (withEffects) {

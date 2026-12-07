@@ -10,6 +10,7 @@ const boot = async (page) => {
   });
 };
 
+// The Lissajous shape entry stays and places a harmonograph.
 const shapes = ['spiral', 'spirograph', 'lissajous'];
 
 test('the Shape flyout opens with the new shapes after the four primitives', async ({ page }) => {
@@ -41,7 +42,7 @@ test('each parametric shape is drawn by dragging a box and shows up as an editab
     col += 1;
   }
   const types = await page.evaluate(() => window.app.engine.layers.map((l) => `${l.type}:${l.params.kind || ''}`));
-  expect(types).toEqual(['spiral:', 'spirograph:', 'lissajous:']);
+  expect(types).toEqual(['spiral:', 'spirograph:', 'harmonograph:']);
   await page.evaluate(() => window.app.renderer.setSelection([], null));
   await page.screenshot({ path: 'tmp-screens/w2-workflow/shapes-all.png' });
 });

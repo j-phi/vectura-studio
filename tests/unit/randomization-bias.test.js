@@ -137,30 +137,34 @@ describe('Randomization bias profiles', () => {
     expect(noneShapeCount / 300).toBeGreaterThan(0.5);
   });
 
-  test('Lissajous bias favors richer structure', () => {
+  test('Harmonograph bias favors legible figures: small whole-number frequencies, low damping, snapped phases', () => {
     const rng = makeRandom(404);
-    const resolutions = [];
-    let distinctFreqPairs = 0;
-
+    let wholeFreqs = 0;
+    let freqs = 0;
     for (let i = 0; i < 300; i++) {
       const layer = {
-        type: 'lissajous',
+        type: 'harmonograph',
         params: {
-          freqX: 3,
-          freqY: 2,
-          damping: 0.001,
-          phase: 1.5,
-          resolution: 200,
-          scale: 0.8,
-          closeLines: true,
+          machineType: 'harmonograph',
+          pendulums: [
+            { id: 'pend-1', enabled: true, ampX: 84, ampY: 0, phaseX: 0, phaseY: 0, freq: 3, micro: 0, damp: 0.002 },
+            { id: 'pend-2', enabled: true, ampX: 0, ampY: 84, phaseX: 0, phaseY: 0, freq: 2, micro: 0, damp: 0.002 },
+          ],
         },
       };
       applyAlgorithmBias(layer, rng);
-      resolutions.push(layer.params.resolution);
-      if (Math.abs(layer.params.freqX - layer.params.freqY) >= 0.8) distinctFreqPairs += 1;
+      layer.params.pendulums.forEach((p) => {
+        freqs += 1;
+        if (Number.isInteger(p.freq)) wholeFreqs += 1;
+        expect(p.freq).toBeGreaterThanOrEqual(1);
+        expect(p.freq).toBeLessThanOrEqual(6);
+        expect(p.damp).toBeGreaterThanOrEqual(0.0005);
+        expect(p.damp).toBeLessThanOrEqual(0.004);
+        expect(Math.abs(p.micro)).toBeLessThanOrEqual(0.02);
+        expect(p.phaseX % 15).toBe(0);
+        expect(p.phaseY % 15).toBe(0);
+      });
     }
-
-    expect(average(resolutions)).toBeGreaterThan(420);
-    expect(distinctFreqPairs / 300).toBeGreaterThan(0.95);
+    expect(wholeFreqs / freqs).toBeGreaterThan(0.7);
   });
 });

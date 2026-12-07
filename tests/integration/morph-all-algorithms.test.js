@@ -15,7 +15,7 @@ const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
  */
 const ALGO_TYPES = [
   'wavetable', 'rings', 'topo', 'petalisDesigner', 'rainfall', 'flowfield',
-  'lissajous', 'pattern', 'harmonograph', 'pendula', 'spiral', 'halftone',
+  'pattern', 'harmonograph', 'spiral', 'halftone',
   'imageWeave', 'text', 'grid', 'phylla', 'boids', 'attractor', 'hyphae',
   'shapePack', 'terrain', 'spirograph', 'spiralizer', 'polyhedron',
   'topoform', 'rasterPlane', 'stitch', 'moire', 'truchet', 'aperiodic', 'waveInterference', 'scaleTess', 'isoVoxel', 'marbling', 'radialRays', 'imageTrace', 'smartTrace',

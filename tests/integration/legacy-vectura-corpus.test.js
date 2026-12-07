@@ -37,9 +37,9 @@ const EXPECTED_TYPES = {
   '1.2.0-curves.vectura': ['wavetable', 'harmonograph', 'shapePack'],
   '1.3.0-text.vectura': ['text', 'harmonograph', 'shapePack'],
   // A pre-tree MONOLITH scene: the open path expands it into a scene group.
-  '1.3.35-scene-monolith.vectura': ['scene3d', 'lissajous'],
+  '1.3.35-scene-monolith.vectura': ['scene3d', 'harmonograph'],
   '1.4.0-mixed.vectura': ['wavetable', 'rings', 'spiral', 'group'],
-  '1.4.0-scene.vectura': ['scene3d', 'lissajous'],
+  '1.4.0-scene.vectura': ['scene3d', 'harmonograph'],
 };
 
 // Known defects found by this corpus. The assertion is inverted so a fix
