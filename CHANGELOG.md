@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Truchet blank-canvas fix
+
+#### Fixed
+- **Truchet Tiles.** Tile Drop, Track Drop and Min Track Length no longer erase a coarse lattice. A hex lattice at Tile Size 45.5 has about 8 tiles, and a Tile Drop of 24 removed all of them, so Randomize drew a blank canvas. The drops now keep the tile with the lowest drop hash and the longest track. Output is unchanged whenever the drops leave something.
+
 ### Spirograph fix (v1.5.84)
 
 #### Fixed
