@@ -46,8 +46,6 @@
     conformal:
       'A line grid pushed through a complex map: bipolar circles and arcs round two foci, confocal ellipses, log spirals, parabolas or inverted grids. Draw the lines or short dashes that follow the field, crowd lines toward the foci, clip to a disc and give each family its own pen.',
     /* end w3-gen-e */
-    waveInterference:
-      'Circular wave sources are summed or multiplied into one field, and evenly spaced contour lines of that field are drawn as smooth interference rings. Each source has its own position, wavelength, phase and amplitude.',
     /* w3-gen-b */
     lsystem:
       'A bracketed turtle grammar that grows plants and recursive curves: tree, shrub, grass, fern, dragon, Hilbert, Koch and Sierpinski, or your own axiom and rules. Rules can have weighted alternatives. Angle Jitter, Length Decay and Wind Bend shape the growth, Taper draws thick trunks as parallel passes, and an optional ground line sits under the plant.',

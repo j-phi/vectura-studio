@@ -91,6 +91,12 @@
     for (const rawSystem of Object.keys(bundle.presets)) {
       let system = rawSystem;
       let incoming = Array.isArray(bundle.presets[rawSystem]) ? bundle.presets[rawSystem] : [];
+      // A bundle saved before Wave Interference merged into Topo: its presets load as Topo presets.
+      const wm = window.Vectura && window.Vectura.WaveInterferenceMigrations;
+      if (rawSystem === 'waveInterference') {
+        system = 'topo';
+        if (wm) incoming = incoming.map((e) => wm.migratePresetEntry(JSON.parse(JSON.stringify(e))));
+      }
       if (!incoming.length) continue;
       // Pendula and Lissajous presets become Harmonograph presets (HarmonographMigrations).
       const hm = Vectura.HarmonographMigrations;

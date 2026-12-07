@@ -1956,6 +1956,8 @@
       // and divergence-checks the override. Resolving the bundled copy first
       // applied stale params and dropped the trigger straight back to "Custom".
       try {
+        const wim = window.Vectura && window.Vectura.WaveInterferenceMigrations;
+        if (type === 'topo' && wim) wim.migrateStoredUserPresets();
         const raw = typeof localStorage !== 'undefined' && localStorage.getItem(`vectura.user_presets.${type}`);
         const user = raw ? JSON.parse(raw) : [];
         hit = Array.isArray(user) ? user.find((item) => item.id === presetId) : null;

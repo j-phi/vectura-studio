@@ -4,7 +4,7 @@
 (() => {
   const Vectura = (window.Vectura = window.Vectura || {});
   window.Vectura.AlgorithmRegistry = window.Vectura.AlgorithmRegistry || {};
-  const { frac, applyPad } = window.Vectura.AlgorithmUtils;
+  const { frac, applyPad, clipToDisc } = window.Vectura.AlgorithmUtils;
   window.Vectura.AlgorithmRegistry.topo = {
       generate: (p, rng, noise, bounds) => {
         const { m, width, height } = bounds;
@@ -99,7 +99,7 @@
                 if (noiseLayer.type === 'polygon') { sampleX = (tiled.x - 0.5) * 2; sampleY = (tiled.y - 0.5) * 2; }
               }
             }
-            return rack.evaluate(sampleX, sampleY, noiseLayer, { worldX, worldY });
+            return rack.evaluate(sampleX, sampleY, noiseLayer, { worldX, worldY, bounds });
           };
         };
         const sampleStack = window.Vectura.NoiseRack.createStackSampler({ layers: noiseLayers, rack, project: projectLayer });
@@ -128,8 +128,12 @@
         const thresholds = [];
         // A (near) constant field has no contours; keep the thresholds finite instead of dividing by zero.
         const span = maxVal - minVal > 1e-12 ? maxVal - minVal : 1;
+        // Level spread (10..100 %) narrows the band of levels about the field's midpoint; offset (-50..50 %)
+        // slides it. Spread 100 / offset 0 reduces to the plain even spacing (byte-identical).
+        const levelSpread = Math.max(10, Math.min(100, p.levelSpread ?? 100)) / 100;
+        const levelOffset = Math.max(-50, Math.min(50, p.levelOffset ?? 0)) / 100;
         for (let i = 1; i <= levels; i++) {
-          const t = minVal + (i / (levels + 1)) * span + thresholdOffset;
+          const t = minVal + span * ((1 - levelSpread) / 2 + (levelSpread * i) / (levels + 1)) + levelOffset * span + thresholdOffset;
           thresholds.push(t);
         }
         /* w2-fills: level numbers for index contours; optional coastline at sea level */
@@ -140,12 +144,6 @@
           thresholdMeta.push({ algorithm: 'topo', level: -1, role: 'coast' });
         }
         /* end w2-fills */
-
-        const interp = (p1, p2, v1, v2, t) => {
-          const denom = v2 - v1 || 1e-6;
-          const ratio = (t - v1) / denom;
-          return { x: p1.x + (p2.x - p1.x) * ratio, y: p1.y + (p2.y - p1.y) * ratio };
-        };
 
         const sampleField = (x, y) => {
           const gx = Math.max(0, Math.min(cols, (x - left) / cellW));
@@ -223,121 +221,18 @@
           return pts;
         };
 
-        const linkSegments = (segments) => {
-          const key = (pt) => `${pt.x.toFixed(3)},${pt.y.toFixed(3)}`;
-          const map = new Map();
-          segments.forEach((seg, idx) => {
-            const k0 = key(seg[0]);
-            const k1 = key(seg[1]);
-            if (!map.has(k0)) map.set(k0, []);
-            if (!map.has(k1)) map.set(k1, []);
-            map.get(k0).push({ idx, end: 0 });
-            map.get(k1).push({ idx, end: 1 });
-          });
-          const used = new Set();
-          const paths = [];
-          segments.forEach((seg, idx) => {
-            if (used.has(idx)) return;
-            used.add(idx);
-            const path = [seg[0], seg[1]];
-            let extended = true;
-            while (extended) {
-              extended = false;
-              const endKey = key(path[path.length - 1]);
-              const matches = map.get(endKey) || [];
-              const nextMatch = matches.find((m) => !used.has(m.idx));
-              if (nextMatch) {
-                used.add(nextMatch.idx);
-                const nextSeg = segments[nextMatch.idx];
-                const nextPt = nextMatch.end === 0 ? nextSeg[1] : nextSeg[0];
-                path.push(nextPt);
-                extended = true;
-              }
-              const startKey = key(path[0]);
-              const matchesStart = map.get(startKey) || [];
-              const prevMatch = matchesStart.find((m) => !used.has(m.idx));
-              if (prevMatch) {
-                used.add(prevMatch.idx);
-                const prevSeg = segments[prevMatch.idx];
-                const prevPt = prevMatch.end === 0 ? prevSeg[1] : prevSeg[0];
-                path.unshift(prevPt);
-                extended = true;
-              }
-            }
-            paths.push(path);
-          });
-          return paths;
-        };
-
-        const cases = {
-          1: [[3, 0]],
-          2: [[0, 1]],
-          3: [[3, 1]],
-          4: [[1, 2]],
-          5: [[3, 2], [0, 1]],
-          6: [[0, 2]],
-          7: [[3, 2]],
-          8: [[2, 3]],
-          9: [[0, 2]],
-          10: [[0, 3], [1, 2]],
-          11: [[1, 2]],
-          12: [[1, 3]],
-          13: [[0, 1]],
-          14: [[3, 0]],
-        };
-
+        const discClip = p.clipShape === 'circle';
+        const clipRadius = Math.max(5, Math.min(400, p.clipRadius ?? 80));
         const paths = [];
+        const contourSets = window.Vectura.AlgorithmUtils.isoContours(field, thresholds, {
+          left,
+          top,
+          cellW,
+          cellH,
+          refine: p.mappingMode === 'gradient' ? refineByGradient : undefined,
+        });
         thresholds.forEach((threshold, thresholdIndex) => {
-          const segments = [];
-          for (let y = 0; y < rows; y++) {
-            for (let x = 0; x < cols; x++) {
-              const v0 = field[y][x];
-              const v1 = field[y][x + 1];
-              const v2 = field[y + 1][x + 1];
-              const v3 = field[y + 1][x];
-              const p0 = { x: left + x * cellW, y: top + y * cellH };
-              const p1 = { x: left + (x + 1) * cellW, y: top + y * cellH };
-              const p2 = { x: left + (x + 1) * cellW, y: top + (y + 1) * cellH };
-              const p3 = { x: left + x * cellW, y: top + (y + 1) * cellH };
-              const c0 = v0 > threshold ? 1 : 0;
-              const c1 = v1 > threshold ? 1 : 0;
-              const c2 = v2 > threshold ? 1 : 0;
-              const c3 = v3 > threshold ? 1 : 0;
-              const idx = c0 | (c1 << 1) | (c2 << 2) | (c3 << 3);
-              if (idx === 0 || idx === 15) continue;
-              let edges = cases[idx];
-              if (idx === 5 || idx === 10) {
-                const center = (v0 + v1 + v2 + v3) / 4;
-                if (idx === 5) edges = center > threshold ? [[3, 0], [1, 2]] : [[3, 2], [0, 1]];
-                if (idx === 10) edges = center > threshold ? [[0, 1], [2, 3]] : [[0, 3], [1, 2]];
-              }
-              edges.forEach(([e0, e1]) => {
-                const edgePoint = (edge) => {
-                  switch (edge) {
-                    case 0:
-                      return interp(p0, p1, v0, v1, threshold);
-                    case 1:
-                      return interp(p1, p2, v1, v2, threshold);
-                    case 2:
-                      return interp(p2, p3, v2, v3, threshold);
-                    case 3:
-                      return interp(p3, p0, v3, v0, threshold);
-                    default:
-                      return p0;
-                  }
-                };
-                let a = edgePoint(e0);
-                let b = edgePoint(e1);
-                if (p.mappingMode === 'gradient') {
-                  a = refineByGradient(a, threshold);
-                  b = refineByGradient(b, threshold);
-                }
-                segments.push([a, b]);
-              });
-            }
-          }
-          const linked = linkSegments(segments);
-          linked.forEach((path) => {
+          contourSets[thresholdIndex].forEach((path) => {
             if (path.length < 2) return;
             const closed = isClosedPath(path);
             let next = path;
@@ -347,6 +242,17 @@
             /* w2-fills */
             next.meta = { ...(next.meta || {}), ...thresholdMeta[thresholdIndex] };
             /* end w2-fills */
+            if (discClip) {
+              // Circular clip about the page centre, after smoothing (runs keep the contour's meta).
+              const { runs, whole } = clipToDisc(next, width / 2, height / 2, clipRadius);
+              if (whole && runs.length === 1) { paths.push(next); return; }
+              runs.forEach((run) => {
+                if (run.length < 2) return;
+                run.meta = { ...next.meta };
+                paths.push(run);
+              });
+              return;
+            }
             paths.push(next);
           });
         });

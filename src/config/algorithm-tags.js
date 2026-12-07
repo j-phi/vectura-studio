@@ -49,7 +49,6 @@
     svgDistort: ['From image', ['Image input', 'Noise-driven'], 'Logo fills|Hatching shapes|Imported art'],
     topo: ['Organic', ['Contours', 'Noise-driven'], 'Contour maps|Landscapes|Layered ridges'],
     truchet: ['Geometric', ['Tiles', 'Single line'], 'Maze tiles|Weave patterns|Repeat blocks'],
-    waveInterference: ['Organic', ['Contours'], 'Ripple fields|Water looks|Sound waves'],
     wavetable: ['Organic', ['Noise-driven'], 'Signal ridges|Terrain lines|Stacked profiles'],
     polyhedron: ['3D forms', ['Hidden-line 3D'], 'Solids|Geometry models|STL imports'],
     rasterPlane: ['3D forms', ['Image input'], 'Relief from photos|Height maps|Warped planes'],

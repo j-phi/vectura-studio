@@ -403,13 +403,6 @@
         "params": {}
       },
       {
-        "id": "waveinterference-default",
-        "name": "Default",
-        "preset_system": "waveInterference",
-        "group": "Classic",
-        "params": {}
-      },
-      {
         "id": "aperiodic-fisheye-hatch",
         "name": "Fisheye Hatch",
         "preset_system": "aperiodic",
@@ -7852,6 +7845,319 @@
         }
       },
       {
+        "id": "topo-moire-pair",
+        "name": "Moire Pair",
+        "preset_system": "topo",
+        "group": "Classic",
+        "params": {
+          "levels": 30,
+          "levelSpread": 90,
+          "resolution": 200,
+          "mappingMode": "bezier",
+          "noises": [
+            {
+              "id": "noise-1",
+              "type": "pointWave",
+              "waveSourceCount": 2,
+              "waveSources": [
+                {
+                  "x": 35,
+                  "y": 50,
+                  "wavelength": 14,
+                  "phase": 0,
+                  "amplitude": 1
+                },
+                {
+                  "x": 65,
+                  "y": 50,
+                  "wavelength": 14,
+                  "phase": 0,
+                  "amplitude": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "topo-pond-drops",
+        "name": "Pond Drops",
+        "preset_system": "topo",
+        "group": "Classic",
+        "params": {
+          "levels": 18,
+          "levelSpread": 95,
+          "resolution": 160,
+          "mappingMode": "bezier",
+          "noises": [
+            {
+              "id": "noise-1",
+              "type": "pointWave",
+              "waveSourceCount": 3,
+              "waveSources": [
+                {
+                  "x": 28,
+                  "y": 32,
+                  "wavelength": 38,
+                  "phase": 0,
+                  "amplitude": 1
+                },
+                {
+                  "x": 72,
+                  "y": 38,
+                  "wavelength": 44,
+                  "phase": 60,
+                  "amplitude": 1
+                },
+                {
+                  "x": 50,
+                  "y": 72,
+                  "wavelength": 52,
+                  "phase": 120,
+                  "amplitude": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "topo-ring-of-six",
+        "name": "Ring Of Six",
+        "preset_system": "topo",
+        "group": "Geometric",
+        "params": {
+          "levels": 16,
+          "levelSpread": 90,
+          "resolution": 160,
+          "mappingMode": "bezier",
+          "clipShape": "circle",
+          "noises": [
+            {
+              "id": "noise-1",
+              "type": "pointWave",
+              "waveSourceCount": 6,
+              "waveSources": [
+                {
+                  "x": 28,
+                  "y": 32,
+                  "wavelength": 38,
+                  "phase": 0,
+                  "amplitude": 1
+                },
+                {
+                  "x": 72,
+                  "y": 38,
+                  "wavelength": 44,
+                  "phase": 60,
+                  "amplitude": 1
+                },
+                {
+                  "x": 50,
+                  "y": 72,
+                  "wavelength": 52,
+                  "phase": 120,
+                  "amplitude": 1
+                },
+                {
+                  "x": 17,
+                  "y": 44,
+                  "wavelength": 33,
+                  "phase": 188,
+                  "amplitude": 1
+                },
+                {
+                  "x": 79,
+                  "y": 32,
+                  "wavelength": 40,
+                  "phase": 235,
+                  "amplitude": 1
+                },
+                {
+                  "x": 41,
+                  "y": 83,
+                  "wavelength": 47,
+                  "phase": 282,
+                  "amplitude": 1
+                }
+              ],
+              "waveArrangement": "ring",
+              "waveArrangeRadius": 70,
+              "waveAttenuation": 35
+            }
+          ]
+        }
+      },
+      {
+        "id": "topo-standing-lattice",
+        "name": "Standing Lattice",
+        "preset_system": "topo",
+        "group": "Geometric",
+        "params": {
+          "levels": 16,
+          "levelSpread": 80,
+          "resolution": 180,
+          "mappingMode": "bezier",
+          "noises": [
+            {
+              "id": "noise-1",
+              "type": "pointWave",
+              "blend": "multiply",
+              "waveSourceCount": 1,
+              "waveSources": [
+                {
+                  "x": 25,
+                  "y": 25,
+                  "wavelength": 34,
+                  "phase": 0,
+                  "amplitude": 1
+                }
+              ]
+            },
+            {
+              "id": "noise-2",
+              "type": "pointWave",
+              "blend": "multiply",
+              "waveSourceCount": 1,
+              "waveSources": [
+                {
+                  "x": 75,
+                  "y": 25,
+                  "wavelength": 34,
+                  "phase": 60,
+                  "amplitude": 1
+                }
+              ]
+            },
+            {
+              "id": "noise-3",
+              "type": "pointWave",
+              "blend": "multiply",
+              "waveSourceCount": 1,
+              "waveSources": [
+                {
+                  "x": 25,
+                  "y": 75,
+                  "wavelength": 34,
+                  "phase": 120,
+                  "amplitude": 1
+                }
+              ]
+            },
+            {
+              "id": "noise-4",
+              "type": "pointWave",
+              "blend": "multiply",
+              "waveSourceCount": 1,
+              "waveSources": [
+                {
+                  "x": 75,
+                  "y": 75,
+                  "wavelength": 34,
+                  "phase": 188,
+                  "amplitude": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "topo-triangle-grid",
+        "name": "Triangle Grid",
+        "preset_system": "topo",
+        "group": "Geometric",
+        "params": {
+          "levels": 12,
+          "levelSpread": 90,
+          "resolution": 160,
+          "mappingMode": "bezier",
+          "noises": [
+            {
+              "id": "noise-1",
+              "type": "pointWave",
+              "waveSourceCount": 4,
+              "waveSources": [
+                {
+                  "x": 28,
+                  "y": 32,
+                  "wavelength": 38,
+                  "phase": 0,
+                  "amplitude": 1
+                },
+                {
+                  "x": 72,
+                  "y": 38,
+                  "wavelength": 44,
+                  "phase": 60,
+                  "amplitude": 1
+                },
+                {
+                  "x": 50,
+                  "y": 72,
+                  "wavelength": 52,
+                  "phase": 120,
+                  "amplitude": 1
+                },
+                {
+                  "x": 17,
+                  "y": 44,
+                  "wavelength": 33,
+                  "phase": 188,
+                  "amplitude": 1
+                }
+              ],
+              "waveArrangement": "grid",
+              "waveArrangeRadius": 55,
+              "waveJitter": 4,
+              "waveform": "triangle"
+            }
+          ]
+        }
+      },
+      {
+        "id": "topo-wave-interference",
+        "name": "Wave Interference",
+        "preset_system": "topo",
+        "group": "Waves",
+        "params": {
+          "levels": 14,
+          "levelSpread": 90,
+          "resolution": 160,
+          "mappingMode": "bezier",
+          "noises": [
+            {
+              "id": "noise-1",
+              "type": "pointWave",
+              "waveSourceCount": 3,
+              "waveSources": [
+                {
+                  "x": 28,
+                  "y": 32,
+                  "wavelength": 38,
+                  "phase": 0,
+                  "amplitude": 1
+                },
+                {
+                  "x": 72,
+                  "y": 38,
+                  "wavelength": 44,
+                  "phase": 60,
+                  "amplitude": 1
+                },
+                {
+                  "x": 50,
+                  "y": 72,
+                  "wavelength": 52,
+                  "phase": 120,
+                  "amplitude": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
         "id": "topoform-torus-contours",
         "name": "Torus Contours",
         "preset_system": "topoform",
@@ -7989,92 +8295,6 @@
           "arcLines": 3,
           "lineGap": 9,
           "placement": "random"
-        }
-      },
-      {
-        "id": "waveinterference-moire-pair",
-        "name": "Moire Pair",
-        "preset_system": "waveInterference",
-        "group": "Classic",
-        "params": {
-          "sourceCount": 2,
-          "combine": "add",
-          "contourCount": 30,
-          "s1x": 35,
-          "s1y": 50,
-          "s1wavelength": 14,
-          "s2x": 65,
-          "s2y": 50,
-          "s2wavelength": 14,
-          "s2phase": 0,
-          "contourSmoothing": 2,
-          "resolution": 200
-        }
-      },
-      {
-        "id": "waveinterference-pond-drops",
-        "name": "Pond Drops",
-        "preset_system": "waveInterference",
-        "group": "Classic",
-        "params": {
-          "sourceCount": 3,
-          "combine": "add",
-          "contourCount": 18,
-          "levelSpread": 95
-        }
-      },
-      {
-        "id": "waveinterference-standing-lattice",
-        "name": "Standing Lattice",
-        "preset_system": "waveInterference",
-        "group": "Geometric",
-        "params": {
-          "sourceCount": 4,
-          "combine": "multiply",
-          "contourCount": 16,
-          "levelSpread": 80,
-          "s1x": 25,
-          "s1y": 25,
-          "s1wavelength": 34,
-          "s2x": 75,
-          "s2y": 25,
-          "s2wavelength": 34,
-          "s3x": 25,
-          "s3y": 75,
-          "s3wavelength": 34,
-          "s4x": 75,
-          "s4y": 75,
-          "s4wavelength": 34,
-          "resolution": 180
-        }
-      },
-      {
-        "id": "waveinterference-ring-of-six",
-        "name": "Ring of Six",
-        "preset_system": "waveInterference",
-        "group": "Geometric",
-        "params": {
-          "sourceCount": 6,
-          "arrangement": "ring",
-          "arrangeRadius": 70,
-          "attenuation": 35,
-          "contourCount": 16,
-          "clipShape": "circle",
-          "clipRadius": 80
-        }
-      },
-      {
-        "id": "waveinterference-triangle-grid",
-        "name": "Triangle Grid",
-        "preset_system": "waveInterference",
-        "group": "Geometric",
-        "params": {
-          "sourceCount": 4,
-          "arrangement": "grid",
-          "arrangeRadius": 55,
-          "waveform": "triangle",
-          "contourCount": 12,
-          "placementJitter": 4
         }
       },
       {

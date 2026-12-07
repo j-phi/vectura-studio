@@ -1,0 +1,84 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Standing Lattice",
+  "meta": {
+    "presetId": "topo-standing-lattice",
+    "group": "Geometric",
+    "system": "topo",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "topo",
+      "params": {
+        "levels": 16,
+        "levelSpread": 80,
+        "resolution": 180,
+        "mappingMode": "bezier",
+        "noises": [
+          {
+            "id": "noise-1",
+            "type": "pointWave",
+            "blend": "multiply",
+            "waveSourceCount": 1,
+            "waveSources": [
+              {
+                "x": 25,
+                "y": 25,
+                "wavelength": 34,
+                "phase": 0,
+                "amplitude": 1
+              }
+            ]
+          },
+          {
+            "id": "noise-2",
+            "type": "pointWave",
+            "blend": "multiply",
+            "waveSourceCount": 1,
+            "waveSources": [
+              {
+                "x": 75,
+                "y": 25,
+                "wavelength": 34,
+                "phase": 60,
+                "amplitude": 1
+              }
+            ]
+          },
+          {
+            "id": "noise-3",
+            "type": "pointWave",
+            "blend": "multiply",
+            "waveSourceCount": 1,
+            "waveSources": [
+              {
+                "x": 25,
+                "y": 75,
+                "wavelength": 34,
+                "phase": 120,
+                "amplitude": 1
+              }
+            ]
+          },
+          {
+            "id": "noise-4",
+            "type": "pointWave",
+            "blend": "multiply",
+            "waveSourceCount": 1,
+            "waveSources": [
+              {
+                "x": 75,
+                "y": 75,
+                "wavelength": 34,
+                "phase": 188,
+                "amplitude": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

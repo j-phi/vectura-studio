@@ -196,6 +196,9 @@
     const hm = window.Vectura && window.Vectura.HarmonographMigrations;
     if (hm && typeof hm.migrateUserPresetStores === 'function') hm.migrateUserPresetStores();
     try {
+      // Wave Interference merged into Topo: move any saved presets of the old system over first.
+      const wim = window.Vectura && window.Vectura.WaveInterferenceMigrations;
+      if (system === 'topo' && wim) wim.migrateStoredUserPresets();
       const raw = typeof localStorage !== 'undefined' && localStorage.getItem(LS_KEY(system));
       const list = raw ? JSON.parse(raw) : [];
       // Entries saved before format v4 (no formatVersion) may hold pre-Fractal 'fbm' layers, which

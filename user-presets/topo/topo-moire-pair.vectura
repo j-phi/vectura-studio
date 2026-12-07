@@ -1,0 +1,45 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Moire Pair",
+  "meta": {
+    "presetId": "topo-moire-pair",
+    "group": "Classic",
+    "system": "topo",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "topo",
+      "params": {
+        "levels": 30,
+        "levelSpread": 90,
+        "resolution": 200,
+        "mappingMode": "bezier",
+        "noises": [
+          {
+            "id": "noise-1",
+            "type": "pointWave",
+            "waveSourceCount": 2,
+            "waveSources": [
+              {
+                "x": 35,
+                "y": 50,
+                "wavelength": 14,
+                "phase": 0,
+                "amplitude": 1
+              },
+              {
+                "x": 65,
+                "y": 50,
+                "wavelength": 14,
+                "phase": 0,
+                "amplitude": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

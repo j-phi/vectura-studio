@@ -204,7 +204,17 @@
     (data.WAVE_NOISE_OPTIONS || []).forEach((o) => types.add(o.value));
     (data.NOISE_TYPE_GROUPS || []).forEach((g) => g.types.forEach((t) => types.add(t)));
     let ev = null;
-    try { if (NR && NR.createEvaluator && SN) ev = NR.createEvaluator({ noise: new SN(THUMB.seed), seed: THUMB.seed }); } catch (_) { ev = null; }
+    // `bounds` is the thumbnail window in mm: Point Waves reads page millimetres, not noise space.
+    const thumbH = THUMB.world * (THUMB.h / THUMB.w);
+    try {
+      if (NR && NR.createEvaluator && SN) {
+        ev = NR.createEvaluator({
+          noise: new SN(THUMB.seed),
+          seed: THUMB.seed,
+          bounds: { width: THUMB.world, height: thumbH, m: 0, dW: THUMB.world, dH: thumbH },
+        });
+      }
+    } catch (_) { ev = null; }
     const spacing = (THUMB.h - THUMB.pad * 2) / (THUMB.rows - 1);
     types.forEach((type) => {
       if (type === 'image' || type === 'imageSource') { out[type] = IMAGE_THUMB_PATH; return; }
@@ -1897,7 +1907,8 @@
         defs.forEach((d) => {
           const host = control.querySelector(`[data-vx-slider="${d.key}"]`);
           const { min, max, step } = getDisplayConfig(d);
-          const dv = getNoiseDefault(idx, d.key);
+          // `defaultValue` on a def is the engine's absent-key default (Point Waves keys are not in the templates).
+          const dv = getNoiseDefault(idx, d.key) ?? d.defaultValue;
           const lbl = host.closest('.vx-field').querySelector('.vx-field-lbl');
           const live = typeof this.liveNoiseEdit === 'function';
           const inst = UI.Slider(host, {
@@ -1914,6 +1925,7 @@
               this.storeLayerParams(layer);
               this.app.regen();
               this.updateFormula();
+              if (d.rebuildOnCommit) this.buildControls();
             },
             onChange: live ? (x) => this.liveNoiseEdit(noise, d.key, fromDisplayValue(d, x)) : undefined,
           });
@@ -1979,6 +1991,66 @@
           write(v);
           if (inst.setValue) inst.setValue(v, { silent: true });
         });
+        return control;
+      };
+
+      // Point Waves source list (type 'pointWave'): one collapsible card per source with X / Y (manual layout
+      // only), Wavelength / Phase and Amplitude. The rows are the same paired sliders as the rest of the rack.
+      // `sourceView` is a Proxy over the noise layer: a key `s<N><field>` reads / writes `waveSources[N-1]`
+      // (materialised from the defaults on first write), so each slider's commit goes through the unchanged
+      // pushHistory -> write -> storeLayerParams -> regen path and the stored shape stays the plain
+      // `waveSources` array the engine reads.
+      const POINT_WAVE_SOURCE_KEY = /^s(\d+)(x|y|wavelength|phase|amplitude)$/;
+      const pointWaveSourceView = (noise) => new Proxy(noise, {
+        get(target, prop) {
+          const m = typeof prop === 'string' ? POINT_WAVE_SOURCE_KEY.exec(prop) : null;
+          if (!m) return target[prop];
+          const i = Number(m[1]) - 1;
+          const stored = Array.isArray(target.waveSources) ? target.waveSources[i] : null;
+          if (stored && stored[m[2]] !== undefined) return stored[m[2]];
+          const defaults = Vectura.NoiseRack && Vectura.NoiseRack.POINT_WAVE_DEFAULT_SOURCES;
+          return defaults && defaults[i] ? defaults[i][m[2]] : undefined;
+        },
+        set(target, prop, value) {
+          const m = typeof prop === 'string' ? POINT_WAVE_SOURCE_KEY.exec(prop) : null;
+          if (!m) { target[prop] = value; return true; }
+          const i = Number(m[1]) - 1;
+          const defaults = (Vectura.NoiseRack && Vectura.NoiseRack.POINT_WAVE_DEFAULT_SOURCES) || [];
+          if (!Array.isArray(target.waveSources)) target.waveSources = [];
+          for (let j = 0; j <= i; j += 1) if (!target.waveSources[j]) target.waveSources[j] = { ...(defaults[j] || {}) };
+          target.waveSources[i][m[2]] = value;
+          return true;
+        },
+      });
+      const buildPointWaveSources = (noise, def, idx) => {
+        const control = document.createElement('div');
+        control.className = 'noise-control noise-control--pw-sources vx-root';
+        control.innerHTML = `<div class="mp-ctrl-lbl vx-field-lbl"><span class="control-label mb-0">${rackLabel(def)}</span>${infoOf(def)}</div>`;
+        const view = pointWaveSourceView(noise);
+        const count = Math.max(1, Math.min(12, Math.round(Number(noise.waveSourceCount ?? 3)) || 3));
+        const manual = (noise.waveArrangement || 'manual') === 'manual';
+        const sDef = (n, field, extra) => ({ key: `s${n}${field}`, type: 'range', ...extra });
+        for (let n = 1; n <= count; n += 1) {
+          const card = document.createElement('details');
+          card.className = 'pw-source';
+          card.dataset.pwSource = String(n);
+          if (count <= 4 || n === 1) card.open = true;
+          const sum = document.createElement('summary');
+          sum.className = 'pw-source-title control-label';
+          sum.textContent = `Source ${n}`;
+          card.appendChild(sum);
+          if (manual) {
+            card.appendChild(buildPairedRangeControl(view,
+              sDef(n, 'x', { label: 'X', min: -50, max: 150, step: 1, displayUnit: '%' }),
+              sDef(n, 'y', { label: 'Y', min: -50, max: 150, step: 1, displayUnit: '%' }), idx));
+          }
+          card.appendChild(buildPairedRangeControl(view,
+            sDef(n, 'wavelength', { label: 'Wavelength (mm)', min: 2, max: 400, step: 1 }),
+            sDef(n, 'phase', { label: 'Phase', min: 0, max: 360, step: 1, displayUnit: '°' }), idx));
+          card.appendChild(buildPairedRangeControl(view,
+            sDef(n, 'amplitude', { label: 'Amplitude', min: 0, max: 4, step: 0.05 }), null, idx));
+          control.appendChild(card);
+        }
         return control;
       };
 
@@ -2934,6 +3006,7 @@
             }
             placed.add(d.key);
             if (d.type === 'angle') controls.appendChild(buildAngleControl(noise, d, idx));
+            else if (d.type === 'pointWaveSources') controls.appendChild(buildPointWaveSources(noise, d, idx));
             else if (d.type === 'select') controls.appendChild(buildSelectControl(noise, d, idx));
             else if (d.type === 'checkbox') controls.appendChild(buildCheckboxControl(noise, d, idx));
             else if (d.key === 'seed') controls.appendChild(buildSeedControl(noise, d, idx));

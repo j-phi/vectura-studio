@@ -15,7 +15,6 @@
     "rings.knotDirection": "select: knot direction preset",
     "halftone.dotSpinCurve": "select: spin offset curve",
     "halftone.glyphAngleSource": "select: where the glyph angle comes from",
-    "waveInterference.levelSpread": "a percentage of contour levels, not an angle",
     "lsystem.turnBias": "a signed -0.6..0.6 bias factor, not an angle",
     "reactionDiffusion.levelSpread": "a 0.02-0.3 level spacing, not an angle",
     "noiseTorus.twist": "a whole number of turns, not degrees",

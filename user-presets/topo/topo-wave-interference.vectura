@@ -1,0 +1,52 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Wave Interference",
+  "meta": {
+    "presetId": "topo-wave-interference",
+    "group": "Waves",
+    "system": "topo",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "topo",
+      "params": {
+        "levels": 14,
+        "levelSpread": 90,
+        "resolution": 160,
+        "mappingMode": "bezier",
+        "noises": [
+          {
+            "id": "noise-1",
+            "type": "pointWave",
+            "waveSourceCount": 3,
+            "waveSources": [
+              {
+                "x": 28,
+                "y": 32,
+                "wavelength": 38,
+                "phase": 0,
+                "amplitude": 1
+              },
+              {
+                "x": 72,
+                "y": 38,
+                "wavelength": 44,
+                "phase": 60,
+                "amplitude": 1
+              },
+              {
+                "x": 50,
+                "y": 72,
+                "wavelength": 52,
+                "phase": 120,
+                "amplitude": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

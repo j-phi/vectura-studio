@@ -21570,3 +21570,11 @@ body.touch-ui #right-pane .paper-custom-bar > .paper-texture-btn { flex: 1 1 aut
 /* Ink sheet (opened from a pen's ink button): row labels and readouts at the parameter panel's text size on touch. */
 body.touch-ui .ink-pop :is(.ink-row-label, .ink-slider-value, .ink-speed-unit, .ink-speed-mms, .ink-note) { font-size: var(--font-size-sm); }
 /* end pen-menu-ipad */
+
+/* Point Waves source list (noise rack): one collapsible card per source. */
+[data-ui-skin] .noise-control--pw-sources { gap: var(--spacing-xs); }
+[data-ui-skin] .pw-source { border: 1px solid var(--color-border, rgba(127, 127, 127, 0.3)); border-radius: 6px; padding: 4px 8px 6px; }
+[data-ui-skin] .pw-source > summary { cursor: pointer; padding: 2px 0; list-style-position: inside; }
+[data-ui-skin] .pw-source[open] > summary { margin-bottom: 4px; }
+[data-ui-skin] .pw-source > .noise-control { margin-top: 4px; }
+/* end Point Waves source list */

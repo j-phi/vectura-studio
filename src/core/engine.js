@@ -67,11 +67,16 @@
   // rewrites every squiggleSpiral layer to a spiral layer with Line Spacing, arc sampling and the
   // Squiggle carrier (SpiralMigrations.migrateSquiggleLayers). The drawing looks the same except the
   // old Wobble (private noise), which has no Spiral equivalent. New documents are stamped 6.
+  //
   // v7 (Harmonograph merge): Pendula and Lissajous became Harmonograph. The 6 → 7 step rewrites every
   // saved 'pendula' layer to 'harmonograph' (params unchanged, preset id remapped) and every saved
   // 'lissajous' layer to a two-pendulum 'harmonograph' with mapped params (HarmonographMigrations).
-  // New documents are stamped 7.
-  const VECTURA_FORMAT_VERSION = 7;
+  //
+  // v8 (Wave Interference merged into Topo): the generator was removed. The 7 → 8 step rewrites every
+  // waveInterference layer (groups included) to a topo layer holding one Noise Rack "pointWave" layer
+  // per sources list (one per source for Combine: Multiply) so it draws nearly the same contours.
+  // New documents are stamped 8.
+  const VECTURA_FORMAT_VERSION = 8;
   const SCENE_TREE_FORMAT_VERSION = 2;
 
   // Keyed by SOURCE version: STATE_MIGRATIONS[n] upgrades a version-n payload
@@ -116,6 +121,17 @@
       if (mig && typeof mig.migrateLegacyHarmonographTypes === 'function') {
         const copy = JSON.parse(JSON.stringify(state));
         mig.migrateLegacyHarmonographTypes(copy.layers, paper);
+        return copy;
+      }
+      return state;
+    },
+    7: (state) => { // 7 → 8: waveInterference layers become topo layers with a pointWave rack (see above).
+      const mig = window.Vectura?.WaveInterferenceMigrations;
+      const layers = state?.layers;
+      const hasWave = (list) => Array.isArray(list) && list.some((l) => l && (l.type === 'waveInterference' || hasWave(l.children)));
+      if (mig && typeof mig.migrateLegacyLayers === 'function' && hasWave(layers)) {
+        const copy = JSON.parse(JSON.stringify(state));
+        mig.migrateLegacyLayers(copy.layers);
         return copy;
       }
       return state;
@@ -363,6 +379,9 @@
         ((Algorithms && Algorithms[type]) || (ALGO_DEFAULTS && ALGO_DEFAULTS[type]))
     );
   const resolveDrawableLayerType = (type, fallback = 'flowfield') => {
+    // A generator merged into another one (LEGACY_TYPE_MAP) resolves to its replacement.
+    const mapped = (window.Vectura?.LEGACY_TYPE_MAP || {})[type];
+    if (mapped && isValidDrawableLayerType(mapped)) return mapped;
     if (isValidDrawableLayerType(type)) return type;
     if (isValidDrawableLayerType(fallback)) return fallback;
     return 'flowfield';
