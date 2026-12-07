@@ -1,5 +1,5 @@
 /**
- * w4-creative batch e: creative-depth params for isoVoxel, noiseTorus, scaleTess and the Spiral shape/squiggle params.
+ * w4-creative batch e: creative-depth params for isoVoxel, scaleTess and the Spiral shape/squiggle params.
  * One file per batch (a test file is the shard unit); each former per-type file is one block below.
  */
 
@@ -93,100 +93,6 @@
       const topCross = all.filter((p) => p.meta.cross && p.meta.kind === 'hatch' && p.meta.face === 'top' && !p.meta.shaded);
       expect(topCross.length).toBeGreaterThan(0);
       topCross.forEach((p) => expect(dirDeg(p)).toBe(90));
-    });
-  });
-}
-
-// ---- noiseTorus ----
-{
-  /**
-   * w4-creative (batch e): Noise Torus creative-depth params.
-   * Tube Flatness, Twist, Lobes / Lobe Depth, Cross Rings, Center X / Y.
-   */
-  const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
-
-  const BOUNDS = { width: 300, height: 300, m: 20, dW: 260, dH: 260 };
-  const C = 150;
-
-  describe('noiseTorus creative params', () => {
-    let rt;
-    let V;
-    beforeAll(async () => {
-      rt = await loadVecturaRuntime();
-      V = rt.window.Vectura;
-    });
-    afterAll(() => rt.cleanup());
-
-    // Clean geometry: no noise, nothing hidden, top view unless overridden.
-    const gen = (ov = {}) => {
-      const p = {
-        ...JSON.parse(JSON.stringify(V.ALGO_DEFAULTS.noiseTorus)),
-        noiseAmount: 0, hiddenBack: 'show', rotX: 0, rotY: 0, rotZ: 0, ringCount: 24, ringSamples: 96, ...ov,
-      };
-      return V.Algorithms.noiseTorus.generate(p, new V.SeededRNG(1), new V.SimpleNoise(1), BOUNDS);
-    };
-    const radii = (path) => path.map((q) => Math.hypot(q.x - C, q.y - C));
-    const spread = (arr) => Math.max(...arr) - Math.min(...arr);
-    const all = (paths) => paths.flat();
-
-    test('defaults are present and equal the old behaviour', () => {
-      expect(V.ALGO_DEFAULTS.noiseTorus).toMatchObject({ twist: 0, tubeAspect: 1, lobes: 0, crossRings: false, centerX: 0, centerY: 0 });
-    });
-
-    test('Twist winds Parallel Rings around the tube (radius sweeps from inner to outer edge)', () => {
-      const plain = gen({ ringDirection: 'parallel' });
-      const twisted = gen({ ringDirection: 'parallel', twist: 2 });
-      const outer = Math.max(...all(plain).map((q) => Math.hypot(q.x - C, q.y - C)));
-      plain.forEach((path) => expect(spread(radii(path))).toBeLessThan(outer * 0.01));
-      twisted.forEach((path) => expect(spread(radii(path)) / outer).toBeGreaterThan(0.4));
-    });
-
-    test('Tube Flatness squashes the tube height in a side view', () => {
-      const ratio = (ov) => {
-        const pts = all(gen({ rotX: 90, ...ov }));
-        const h = Math.max(...pts.map((q) => q.y)) - Math.min(...pts.map((q) => q.y));
-        const w = Math.max(...pts.map((q) => q.x)) - Math.min(...pts.map((q) => q.x));
-        return h / w;
-      };
-      const round = ratio({});
-      const flat = ratio({ tubeAspect: 0.5 });
-      expect(flat / round).toBeGreaterThan(0.45);
-      expect(flat / round).toBeLessThan(0.55);
-    });
-
-    test('Lobes make the centre line wavy; Lobe Depth sets how much', () => {
-      const centreSpread = (ov) => {
-        const cs = gen(ov).map((path) => {
-          const cx = path.reduce((s, q) => s + q.x, 0) / path.length;
-          const cy = path.reduce((s, q) => s + q.y, 0) / path.length;
-          return Math.hypot(cx - C, cy - C);
-        });
-        return spread(cs) / Math.max(...cs);
-      };
-      expect(centreSpread({})).toBeLessThan(0.02);
-      const shallow = centreSpread({ lobes: 4, lobeDepth: 0.1 });
-      const deep = centreSpread({ lobes: 4, lobeDepth: 0.4 });
-      expect(shallow).toBeGreaterThan(0.1);
-      expect(deep).toBeGreaterThan(shallow * 1.8);
-    });
-
-    test('Cross Rings add the other ring family (half as many)', () => {
-      expect(gen({}).length).toBe(24);
-      const woven = gen({ crossRings: true });
-      expect(woven.length).toBe(36);
-      // The added rings are Parallel Rings: constant radius in a top view.
-      woven.slice(24).forEach((path) => expect(spread(radii(path))).toBeLessThan(1));
-    });
-
-    test('Center X / Y move the torus', () => {
-      const mean = (paths) => {
-        const pts = all(paths);
-        return { x: pts.reduce((s, q) => s + q.x, 0) / pts.length, y: pts.reduce((s, q) => s + q.y, 0) / pts.length };
-      };
-      const a = mean(gen({}));
-      const b = mean(gen({ centerX: 10, centerY: -20 }));
-      expect(b.x - a.x).toBeCloseTo(26, 0);
-      expect(b.y - a.y).toBeCloseTo(-52, 0);
     });
   });
 }

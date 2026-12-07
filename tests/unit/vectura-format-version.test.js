@@ -35,8 +35,9 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
     // v6: Squiggle Spiral layers become Spiral layers on load (see spiral-squiggle-migration.test.js).
     // v7: Pendula and Lissajous layers become Harmonograph layers (see harmonograph-migrations.test.js).
     // v8: Wave Interference layers become Topo layers on load (see wave-interference-to-topo.test.js).
-    expect(state.formatVersion).toBe(8);
-    expect(runtime.window.Vectura.VECTURA_FORMAT_VERSION).toBe(8);
+    // v9: Noise Torus layers become Topoform layers on load (see noise-torus-migration tests).
+    expect(state.formatVersion).toBe(9);
+    expect(runtime.window.Vectura.VECTURA_FORMAT_VERSION).toBe(9);
   });
 
   test('a legacy payload without formatVersion (version 0) round-trips layers unchanged', () => {

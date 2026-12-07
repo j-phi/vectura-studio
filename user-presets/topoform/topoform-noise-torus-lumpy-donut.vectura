@@ -1,0 +1,59 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Lumpy Donut",
+  "meta": {
+    "presetId": "topoform-noise-torus-lumpy-donut",
+    "group": "Noise Torus",
+    "system": "topoform",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "topoform",
+      "params": {
+        "label": "Topoform",
+        "is3d": true,
+        "preset": "topoform-noise-torus-lumpy-donut",
+        "sourceMode": "torus",
+        "renderMode": "rings",
+        "ringFamily": "u",
+        "ringStride": 2,
+        "primitiveDetail": 80,
+        "primitiveScaleX": 65.99,
+        "primitiveScaleY": 70.71,
+        "primitiveScaleZ": 70.71,
+        "hiddenLineMode": "remove",
+        "depthBias": 2.38,
+        "contourVisibility": "visibleOnly",
+        "showOutline": false,
+        "emphasizeOutline": false,
+        "projection": "orthographic",
+        "showCreases": false,
+        "hatchEnable": false,
+        "sceneLighting": false,
+        "specularHighlight": false,
+        "depthCue": "off",
+        "simplifyMesh": 0,
+        "contourSmoothing": 0,
+        "planeRotate": 0,
+        "planeTilt": 0,
+        "yaw": 0,
+        "pitch": -32,
+        "roll": 25,
+        "seed": 3,
+        "meshModifiers": [
+          {
+            "id": "displace-1",
+            "enabled": true,
+            "type": "displace",
+            "amount": 8.909,
+            "scale": 0.03889,
+            "seed": 0,
+            "noises": []
+          }
+        ]
+      }
+    }
+  ]
+}

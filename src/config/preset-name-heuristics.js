@@ -37,7 +37,7 @@
     /* w2-gen-c */ marbling: 'Marbling', radialRays: 'Radial Rays', /* end w2-gen-c */
     /* w2-gen-a */ truchet: 'Truchet',
     aperiodic: 'Aperiodic', /* end w2-gen-a */
-    /* w3-gen-a */ reactionDiffusion: 'Reaction Diffusion', noiseTorus: 'Noise Torus', /* end w3-gen-a */
+    /* w3-gen-a */ reactionDiffusion: 'Reaction Diffusion', /* end w3-gen-a */
     harmonograph: 'Harmonograph',
     wavetable: 'Wavetable',
     rings: 'Rings',

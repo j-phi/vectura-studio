@@ -116,6 +116,58 @@
     return Vectura.Scene3D.Mesh.createTopoformMesh(mode, { sx, sy, sz }, detail);
   };
 
+  // Mesh modifier stack (Scene3D.Mesh.applyModifiers). Returns the input mesh untouched when the stack is empty,
+  // absent or fully disabled, so the legacy path stays byte-identical. The layer `seed` param feeds the noise.
+  const buildMesh = (p, detail) => {
+    const mesh = createPrimitiveMesh(p, detail);
+    const M = Vectura.Scene3D && Vectura.Scene3D.Mesh;
+    if (!M || typeof M.hasActiveModifiers !== 'function' || !M.hasActiveModifiers(p.meshModifiers)) return mesh;
+    // Noise source for Noise Displace: its own `noises` when non-empty (Scene3D hosts), else the layer Noise Rack.
+    const rack = Array.isArray(p.noises) && p.noises.length ? p.noises : null;
+    const stack = rack
+      ? p.meshModifiers.map((m) => (m && m.type === 'displace' && !(Array.isArray(m.noises) && m.noises.length)
+        ? { ...m, noises: rack }
+        : m))
+      : p.meshModifiers;
+    return M.applyModifiers(mesh, stack, { seed: finite(p.seed, 0) });
+  };
+
+  // Ring Lines draws the parametric grid iso-lines, so it needs a grid primitive. Box and STL meshes have none
+  // and fall back to Contours.
+  const ringsActive = (mesh, p) => p.renderMode === 'rings' && Boolean(mesh.grid && mesh.gridRemap);
+
+  // Ring Lines under hidden-line remove/dash arrive as one 2-point path per visible piece of every grid segment.
+  // Join the consecutive pieces of one ring (same family, index and dash state) into a single polyline, and close a
+  // ring whose first and last pieces meet, so a plotter lifts the pen once per visible run, not once per segment.
+  const chainRingRuns = (paths) => {
+    const sameRing = (a, b) => a && b && a.meta && b.meta && a.meta.ring && b.meta.ring
+      && a.meta.ringFamily === b.meta.ringFamily && a.meta.ringIndex === b.meta.ringIndex
+      && Boolean(a.meta.hiddenLine) === Boolean(b.meta.hiddenLine);
+    const meets = (a, b) => Math.hypot(a[a.length - 1].x - b[0].x, a[a.length - 1].y - b[0].y) < 1e-6;
+    const out = [];
+    let groupStart = 0;
+    const closeGroup = () => {
+      const first = out[groupStart];
+      const last = out[out.length - 1];
+      if (out.length - groupStart > 1 && sameRing(first, last) && meets(last, first)) {
+        last.push(...first.slice(1));
+        out.splice(groupStart, 1);
+      }
+    };
+    paths.forEach((path) => {
+      const prev = out[out.length - 1];
+      if (path && path.meta && path.meta.ring && out.length > groupStart && sameRing(prev, path)) {
+        if (meets(prev, path)) { prev.push(...path.slice(1)); return; }
+        out.push(path); return;
+      }
+      if (out.length > groupStart) closeGroup();
+      out.push(path);
+      groupStart = out.length - 1;
+    });
+    if (out.length > groupStart) closeGroup();
+    return out;
+  };
+
   const project3 = (pt, p, bounds) => {
     const rotated = rotatePoint(pt, { yaw: finite(p.yaw, -28), pitch: finite(p.pitch, 34), roll: finite(p.roll, 0) });
     return {
@@ -133,7 +185,7 @@
   // the raw mesh. Returns the vertex set the displayed geometry is built from.
   const planeOrientedVertices = (mesh, p) => {
     const mode = p.renderMode || 'contours';
-    if (mode === 'wireframe' || mode === 'triangleMesh') return mesh.vertices;
+    if (mode === 'wireframe' || mode === 'triangleMesh' || ringsActive(mesh, p)) return mesh.vertices;
     const yaw = finite(p.planeRotate, 0);
     const pitch = finite(p.planeTilt, 0);
     if (yaw === 0 && pitch === 0) return mesh.vertices;
@@ -372,6 +424,145 @@
     return paths;
   };
 
+  // Ring Lines — the iso-lines of the primitive's parametric grid, deformed by the modifier stack.
+  // Grid u (columns, cols = 2 * detail) runs around the big loop, v (rows) around the tube. Family 'u' draws the
+  // lines of constant u (tube cross-section rings), 'v' the lines of constant v (loops around the big circle).
+  // The wrap column / row of a closed direction duplicates the first one and is skipped. A line that collapses to a
+  // single welded vertex (a pole row) is skipped. Every ringStride-th line is drawn.
+  const ringLines = (mesh, p) => {
+    const { rows, cols } = mesh.grid;
+    const remap = mesh.gridRemap;
+    const stride = Math.max(1, Math.min(8, Math.round(finite(p.ringStride, 1))));
+    const family = (p.ringFamily === 'v' || p.ringFamily === 'both') ? p.ringFamily : 'u';
+    const same = (a, b) => a.length === b.length && a.every((id, i) => id === b[i]);
+    const distinct = (ids) => ids.filter((id, i) => i === 0 || id !== ids[i - 1]).length;
+    const collect = (name, count, lineAt) => {
+      const out = [];
+      const first = lineAt(0);
+      let index = 0;
+      for (let i = 0; i <= count; i++) {
+        const ids = i === 0 ? first : lineAt(i);
+        if (i === count && same(ids, first)) continue; // wrap line of a closed direction
+        if (distinct(ids) < 2) continue;
+        if (index % stride === 0) out.push({ family: name, index, ids });
+        index++;
+      }
+      return out;
+    };
+    const lines = [];
+    if (family !== 'v') {
+      lines.push(...collect('u', cols, (x) => {
+        const ids = [];
+        for (let y = 0; y <= rows; y++) ids.push(remap[y * (cols + 1) + x]);
+        return ids;
+      }));
+    }
+    if (family !== 'u') {
+      lines.push(...collect('v', rows, (y) => {
+        const ids = [];
+        for (let x = 0; x <= cols; x++) ids.push(remap[y * (cols + 1) + x]);
+        return ids;
+      }));
+    }
+    return lines;
+  };
+
+  const buildRings = (mesh, p, bounds, flags = {}) => {
+    const projected = mesh.vertices.map((pt) => project3(pt, p, bounds));
+    const faceFront = mesh.faces.map((face) => faceNormal(face.map((idx) => projected[idx].rotated)).z >= -0.001);
+    const full = (p.contourVisibility || 'visibleOnly') === 'fullContour';
+    const nv = mesh.vertices.length;
+    const edgeFaces = new Map();
+    mesh.faces.forEach((face, fi) => {
+      for (let i = 0; i < face.length; i++) {
+        const a = face[i];
+        const b = face[(i + 1) % face.length];
+        const key = a < b ? a * nv + b : b * nv + a;
+        const list = edgeFaces.get(key);
+        if (list) list.push(fi); else edgeFaces.set(key, [fi]);
+      }
+    });
+    const isFront = (a, b) => {
+      const list = edgeFaces.get(a < b ? a * nv + b : b * nv + a);
+      return list ? list.some((fi) => faceFront[fi]) : true;
+    };
+    const smoothAmt = clamp(Math.max(finite(p.contourSmoothing, 0), clamp(finite(p.smoothing, 0), 0, 1) * 100), 0, 100);
+    const curvesOn = p.curves === true;
+    const wantBezier = curvesOn || smoothAmt > 0;
+    const stampDepth = flags.depthCue || flags.occlude;
+    const paths = [];
+    ringLines(mesh, p).forEach((line) => {
+      const { ids } = line;
+      const baseMeta = { algorithm: 'topoform', ring: true, ringFamily: line.family, ringIndex: line.index };
+      const segs = [];
+      for (let i = 0; i + 1 < ids.length; i++) {
+        if (ids[i] === ids[i + 1]) continue;
+        const front = isFront(ids[i], ids[i + 1]);
+        if (!front && !full) { segs.push(null); continue; }
+        segs.push({ a: ids[i], b: ids[i + 1], front });
+      }
+      if (flags.occlude) {
+        // Straight, depth-carrying 2-point segments: the painter occluder splits them where front faces hide them.
+        segs.forEach((seg) => {
+          if (!seg) return;
+          const pa = projected[seg.a];
+          const pb = projected[seg.b];
+          const path = [{ x: pa.projected.x, y: pa.projected.y }, { x: pb.projected.x, y: pb.projected.y }];
+          path.meta = { ...baseMeta, straight: true, depthA: pa.rotated.z, depthB: pb.rotated.z };
+          if (flags.depthCue) path.meta.depth = (pa.rotated.z + pb.rotated.z) / 2;
+          if (!seg.front) markHidden(path);
+          paths.push(path);
+        });
+        return;
+      }
+      // Backface mode: link consecutive same-visibility segments into runs.
+      const runs = [];
+      let cur = null;
+      segs.forEach((seg) => {
+        if (!seg) { cur = null; return; }
+        if (!cur || cur.front !== seg.front) {
+          cur = { front: seg.front, pts: [seg.a] };
+          runs.push(cur);
+        }
+        cur.pts.push(seg.b);
+      });
+      const closed = ids[0] === ids[ids.length - 1];
+      if (closed && runs.length > 1 && segs[0] && segs[segs.length - 1]) {
+        const head = runs[0];
+        const tail = runs[runs.length - 1];
+        if (head.front === tail.front) {
+          tail.pts = tail.pts.concat(head.pts.slice(1));
+          runs.shift();
+        }
+      }
+      runs.forEach((run) => {
+        if (run.pts.length < 2) return;
+        let path = run.pts.map((id) => ({ x: projected[id].projected.x, y: projected[id].projected.y }));
+        if (wantBezier && path.length >= 3) {
+          let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+          for (let i = 0; i < path.length; i++) {
+            const pt = path[i];
+            if (pt.x < minX) minX = pt.x;
+            if (pt.x > maxX) maxX = pt.x;
+            if (pt.y < minY) minY = pt.y;
+            if (pt.y > maxY) maxY = pt.y;
+          }
+          const diag = Math.hypot(maxX - minX, maxY - minY) || 1;
+          const tol = Math.max(curvesOn ? diag * 0.004 : 0, (smoothAmt / 100) * diag * 0.024);
+          const tension = Math.min(100, 55 + smoothAmt * 0.45);
+          path = G3.smoothToBezier(path, tension, { simplifyTolerance: tol });
+        }
+        path.meta = { ...baseMeta, straight: true };
+        if (stampDepth) {
+          path.meta.depth = run.pts.reduce((sum, id) => sum + projected[id].rotated.z, 0) / run.pts.length;
+        }
+        if (!run.front) markHidden(path);
+        paths.push(path);
+      });
+    });
+    return paths;
+  };
+
   const buildSilhouette = (mesh, p, bounds, flags = {}) => {
     // Gate on the legacy outline toggle OR the new emphasizeOutline enhancement.
     const emphasize = p.emphasizeOutline === true;
@@ -505,7 +696,7 @@
       const simplify = clamp(finite(p.simplifyMesh, 0), 0, 1);
       const rawDetail = clamp(finite(p.primitiveDetail, 18), 4, preview ? G3.previewCap(bounds, 100) : 100);
       const detail = Math.max(4, Math.round(rawDetail * (1 - simplify * 0.65)));
-      const mesh = createPrimitiveMesh(p, detail);
+      const mesh = buildMesh(p, detail);
 
       // Test-only mesh probe: when Vectura.__captureMesh is set, expose the
       // built primitive mesh so unit tests can assert vertex/face winding
@@ -530,6 +721,7 @@
       let paths = [];
       const mode = p.renderMode || 'contours';
       if (mode === 'wireframe' || mode === 'triangleMesh') paths = buildWireframe(mesh, p, bounds, flags);
+      else if (ringsActive(mesh, p)) paths = buildRings(mesh, p, bounds, flags);
       else paths = buildContours(mesh, p, bounds, flags);
 
       // #4 hidden-line: occlude the (straight, depth-carrying) wireframe/contour
@@ -540,6 +732,7 @@
         const occluders = buildOccluders(mesh, mesh.vertices.map((pt) => project3(pt, p, bounds)), bounds, occCap);
         const occMode = (p.hiddenLineMode === 'dash') ? 'dash' : 'remove';
         paths = occludePaths(paths, occluders, occMode, finite(p.depthBias, 0.5));
+        if (ringsActive(mesh, p)) paths = chainRingRuns(paths);
       }
 
       paths.push(...buildSilhouette(mesh, p, bounds, flags));
@@ -572,7 +765,7 @@
       const simplify = clamp(finite(p.simplifyMesh, 0), 0, 1);
       const rawDetail = clamp(finite(p.primitiveDetail, 18), 4, 100);
       const detail = Math.max(4, Math.round(rawDetail * (1 - simplify * 0.65)));
-      const mesh = createPrimitiveMesh(p, detail);
+      const mesh = buildMesh(p, detail);
       return {
         vertices: (mesh.vertices || []).map((pt) => ({ x: pt.x, y: pt.y, z: pt.z })),
         faces: (mesh.faces || []).map((f) => f.slice()),

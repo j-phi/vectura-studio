@@ -1,0 +1,59 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Parallel Bagel",
+  "meta": {
+    "presetId": "topoform-noise-torus-parallel-bagel",
+    "group": "Noise Torus",
+    "system": "topoform",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "topoform",
+      "params": {
+        "label": "Topoform",
+        "is3d": true,
+        "preset": "topoform-noise-torus-parallel-bagel",
+        "sourceMode": "torus",
+        "renderMode": "rings",
+        "ringFamily": "v",
+        "ringStride": 2,
+        "primitiveDetail": 80,
+        "primitiveScaleX": 64.73,
+        "primitiveScaleY": 88.26,
+        "primitiveScaleZ": 88.26,
+        "hiddenLineMode": "remove",
+        "depthBias": 2.97,
+        "contourVisibility": "visibleOnly",
+        "showOutline": false,
+        "emphasizeOutline": false,
+        "projection": "orthographic",
+        "showCreases": false,
+        "hatchEnable": false,
+        "sceneLighting": false,
+        "specularHighlight": false,
+        "depthCue": "off",
+        "simplifyMesh": 0,
+        "contourSmoothing": 0,
+        "planeRotate": 0,
+        "planeTilt": 0,
+        "yaw": 0,
+        "pitch": -20,
+        "roll": 0,
+        "seed": 5,
+        "meshModifiers": [
+          {
+            "id": "displace-1",
+            "enabled": true,
+            "type": "displace",
+            "amount": 4.943,
+            "scale": 0.03399,
+            "seed": 0,
+            "noises": []
+          }
+        ]
+      }
+    }
+  ]
+}

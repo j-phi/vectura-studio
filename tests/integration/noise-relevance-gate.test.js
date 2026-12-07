@@ -134,7 +134,7 @@ describe('Noise relevance gate — rack hides where the algorithm ignores noise'
 
   test('the other declared algorithms gate the same way', () => {
     const NR = window.Vectura.NoiseRelevance;
-    expect(NR.declaredTypes().sort()).toEqual(['cellMosaic', 'halftone', 'moire', 'truchet']);
+    expect(NR.declaredTypes().sort()).toEqual(['cellMosaic', 'halftone', 'moire', 'topoform', 'truchet']);
     expect(NR.evaluate('truchet', { placement: 'random' }).applies).toBe(false);
     expect(NR.evaluate('truchet', { placement: 'noise' }).applies).toBe(true);
     expect(NR.evaluate('moire', { moireMode: 'tunnel' }).applies).toBe(false);
@@ -149,6 +149,17 @@ describe('Noise relevance gate — rack hides where the algorithm ignores noise'
     expect(addBtn()).toBeTruthy();
     mount('moire', { moireMode: 'tunnel', noises: [] });
     expect(addBtn()).toBeNull();
+
+    // topoform: the rack feeds only an enabled Noise Displace modifier.
+    const disp = (enabled) => [{ id: 'd1', type: 'displace', enabled }];
+    expect(NR.evaluate('topoform', { meshModifiers: [] }).applies).toBe(false);
+    expect(NR.evaluate('topoform', { meshModifiers: [{ id: 't', type: 'twist', enabled: true }] }).applies).toBe(false);
+    expect(NR.evaluate('topoform', { meshModifiers: disp(false) }).applies).toBe(false);
+    expect(NR.evaluate('topoform', { meshModifiers: disp(true) }).applies).toBe(true);
+    mount('topoform', { meshModifiers: [] });
+    expect(addBtn()).toBeNull();
+    mount('topoform', { meshModifiers: disp(true) });
+    expect(addBtn()).toBeTruthy();
   });
 
   test('ungated algorithms still show Add noise', () => {

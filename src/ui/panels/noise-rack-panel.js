@@ -470,7 +470,7 @@
     },
 
     // Every ensure<Source>Noises guard falls through here for a layer that is not that source's native
-    // type. An algorithm that declares the source on its `noiseList` (cellMosaic, diffGrowth, noiseTorus
+    // type. An algorithm that declares the source on its `noiseList` (cellMosaic, diffGrowth
     // -> flowfield; truchet, scaleTess, isoVoxel -> wavetable) gets its LIVE params.noises array, as is:
     // no legacy-row synthesis (the legacy keys belong to the native algorithm). Anything else gets [].
     // Returning a fresh [] for a declared layer broke "Add noise": the click wrote to a throwaway array.

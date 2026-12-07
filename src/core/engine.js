@@ -75,8 +75,11 @@
   // v8 (Wave Interference merged into Topo): the generator was removed. The 7 → 8 step rewrites every
   // waveInterference layer (groups included) to a topo layer holding one Noise Rack "pointWave" layer
   // per sources list (one per source for Combine: Multiply) so it draws nearly the same contours.
-  // New documents are stamped 8.
-  const VECTURA_FORMAT_VERSION = 8;
+  //
+  // v9 (Noise Torus -> Topoform): the Noise Torus generator was removed. The 8 -> 9 step rewrites every
+  // `noiseTorus` layer to a `topoform` layer (Ring Lines + mesh modifiers) through LegacyMigrations.
+  // New documents are stamped 9.
+  const VECTURA_FORMAT_VERSION = 9;
   const SCENE_TREE_FORMAT_VERSION = 2;
 
   // Keyed by SOURCE version: STATE_MIGRATIONS[n] upgrades a version-n payload
@@ -132,6 +135,15 @@
       if (mig && typeof mig.migrateLegacyLayers === 'function' && hasWave(layers)) {
         const copy = JSON.parse(JSON.stringify(state));
         mig.migrateLegacyLayers(copy.layers);
+        return copy;
+      }
+      return state;
+    },
+    8: (state) => { // 8 → 9: Noise Torus layers become Topoform Ring Lines layers (see above).
+      const mig = window.Vectura?.LegacyMigrations;
+      if (mig && typeof mig.migrateNoiseTorusLayers === 'function' && (state?.layers || []).some((l) => l && l.type === 'noiseTorus')) {
+        const copy = JSON.parse(JSON.stringify(state));
+        mig.migrateNoiseTorusLayers(copy.layers, window.Vectura?.SETTINGS ? { m: window.Vectura.SETTINGS.margin } : {});
         return copy;
       }
       return state;

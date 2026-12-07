@@ -2136,43 +2136,6 @@
       { id: 'seedSize', label: 'Seed Size', type: 'range', min: 1, max: 20, step: 0.5, randomMin: 2, randomMax: 6 },
       { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 99999, step: 1, randomMax: 9999 },
     ],
-    noiseTorus: [
-      { type: 'section', label: 'Shape' },
-      { id: 'majorRadius', label: 'Major Radius', type: 'range', min: 5, max: 200, step: 1, displayUnit: 'mm', randomMin: 40, randomMax: 70 },
-      { id: 'minorRadius', label: 'Minor Radius', type: 'range', min: 2, max: 150, step: 1, displayUnit: 'mm', randomMin: 10, randomMax: 35 },
-      { id: 'size', label: 'Fit to Page', type: 'range', min: 20, max: 100, step: 1, displayUnit: '%' },
-      { type: 'section', label: 'Rings' },
-      {
-        id: 'ringDirection', label: 'Ring Direction', type: 'select',
-        options: [
-          { value: 'tube', label: 'Tube Rings (cross-sections)' },
-          { value: 'parallel', label: 'Parallel Rings (around)' },
-        ],
-      },
-      { id: 'ringCount', label: 'Ring Count', type: 'range', min: 3, max: 400, step: 1, randomMin: 30, randomMax: 120 },
-      { id: 'ringSamples', label: 'Samples Per Ring', type: 'range', min: 24, max: 480, step: 4 },
-      {
-        type: 'sectionHint',
-        showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.noiseTorus?.noticeForParams?.(p)),
-        text: (p) => window.Vectura?.AlgorithmRegistry?.noiseTorus?.noticeForParams?.(p)?.message || '',
-      },
-      { type: 'section', label: 'Rotation' },
-      { id: 'rotX', label: 'Tilt (X)', type: 'range', min: -180, max: 180, step: 1, displayUnit: '\u00b0', randomMin: 20, randomMax: 80 },
-      { id: 'rotY', label: 'Turn (Y)', type: 'range', min: -180, max: 180, step: 1, displayUnit: '\u00b0' },
-      { id: 'rotZ', label: 'Roll (Z)', type: 'range', min: -180, max: 180, step: 1, displayUnit: '\u00b0' },
-      {
-        id: 'hiddenBack', label: 'Hidden Back', type: 'select',
-        options: [
-          { value: 'remove', label: 'Remove' },
-          { value: 'show', label: 'Show' },
-        ],
-      },
-      { type: 'section', label: 'Noise' },
-      { id: 'noiseAmount', label: 'Noise Amount', type: 'range', min: 0, max: 1.5, step: 0.01, randomMin: 0.1, randomMax: 0.8 },
-      { id: 'noiseScale', label: 'Default Noise Scale', type: 'range', min: 0.005, max: 0.5, step: 0.005, showIf: (p) => !(p.noises || []).some((n) => n.enabled !== false) },
-      { id: 'seed', label: 'Variation (Seed)', type: 'range', min: 0, max: 99999, step: 1, randomMax: 9999 },
-      { type: 'noiseList', source: 'flowfield' },
-    ],
     /* end w3-gen-a */
     text: [
       { id: 'text', label: 'Text', type: 'textarea', rows: 2, placeholder: 'Type your text…' },
@@ -3485,16 +3448,32 @@
         { value: 'contours', label: 'Contours' },
         { value: 'wireframe', label: 'Wireframe' },
         { value: 'triangleMesh', label: 'Triangle Mesh' },
+        { value: 'rings', label: 'Ring Lines' },
       ],
     },
+    // Ring Lines draws the iso-lines of the primitive's parametric grid. Cube and STL meshes have no grid and draw Contours instead.
+    {
+      id: 'ringFamily',
+      label: 'Ring Family',
+      type: 'select',
+      options: [
+        { value: 'u', label: 'Around the tube (u)' },
+        { value: 'v', label: 'Around the loop (v)' },
+        { value: 'both', label: 'Both' },
+      ],
+      showIf: (p) => p.renderMode === 'rings',
+    },
+    { id: 'ringStride', label: 'Ring Stride', type: 'range', min: 1, max: 8, step: 1, showIf: (p) => p.renderMode === 'rings', livePreview: true },
     // Randomize cap: pyramid at detail 61 with hatching took 10 s (219 s under jsdom); 32 stays near a second.
     { id: 'primitiveDetail', label: 'Primitive Detail', type: 'range', min: 4, max: 100, step: 1, randomMax: 32, livePreview: true },
     { id: 'primitiveScaleX', label: 'Scale X', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'primitiveScaleY', label: 'Scale Y', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'primitiveScaleZ', label: 'Scale Z', type: 'range', min: 10, max: 130, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'simplifyMesh', label: 'Simplify Mesh', type: 'range', min: 0, max: 1, step: 0.05, livePreview: true },
+    { type: 'section', label: 'Modifiers' },
+    { type: 'meshModifierList', id: 'meshModifiers', label: 'Modifier Stack', infoKey: 'topoform.modifiers' },
     { type: 'section', label: 'Contours' },
-    { id: 'lineCount', label: 'Line Count', type: 'range', min: 2, max: 80, step: 1, showIf: (p) => p.renderMode !== 'wireframe' && p.renderMode !== 'triangleMesh', livePreview: true },
+    { id: 'lineCount', label: 'Line Count', type: 'range', min: 2, max: 80, step: 1, showIf: (p) => p.renderMode !== 'wireframe' && p.renderMode !== 'triangleMesh' && (p.renderMode !== 'rings' || p.sourceMode === 'cube' || p.sourceMode === 'stlMesh'), livePreview: true },
     // UX7: the cutting-plane rotation wraps around a full circle, so the angle
     // dial fits better than a linear slider. (The view Rotate X/Y/Z are
     // separate controls owned elsewhere and intentionally left as ranges.)
@@ -3519,6 +3498,9 @@
     { id: 'yaw', label: 'Rotate Y', type: 'range', min: -180, max: 180, step: 1, displayUnit: '°', infoKey: 'view3d.rotateY', livePreview: true },
     { id: 'roll', label: 'Rotate Z', type: 'range', min: -180, max: 180, step: 1, displayUnit: '°', infoKey: 'view3d.rotateZ', livePreview: true },
     ...buildShadingControls(SHADING_CAPS.topoform, { sceneLightingMaster: true }),
+    // Shared Noise Rack for Noise Displace (gated in src/config/noise-relevance.js). The panel renders it last.
+    { type: 'section', label: 'Displace Noise' },
+    { type: 'noiseList', source: 'flowfield' },
   ];
 
   CONTROL_DEFS.rasterPlane = [
@@ -4135,21 +4117,6 @@
   ], { after: 'sharedAngle' });
   /* end w4-creative:isoVoxel */
 
-  // ---- noiseTorus ----
-  /* w4-creative:noiseTorus */
-  addCreativeControls('noiseTorus', [
-    { id: 'tubeAspect', label: 'Tube Flatness', type: 'range', min: 0.15, max: 1, step: 0.01, randomMin: 0.4, randomMax: 1, livePreview: true },
-    { id: 'twist', label: 'Twist (Turns)', type: 'range', min: -8, max: 8, step: 1, randomMin: -3, randomMax: 3, livePreview: true },
-    { id: 'lobes', label: 'Lobes', type: 'range', min: 0, max: 12, step: 1, randomMin: 0, randomMax: 6, livePreview: true },
-    { id: 'lobeDepth', label: 'Lobe Depth', type: 'range', min: 0, max: 0.6, step: 0.01, showIf: (p) => Number(p.lobes) > 0, livePreview: true },
-    { id: 'centerX', inlineGroup: 'pair-centerX-ntor', label: 'Center X', type: 'range', min: -50, max: 50, step: 1, displayUnit: '%', livePreview: true },
-    { id: 'centerY', inlineGroup: 'pair-centerX-ntor', label: 'Center Y', type: 'range', min: -50, max: 50, step: 1, displayUnit: '%', livePreview: true },
-  ], { after: 'size' });
-  addCreativeControls('noiseTorus', [
-    { id: 'crossRings', label: 'Cross Rings (Woven Grid)', type: 'checkbox' },
-  ], { after: 'ringSamples' });
-  /* end w4-creative:noiseTorus */
-
   // ---- scaleTess ----
   /* w4-creative:scaleTess */
   // New outline shapes join the existing Scale Shape select (one control, more families).
@@ -4192,7 +4159,7 @@
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
     /* w3-gen-b */ 'lsystem', /* end w3-gen-b */
     /* w2-gen-a */ 'truchet', 'aperiodic', /* end w2-gen-a */
-    /* w3-gen-a */ 'reactionDiffusion', 'noiseTorus', /* end w3-gen-a */
+    /* w3-gen-a */ 'reactionDiffusion', /* end w3-gen-a */
     'isoVoxel', /* w3-gen-d */
   ];
   const presetOptionsFor = (system) => {

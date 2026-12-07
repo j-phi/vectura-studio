@@ -32,7 +32,6 @@
     isoVoxel: ['Geometric', ['Noise-driven', 'Hidden-line 3D'], 'Isometric cities|Block towers|Game-like scenes'],
     marbling: ['Organic', ['Curves'], 'Marbled paper|Ink swirls|Soft textures'],
     moire: ['Geometric', ['Noise-driven', 'Curves'], 'Optical illusions|Curtain effects|Bold patterns'],
-    noiseTorus: ['Organic', ['Noise-driven', 'Hidden-line 3D'], 'Ring sculptures|Lumpy donuts|3D-look shapes'],
     pattern: ['Geometric', ['Tiles'], 'Repeat fills|Backgrounds|Simple motifs'],
     petalisDesigner: ['Nature', ['Noise-driven', 'Curves'], 'Flowers|Radial petals|Custom petal shapes'],
     phylla: ['Nature', ['Noise-driven', 'Curves'], 'Sunflower seeds|Radial dot fields|Golden angle'],

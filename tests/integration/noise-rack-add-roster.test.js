@@ -13,7 +13,7 @@ const FULL_STACK = {
  *
  * Bug (punchlist w4): each ensure<Source>Noises() hard-coded a layer-type allowlist and returned a
  * fresh, unattached [] for any other type. Algorithms added later that declare a `noiseList` control
- * (cellMosaic, diffGrowth, noiseTorus via source 'flowfield'; truchet, scaleTess, isoVoxel via the
+ * (cellMosaic, diffGrowth via source 'flowfield'; truchet, scaleTess, isoVoxel via the
  * default 'wavetable' source) got that throwaway array: the click wrote one noise to params but the
  * rack rebuilt from a new [], so no row appeared and every further click replaced the stack.
  *
@@ -53,7 +53,7 @@ describe('Noise rack — Add noise works on every algorithm with a noise stack',
 
   test('the roster includes the algorithms from the user report', () => {
     const roster = rosterTypes();
-    ['cellMosaic', 'diffGrowth', 'noiseTorus', 'truchet', 'scaleTess', 'isoVoxel', 'wavetable', 'flowfield'].forEach((t) => {
+    ['cellMosaic', 'diffGrowth', 'truchet', 'scaleTess', 'isoVoxel', 'wavetable', 'flowfield'].forEach((t) => {
       expect(roster).toContain(t);
     });
   });

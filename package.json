@@ -1,6 +1,6 @@
 {
   "name": "vectura-studio",
-  "version": "1.5.89",
+  "version": "1.5.90",
   "private": true,
   "description": "Vectura Studio - physics-inspired vector generator",
   "scripts": {
@@ -49,16 +49,16 @@
     "test:coverage:merge": "VECTURA_TEST_COVERAGE=1 node scripts/test-queue.js node scripts/run-vitest.js"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@vitest/coverage-v8": "^5.1.0",
     "autoprefixer": "^10.7.0",
     "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-prettier": "^10.1.9",
     "jsdom": "^31.0.1",
     "postcss": "^8.5.33",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.3.8",
+    "vite": "^8.4.1",
     "vitest": "^5.1.0"
   },
   "engines": {

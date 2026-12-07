@@ -76,7 +76,15 @@
       if (a === b || b === c || a === c) continue; // degenerate after weld → drop
       outFaces.push([a, b, c]);
     }
-    return { vertices: outVerts, faces: outFaces };
+    const welded = { vertices: outVerts, faces: outFaces };
+    // Grid primitives keep their parametric grid and the raw-index -> welded-index remap, so Topoform
+    // Ring Lines can walk the grid iso-lines. Meshes without a grid (box, STL) carry neither field.
+    if (mesh.grid) {
+      welded.grid = mesh.grid;
+      // A mesh welded twice composes the remaps, so grid index -> vertex index stays valid.
+      welded.gridRemap = mesh.gridRemap ? mesh.gridRemap.map((i) => remap[i]) : remap;
+    }
+    return welded;
   };
 
   // `flip` reverses each triangle's winding. The base template traverses +u then
@@ -105,7 +113,8 @@
     }
     // Welding (pole de-fan + edge sharing) is applied by createPrimitiveMesh so
     // it can be skipped when Specular Highlight wants the raw pole convergence.
-    return { vertices, faces };
+    // `grid` records the sampler grid: vertex (x, y) sits at raw index y * (cols + 1) + x, u = x / cols, v = y / rows.
+    return { vertices, faces, grid: { rows, cols } };
   };
 
   // Parametric subdivided box. Each of the 6 faces is split into detail×detail

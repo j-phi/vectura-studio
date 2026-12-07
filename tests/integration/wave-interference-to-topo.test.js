@@ -66,8 +66,8 @@ describe('Wave Interference -> Topo', () => {
   };
 
   test('format version 6 stamps new documents; the old type name resolves to Topo', () => {
-    expect(V.VECTURA_FORMAT_VERSION).toBe(8);
-    expect(V.LEGACY_TYPE_MAP).toEqual({ waveInterference: 'topo', pendula: 'harmonograph', lissajous: 'harmonograph' });
+    expect(V.VECTURA_FORMAT_VERSION).toBe(9);
+    expect(V.LEGACY_TYPE_MAP).toEqual({ waveInterference: 'topo', pendula: 'harmonograph', lissajous: 'harmonograph', noiseTorus: 'topoform' });
     const e = new V.VectorEngine();
     const id = e.addLayer('waveInterference');
     expect(e.layers.find((l) => l.id === id).type).toBe('topo');
@@ -112,7 +112,7 @@ describe('Wave Interference -> Topo', () => {
     const layer = e.layers.find((l) => l.id === 'w1');
     expect(layer.type).toBe('topo');
     expect(layer.params.noises.every((n) => n.type === 'pointWave')).toBe(true);
-    expect(e.exportState().formatVersion).toBe(8);
+    expect(e.exportState().formatVersion).toBe(9);
     const r = compare(fx, engineDraw(e, 'w1'), f);
     expectClose(r);
   });

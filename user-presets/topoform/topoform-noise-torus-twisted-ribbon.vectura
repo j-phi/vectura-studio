@@ -1,0 +1,88 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Twisted Ribbon",
+  "meta": {
+    "presetId": "topoform-noise-torus-twisted-ribbon",
+    "group": "Noise Torus",
+    "system": "topoform",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "topoform",
+      "params": {
+        "label": "Topoform",
+        "is3d": true,
+        "preset": "topoform-noise-torus-twisted-ribbon",
+        "sourceMode": "torus",
+        "renderMode": "rings",
+        "ringFamily": "v",
+        "ringStride": 2,
+        "primitiveDetail": 72,
+        "primitiveScaleX": 68.6,
+        "primitiveScaleY": 86.86,
+        "primitiveScaleZ": 86.86,
+        "hiddenLineMode": "remove",
+        "depthBias": 2.92,
+        "contourVisibility": "visibleOnly",
+        "showOutline": false,
+        "emphasizeOutline": false,
+        "projection": "orthographic",
+        "showCreases": false,
+        "hatchEnable": false,
+        "sceneLighting": false,
+        "specularHighlight": false,
+        "depthCue": "off",
+        "simplifyMesh": 0,
+        "contourSmoothing": 0,
+        "planeRotate": 0,
+        "planeTilt": 0,
+        "yaw": 0,
+        "pitch": -32,
+        "roll": 20,
+        "seed": 1,
+        "meshModifiers": [
+          {
+            "id": "displace-1",
+            "enabled": true,
+            "type": "displace",
+            "amount": 2.432,
+            "scale": 0.03207,
+            "seed": 0,
+            "noises": []
+          },
+          {
+            "id": "transform-2",
+            "enabled": true,
+            "type": "transform",
+            "translate": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotate": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scale": {
+              "x": 1,
+              "y": 0.3,
+              "z": 1
+            }
+          },
+          {
+            "id": "twist-3",
+            "enabled": true,
+            "type": "twist",
+            "axis": "y",
+            "mode": "ring",
+            "angle": -1080,
+            "ringRadius": 51.447
+          }
+        ]
+      }
+    }
+  ]
+}
