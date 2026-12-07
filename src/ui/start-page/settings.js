@@ -75,7 +75,11 @@
         h('span', { class: 'sp-set-label sp-set-label-gap', id: 'sp-set-font-l', text: 'Typeface' }),
         h('div', { class: 'sp-set-pick' },
           h('select', { class: 'sp-set-select', 'data-pref': 'coverFont', 'aria-labelledby': 'sp-set-font-l' },
-            SP().COVER_FONTS.map((f) => h('option', { value: f.id, text: f.name })))),
+            (() => { // grouped like the Type tool's picker: Sans, Serif, Slab, Display, Script, Mono
+              const groups = [];
+              SP().COVER_FONTS.forEach((f) => { const g = f.group || 'Sans'; let row = groups.find((x) => x.g === g); if (!row) groups.push(row = { g, list: [] }); row.list.push(f); });
+              return groups.map(({ g, list }) => h('optgroup', { label: g }, list.map((f) => h('option', { value: f.id, text: f.name }))));
+            })())),
         h('span', { class: 'sp-set-label sp-set-label-gap', id: 'sp-set-size-l', text: 'Size' }),
         h('div', { class: 'sp-set-pick sp-set-size' },
           h('input', { type: 'range', class: 'sp-set-range', 'data-range': 'coverScale', 'aria-labelledby': 'sp-set-size-l', min: String(SP().COVER_SCALE.min), max: String(SP().COVER_SCALE.max), step: String(SP().COVER_SCALE.step), value: '100' }),
