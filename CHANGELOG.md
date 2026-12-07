@@ -6,7 +6,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Wave Interference merged into Topo (v1.5.87)
+### Wave Interference merged into Topo (v1.5.88)
 
 #### Added
 - **Topo.** Level Spread and Level Offset choose which part of the field the contour levels cover (100 % and 0 draw as before). Clip Shape Circle with a Clip Radius cuts the contours to a disc about the page centre.
@@ -15,6 +15,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 #### Changed
 - **Wave Interference is no longer a generator.** Its layers, groups included, open as Topo layers (format version 8). Saved user presets and preset bundles of the old system load as Topo presets. Measured against the old output, the six converted looks differ by a mean of 0.04 to 0.11 mm and a 95th percentile of 0.08 to 0.27 mm, with total line length within 1 %. The old Moire Pair drew only 24 of its 30 contours (its point budget); Topo draws all 30.
+
+### Truchet blank-canvas fix
+
+#### Fixed
+- **Truchet Tiles.** Tile Drop, Track Drop and Min Track Length no longer erase a coarse lattice. A hex lattice at Tile Size 45.5 has about 8 tiles, and a Tile Drop of 24 removed all of them, so Randomize drew a blank canvas. The drops now keep the tile with the lowest drop hash and the longest track. Output is unchanged whenever the drops leave something.
 
 ### Spirograph fix (v1.5.84)
 

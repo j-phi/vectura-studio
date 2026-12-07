@@ -32,6 +32,24 @@ describe('truchet + aperiodic algorithms', () => {
       expect(V.DESCRIPTIONS.truchet).toBeTruthy();
     });
 
+    test('Tile Drop, Track Drop and Min Track Length thin a coarse lattice but never blank it (Randomize run 4)', () => {
+      const eng = new V.VectorEngine();
+      const id = eng.addLayer('truchet');
+      const layer = eng.layers.find((l) => l.id === id);
+      Object.assign(layer.params, {
+        tileSet: 'hex', tileSize: 45.5, placement: 'stripes', arcLines: 2, lineGap: 9.5, tubeMode: true, tubeWidth: 25,
+        crossGap: 13, weaveMix: 51, splitDepth: 3, splitChance: 67, fieldScale: 185, fieldAngle: 59, fieldWarp: 50,
+        fieldBias: -31, fieldMix: 38, seed: 19796, curves: true, arcStyle: 'arc', clipShape: 'page', clipSize: 97,
+        tileDrop: 24, trackDrop: 16, minTrackLength: 13,
+      });
+      eng.generate(id);
+      expect(layer.paths.length).toBeGreaterThan(0);
+      // Extreme drops keep at least one tile and one track.
+      Object.assign(layer.params, { tileDrop: 95, trackDrop: 95, minTrackLength: 1000, tubeMode: false });
+      eng.generate(id);
+      expect(layer.paths.length).toBeGreaterThan(0);
+    });
+
     test('same seed gives the same paths; another seed changes a random field', () => {
       const a = pathSignature(gen('truchet'));
       expect(pathSignature(gen('truchet'))).toBe(a);
