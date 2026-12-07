@@ -11,6 +11,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Fixed
 - **Iso Voxel.** A Randomize roll with non-hatch Fill Styles (for example Dots, Weave, Maze) and Shade Faces on took about 8 s of CPU. The cast shadow on a lit face ran a general polygon boolean, and one near-degenerate shadow piece made polygon-clipping spin for about 0.7 s before it threw, twice per layer. Shadow pieces and face triangles are convex, so they are now clipped directly and only a small per-face union is left to polygon-clipping. Default and the hatch styles are unchanged.
 
+### Truchet blank-canvas fix
+
+#### Fixed
+- **Truchet Tiles.** Tile Drop, Track Drop and Min Track Length no longer erase a coarse lattice. A hex lattice at Tile Size 45.5 has about 8 tiles, and a Tile Drop of 24 removed all of them, so Randomize drew a blank canvas. The drops now keep the tile with the lowest drop hash and the longest track. Output is unchanged whenever the drops leave something.
+
 ### Spirograph fix (v1.5.84)
 
 #### Fixed
