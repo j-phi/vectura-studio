@@ -17,6 +17,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Config.** `src/config/algorithm-tags.js`: one intent and one or two traits plus a "Good for" line for every visible algorithm. A unit test fails when a new algorithm is left untagged. `SETTINGS.recentAlgorithms` (max 5) keeps the Recently used row.
 - **Tests.** Unit tests for tags, filtering, starter looks and live colours. The `start-from-algorithm` e2e spec now drives the pane, including geometry checks for the centred Preview label and Start button text.
 
+### Iso Voxel Randomize run 8 slowness
+
+#### Fixed
+- **Iso Voxel.** Two Randomize rolls (Contour or Wave fill on the cast shadow with many blocks) took 1.7 to 3.7 s of CPU and failed the 3 s budget on CI. The Contour fill ran its distance transform and marching squares over the whole page-wide grid for every level, and read the global `Math.min` for every cell, which is slow in the jsdom realm. The Wave fill sampled each row across the full width, even where no ring lies. The grid work now keeps `Math` in local aliases and visits only the cells a level can cross. The Wave fill samples only the x range of the rings its row touches. The output is byte-identical. The two rolls take about 0.45 s.
+
 ### Send to Plotter slowdown (main CI red)
 
 #### Fixed
