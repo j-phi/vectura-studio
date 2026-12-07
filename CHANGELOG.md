@@ -26,6 +26,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Removed
 - **Pendula and Lissajous algorithms.** Format version 7 converts them on open: a Pendula layer becomes a Harmonograph layer with the same values; a Lissajous layer becomes a two-pendulum Harmonograph sized to the document paper. Saved user presets of both types convert when they load. Parity tests compare every converted preset with the old output (largest gap 0.21 mm).
 
+### Touch info buttons
+
+#### Fixed
+- **Info buttons on touch.** Falloff Threshold and Feather info buttons work while the controls are inactive. Text panel info buttons have their full 44 px touch area. So do the Petal Designer count, Split Feathering and Inner = Outer info buttons.
+
 ### Iso Voxel Randomize slowness (main CI red)
 
 #### Fixed
