@@ -366,7 +366,12 @@
       return out;
     },
     allProfiles() { return Store.builtIns().map((p) => clone(p)).concat(Store.userProfiles()); },
-    baseProfile(id) { return Store.allProfiles().find((p) => p.id === id) || Store.builtIns()[0] || null; },
+    // Read on every status/progress tick: copy only the matching profile, never the whole library.
+    baseProfile(id) {
+      const built = Store.builtIns().find((p) => p.id === id);
+      if (built) return clone(built);
+      return Store.userProfiles().find((p) => p.id === id) || Store.builtIns()[0] || null;
+    },
     // Simulator practice overrides live in memory only and never touch the real profile's overrides.
     simOverrides: {},
     overrides(id, sim) {
