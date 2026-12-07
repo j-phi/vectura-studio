@@ -17,6 +17,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Config.** `src/config/algorithm-tags.js`: one intent and one or two traits plus a "Good for" line for every visible algorithm. A unit test fails when a new algorithm is left untagged. `SETTINGS.recentAlgorithms` (max 5) keeps the Recently used row.
 - **Tests.** Unit tests for tags, filtering, starter looks and live colours. The `start-from-algorithm` e2e spec now drives the pane, including geometry checks for the centred Preview label and Start button text.
 
+### Touch info buttons
+
+#### Fixed
+- **Info buttons on touch.** Falloff Threshold and Feather info buttons work while the controls are inactive. Text panel info buttons have their full 44 px touch area. So do the Petal Designer count, Split Feathering and Inner = Outer info buttons.
+
 ### Iso Voxel Randomize slowness (main CI red)
 
 #### Fixed
