@@ -14483,6 +14483,9 @@ html.kb-open .export-settings-scroll {
     margin-right: calc(var(--touch-target-min) / 2 - 8px);
     flex: 0 0 auto;
   }
+  /* Text panel scrub names: the drag hint follows the info button and paints over its 44 px extension.
+   * 44 / 2 - 8 px of room after the button, less the row's 4 px gap. */
+  [data-ui-skin] #left-pane .vtp-scrub-name > .info-btn { margin-right: calc(var(--touch-target-min) / 2 - 12px); flex: 0 0 auto; }
   /* A justify-between row whose left child holds the label + info button: centre the value tag
    * on the same line as the label instead of letting it float to the top of the 44px row. */
   [data-ui-skin] #left-pane :is(.flex, [class*="justify-between"]):has(> * > .info-btn) { align-items: center; }
@@ -19123,6 +19126,7 @@ body.touch-ui .pen-studio .pen-studio-matrix-row { min-height: calc(var(--touch-
   background: var(--ui-panel-alt, var(--ui-ctrl));
 }
 .vx-root .vx-fo-inert { opacity: .45; pointer-events: none; } /* Threshold / Feather while Amount is 0 */
+.vx-root .vx-fo-inert .info-btn { pointer-events: auto; } /* the explanation stays reachable while the control is inert */
 .vx-root .vx-fo-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px; }
 .vx-root .vx-fo-side-row { display: flex; align-items: center; gap: 6px; }
 .vx-root .vx-fo-side-row > :first-child { flex: 1 1 auto; min-width: 0; }
