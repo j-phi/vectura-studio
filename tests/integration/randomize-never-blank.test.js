@@ -139,6 +139,27 @@ describe('Randomize never gives blank, NaN or slow output', () => {
     expect(failures, failures.join('\n')).toEqual([]);
   }, 600000);
 
+  // Reaction Diffusion costs resolution^2 x iterations cell updates. Randomize used to allow up to
+  // 220^2 x 5000 = 2.4e8, which took 12-18 s CPU on a coverage shard. Keep a roll under 6e7 (4 s under coverage).
+  test('Reaction Diffusion Randomize keeps resolution^2 x iterations under the work cap', () => {
+    const id = app.engine.addLayer('reactionDiffusion');
+    const layer = app.engine.layers.find((l) => l.id === id);
+    const realRandom = runtime.window.Math.random;
+    runtime.window.Math.random = mulberry32(SEED);
+    try {
+      let worst = 0;
+      for (let i = 0; i < 300; i++) {
+        app.ui.randomizeLayerParams(layer);
+        worst = Math.max(worst, layer.params.resolution ** 2 * layer.params.iterations);
+        expect(layer.params.iterations).toBeGreaterThanOrEqual(150);
+      }
+      expect(worst).toBeLessThanOrEqual(6e7);
+    } finally {
+      runtime.window.Math.random = realRandom;
+      app.engine.removeLayer?.(layer.id);
+    }
+  });
+
   test('F4: recenterLayerIfNeeded does not regenerate when the layer is already on the paper', () => {
     const id = app.engine.addLayer('harmonograph');
     const layer = app.engine.layers.find((l) => l.id === id);

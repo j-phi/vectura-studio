@@ -50,6 +50,10 @@
   const TOPO_SHAPE_ONLY_TYPES = ['polygon'];
   // How far above the Gray-Scott saddle-node line a custom Kill may sit and still grow (measured).
   const RD_KILL_MARGIN = 0.004;
+  // Reaction Diffusion costs Resolution^2 x Iterations cell updates. A Randomize roll stays under this work
+  // (the range alone reached 2.4e8, 12-18 s CPU on a coverage shard); the sliders still allow more.
+  const RD_RANDOM_WORK = 6e7;
+  const RD_RANDOM_MIN_ITERATIONS = 150;
 
   const guardTopoBaseNoise = (noises) => {
     if (!Array.isArray(noises)) return;
@@ -296,6 +300,10 @@
   /* w4-creative: Dividing Cells only survives from scattered seeds. From one centre seed or the new
      Lines layout the spots die out and the layer is blank, so Randomize scatters the seeds instead. */
   const applyReactionDiffusionBias = (params) => {
+    if (Number.isFinite(params.resolution) && Number.isFinite(params.iterations)) {
+      const cap = Math.max(RD_RANDOM_MIN_ITERATIONS, Math.floor(RD_RANDOM_WORK / (params.resolution * params.resolution) / 50) * 50);
+      if (params.iterations > cap) params.iterations = cap;
+    }
     const usesCells = params.pattern === 'cells' || ((params.gradient || 'none') !== 'none' && params.gradientTo === 'cells');
     if (usesCells && (params.seedMode === 'center' || params.seedMode === 'line')) params.seedMode = 'random';
     // Custom Feed / Kill: above the Gray-Scott saddle-node line (kill = sqrt(feed) / 2 - feed) the V
