@@ -2649,31 +2649,39 @@
     return out;
   };
 
-  // Two-pass chamfer distance (cells) over rows' [lo, hi] spans. Standalone so V8 optimises the hot loops.
-  const _chamferField = (inside, nx, ny, rowLo, rowHi, outset, INF) => {
+  // Two-pass chamfer distance (cells) over rows' [lo, hi] spans, in place on `work`: a (nx+2) x (ny+2) Float32
+  // grid whose cells are seeded 0 / INF and whose one-cell border is INF. The border needs no bounds branches:
+  // an INF neighbour never lowers a cell, because the Float32 sum INF + D rounds back to INF and every cell
+  // starts at most INF. The loops are branch-free (`Math.min` through a local alias, since a global lookup is
+  // slow in the vm realm): under V8 coverage every `if` and `?:` body in a per-cell loop is a counted block,
+  // which made this the dominant cost (about 8x slower than the same loop with the branches folded into `min`).
+  // A seed-0 cell stays 0 (every candidate is >= 0). Returns the nx x ny field.
+  const _chamferField = (work, nx, ny, rowLo, rowHi) => {
     const D1 = 1, D2 = Math.SQRT2;
-    // Local alias: in the jsdom/vm realm a global `Math.min` lookup per cell dominates this loop.
     const min = Math.min;
+    const w = nx + 2;
+    for (let j = 0; j < ny; j++) {
+      const hi = rowHi[j];
+      let k = (j + 1) * w + 1 + rowLo[j];
+      let ul = work[k - w - 1], um = work[k - w];
+      for (let i = rowLo[j]; i <= hi; i++, k++) {
+        const ur = work[k - w + 1];
+        work[k] = min(work[k], work[k - 1] + D1, um + D1, ul + D2, ur + D2);
+        ul = um; um = ur;
+      }
+    }
+    for (let j = ny - 1; j >= 0; j--) {
+      const lo = rowLo[j];
+      let k = (j + 1) * w + 1 + rowHi[j];
+      let dr = work[k + w + 1], dm = work[k + w];
+      for (let i = rowHi[j]; i >= lo; i--, k--) {
+        const dl = work[k + w - 1];
+        work[k] = min(work[k], work[k + 1] + D1, dm + D1, dr + D2, dl + D2);
+        dr = dm; dm = dl;
+      }
+    }
     const dist = new Float32Array(nx * ny);
-    for (let k = 0; k < dist.length; k++) dist[k] = (outset ? inside[k] : !inside[k]) ? 0 : INF;
-    for (let j = 0; j < ny; j++) for (let i = rowLo[j]; i <= rowHi[j]; i++) {
-      const k = j * nx + i; if (dist[k] === 0) continue;
-      let m = dist[k];
-      if (i > 0) m = min(m, dist[k - 1] + D1);
-      if (j > 0) m = min(m, dist[k - nx] + D1);
-      if (i > 0 && j > 0) m = min(m, dist[k - nx - 1] + D2);
-      if (i < nx - 1 && j > 0) m = min(m, dist[k - nx + 1] + D2);
-      dist[k] = m;
-    }
-    for (let j = ny - 1; j >= 0; j--) for (let i = rowHi[j]; i >= rowLo[j]; i--) {
-      const k = j * nx + i; if (dist[k] === 0) continue;
-      let m = dist[k];
-      if (i < nx - 1) m = min(m, dist[k + 1] + D1);
-      if (j < ny - 1) m = min(m, dist[k + nx] + D1);
-      if (i < nx - 1 && j < ny - 1) m = min(m, dist[k + nx + 1] + D2);
-      if (i > 0 && j < ny - 1) m = min(m, dist[k + nx - 1] + D2);
-      dist[k] = m;
-    }
+    for (let j = 0; j < ny; j++) dist.set(work.subarray((j + 1) * w + 1, (j + 1) * w + 1 + nx), j * nx);
     return dist;
   };
 
@@ -2702,7 +2710,18 @@
     if (nx * ny > 1600000) return [];
     // Inside grid via scanline (honours the active fill rule through scanLine-
     // ClipComposite — nonzero spans for text, even-odd otherwise).
-    const inside = new Uint8Array(nx * ny);
+    // The padded work grid is seeded here, run by run (typed-array fills, no per-cell loop). INSET seeds
+    // outside cells 0 and inside cells INF; OUTSET the reverse.
+    const INF = 1e9;
+    const wk = nx + 2;
+    const work = new Float32Array(wk * (ny + 2));
+    if (outset) work.fill(INF);
+    else {
+      work.fill(INF, 0, wk);
+      work.fill(INF, (ny + 1) * wk);
+      for (let j = 1; j <= ny; j++) { work[j * wk] = INF; work[j * wk + nx + 1] = INF; }
+    }
+    const seedValue = outset ? 0 : INF;
     // Per-row span [rowLo, rowHi] of inside cells. INSET seeds every outside cell with 0, so a cell beyond its
     // row's span (and its neighbours') stays 0 through both chamfer passes and never crosses a level: skip it.
     // OUTSET grows into the outside, so it keeps the full row.
@@ -2713,21 +2732,31 @@
       for (const [x0, x1] of scanLineClipComposite(valid, y)) {
         const i0 = Math.max(0, Math.floor((x0 - ox) / cs - 0.5));
         const i1 = Math.min(nx - 1, Math.ceil((x1 - ox) / cs - 0.5));
-        for (let i = i0; i <= i1; i++) {
-          const x = ox + (i + 0.5) * cs;
-          if (x >= x0 - 1e-9 && x <= x1 + 1e-9) {
-            inside[j * nx + i] = 1;
-            if (!outset) { if (i < rowLo[j]) rowLo[j] = i; if (i > rowHi[j]) rowHi[j] = i; }
-          }
+        // Cell centres rise with i, so the cells inside [x0, x1] form one run: trim its two ends, then fill it.
+        let a = i0, e = i1;
+        while (a <= e && ox + (a + 0.5) * cs < x0 - 1e-9) a++;
+        while (e >= a && ox + (e + 0.5) * cs > x1 + 1e-9) e--;
+        if (a <= e) {
+          work.fill(seedValue, (j + 1) * wk + 1 + a, (j + 1) * wk + 2 + e);
+          if (!outset) { if (a < rowLo[j]) rowLo[j] = a; if (e > rowHi[j]) rowHi[j] = e; }
         }
       }
     }
     // Two-pass chamfer distance transform. INSET: distance INTO the ink (seed =
     // outside cells). OUTSET: distance OUTWARD from the ink (seed = inside cells).
-    const INF = 1e9;
-    const dist = _chamferField(inside, nx, ny, rowLo, rowHi, outset, INF);
+    const dist = _chamferField(work, nx, ny, rowLo, rowHi);
     let maxD = 0;
-    for (let k = 0; k < dist.length; k++) { dist[k] *= cs; if (dist[k] < INF && dist[k] > maxD) maxD = dist[k]; }
+    // INSET leaves every cell outside a row's span at 0 (0 * cs = 0 and never raises maxD), so only spans scale.
+    // Branch-free (see _chamferField); a cell the chamfer never reached (>= INF) is excluded by the re-scan below.
+    const mx0 = Math.max;
+    for (let j = 0; j < ny; j++) {
+      const lo = outset ? 0 : rowLo[j], hi = outset ? nx - 1 : rowHi[j];
+      for (let k = j * nx + lo, kEnd = j * nx + hi; k <= kEnd; k++) { dist[k] *= cs; maxD = mx0(maxD, dist[k]); }
+    }
+    if (maxD >= INF) {
+      maxD = 0;
+      for (let k = 0; k < dist.length; k++) if (dist[k] < INF && dist[k] > maxD) maxD = dist[k];
+    }
     if (maxD <= 0) return [];
     // INSET spacing ≈ rings across the THICKEST ink (maxD) so a thin wall / stroke
     // still gets several rings while a fat stem gets `density`; floored at 2 cells.
@@ -2796,6 +2825,16 @@
     const levelCells = levels.map(() => []);
     const mn = Math.min, mx = Math.max; // local aliases: a global Math lookup per cell is slow in the vm realm
     if (levels.length) {
+      // binFirst[b] = first level > b / binScale, so a cell's first crossed level starts at its bin's entry.
+      // A level-sized bin holds at most a step or two, so the scan up is short (a binary search per cell was
+      // the hot cost under V8 coverage). Same result as the search: only the starting point is cheaper.
+      const levelCount = levels.length;
+      const binCount = 4096, binMax = levels[levelCount - 1], binScale = binCount / binMax;
+      const binFirst = new Int32Array(binCount + 1);
+      for (let bi = 0, q = 0, lastQ = 0; bi <= binCount; bi++) {
+        while (q < levelCount && levels[q] <= bi / binScale) q++;
+        binFirst[bi] = bi > 0 ? lastQ : q; lastQ = q;
+      }
       for (let j = 0; j < ny - 1; j++) {
         const iFrom = mx(0, mn(rowLo[j], rowLo[j + 1]) - 1);
         const iTo = mn(nx - 2, mx(rowHi[j], rowHi[j + 1]));
@@ -2804,10 +2843,10 @@
           const a = dist[k], b = dist[k + 1], c2 = dist[k + nx], d = dist[k + nx + 1];
           const cmin = mn(a, b, c2, d), cmax = mx(a, b, c2, d);
           if (cmin === cmax) continue;
-          let lo = 0, hi = levels.length; // first level > cmin
-          while (lo < hi) { const m = (lo + hi) >> 1; if (levels[m] > cmin) hi = m; else lo = m + 1; }
-          const first = lo;
-          for (let q = first; q < levels.length && levels[q] <= cmax; q++) levelCells[q].push(k);
+          // First level > cmin: jump to the table entry for cmin's bin (a lower bound), then step up.
+          let first = cmin >= binMax ? levelCount : binFirst[(cmin * binScale) | 0]; // one bin below: rounding-safe lower bound
+          while (first < levelCount && levels[first] <= cmin) first++;
+          for (let q = first; q < levelCount && levels[q] <= cmax; q++) levelCells[q].push(k);
         }
       }
     }
@@ -3115,24 +3154,34 @@
     return box;
   };
 
-  const clipSegmentToComposite = (p0, p1, regions) => {
+  // `boxes` (optional) is regions.map(ringBox), hoisted by a caller that clips many segments against the same
+  // rings. The reject tests combine comparisons with `|`/`&` instead of `||`/`&&`: the result is the same, but
+  // under V8 coverage every short-circuit operand in this per-segment, per-edge loop is a counted block.
+  const clipSegmentToComposite = (p0, p1, regions, boxes = null) => {
     const dx = p1.x - p0.x, dy = p1.y - p0.y;
     const ts = [0, 1];
-    const sx0 = Math.min(p0.x, p1.x) - 1e-6, sx1 = Math.max(p0.x, p1.x) + 1e-6;
-    const sy0 = Math.min(p0.y, p1.y) - 1e-6, sy1 = Math.max(p0.y, p1.y) + 1e-6;
-    for (const poly of regions) {
-      const box = ringBox(poly);
-      if (box.x1 < sx0 || box.x0 > sx1 || box.y1 < sy0 || box.y0 > sy1) continue;
+    const min = Math.min, max = Math.max;
+    const sx0 = min(p0.x, p1.x) - 1e-6, sx1 = max(p0.x, p1.x) + 1e-6;
+    const sy0 = min(p0.y, p1.y) - 1e-6, sy1 = max(p0.y, p1.y) + 1e-6;
+    for (let r = 0; r < regions.length; r++) {
+      const poly = regions[r];
+      const box = boxes ? boxes[r] : ringBox(poly);
+      if ((box.x1 < sx0) | (box.x0 > sx1) | (box.y1 < sy0) | (box.y0 > sy1)) continue;
       const n = poly.length;
+      let a = poly[n - 1];
       for (let i = 0; i < n; i++) {
-        const a = poly[i], b = poly[(i + 1) % n];
-        if ((a.x < sx0 && b.x < sx0) || (a.x > sx1 && b.x > sx1) || (a.y < sy0 && b.y < sy0) || (a.y > sy1 && b.y > sy1)) continue;
-        const ex = b.x - a.x, ey = b.y - a.y;
+        // Edge (a -> b) runs from the previous vertex; the closing edge poly[n-1] -> poly[0] comes first, so
+        // `ts` gathers the crossings in a different order than i -> i+1, which the sort below makes irrelevant.
+        const b = poly[i];
+        const ax = a.x, ay = a.y, bx = b.x, by = b.y;
+        a = b;
+        if (((ax < sx0) & (bx < sx0)) | ((ax > sx1) & (bx > sx1)) | ((ay < sy0) & (by < sy0)) | ((ay > sy1) & (by > sy1))) continue;
+        const ex = bx - ax, ey = by - ay;
         const denom = dx * ey - dy * ex;
         if (Math.abs(denom) < 1e-10) continue;
-        const t = ((a.x - p0.x) * ey - (a.y - p0.y) * ex) / denom;
-        const u = ((a.x - p0.x) * dy - (a.y - p0.y) * dx) / denom;
-        if (t > 1e-9 && t < 1 - 1e-9 && u >= -1e-9 && u <= 1 + 1e-9) ts.push(t);
+        const t = ((ax - p0.x) * ey - (ay - p0.y) * ex) / denom;
+        const u = ((ax - p0.x) * dy - (ay - p0.y) * dx) / denom;
+        if ((t > 1e-9) & (t < 1 - 1e-9) & (u >= -1e-9) & (u <= 1 + 1e-9)) ts.push(t);
       }
     }
     ts.sort((a, b) => a - b);
@@ -3201,8 +3250,9 @@
     }
     const result = [];
     let seg = null;
+    const boxes = regions.map(ringBox);
     for (let i = 0; i + 1 < pts.length; i++) {
-      const clipped = clipSegmentToComposite(pts[i], pts[i + 1], regions);
+      const clipped = clipSegmentToComposite(pts[i], pts[i + 1], regions, boxes);
       if (clipped.length === 0) {
         if (seg && seg.length >= 2) { result.push(seg); seg = null; }
         continue;
