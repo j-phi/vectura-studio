@@ -17,12 +17,41 @@
   // A user's own choice (Start Page settings > Cover > Typeface / Size) is saved with their preferences and wins, unless
   // `lockCoverType` is true: then the admin values apply to everyone and the controls are disabled. A user who picks the
   // global default again is stored as "no choice", so later admin changes reach them too.
+  // Faces with a `slug` are web faces from the same catalog the Type tool uses (fontsource); the cover loads only the one
+  // chosen, at its `weight`, before it measures the word. `group` is the picker section and sets the CSS generic fallback.
+  const FALLBACK = { Sans: 'system-ui, sans-serif', Serif: 'Georgia, "Times New Roman", serif', Slab: 'Rockwell, Georgia, serif', Display: 'Impact, system-ui, sans-serif', Script: '"Brush Script MT", cursive', Mono: 'ui-monospace, monospace' };
+  const web = (id, family, slug, group, weight) => Object.freeze({ id, name: family, family, slug, group, weight, kern: false, css: `"${family}", ${FALLBACK[group]}` });
   const COVER_FONTS = Object.freeze([
-    Object.freeze({ id: 'grotesk', name: 'Space Grotesk', css: '"Space Grotesk", system-ui, sans-serif', weight: 700, kern: true }),
-    Object.freeze({ id: 'mono', name: 'JetBrains Mono', css: '"JetBrains Mono", ui-monospace, monospace', weight: 700, kern: false }),
-    Object.freeze({ id: 'sans', name: 'System sans', css: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', weight: 700, kern: false }),
-    Object.freeze({ id: 'serif', name: 'Serif', css: 'Georgia, "Times New Roman", serif', weight: 700, kern: false }),
+    Object.freeze({ id: 'grotesk', name: 'Space Grotesk', group: 'Sans', css: '"Space Grotesk", system-ui, sans-serif', weight: 700, kern: true }),
+    Object.freeze({ id: 'sans', name: 'System sans', group: 'Sans', css: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', weight: 700, kern: false }),
+    web('inter', 'Inter', 'inter', 'Sans', 800),
+    web('montserrat', 'Montserrat', 'montserrat', 'Sans', 800),
+    web('outfit', 'Outfit', 'outfit', 'Sans', 800),
+    web('bricolage', 'Bricolage Grotesque', 'bricolage-grotesque', 'Sans', 800),
+    Object.freeze({ id: 'serif', name: 'Georgia (system serif)', group: 'Serif', css: 'Georgia, "Times New Roman", Times, serif', weight: 700, kern: false }),
+    web('playfair', 'Playfair Display', 'playfair-display', 'Serif', 700),
+    web('dm-serif', 'DM Serif Display', 'dm-serif-display', 'Serif', 400),
+    web('instrument-serif', 'Instrument Serif', 'instrument-serif', 'Serif', 400),
+    web('fraunces', 'Fraunces', 'fraunces', 'Serif', 700),
+    web('eb-garamond', 'EB Garamond', 'eb-garamond', 'Serif', 700),
+    web('cormorant', 'Cormorant Garamond', 'cormorant-garamond', 'Serif', 700),
+    web('baskerville', 'Libre Baskerville', 'libre-baskerville', 'Serif', 700),
+    web('gloock', 'Gloock', 'gloock', 'Serif', 400),
+    web('zilla-slab', 'Zilla Slab', 'zilla-slab', 'Slab', 700),
+    web('arvo', 'Arvo', 'arvo', 'Slab', 700),
+    web('anton', 'Anton', 'anton', 'Display', 400),
+    web('bebas', 'Bebas Neue', 'bebas-neue', 'Display', 400),
+    web('oswald', 'Oswald', 'oswald', 'Display', 700),
+    web('abril', 'Abril Fatface', 'abril-fatface', 'Display', 400),
+    web('lobster', 'Lobster', 'lobster', 'Script', 400),
+    web('dancing', 'Dancing Script', 'dancing-script', 'Script', 700),
+    Object.freeze({ id: 'mono', name: 'JetBrains Mono', group: 'Mono', css: '"JetBrains Mono", ui-monospace, monospace', weight: 700, kern: false }),
+    web('space-mono', 'Space Mono', 'space-mono', 'Mono', 700),
+    web('plex-mono', 'IBM Plex Mono', 'ibm-plex-mono', 'Mono', 700),
   ]);
+  // The file one web face loads from (latin subset, its cover weight).
+  const COVER_FONT_BASE = 'https://cdn.jsdelivr.net/fontsource/fonts';
+  const coverFontUrl = (f) => (f && f.slug ? `${COVER_FONT_BASE}/${f.slug}@latest/latin-${f.weight}-normal.woff2` : '');
   const COVER_SCALE = Object.freeze({ min: 50, max: 100, step: 5 }); // % of the size that fits the column (100 = as large as fits)
   const fontId = (v, fallback) => (COVER_FONTS.some((f) => f.id === v) ? v : fallback);
   const scaleOf = (v, fallback) => {
@@ -245,5 +274,5 @@
     return Object.assign({}, COVER_FONTS.find((f) => f.id === id), { scale });
   };
 
-  Vectura.START_PAGE = Object.freeze({ DEFAULTS, ENUMS, LIMITS, PLATE_DROP, PLATE_PREMOUNT, PLATE_3D, ORBIT_SWAY, CLICK, SHORTCUTS, COVER_FONTS, COVER_SCALE, ADMIN, adminRegion, replaceAdminRegion, coverType, sanitize });
+  Vectura.START_PAGE = Object.freeze({ DEFAULTS, ENUMS, LIMITS, PLATE_DROP, PLATE_PREMOUNT, PLATE_3D, ORBIT_SWAY, CLICK, SHORTCUTS, COVER_FONTS, COVER_SCALE, coverFontUrl, ADMIN, adminRegion, replaceAdminRegion, coverType, sanitize });
 })();

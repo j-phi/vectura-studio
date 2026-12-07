@@ -1,0 +1,26 @@
+{
+  "type": "vectura",
+  "name": "Squiggle Sphere",
+  "meta": {
+    "presetId": "spiral-squiggle-sphere",
+    "group": "Squiggle Spiral",
+    "system": "spiral",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "spiral",
+      "params": {
+        "preset": "spiral-squiggle-sphere",
+        "noiseAmp": 0,
+        "noises": [],
+        "startR": 2,
+        "spacingMode": "pitch",
+        "sampleBy": "arc",
+        "carrierEnabled": true,
+        "carrierEnvelope": "image",
+        "curves": true
+      }
+    }
+  ]
+}

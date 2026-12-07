@@ -77,7 +77,6 @@
         const baseWeight = Math.max(0, p.baseFlowWeight ?? 1);
         const baseZoom = (p.noiseScale ?? 0.01) * baseScale;
         const noiseLayers = activeNoiseLayers;
-        const maxAmp = noiseLayers.reduce((sum, noiseLayer) => sum + Math.abs(noiseLayer.amplitude ?? 0), 0) || 1;
         // Drift: the same simplex engine as Noise 01 but at 0.45x the frequency, far off in the plane
         // (a different "seed") and slightly softened, so it never mirrors the default noise layer.
         const DRIFT_OFFSET = 3719.3;
@@ -101,21 +100,19 @@
           return 0;
         };
 
-        const sampleField = (x, y) => {
-          let combined = baseFlow === 'none' ? undefined : sampleBase(x, y) * baseWeight;
-          noiseLayers.forEach((noiseLayer) => {
+        // Polygon layers sample around the canvas centre; the base flow seeds the stack.
+        const sampleStack = window.Vectura.NoiseRack.createStackSampler({
+          layers: noiseLayers,
+          rack,
+          project: (noiseLayer) => (x, y) => {
             const sampleX = noiseLayer.type === 'polygon' ? x - width / 2 : x;
             const sampleY = noiseLayer.type === 'polygon' ? y - height / 2 : y;
-            const value =
-              rack.sampleScalar(sampleX, sampleY, noiseLayer, { worldX: x, worldY: y }) * (noiseLayer.amplitude ?? 1);
-            combined = window.Vectura.NoiseRack.combineBlend({
-              combined,
-              value,
-              blend: noiseLayer.blend || 'add',
-              maxAmplitude: maxAmp,
-            });
-          });
-          return combined ?? 0;
+            return rack.sampleScalar(sampleX, sampleY, noiseLayer, { worldX: x, worldY: y });
+          },
+        });
+        const sampleField = (x, y) => {
+          const base = baseFlow === 'none' ? undefined : sampleBase(x, y) * baseWeight;
+          return sampleStack(x, y, undefined, base) ?? 0;
         };
 
         // Returns the curl angle (before Flow Force), or null where the gradient vanishes.

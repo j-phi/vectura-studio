@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Shared local test queue: one heavy test command at a time, machine-wide.
+ * Shared local test queue: one test command per lane at a time, machine-wide.
  *
  * Several Claude sessions and worktrees run Vitest and Playwright on this machine
  * at once. Concurrent runs starve each other's CPU (vitest's birpc RPC timeouts,
@@ -11,6 +11,12 @@
  *   node scripts/test-queue.js <command> [args...]
  *   node scripts/test-queue.js --shell '<shell command line>'
  *   node scripts/test-queue.js --status
+ *   node scripts/test-queue.js --lane <heavy|short|auto> ...
+ *
+ * Lanes: `heavy` (default) and `short` are independent queues, so a bounded run
+ * (the feedback lane, a few named Vitest files) does not wait behind a full suite.
+ * A short run gets its own Playwright port and two Vitest workers. `auto` picks
+ * the lane from the Vitest arguments (see laneFor).
  *
  * Design:
  *  - ONE lock location, outside every worktree: $VECTURA_TEST_QUEUE_DIR, else
@@ -79,6 +85,34 @@ const resolveQueueDir = (env = process.env) => (
     ? path.resolve(env.VECTURA_TEST_QUEUE_DIR)
     : path.join(env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'vectura-studio', 'test-queue')
 );
+
+const LANES = ['heavy', 'short'];
+const SHORT_MAX_FILES = 3;
+const SHORT_FILE_RE = /^(\.\/)?tests\/(unit|integration)\/[^*?]+\.test\.js$/;
+const SHORT_FLAG_RE = /^--(reporter|testNamePattern)=/;
+
+// `short` only for `run-vitest.js run <1-3 named unit/integration files>`;
+// anything unrecognised is `heavy`. Perf and visual files are always heavy.
+const laneFor = (argv, env = process.env) => {
+  const at = argv.findIndex((a) => a.endsWith('run-vitest.js'));
+  if (at < 0 || argv[at + 1] !== 'run' || env.VECTURA_TEST_COVERAGE === '1') return 'heavy';
+  const rest = argv.slice(at + 2);
+  const files = rest.filter((a) => !SHORT_FLAG_RE.test(a));
+  const short = files.length > 0 && files.length <= SHORT_MAX_FILES && files.every((a) => SHORT_FILE_RE.test(a));
+  return short ? 'short' : 'heavy';
+};
+
+// The heavy lane keeps the original layout, so older checkouts share it.
+const laneDir = (dir, lane) => (lane === 'short' ? path.join(dir, 'short') : dir);
+
+// A short run overlaps a heavy one, possibly in the same worktree: it must not
+// reuse (or lose) the heavy run's Playwright server, and stays small.
+const laneEnv = (lane, env = process.env) => (lane === 'short'
+  ? {
+    PW_PORT: env.VECTURA_SHORT_PW_PORT || '4291',
+    VECTURA_VITEST_MAX_WORKERS: env.VECTURA_VITEST_MAX_WORKERS || '2',
+  }
+  : {});
 
 const queuePaths = (dir) => ({
   dir,
@@ -544,7 +578,7 @@ const runDirect = async (spec, env) => {
 };
 
 const runHeld = async (ctx, spec) => {
-  const env = { ...process.env, [TOKEN_ENV]: ctx.token, VECTURA_TEST_QUEUE_WAIT_MS: String(ctx.queueWaitMs || 0) };
+  const env = { ...process.env, ...laneEnv(ctx.lane), [TOKEN_ENV]: ctx.token, VECTURA_TEST_QUEUE_WAIT_MS: String(ctx.queueWaitMs || 0) };
   const child = spawnCommand(spec, env);
   ctx.child = child;
   const tracked = new Map();
@@ -579,11 +613,17 @@ const USAGE = [
   '  node scripts/test-queue.js [--] <command> [args...]',
   '  node scripts/test-queue.js --shell "<command line>"',
   '  node scripts/test-queue.js --status',
+  '  --lane heavy|short|auto may precede either command form (default: heavy)',
 ].join('\n');
 
 const shellQuote = (arg) => `'${String(arg).replace(/'/g, "'\\''")}'`;
 
 const parseArgs = (argv) => {
+  if (argv[0] === '--lane') {
+    const [, lane, ...rest] = argv;
+    if (![...LANES, 'auto'].includes(lane)) return { help: true };
+    return { ...parseArgs(rest), lane };
+  }
   if (argv[0] === '--status') return { status: true };
   if (argv[0] === '--help' || argv[0] === '-h') return { help: true };
   if (argv[0] === '--shell') {
@@ -598,36 +638,45 @@ const parseArgs = (argv) => {
   return { shell: false, argv: rest, command: rest.join(' ') };
 };
 
-const printStatus = (paths) => {
-  const lines = [`Lock dir: ${paths.dir}`];
-  const lock = fs.existsSync(paths.dir) ? readRecord(paths.lock) : null;
-  if (!lock) lines.push('Lock: free');
-  else lines.push(`Lock: held by ${describeOwner(lock.corrupt ? null : lock.data)} [${recordState(lock, settings())}]`);
-  const tickets = fs.existsSync(paths.queue) ? fs.readdirSync(paths.queue).filter((n) => n.endsWith('.json')).sort() : [];
-  lines.push(`Queue: ${tickets.length} waiting`);
-  tickets.forEach((name, i) => {
-    const t = readRecord(path.join(paths.queue, name));
-    lines.push(`  ${i + 1}. ${describeOwner(t && !t.corrupt ? t.data : null)}`);
-  });
+const printStatus = (dir) => {
+  const lines = [`Lock dir: ${dir}`];
+  for (const lane of LANES) {
+    const paths = queuePaths(laneDir(dir, lane));
+    const label = lane === 'heavy' ? '' : 'Short lane ';
+    const lock = fs.existsSync(paths.dir) ? readRecord(paths.lock) : null;
+    if (!lock) lines.push(`${label}Lock: free`);
+    else lines.push(`${label}Lock: held by ${describeOwner(lock.corrupt ? null : lock.data)} [${recordState(lock, settings())}]`);
+    const tickets = fs.existsSync(paths.queue) ? fs.readdirSync(paths.queue).filter((n) => n.endsWith('.json')).sort() : [];
+    lines.push(`${label}Queue: ${tickets.length} waiting`);
+    tickets.forEach((name, i) => {
+      const t = readRecord(path.join(paths.queue, name));
+      lines.push(`  ${i + 1}. ${describeOwner(t && !t.corrupt ? t.data : null)}`);
+    });
+  }
   process.stdout.write(`${lines.join('\n')}\n`);
 };
 
 const main = async (argv = process.argv.slice(2)) => {
   const spec = parseArgs(argv);
   if (spec.help) { process.stderr.write(`${USAGE}\n`); return 2; }
-  const paths = queuePaths(resolveQueueDir());
-  if (spec.status) { printStatus(paths); return 0; }
+  const root = resolveQueueDir();
+  if (spec.status) { printStatus(root); return 0; }
 
   if (process.env.CI || process.env.VECTURA_TEST_QUEUE_DISABLE === '1') {
     return runDirect(spec, process.env);
   }
 
+  const lane = spec.lane === 'auto' ? laneFor(spec.argv || []) : spec.lane || 'heavy';
+  const paths = queuePaths(laneDir(root, lane));
   for (const dir of [paths.dir, paths.queue, paths.reap, paths.procs]) fs.mkdirSync(dir, { recursive: true });
+  // A run nested under either lane's holder must never queue behind the other.
+  const locks = () => LANES.map((l) => readRecord(queuePaths(laneDir(root, l)).lock))
+    .filter((l) => l && !l.corrupt);
 
   const inherited = process.env[TOKEN_ENV];
   if (inherited) {
-    const lock = readRecord(paths.lock);
-    if (lock && !lock.corrupt && lock.data.token === inherited) {
+    const lock = locks().find((l) => l.data.token === inherited);
+    if (lock) {
       if (ownerState(lock.data) === 'alive') return runDirect(spec, process.env);
       // The aggregate that started us was killed; its remaining steps must not
       // queue up (and possibly reap their own ancestors) as an orphaned run.
@@ -635,6 +684,12 @@ const main = async (argv = process.argv.slice(2)) => {
       return 1;
     }
     log(`Ignoring inherited ${TOKEN_ENV}: it does not match a live lock.`);
+  }
+
+  const snapshot = psSnapshot();
+  if (locks().some((l) => isAncestor(l.data, snapshot) && ownerState(l.data) === 'alive')) {
+    log('Lock is held by an ancestor process; running nested without a second lock.');
+    return runDirect(spec, process.env);
   }
 
   const cfg = settings();
@@ -651,6 +706,7 @@ const main = async (argv = process.argv.slice(2)) => {
   const ctx = {
     cfg,
     paths,
+    lane,
     token,
     identity,
     record: { version: 1, ...identity },
@@ -713,6 +769,7 @@ const main = async (argv = process.argv.slice(2)) => {
 module.exports = {
   parsePsLine,
   parseArgs,
+  laneFor,
   ownerState,
   processStart,
   resolveQueueDir,

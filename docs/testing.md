@@ -17,8 +17,8 @@ baselines, corpora, shard weights and the local test queue.
   comment. Dependabot's `github-actions` updates keep both current.
   See [Goldens and baselines](#goldens-and-baselines).
 - Vitest 4 runs unit, integration, visual, perf and audit tests (`vitest.config.mjs`). Keep `vitest`
-  and `@vitest/coverage-v8` on the same version. Workers use the `forks` pool with at most two
-  workers locally and in CI (`VECTURA_VITEST_MAX_WORKERS`). Full local coverage uses one worker.
+  and `@vitest/coverage-v8` on the same version. Workers use the `forks` pool with at most four
+  workers locally and two in CI (`VECTURA_VITEST_MAX_WORKERS`). Short-lane runs use two. Full local coverage uses one worker.
 - Playwright runs the browser tests (`playwright.config.js`). When the managed Chromium is missing
   locally, the config falls back to an installed Chrome and turns off failure videos.
 - `tests/helpers/load-vectura-runtime.js` loads the browser IIFE modules into jsdom. Use the `core`
@@ -81,9 +81,9 @@ Notes:
 2. Green: make the change. Run that test and the touched files, for example
    `npm run test:vitest -- run tests/unit/foo.test.js`.
 3. Run `npm run test:feedback`.
-4. Pick extra suites from the Testing Matrix in `CLAUDE.md` when the change is broad.
+4. Pick extra named files from the Testing Matrix in `CLAUDE.md`. Do not run a whole suite (`test`, `test:unit`, `test:integration`, `test:e2e`, `test:coverage`, `test:ci`) locally; CI runs them. Run one only when the user asks or to reproduce a CI failure that focused files cannot.
 
-`npm run test:ci` is still available for a full local pass. It is not required before a commit.
+`npm run test:ci` is still available for a user-requested full local pass.
 Put the RED proof (the failing output before the fix) in the commit message or the PR description.
 Do not commit tests that rebuild an old source tree from git history (owner decision D-4).
 `tests/unit/no-git-history-in-tests.test.js` enforces this.
@@ -267,7 +267,6 @@ These steps need a push to `main` or a hosted run. Do them in this order after t
     "enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null}
    JSON
    ```
-   Until this is on, the local rule in D-3 is not yet safe: run `npm run test:ci` for broad changes.
 2. **Seed the nightly (R-6).** Run `gh workflow run test.yml --ref main` once. From the
    `touch-audit-measured` artifact, commit the linux section of
    `tests/e2e/touch/target-baseline.json` and `tests/e2e/touch/journey-status.linux.json` (triage
@@ -291,8 +290,17 @@ These steps need a push to `main` or a hosted run. Do them in this order after t
 ## Shared Local Test Queue
 Several worktrees and agent sessions run tests on the same machine. Concurrent Vitest and
 Playwright runs starve each other (vitest birpc RPC timeouts, load-flaky perf checks) and
-compete for the Playwright web-server port. `scripts/test-queue.js` makes sure that only one
-heavy test command runs at a time.
+compete for the Playwright web-server port. `scripts/test-queue.js` runs one command per lane
+at a time.
+
+| Lane | What runs there | Limits |
+|---|---|---|
+| `heavy` (default) | Everything not listed below | One run at a time |
+| `short` | `test:feedback`; `test:vitest -- run` with 1 to 3 named files in `tests/unit` or `tests/integration` (only `--reporter=` and `--testNamePattern=` flags) | One run at a time, 2 Vitest workers, Playwright port 4291 (`VECTURA_SHORT_PW_PORT`) |
+
+`--lane auto` (used by `test:vitest`) picks the lane with `laneFor`. A short run can overlap a
+heavy run. A command nested under either lane's holder runs directly. A checkout from before the
+lanes uses only the heavy lane.
 
 **Rule:** run tests only through the `npm run test:*` entrypoints above. Do not run
 `npx vitest`, `npx playwright test`, or `node_modules/.bin/{vitest,playwright}` directly; that
@@ -300,7 +308,7 @@ bypasses the queue. Environment-variable prefixes still work
 (`PRESET_CORPUS_RT=all npm run test:vitest -- run tests/integration/preset-corpus-image-and-rings.test.js`).
 
 How it works:
-- **One lock for the machine.** The lock dir is `$VECTURA_TEST_QUEUE_DIR`, else
+- **One lock per lane for the machine.** The short lane lives in `short/` under the lock dir. The lock dir is `$VECTURA_TEST_QUEUE_DIR`, else
   `${XDG_CACHE_HOME:-~/.cache}/vectura-studio/test-queue`. It is outside every worktree, so all
   clones, worktrees, and sessions share it.
 - **Atomic acquisition.** The owner record is written to a temp file and hard-linked to
