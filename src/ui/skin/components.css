@@ -17024,6 +17024,17 @@ body.touch-ui .vs3-panel .vs3-lawinfo-btn::before {
   width: var(--touch-target-min); height: var(--touch-target-min); transform: translate(-50%, -50%);
 }
 body.touch-ui .vs3-panel :is(.vs3-lbl, .vs3-subhead, .vs3-hl-hdr):has(.vs3-lawinfo-btn) { min-height: var(--touch-target-min); }
+/* Structure and lock info dots: a 44 px ::before owns the touch, and the line that holds one is a finger tall. */
+body.touch-ui :is(.petal-designer-window, .petal-designer-inline) :is(.petal-designer-structure, .petal-designer-transition) span:has(> .info-btn) {
+  display: flex; align-items: center; min-height: var(--touch-target-min);
+}
+body.touch-ui :is(.petal-designer-window, .petal-designer-inline) :is(.petal-designer-structure, .petal-designer-transition) span > .info-btn {
+  position: relative; flex: 0 0 auto; margin: 0 calc(var(--touch-target-min) / 2 - 8px);
+}
+body.touch-ui :is(.petal-designer-window, .petal-designer-inline) :is(.petal-designer-structure, .petal-designer-transition) span > .info-btn::before {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: var(--touch-target-min); height: var(--touch-target-min); transform: translate(-50%, -50%);
+}
 /* Petal Designer (inline in the left pane and the pop-out window) */
 body.touch-ui :is(.petal-designer-window, .petal-designer-inline) :is(.petal-profile-side-btn, .petal-ring-param-accordion-summary, .petal-designer-randomness summary, .petal-slider-label > select, .petal-profile-editor-actions button,
   .petal-designer-structure input, .petal-designer-structure select, .petal-visualizer-mode select, .petal-designer-transition select) {
