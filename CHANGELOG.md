@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Touch info buttons
+
+#### Fixed
+- **Info buttons on touch.** Falloff Threshold and Feather info buttons work while the controls are inactive. Text panel info buttons have their full 44 px touch area. So do the Petal Designer count, Split Feathering and Inner = Outer info buttons.
+
 ### Iso Voxel Randomize slowness (main CI red)
 
 #### Fixed
