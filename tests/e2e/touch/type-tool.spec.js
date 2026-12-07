@@ -207,7 +207,15 @@ test.describe('TUX-028 Type tool soft keyboard', () => {
     expect(await page.evaluate(() => window.app.textEdit.isActive())).toBe(false);
     const g = await glyphPoint(page);
     // Wider double-tap drift tolerance is TUX-023; 5 px apart here.
+    // The probe between the taps is a page round trip that a slow runner stretches
+    // past the 400 ms double-tap window. The window is not what this case tests
+    // (unit/touch-hit-tolerance owns it), so open it wide here.
+    await page.evaluate(() => {
+      const real = window.Vectura.hitTolerance;
+      window.Vectura.hitTolerance = (key, kind) => (key === 'doubleTapMs' ? 10000 : real(key, kind));
+    });
     await touch.tap(page, g);
+    await page.waitForTimeout(500); // stands in for the slow runner
     // The first tap selects the layer and the context bar may then float over it.
     // The second tap must still hit the TEXT layer (the glyph can end within 5 px
     // of the first point on some fonts/engines), so pick a drift that does.

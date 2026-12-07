@@ -106,7 +106,8 @@ test.describe('TUX-022 paint bucket by touch', () => {
     await page.waitForFunction(() => !!(window.app && window.app.renderer && window.app.engine));
     await setup(page);
     await sleep(400); // let the fill context bar mount before the point is chosen
-    P = await pickPoint(page);
+    // A slow runner can still be settling after the fixed wait (issue 230): retry the pick.
+    await expect(async () => { P = await pickPoint(page); }).toPass({ timeout: 15000 });
   });
 
   test('(a) hold previews and shows the loupe, lift pours into the previewed region', async ({ page }) => {

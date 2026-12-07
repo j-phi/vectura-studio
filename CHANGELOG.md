@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Touch test timing flakes (test-only)
+
+#### Fixed
+- **Nightly WebKit touch tests.** The Type double-tap case no longer depends on a runner finishing a page round trip inside the 400 ms double-tap window. The paint-bucket setup retries its fill-point pick. The two number-keyboard fields are separate tests (issue 230).
+
 ### Topoform modifiers (team E4)
 
 #### Changed
