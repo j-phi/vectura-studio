@@ -17,6 +17,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Config.** `src/config/algorithm-tags.js`: one intent and one or two traits plus a "Good for" line for every visible algorithm. A unit test fails when a new algorithm is left untagged. `SETTINGS.recentAlgorithms` (max 5) keeps the Recently used row.
 - **Tests.** Unit tests for tags, filtering, starter looks and live colours. The `start-from-algorithm` e2e spec now drives the pane, including geometry checks for the centred Preview label and Start button text.
 
+### Send to Plotter slowdown (main CI red)
+
+#### Fixed
+- **Send to Plotter profile reads.** Each panel refresh copied every built-in plotter profile to read one. A plot with thousands of moves refreshed the panel on every move and spent about a third of its time copying. The panel now copies only the profile it reads. The EBB plot test now plots a fifth of the default Harmonograph figure, which was 3.6 times longer than the Lissajous figure the test used before the Harmonograph merge.
+
 ### Randomize slowness under coverage (Reaction Diffusion)
 
 #### Fixed
