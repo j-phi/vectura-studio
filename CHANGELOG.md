@@ -6,7 +6,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Algorithm picker pane (v1.5.84)
+### Algorithm picker pane (v1.5.85)
 
 #### Changed
 - **Start from algorithm.** The button on the empty-sheet card now opens a near-full-window picker instead of a small dropdown. It has a search field, All / 2D / 3D / Image tabs with live counts, a Tags popover (Intent and Traits chips with live counts, OR within a group, AND across groups) and removable tag chips. A Recently used row heads the grid, then one tile grid per category (5 columns, 7 when the preview rail is collapsed). Each tile shows the algorithm's own icon and colour (the same palette as the Add Layer menu, read each time the pane opens), a real render of its default preset, and up to two tags.
@@ -16,6 +16,12 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Added
 - **Config.** `src/config/algorithm-tags.js`: one intent and one or two traits plus a "Good for" line for every visible algorithm. A unit test fails when a new algorithm is left untagged. `SETTINGS.recentAlgorithms` (max 5) keeps the Recently used row.
 - **Tests.** Unit tests for tags, filtering, starter looks and live colours. The `start-from-algorithm` e2e spec now drives the pane, including geometry checks for the centred Preview label and Start button text.
+
+### Spirograph fix (v1.5.84)
+
+#### Fixed
+- **Spirograph Randomize.** Every Randomize result is now a closed curve with a readable period. The generator capped the period at 80 polar loops, so most rolls (36 of 60 seeded) ended in an open tail or a sparse, notched mesh. The period is no longer capped, sampling has a floor per pen turn and per polygon corner (the final step count is capped at 24000, draft 12000), and Randomize picks a gear inside the main shape with a 3 to 40 loop period.
+- **Spirograph.** The "Draft preview" no longer shows lumpy loops with notches and steps on the edges. The draft kept only about 7 samples per pen turn in the Default preset, so the chords cut each loop into a polygon. The draft now keeps at least 12 samples per pen turn. Final renders are unchanged.
 
 ### Start Page cover typefaces (v1.5.82)
 
@@ -72,6 +78,17 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 
 #### Changed
 - **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
+
+### Isometric Voxel Field shading fix (v1.5.84)
+
+#### Fixed
+- **Isometric Voxel Field.** One light model. Faces of the same orientation get the same hatch. Cast shadows are exact: they fall on the ground or on the faces under them and are hidden by blocks in front. All shadow uses the shadow hatch, drawn over the face hatch. Edges are drawn only where two surfaces meet.
+- **Isometric Voxel Field.** Blocks no longer float. Erosion and Band Shift could leave blocks with no support. The new Allow Floating Blocks option (off by default) keeps them. The Eroded Tower and Impossible Cube Field presets turn it on.
+- **Isometric Voxel Field.** Light Direction is now the on-screen direction the light comes from (the dial matches the picture). Light Height has a protractor dial that shows the real angle. Old files with a light direction draw with the light from a different side.
+
+#### Added
+- **Isometric Voxel Field.** Older documents keep their light: the saved world azimuth converts once to the new screen bearing when the file loads.
+- **Isometric Voxel Field.** Per-face spacing, cross-hatch and fill style for top, left, right and shadow. Fill styles come from the shared paint-bucket fill library.
 
 ### Feature punchlist wave 4 (v1.5.77)
 

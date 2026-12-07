@@ -25,7 +25,8 @@
         "topFill": 0,
         "leftFill": 1,
         "rightFill": 2,
-        "lightAzimuth": 135,
+        "lightAzimuth": 270,
+        "floatingBlocks": true,
         "lightElevation": 24
       }
     }

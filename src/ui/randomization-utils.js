@@ -340,6 +340,37 @@
     if (params.regionMode === 'map' && !params.regionMapSrc && !params.regionMapId) params.regionMode = 'off';
   };
 
+  // Spirograph closes after gear / gcd(main, gear) polar loops. Uniform rolls of the two tooth counts give a
+  // period of hundreds of loops (a dense unreadable mesh) and gears bigger than the main shape. Keep the gear
+  // inside the main shape and the period inside the configured range: pick a loop count L, a common factor g,
+  // then gear = g * L and main = g * m, with m coprime to L and m >= L / gearMaxRatio. Limits live in
+  // AlgorithmTuning.spirograph. Pure: returns { mainTeeth, gearTeeth }.
+  const gcdInt = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const spirographTeeth = (mainIn, gearIn, random = Math.random, tuning = window.Vectura.AlgorithmTuning.spirograph) => {
+    const T = tuning;
+    const main = Math.max(4, Math.min(T.mainTeethMax, Math.round(Number(mainIn) || 240)));
+    const gear = Math.max(3, Math.min(T.gearTeethMax, Math.round(Number(gearIn) || 59)));
+    const loops = gear / gcdInt(main, gear);
+    if (gear <= main * T.gearMaxRatio && loops >= T.loopsMin && loops <= T.loopsMax) return { mainTeeth: main, gearTeeth: gear };
+    const L = T.loopsMin + Math.floor(random() * (T.loopsMax - T.loopsMin + 1));
+    const mMin = Math.ceil(L / T.gearMaxRatio);
+    // L consecutive integers hold one coprime to L, so m <= mMin + L always exists; g is the largest factor that fits.
+    const gMax = Math.max(1, Math.floor(T.mainTeethMax / (mMin + L)));
+    const g = 1 + Math.floor(random() * gMax);
+    const mCap = Math.floor(T.mainTeethMax / g);
+    const want = Math.min(mCap, Math.max(mMin, Math.round(main / g)));
+    let m = 0;
+    for (let d = 0; d <= mCap && !m; d++) {
+      if (want + d <= mCap && gcdInt(want + d, L) === 1 && want + d >= mMin) m = want + d;
+      else if (want - d >= mMin && gcdInt(want - d, L) === 1) m = want - d;
+    }
+    if (!m) { m = mMin; while (gcdInt(m, L) !== 1) m += 1; }
+    return { mainTeeth: m * g, gearTeeth: L * g };
+  };
+  const applySpirographBias = (params, random = Math.random) => {
+    Object.assign(params, spirographTeeth(params.mainTeeth, params.gearTeeth, random));
+  };
+
   const applyAlgorithmBias = (layer, random = Math.random) => {
     if (!layer || !layer.params) return;
     switch (layer.type) {
@@ -372,6 +403,9 @@
         break;
       case 'rainfall':
         applyRainfallBias(layer.params, random);
+        break;
+      case 'spirograph':
+        applySpirographBias(layer.params, random);
         break;
       case 'lissajous':
         applyLissajousBias(layer.params, random);
@@ -511,6 +545,7 @@
   const api = {
     randomizeLayerParams,
     applyAlgorithmBias,
+    spirographTeeth,
     applyHarmonographFamilyBias,
     randomInRange,
   };
