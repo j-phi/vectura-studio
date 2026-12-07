@@ -46,12 +46,14 @@
   // A stored preset entry ({ params, formatVersion? }) older than the current format carries values the
   // engine now reads differently. Rewrites them in place and stamps the entry so it is never migrated twice.
   //   v4: pre-Fractal 'fbm' layers (they drew as Simplex).
+  //   v8: waveInterference entries are rewritten as Topo entries (v6 is Squiggle Spiral, v7 is reserved).
   //   v5: svgDistort Fill Density `d` becomes 64 / d (needs the preset's system: `system` argument,
   //       else entry.preset_system / entry.system; without one the entry is stamped 4 only, so a later
   //       call that knows the system still applies the v5 step).
   // Entries already at v5 (saved after both changes) are untouched.
   const FRACTAL_FORMAT_VERSION = 4;
   const FILL_DENSITY_FORMAT_VERSION = 5;
+  const WAVE_INTERFERENCE_FORMAT_VERSION = 8;
   const migrateLegacyPresetEntry = (entry, system) => {
     if (!entry || typeof entry !== 'object') return entry;
     const sys = system || entry.preset_system || entry.system || null;
@@ -65,6 +67,12 @@
       const mig = window.Vectura && window.Vectura.SvgDistortMigrations;
       if (sys === 'svgDistort' && entry.params && mig) mig.migrateLegacyFillDensity([{ type: 'svgDistort', params: entry.params }]);
       entry.formatVersion = FILL_DENSITY_FORMAT_VERSION;
+    }
+    // v6: Wave Interference became Topo. An entry of the old system turns into a Topo entry (stamped 8).
+    if (sys === 'waveInterference' && !(Number(entry.formatVersion) >= WAVE_INTERFERENCE_FORMAT_VERSION)) {
+      const mig = window.Vectura && window.Vectura.WaveInterferenceMigrations;
+      if (mig) mig.migratePresetEntry(entry);
+      entry.formatVersion = WAVE_INTERFERENCE_FORMAT_VERSION;
     }
     return entry;
   };
@@ -325,7 +333,136 @@
     };
   };
 
-  const createEvaluator = ({ noise, seed = 0 } = {}) => {
+
+  // ---------------------------------------------------------------------------
+  // pointWave: Σ A·wave(2π·d/λ + φ)·exp(-k·d) over point sources, in page millimetres.
+  // This is the old Wave Interference field (add combine). It reads meta.worldX/worldY and ignores
+  // the noise-space coordinates, zoom, frequency, angle, shift, tiling, pattern scale and warp.
+  const PW_TAU = Math.PI * 2;
+  const PW_MAX_SOURCES = 12;
+  const pwWrap = (x) => ((x % PW_TAU) + PW_TAU) % PW_TAU;
+  const POINT_WAVE_FORMS = {
+    sine: Math.cos,
+    triangle: (x) => (2 / Math.PI) * Math.abs(pwWrap(x) - Math.PI) - 1,
+    square: (x) => Math.tanh(4 * Math.cos(x)),
+    saw: (x) => 1 - pwWrap(x) / Math.PI,
+  };
+  const POINT_WAVE_ARRANGEMENTS = ['manual', 'ring', 'line', 'grid', 'random'];
+  // Slot defaults for sources 1..12 (x, y in % of the drawable area; wavelength mm; phase degrees).
+  const POINT_WAVE_DEFAULT_SOURCES = [
+    { x: 28, y: 32, wavelength: 38, phase: 0, amplitude: 1 },
+    { x: 72, y: 38, wavelength: 44, phase: 60, amplitude: 1 },
+    { x: 50, y: 72, wavelength: 52, phase: 120, amplitude: 1 },
+    { x: 17, y: 44, wavelength: 33, phase: 188, amplitude: 1 },
+    { x: 79, y: 32, wavelength: 40, phase: 235, amplitude: 1 },
+    { x: 41, y: 83, wavelength: 47, phase: 282, amplitude: 1 },
+    { x: 34, y: 20, wavelength: 54, phase: 329, amplitude: 1 },
+    { x: 82, y: 62, wavelength: 36, phase: 16, amplitude: 1 },
+    { x: 19, y: 63, wavelength: 43, phase: 63, amplitude: 1 },
+    { x: 64, y: 19, wavelength: 50, phase: 110, amplitude: 1 },
+    { x: 60, y: 82, wavelength: 32, phase: 157, amplitude: 1 },
+    { x: 21, y: 33, wavelength: 39, phase: 204, amplitude: 1 },
+  ];
+  const pwClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const pwFinite = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : d);
+
+  const pointWaveBoundsFromApp = () => {
+    const V = window.Vectura || {};
+    const profile = V.appInstance && V.appInstance.engine && V.appInstance.engine.currentProfile;
+    const width = (profile && profile.width) || 210;
+    const height = (profile && profile.height) || 297;
+    const m = pwFinite(V.SETTINGS && V.SETTINGS.margin, 20);
+    return { width, height, m, dW: width - m * 2, dH: height - m * 2 };
+  };
+  const resolvePointWaveBounds = (meta, evaluatorBounds) => {
+    const b = (meta && meta.bounds) || evaluatorBounds || pointWaveBoundsFromApp();
+    const m = pwFinite(b.m, 0);
+    const width = pwFinite(b.width, 210);
+    const height = pwFinite(b.height, 297);
+    return { m, dW: pwFinite(b.dW, width - m * 2), dH: pwFinite(b.dH, height - m * 2) };
+  };
+
+  // Slot i of the layer: the stored entry (per key) over the default table.
+  const pointWaveSlot = (noiseDef, i) => {
+    const def = POINT_WAVE_DEFAULT_SOURCES[i];
+    const stored = Array.isArray(noiseDef?.waveSources) ? noiseDef.waveSources[i] : null;
+    const pick = (k) => (stored && stored[k] !== undefined ? stored[k] : def[k]);
+    return {
+      x: pwClamp(pwFinite(pick('x'), def.x), -50, 150),
+      y: pwClamp(pwFinite(pick('y'), def.y), -50, 150),
+      wavelength: pwClamp(pwFinite(pick('wavelength'), def.wavelength), 2, 400),
+      phase: (pwFinite(pick('phase'), def.phase) * Math.PI) / 180,
+      amplitude: pwClamp(pwFinite(pick('amplitude'), def.amplitude), 0, 4),
+    };
+  };
+
+  // Placement in page mm: manual per-source X/Y, or an arrangement; then rotation about the drawable
+  // centre and seeded jitter (seed + 313 random, seed + 517 jitter).
+  const placePointWaveSources = (noiseDef, seed, bounds) => {
+    const { m, dW, dH } = bounds;
+    const count = pwClamp(Math.round(pwFinite(noiseDef?.waveSourceCount, 3)), 1, PW_MAX_SOURCES);
+    const raw = [];
+    for (let i = 0; i < count; i++) raw.push(pointWaveSlot(noiseDef, i));
+    const ccx = m + dW / 2;
+    const ccy = m + dH / 2;
+    const n = raw.length;
+    const minDim = Math.min(dW, dH);
+    const arrangement = POINT_WAVE_ARRANGEMENTS.includes(noiseDef?.waveArrangement) ? noiseDef.waveArrangement : 'manual';
+    const R = (pwClamp(pwFinite(noiseDef?.waveArrangeRadius, 60), 0, 150) / 100) * (minDim / 2);
+    const SeededRNG = window.Vectura && window.Vectura.SeededRNG;
+    const seedInt = Math.round(pwFinite(seed, 0));
+    const placeRng = SeededRNG ? new SeededRNG(seedInt + 313) : { nextFloat: Math.random };
+    let out = raw.map((s, i) => {
+      let px = m + (dW * s.x) / 100;
+      let py = m + (dH * s.y) / 100;
+      if (arrangement === 'ring') {
+        const a = -Math.PI / 2 + (i / n) * PW_TAU;
+        px = ccx + Math.cos(a) * R;
+        py = ccy + Math.sin(a) * R;
+      } else if (arrangement === 'line') {
+        px = ccx + (n > 1 ? -R + (2 * R * i) / (n - 1) : 0);
+        py = ccy;
+      } else if (arrangement === 'grid') {
+        const cols = Math.ceil(Math.sqrt(n));
+        const rows = Math.ceil(n / cols);
+        const c = i % cols;
+        const r = Math.floor(i / cols);
+        px = ccx + (cols > 1 ? -R + (2 * R * c) / (cols - 1) : 0);
+        py = ccy + (rows > 1 ? -R + (2 * R * r) / (rows - 1) : 0);
+      } else if (arrangement === 'random') {
+        px = m + dW * placeRng.nextFloat();
+        py = m + dH * placeRng.nextFloat();
+      }
+      return { ...s, px, py };
+    });
+    const rot = (pwFinite(noiseDef?.waveArrangeRotation, 0) * Math.PI) / 180;
+    if (rot !== 0) {
+      const c = Math.cos(rot);
+      const sn = Math.sin(rot);
+      out = out.map((s) => {
+        const dx = s.px - ccx;
+        const dy = s.py - ccy;
+        return { ...s, px: ccx + dx * c - dy * sn, py: ccy + dx * sn + dy * c };
+      });
+    }
+    const jitter = (pwClamp(pwFinite(noiseDef?.waveJitter, 0), 0, 50) / 100) * minDim;
+    if (jitter > 0) {
+      const jr = SeededRNG ? new SeededRNG(seedInt + 517) : { nextFloat: Math.random };
+      out = out.map((s) => {
+        const a = jr.nextFloat() * PW_TAU;
+        const d = jitter * Math.sqrt(jr.nextFloat());
+        return { ...s, px: s.px + Math.cos(a) * d, py: s.py + Math.sin(a) * d };
+      });
+    }
+    const wave = POINT_WAVE_FORMS[noiseDef?.waveform] || POINT_WAVE_FORMS.sine;
+    const att = pwClamp(pwFinite(noiseDef?.waveAttenuation, 0), 0, 100) / 100;
+    const k = att > 0 ? (att * 4) / Math.max(1, Math.hypot(dW, dH)) : 0;
+    return { sources: out, wave, k };
+  };
+
+  const createEvaluator = ({ noise, seed = 0, bounds = null } = {}) => {
+    // Placed point-wave sources, per noise layer object (an evaluator lives for one generate).
+    const pointWaveCache = new WeakMap();
     const baseNoise = (x, y) => noise.noise2D(x, y);
     // Hash constants from Inigo Quilez value-noise technique (iquilezles.org/articles/morenoise)
     const hash2D = (x, y) => {
@@ -422,9 +559,31 @@
       return norm ? total / norm : total;
     };
 
+    const pointWaveValue = (noiseDef, meta) => {
+      const b = resolvePointWaveBounds(meta, bounds);
+      let cached = pointWaveCache.get(noiseDef);
+      if (!cached || cached.m !== b.m || cached.dW !== b.dW || cached.dH !== b.dH) {
+        cached = { m: b.m, dW: b.dW, dH: b.dH, ...placePointWaveSources(noiseDef, noiseDef.seed ?? seed, b) };
+        pointWaveCache.set(noiseDef, cached);
+      }
+      const wx = meta.worldX ?? 0;
+      const wy = meta.worldY ?? 0;
+      const { sources, wave, k } = cached;
+      let v = 0;
+      for (let s = 0; s < sources.length; s++) {
+        const src = sources[s];
+        const d = Math.hypot(wx - src.px, wy - src.py);
+        let term = src.amplitude * wave((PW_TAU * d) / src.wavelength + src.phase);
+        if (k > 0) term *= Math.exp(-k * d);
+        v += term;
+      }
+      return v;
+    };
+
     const evaluate = (x, y, noiseDef, meta = {}) => {
       const noiseType = noiseDef?.type || 'simplex';
       if (noiseType === 'fbm') return fractalNoise(x, y, noiseDef);
+      if (noiseType === 'pointWave') return pointWaveValue(noiseDef, meta);
       const n = baseNoise(x, y);
       // Plain simplex falls through the switch to `default: return n`; skip the
       // derived-parameter setup below (hot path of every displacement).
@@ -636,6 +795,12 @@
     };
 
     const sampleScalar = (x, y, noiseDef, meta = {}) => {
+      if (noiseDef?.type === 'pointWave') {
+        const m = meta.worldX !== undefined && meta.worldY !== undefined
+          ? meta
+          : { ...meta, worldX: meta.worldX ?? x, worldY: meta.worldY ?? y };
+        return pointWaveValue(noiseDef, m);
+      }
       const zoom = resolveEffectiveZoom(noiseDef, noiseDef?.zoom ?? 1);
       const baseFreq = Math.max(0.05, noiseDef?.freq ?? 1);
       const angle = ((noiseDef?.angle ?? 0) * Math.PI) / 180;
@@ -917,5 +1082,8 @@
     createStackSampler,
     sampleStack,
     stackMaxAmplitude,
+    POINT_WAVE_DEFAULT_SOURCES,
+    POINT_WAVE_FORMS,
+    placePointWaveSources,
   };
 })();

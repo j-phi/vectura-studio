@@ -176,7 +176,7 @@ describe('TextOutlineOps.outlineText (TXT-1)', () => {
 
   test('replaces the text layer in place: group takes its slot and parent; text layer removed', () => {
     const engine = new V.VectorEngine();
-    engine.addLayer('lissajous');
+    engine.addLayer('harmonograph');
     const { id, layer } = makeTextLayer(engine, 'Go');
     const parentGroupId = engine.addGroupLayer();
     layer.parentId = parentGroupId;
@@ -204,7 +204,7 @@ describe('TextOutlineOps.outlineText (TXT-1)', () => {
 
   test('no-ops safely: non-text layer, unknown id, empty text', () => {
     const engine = new V.VectorEngine();
-    const otherId = engine.addLayer('lissajous');
+    const otherId = engine.addLayer('harmonograph');
     const layersBefore = engine.layers.length;
     expect(V.TextOutlineOps.outlineText(otherId, { engine })).toBeNull();
     expect(V.TextOutlineOps.outlineText('nope', { engine })).toBeNull();
@@ -218,7 +218,7 @@ describe('TextOutlineOps.outlineText (TXT-1)', () => {
   test('canOutline reports eligibility', () => {
     const engine = new V.VectorEngine();
     const { id } = makeTextLayer(engine, 'ok');
-    const otherId = engine.addLayer('lissajous');
+    const otherId = engine.addLayer('harmonograph');
     expect(V.TextOutlineOps.canOutline(engine.getLayerById(id))).toBe(true);
     expect(V.TextOutlineOps.canOutline(engine.getLayerById(otherId))).toBe(false);
   });

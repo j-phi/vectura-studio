@@ -18,7 +18,7 @@ describe('Layers effect rows', () => {
     await waitForUi();
     engine = window.app.engine;
     ui = window.app.ui;
-    a = engine.addLayer('lissajous');
+    a = engine.addLayer('harmonograph');
     s = engine.addLayer('spirograph');
     ['ripple', 'jitter'].forEach((t) => ui.effects.run('add', { type: t, ownerIds: [a], focus: false }));
     ui.renderLayers();

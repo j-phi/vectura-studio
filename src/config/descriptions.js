@@ -6,12 +6,8 @@
   window.Vectura.DESCRIPTIONS = {
     flowfield:
       'Particles traverse a vector field, with stacked Noise Rack layers driving angle or curl flow for organic, fluid-like textures. An always-on base flow (drift, waves or swirl) is the foundation the noise layers add on top of, so Flow Force always has a field to act on.',
-    lissajous:
-      'Parametric curves created by the intersection of two sinusoidal waves. Produces elegant, looping harmonic figures often used in signal physics.',
     harmonograph:
-      'Generates damped, multi-pendulum curves by combining decaying sine waves along the X and Y axes.',
-    pendula:
-      'A kinetic harmonograph studio — damped multi-pendulum curves you set in motion with stacked temporal LFOs (a Motion Rack) that modulate scale, drift, paper rotation, and per-pendulum frequency, detune, amplitude and phase as the virtual plotter loops.',
+      'Generates damped, multi-pendulum curves by combining decaying sine waves along the X and Y axes. A Motion Rack of temporal LFOs can modulate scale, drift, paper rotation and per-pendulum values as the virtual plotter loops.',
     wavetable:
       'Generates terrain-like elevations by modulating selectable line structures with one or more stacked noise sources.',
     rings:
@@ -44,14 +40,12 @@
     /* end w2-gen-d */
     /* w3-gen-d */
     isoVoxel:
-      'An isometric field of blocks from noise, a radial tower or nested rooms, with erosion holes and band shift. Hidden faces are cut by painter order. Each face class gets its own pen and hatch angle, or one shared screen hatch, plus a long cast shadow on the ground.',
+      'An isometric field of blocks from noise, a radial tower or nested rooms, with erosion holes and band shift. Visibility, edges and cast shadows are exact: one light lights every face of the same orientation the same way, and shadows land on the ground or on the blocks under them. Each face class gets its own pen and hatch angle, or one shared screen hatch. Each face group (top, left, right, shadow) can have its own spacing, cross-hatch and fill style from the shared fill library.',
     /* end w3-gen-d */
     /* w3-gen-e */
     conformal:
       'A line grid pushed through a complex map: bipolar circles and arcs round two foci, confocal ellipses, log spirals, parabolas or inverted grids. Draw the lines or short dashes that follow the field, crowd lines toward the foci, clip to a disc and give each family its own pen.',
     /* end w3-gen-e */
-    waveInterference:
-      'Circular wave sources are summed or multiplied into one field, and evenly spaced contour lines of that field are drawn as smooth interference rings. Each source has its own position, wavelength, phase and amplitude.',
     /* w3-gen-b */
     lsystem:
       'A bracketed turtle grammar that grows plants and recursive curves: tree, shrub, grass, fern, dragon, Hilbert, Koch and Sierpinski, or your own axiom and rules. Rules can have weighted alternatives. Angle Jitter, Length Decay and Wind Bend shape the growth, Taper draws thick trunks as parallel passes, and an optional ground line sits under the plant.',

@@ -439,10 +439,12 @@
   window.Vectura.REMOVED_LAYER_TYPES = {
     curveShape: 'Curve Shape',
   };
-  // Generators that were folded into another one: old layer type -> the type that replaced it. The state
-  // migration (engine STATE_MIGRATIONS) rewrites the layer data; this map names the pair for UI and tests.
+  // Retired layer types that migrate to a replacement instead of being dropped.
   window.Vectura.LEGACY_TYPE_MAP = {
     noiseTorus: 'topoform',
+    waveInterference: 'topo',
+    pendula: 'harmonograph',
+    lissajous: 'harmonograph',
   };
   window.Vectura.ALGO_DEFAULTS = {
     wavetable: {
@@ -759,6 +761,10 @@
       preset: 'topo-mountain-range',
       resolution: 120,
       levels: 30,
+      levelSpread: 100,
+      levelOffset: 0,
+      clipShape: 'rect',
+      clipRadius: 80,
       /* w2-fills: index contours (0 = off) on a second pen, optional sea-level coastline */
       indexEvery: 0,
       indexPenSlot: 0,
@@ -1068,21 +1074,6 @@
       smoothing: 0,
       simplify: 0,
       curves: false,
-    },
-    lissajous: {
-      preset: 'lissajous-default',
-      freqX: 3,
-      freqY: 2,
-      damping: 0.001,
-      phase: 1.5,
-      resolution: 200,
-      scale: 0.8,
-      truncateStart: 0,
-      truncateEnd: 0,
-      smoothing: 0,
-      simplify: 0,
-      curves: true,
-      closeLines: false,
     },
     stitch: {
       label: 'Stitch',
@@ -1455,44 +1446,8 @@
           micro: -0.01,
         },
       ],
-      smoothing: 0,
-      simplify: 0,
-      curves: true,
-    },
-    pendula: {
-      label: 'Pendula',
-      preset: 'pendula-default',
-      machineType: 'lateral',
-      renderMode: 'line',
-      samples: 6000,
-      duration: 30,
-      scale: 0.35,
-      paperRotation: 0,
-      dashLength: 4,
-      dashGap: 2,
-      pointStride: 4,
-      pointSize: 0.4,
-      segmentStride: 6,
-      segmentLength: 6,
-      gapSize: 0,
-      gapOffset: 0,
-      gapRandomness: 0,
-      widthMultiplier: 1,
-      thickeningMode: 'parallel',
-      loopDrift: 0,
-      settleThreshold: 0,
-      settleWindow: 24,
-      plotStart: 0,
-      plotEnd: 100,
-      pendulumParamLocks: {},
-      showPendulumGuides: false,
-      pendulumGuideColor: '#f59e0b',
-      pendulumGuideWidth: 0.25,
-      pendulums: [
-        { id: 'pend-1', enabled: true, ampX: 100, ampY: 100, phaseX: 90, phaseY: 0, damp: 0.0008, freq: 2, micro: 0 },
-        { id: 'pend-2', enabled: true, ampX: 40, ampY: 40, phaseX: 0, phaseY: 90, damp: 0.0008, freq: 3, micro: 0 },
-      ],
       motion: { sources: [], edges: [] },
+      closeLines: false,
       smoothing: 0,
       simplify: 0,
       curves: true,
@@ -1886,11 +1841,25 @@
       erosionNoise: 0.5,
       bandHeight: 3,
       bandShift: 0,
+      floatingBlocks: false,
       sizePct: 90,
       offsetX: 0,
       offsetY: 0,
       hatchMode: 'perFace',
       hatchSpacing: 1.4,
+      perFaceSpacing: false,
+      topSpacing: 1.4,
+      leftSpacing: 1.4,
+      rightSpacing: 1.4,
+      shadowSpacing: 1.4,
+      topCross: false,
+      leftCross: false,
+      rightCross: false,
+      shadowCross: false,
+      topFillStyle: 'hatch',
+      leftFillStyle: 'hatch',
+      rightFillStyle: 'hatch',
+      shadowFillStyle: 'hatch',
       sharedAngle: 60,
       topAngle: 0,
       leftAngle: 90,
@@ -1907,7 +1876,8 @@
       shadowPen: 1,
       outlinePen: 1,
       castShadow: true,
-      lightAzimuth: 135,
+      lightAzimuth: 270,
+      lightDirectionSpace: 'screen',
       lightElevation: 28,
       noises: [
         {
@@ -2099,81 +2069,6 @@
       curves: false,
     },
     /* end w2-image-c */
-    waveInterference: {
-      label: 'Wave Interference',
-      is3d: false,
-      preset: 'waveinterference-default',
-      sourceCount: 3,
-      combine: 'add',
-      contourCount: 14,
-      levelSpread: 90,
-      levelOffset: 0,
-      contourSmoothing: 2,
-      resolution: 160,
-      s1x: 28,
-      s1y: 32,
-      s1wavelength: 38,
-      s1phase: 0,
-      s1amplitude: 1,
-      s2x: 72,
-      s2y: 38,
-      s2wavelength: 44,
-      s2phase: 60,
-      s2amplitude: 1,
-      s3x: 50,
-      s3y: 72,
-      s3wavelength: 52,
-      s3phase: 120,
-      s3amplitude: 1,
-      s4x: 17,
-      s4y: 44,
-      s4wavelength: 33,
-      s4phase: 188,
-      s4amplitude: 1,
-      s5x: 79,
-      s5y: 32,
-      s5wavelength: 40,
-      s5phase: 235,
-      s5amplitude: 1,
-      s6x: 41,
-      s6y: 83,
-      s6wavelength: 47,
-      s6phase: 282,
-      s6amplitude: 1,
-      s7x: 34,
-      s7y: 20,
-      s7wavelength: 54,
-      s7phase: 329,
-      s7amplitude: 1,
-      s8x: 82,
-      s8y: 62,
-      s8wavelength: 36,
-      s8phase: 16,
-      s8amplitude: 1,
-      s9x: 19,
-      s9y: 63,
-      s9wavelength: 43,
-      s9phase: 63,
-      s9amplitude: 1,
-      s10x: 64,
-      s10y: 19,
-      s10wavelength: 50,
-      s10phase: 110,
-      s10amplitude: 1,
-      s11x: 60,
-      s11y: 82,
-      s11wavelength: 32,
-      s11phase: 157,
-      s11amplitude: 1,
-      s12x: 21,
-      s12y: 33,
-      s12wavelength: 39,
-      s12phase: 204,
-      s12amplitude: 1,
-      smoothing: 0,
-      simplify: 0,
-      curves: true,
-    },
     text: {
       label: 'Text',
       hidden: true,
@@ -3621,6 +3516,8 @@
     pens: DEFAULT_PENS.map((pen) => ({ ...pen })),
     globalLayerCount: 0,
     layerBarPaletteId: 'prism',
+    // Algorithm types last started from the algorithm picker pane (newest first, max 5).
+    recentAlgorithms: [],
     showTourOnFirstLaunch: false,
     tourSeen: false,
     // Start Page preferences (one object, sanitized by START_PAGE.sanitize on every load/save).
@@ -3642,15 +3539,15 @@
         flowfield: '#60A5FA', wavetable: '#A78BFA', rings: '#EC4899',
         hyphae: '#34D399', topo: '#22D3EE', grid: '#94A3B8',
         spiral: '#F59E0B', boids: '#FB923C', attractor: '#F87171',
-        lissajous: '#C084FC', harmonograph: '#818CF8', rainfall: '#38BDF8',
+        harmonograph: '#818CF8', rainfall: '#38BDF8',
         phylla: '#4ADE80', shapePack: '#FBBF24', petalisDesigner: '#E879F9',
         pattern: '#2DD4BF', svgDistort: '#FCA5A5', terrain: '#86EFAC',
         horizon: '#93C5FD', spirograph: '#14B8A6', spiralizer: '#8B5CF6',
         polyhedron: '#F472B6', topoform: '#06B6D4', rasterPlane: '#F59E0B',
         scene3d: '#0EA5E9',
         text: '#A3E635', halftone: '#FB7185', imageWeave: '#5EEAD4', imageTrace: '#5EEAD4',
-        waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#2DD4BF', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */ conformal: '#E879F9', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#2DD4BF', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */ conformal: '#E879F9', /* w3-gen-e */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#A1A1AA',
       },
     },
@@ -3662,15 +3559,15 @@
         flowfield: '#00F5FF', wavetable: '#FF00FF', rings: '#FF007A',
         hyphae: '#00FF66', topo: '#00FFCC', grid: '#E0E0E0',
         spiral: '#FFD600', boids: '#FF6D00', attractor: '#FF3D00',
-        lissajous: '#D500F9', harmonograph: '#651FFF', rainfall: '#00B0FF',
+        harmonograph: '#651FFF', rainfall: '#00B0FF',
         phylla: '#69FF47', shapePack: '#FFFF00', petalisDesigner: '#FF1744',
         pattern: '#1DE9B6', svgDistort: '#FF9100', terrain: '#B2FF59',
         horizon: '#40C4FF', spirograph: '#00FFCC', spiralizer: '#7C4DFF',
         polyhedron: '#FF00AA', topoform: '#00B8D4', rasterPlane: '#FFD600',
         scene3d: '#536DFE',
         text: '#76FF03', halftone: '#FF4081', imageWeave: '#18FFFF', imageTrace: '#18FFFF',
-        waveInterference: '#00B0FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#00BFA5', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#00B0FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#00BFA5', /* w2-gen-d */ conformal: '#D500F9', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#00BFA5', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#00BFA5', /* w2-gen-d */ conformal: '#D500F9', /* w3-gen-e */
         _group: '#78909C', _pen: '#B0BEC5', _default: '#BDBDBD',
       },
     },
@@ -3682,15 +3579,15 @@
         flowfield: '#93C5FD', wavetable: '#C4B5FD', rings: '#F9A8D4',
         hyphae: '#6EE7B7', topo: '#67E8F9', grid: '#CBD5E1',
         spiral: '#FCD34D', boids: '#FCA5A5', attractor: '#FBBF24',
-        lissajous: '#DDD6FE', harmonograph: '#A5B4FC', rainfall: '#BAE6FD',
+        harmonograph: '#A5B4FC', rainfall: '#BAE6FD',
         phylla: '#BBF7D0', shapePack: '#FEF08A', petalisDesigner: '#FBCFE8',
         pattern: '#99F6E4', svgDistort: '#FED7AA', terrain: '#D9F99D',
         horizon: '#E0E7FF', spirograph: '#5EEAD4', spiralizer: '#C4B5FD',
         polyhedron: '#F9A8D4', topoform: '#67E8F9', rasterPlane: '#FDE68A',
         scene3d: '#7DD3FC',
         text: '#BEF264', halftone: '#FDA4AF', imageWeave: '#A5F3FC', imageTrace: '#A5F3FC',
-        waveInterference: '#7DD3FC', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#5EEAD4', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#7DD3FC', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#5EEAD4', /* w2-gen-d */ conformal: '#F0ABFC', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#5EEAD4', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#5EEAD4', /* w2-gen-d */ conformal: '#F0ABFC', /* w3-gen-e */
         _group: '#9CA3AF', _pen: '#D1D5DB', _default: '#E5E7EB',
       },
     },
@@ -3702,15 +3599,15 @@
         flowfield: '#F97316', wavetable: '#EF4444', rings: '#DC2626',
         hyphae: '#84CC16', topo: '#D97706', grid: '#78716C',
         spiral: '#FBBF24', boids: '#B45309', attractor: '#9A3412',
-        lissajous: '#C2410C', harmonograph: '#7C3AED', rainfall: '#CA8A04',
+        harmonograph: '#7C3AED', rainfall: '#CA8A04',
         phylla: '#4D7C0F', shapePack: '#A16207', petalisDesigner: '#BE185D',
         pattern: '#0F766E', svgDistort: '#EA580C', terrain: '#65A30D',
         horizon: '#F59E0B', spirograph: '#2DD4BF', spiralizer: '#A855F7',
         polyhedron: '#E11D48', topoform: '#CA8A04', rasterPlane: '#FBBF24',
         scene3d: '#64748B',
         text: '#A3E635', halftone: '#F43F5E', imageWeave: '#0D9488', imageTrace: '#0D9488',
-        waveInterference: '#0284C7', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#0F766E', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#0284C7', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#0F766E', /* w2-gen-d */ conformal: '#A21CAF', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#0F766E', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#0F766E', /* w2-gen-d */ conformal: '#A21CAF', /* w3-gen-e */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#78716C',
       },
     },
@@ -3722,15 +3619,15 @@
         flowfield: '#38BDF8', wavetable: '#818CF8', rings: '#8B5CF6',
         hyphae: '#06B6D4', topo: '#0891B2', grid: '#64748B',
         spiral: '#3B82F6', boids: '#60A5FA', attractor: '#7C3AED',
-        lissajous: '#2563EB', harmonograph: '#4F46E5', rainfall: '#0EA5E9',
+        harmonograph: '#4F46E5', rainfall: '#0EA5E9',
         phylla: '#14B8A6', shapePack: '#0284C7', petalisDesigner: '#A855F7',
         pattern: '#22D3EE', svgDistort: '#6366F1', terrain: '#4ADE80',
         horizon: '#BAE6FD', spirograph: '#2DD4BF', spiralizer: '#A78BFA',
         polyhedron: '#F472B6', topoform: '#06B6D4', rasterPlane: '#FACC15',
         scene3d: '#1D4ED8',
         text: '#5EEAD4', halftone: '#C084FC', imageWeave: '#67E8F9', imageTrace: '#67E8F9',
-        waveInterference: '#22D3EE', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#2DD4BF', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#22D3EE', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */ conformal: '#E879F9', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#2DD4BF', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#2DD4BF', /* w2-gen-d */ conformal: '#E879F9', /* w3-gen-e */
         _group: '#64748B', _pen: '#94A3B8', _default: '#6366F1',
       },
     },
@@ -3742,15 +3639,15 @@
         flowfield: '#F97316', wavetable: '#F472B6', rings: '#EC4899',
         hyphae: '#A78BFA', topo: '#8B5CF6', grid: '#9CA3AF',
         spiral: '#FBBF24', boids: '#FB923C', attractor: '#E11D48',
-        lissajous: '#A855F7', harmonograph: '#7C3AED', rainfall: '#FCA5A5',
+        harmonograph: '#7C3AED', rainfall: '#FCA5A5',
         phylla: '#4ADE80', shapePack: '#FCD34D', petalisDesigner: '#DB2777',
         pattern: '#FB7185', svgDistort: '#FDBA74', terrain: '#86EFAC',
         horizon: '#FDE68A', spirograph: '#14B8A6', spiralizer: '#C084FC',
         polyhedron: '#FB7185', topoform: '#38BDF8', rasterPlane: '#F59E0B',
         scene3d: '#60A5FA',
         text: '#FCD34D', halftone: '#F43F5E', imageWeave: '#22D3EE', imageTrace: '#22D3EE',
-        waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#99F6E4', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#38BDF8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#99F6E4', /* w2-gen-d */ conformal: '#F5D0FE', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#99F6E4', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#99F6E4', /* w2-gen-d */ conformal: '#F5D0FE', /* w3-gen-e */
         _group: '#6B7280', _pen: '#9CA3AF', _default: '#F97316',
       },
     },
@@ -3762,15 +3659,15 @@
         flowfield: '#4ADE80', wavetable: '#22C55E', rings: '#86EFAC',
         hyphae: '#15803D', topo: '#0F766E', grid: '#84CC16',
         spiral: '#A3E635', boids: '#16A34A', attractor: '#065F46',
-        lissajous: '#6EE7B7', harmonograph: '#34D399', rainfall: '#14B8A6',
+        harmonograph: '#34D399', rainfall: '#14B8A6',
         phylla: '#BBF7D0', shapePack: '#BEF264', petalisDesigner: '#4ADE80',
         pattern: '#2DD4BF', svgDistort: '#D9F99D', terrain: '#854D0E',
         horizon: '#A7F3D0', spirograph: '#2DD4BF', spiralizer: '#A78BFA',
         polyhedron: '#F9A8D4', topoform: '#22D3EE', rasterPlane: '#BEF264',
         scene3d: '#38BDF8',
         text: '#65A30D', halftone: '#FCD34D', imageWeave: '#5EEAD4', imageTrace: '#5EEAD4',
-        waveInterference: '#06B6D4', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#14B8A6', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#06B6D4', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#14B8A6', /* w2-gen-d */ conformal: '#C026D3', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#14B8A6', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#14B8A6', /* w2-gen-d */ conformal: '#C026D3', /* w3-gen-e */
         _group: '#6B7280', _pen: '#A1A1AA', _default: '#22C55E',
       },
     },
@@ -3782,15 +3679,15 @@
         flowfield: '#FAFAFA', wavetable: '#E4E4E7', rings: '#D4D4D8',
         hyphae: '#A1A1AA', topo: '#71717A', grid: '#52525B',
         spiral: '#F4F4F5', boids: '#E4E4E7', attractor: '#3F3F46',
-        lissajous: '#D4D4D8', harmonograph: '#A1A1AA', rainfall: '#71717A',
+        harmonograph: '#A1A1AA', rainfall: '#71717A',
         phylla: '#F4F4F5', shapePack: '#E4E4E7', petalisDesigner: '#D4D4D8',
         pattern: '#A1A1AA', svgDistort: '#71717A', terrain: '#52525B',
         horizon: '#FAFAFA', spirograph: '#D4D4D8', spiralizer: '#E4E4E7',
         polyhedron: '#A1A1AA', topoform: '#71717A', rasterPlane: '#F4F4F5',
         scene3d: '#8E8E96',
         text: '#E4E4E7', halftone: '#D4D4D8', imageWeave: '#71717A', imageTrace: '#71717A',
-        waveInterference: '#D4D4D8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#A8A29E', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#D4D4D8', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#A8A29E', /* w2-gen-d */ conformal: '#A8A29E', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#A8A29E', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#A8A29E', /* w2-gen-d */ conformal: '#A8A29E', /* w3-gen-e */
         _group: '#6B7280', _pen: '#A1A1AA', _default: '#A1A1AA',
       },
     },
@@ -3802,15 +3699,15 @@
         flowfield: '#FF6B9D', wavetable: '#A855F7', rings: '#FF4081',
         hyphae: '#00E5CC', topo: '#FFD600', grid: '#69F0AE',
         spiral: '#FF9100', boids: '#40C4FF', attractor: '#E040FB',
-        lissajous: '#FFFF00', harmonograph: '#1DE9B6', rainfall: '#00B0FF',
+        harmonograph: '#1DE9B6', rainfall: '#00B0FF',
         phylla: '#B2FF59', shapePack: '#FFD740', petalisDesigner: '#FF6E40',
         pattern: '#76FF03', svgDistort: '#FFAB40', terrain: '#00E676',
         horizon: '#64FFDA', spirograph: '#00E5CC', spiralizer: '#A855F7',
         polyhedron: '#FF6B9D', topoform: '#40C4FF', rasterPlane: '#FFD600',
         scene3d: '#448AFF',
         text: '#76FF03', halftone: '#FF4081', imageWeave: '#18FFFF', imageTrace: '#18FFFF',
-        waveInterference: '#40C4FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#1DE9B6', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
-        waveInterference: '#40C4FF', /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#1DE9B6', /* w2-gen-d */ conformal: '#EA80FC', /* w3-gen-e */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ /* w3-gen-b */ lsystem: '#65A30D', /* end w3-gen-b */ /* w3-gen-a */ reactionDiffusion: '#F472B6', /* end w3-gen-a */ scaleTess: '#1DE9B6', /* w2-gen-d */ isoVoxel: '#C084FC', /* w3-gen-d */
+        /* w2-gen-b */ diffGrowth: '#34D399', cellMosaic: '#A78BFA', /* end w2-gen-b */ scaleTess: '#1DE9B6', /* w2-gen-d */ conformal: '#EA80FC', /* w3-gen-e */
         _group: '#78909C', _pen: '#B0BEC5', _default: '#FF6B9D',
       },
     },
@@ -3892,13 +3789,6 @@
     });
     /* end w4-creative:moire */
 
-    // ---- waveInterference ----
-    /* w4-creative:waveInterference */
-    addCreative('waveInterference', {
-      waveform: 'sine', attenuation: 0, arrangement: 'manual', arrangeRadius: 60, arrangeRotation: 0,
-      placementJitter: 0, clipShape: 'rect', clipRadius: 80,
-    });
-    /* end w4-creative:waveInterference */
 
     // ---- radialRays ----
     /* w4-creative:radialRays */

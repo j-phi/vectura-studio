@@ -17,6 +17,79 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Topoform.** A Modifiers section holds the mesh modifier stack: Noise Displace, Lobes, Twist, Bend, Taper and Transform. Add, switch off, reorder (arrows) and remove each one; every row shows its own sliders. Each edit is one undo step.
 - **Topoform.** Noise Displace uses the shared Noise Rack, shown as a Displace Noise stack when a Noise Displace modifier is on. A modifier with its own noises (future Scene 3D hosts) uses them; otherwise it uses the layer's noises.
 
+### Wave Interference merged into Topo (v1.5.89)
+
+#### Added
+- **Topo.** Level Spread and Level Offset choose which part of the field the contour levels cover (100 % and 0 draw as before). Clip Shape Circle with a Clip Radius cuts the contours to a disc about the page centre.
+- **Noise Rack.** A new layer type, Point Waves: sums circular waves from 1 to 12 point sources. Each source has X, Y, Wavelength, Phase and Amplitude. Source Layout (manual, ring, line, grid, random), Layout Size, Rotation, Placement Jitter, Waveform and Attenuation shape them. Two Point Waves layers blended with Multiply draw a lattice.
+- **Topo presets.** Wave Interference, Moire Pair, Pond Drops, Standing Lattice, Ring Of Six and Triangle Grid are now Topo presets built on Point Waves.
+
+#### Changed
+- **Wave Interference is no longer a generator.** Its layers, groups included, open as Topo layers (format version 8). Saved user presets and preset bundles of the old system load as Topo presets. Measured against the old output, the six converted looks differ by a mean of 0.04 to 0.11 mm and a 95th percentile of 0.08 to 0.27 mm, with total line length within 1 %. The old Moire Pair drew only 24 of its 30 contours (its point budget); Topo draws all 30.
+
+### Pendula and Lissajous merged into Harmonograph (v1.5.87)
+
+#### Changed
+- **Harmonograph.** Harmonograph now has everything Pendula and Lissajous had. The panel adds a Machine select (Lateral or Pintograph), the Motion Rack (LFOs and macros) above the Virtual Plotter, and Close Lines (trims the loose tails at the first crossings). The Plot range in the Virtual Plotter replaces Lissajous Truncate Start and Truncate End.
+- **Presets.** The 11 Pendula and Lissajous presets are now Harmonograph presets: Pendula Classic, Breathing Orbit, Drift Star, Pulsing Web, Tidal Lissajous, Lissajous Classic, Clover, Damped Knot, Figure Eight, Lissajous Star and Trefoil. A Lissajous figure is two pendulums, one per axis. The undamped figures draw one closed loop, not 31 retraced loops, so the line on screen is lighter.
+- **Shape tool.** Shape > Lissajous places a Harmonograph layer.
+
+#### Removed
+- **Pendula and Lissajous algorithms.** Format version 7 converts them on open: a Pendula layer becomes a Harmonograph layer with the same values; a Lissajous layer becomes a two-pendulum Harmonograph sized to the document paper. Saved user presets of both types convert when they load. Parity tests compare every converted preset with the old output (largest gap 0.21 mm).
+
+### Iso Voxel fills fast under V8 coverage
+
+#### Fixed
+- **Iso Voxel.** The Contour and Wave shadow-fill cost test and the Randomize roll budget failed on the `main` coverage shards (6.2 s and 2.0 s against 1.5 s). V8 coverage counts every `if`, `?:`, `&&` and `||` block, so the per-cell loops of the Contour fill ran about 8x slower than the same loops with the branches folded into `Math.min`. The chamfer distance passes, the level bucketing and the Wave segment clip are now branch-free, and the grid is seeded with typed-array fills. The Contour roll takes 0.83 s under coverage (was 2.2 s on a local run) and the Wave roll 0.69 s (was 0.80 s). The output is byte-identical.
+- **Tests.** `iso-voxel-randomize-cost` scales its 1500 ms budget by 4x under coverage (6000 ms), the same `isCoverageRun()` rule and ratio as `randomize-never-blank`. Uninstrumented runs keep 1500 ms.
+
+### Algorithm picker pane (v1.5.88)
+
+#### Changed
+- **Start from algorithm.** The button on the empty-sheet card now opens a near-full-window picker instead of a small dropdown. It has a search field, All / 2D / 3D / Image tabs with live counts, a Tags popover (Intent and Traits chips with live counts, OR within a group, AND across groups) and removable tag chips. A Recently used row heads the grid, then one tile grid per category (5 columns, 7 when the preview rail is collapsed). Each tile shows the algorithm's own icon and colour (the same palette as the Add Layer menu, read each time the pane opens), a real render of its default preset, and up to two tags.
+- **Preview rail.** Click a tile to preview, double-click or Start to add the layer. The rail shows a large preview, the real description, a "Good for" line, all tags and up to three Starter looks. Starter looks are real saved presets: a click adds the layer from that preset, in one undo step. Collapse the rail (Preview button or the strip) and one click starts. Under 1000 px wide the rail starts collapsed. Esc closes the Tags popover first, then the pane, and focus returns to the card button.
+- **Add path.** Add Layer > Algorithm Layer and the pane share one function, `ui.addAlgorithmLayer(type, { presetId })`.
+
+#### Added
+- **Config.** `src/config/algorithm-tags.js`: one intent and one or two traits plus a "Good for" line for every visible algorithm. A unit test fails when a new algorithm is left untagged. `SETTINGS.recentAlgorithms` (max 5) keeps the Recently used row.
+- **Tests.** Unit tests for tags, filtering, starter looks and live colours. The `start-from-algorithm` e2e spec now drives the pane, including geometry checks for the centred Preview label and Start button text.
+
+### Iso Voxel Randomize run 8 slowness
+
+#### Fixed
+- **Iso Voxel.** Two Randomize rolls (Contour or Wave fill on the cast shadow with many blocks) took 1.7 to 3.7 s of CPU and failed the 3 s budget on CI. The Contour fill ran its distance transform and marching squares over the whole page-wide grid for every level, and read the global `Math.min` for every cell, which is slow in the jsdom realm. The Wave fill sampled each row across the full width, even where no ring lies. The grid work now keeps `Math` in local aliases and visits only the cells a level can cross. The Wave fill samples only the x range of the rings its row touches. The output is byte-identical. The two rolls take about 0.45 s.
+
+### Send to Plotter slowdown (main CI red)
+
+#### Fixed
+- **Send to Plotter profile reads.** Each panel refresh copied every built-in plotter profile to read one. A plot with thousands of moves refreshed the panel on every move and spent about a third of its time copying. The panel now copies only the profile it reads. The EBB plot test now plots a fifth of the default Harmonograph figure, which was 3.6 times longer than the Lissajous figure the test used before the Harmonograph merge.
+
+### Randomize slowness under coverage (Reaction Diffusion)
+
+#### Fixed
+- **Reaction Diffusion.** A Randomize roll now keeps Resolution squared times Iterations under 6e7 cell updates. The roll range alone reached 2.4e8, which took 12 to 18 s of CPU on a coverage shard and failed the Randomize budget on main. The sliders still allow the full range. Defaults and presets do not change. A roll now takes about 0.5 s (2 s under coverage) at most.
+
+### Touch info buttons
+
+#### Fixed
+- **Info buttons on touch.** Falloff Threshold and Feather info buttons work while the controls are inactive. Text panel info buttons have their full 44 px touch area. So do the Petal Designer count, Split Feathering and Inner = Outer info buttons.
+
+### Iso Voxel Randomize slowness (main CI red)
+
+#### Fixed
+- **Iso Voxel.** A Randomize roll with non-hatch Fill Styles (for example Dots, Weave, Maze) and Shade Faces on took about 8 s of CPU. The cast shadow on a lit face ran a general polygon boolean, and one near-degenerate shadow piece made polygon-clipping spin for about 0.7 s before it threw, twice per layer. Shadow pieces and face triangles are convex, so they are now clipped directly and only a small per-face union is left to polygon-clipping. Default and the hatch styles are unchanged.
+
+### Truchet blank-canvas fix
+
+#### Fixed
+- **Truchet Tiles.** Tile Drop, Track Drop and Min Track Length no longer erase a coarse lattice. A hex lattice at Tile Size 45.5 has about 8 tiles, and a Tile Drop of 24 removed all of them, so Randomize drew a blank canvas. The drops now keep the tile with the lowest drop hash and the longest track. Output is unchanged whenever the drops leave something.
+
+### Spirograph fix (v1.5.84)
+
+#### Fixed
+- **Spirograph Randomize.** Every Randomize result is now a closed curve with a readable period. The generator capped the period at 80 polar loops, so most rolls (36 of 60 seeded) ended in an open tail or a sparse, notched mesh. The period is no longer capped, sampling has a floor per pen turn and per polygon corner (the final step count is capped at 24000, draft 12000), and Randomize picks a gear inside the main shape with a 3 to 40 loop period.
+- **Spirograph.** The "Draft preview" no longer shows lumpy loops with notches and steps on the edges. The draft kept only about 7 samples per pen turn in the Default preset, so the chords cut each loop into a polygon. The draft now keeps at least 12 samples per pen turn. Final renders are unchanged.
+
 ### Start Page cover typefaces (v1.5.82)
 
 #### Fixed
@@ -72,6 +145,23 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 
 #### Changed
 - **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
+
+### Noise stacks hide controls with no effect (v1.5.86)
+
+#### Changed
+- **Noise stack Freq on Image.** Freq is no longer hidden for the Image noise type, because it scales the image coordinates. It is labelled "Scale" there. Octaves, Lacunarity and Gain were already visible for Fractal in the Flowfield, Grid, Phylla and Petalis drift racks; the drift test now proves every sampler reads them.
+- **Noise stack.** Every noise stack hides the controls that cannot change the output. Blend Mode is hidden on the first enabled noise (nothing to combine with), except on Flowfield while Base Flow is set. Tile Mode shows for the Image type and for Wavetable, Rainfall, Spiral, Topography and Raster Plane. Tile Padding shows only there. Seed, Pattern Scale, Warp Strength, Cell Scale, Cell Jitter and Step Count show only for the noise types that read them (Facet no longer shows Seed; Radial shows Seed; Triangle shows Pattern Scale). Hidden values keep their saved numbers, and Randomize skips hidden controls. The rule is `Vectura.NoiseRelevance.controlRelevant` in `src/config/noise-relevance.js`; `noise-relevance.js` now loads before `control-defs-data.js`. Guard tests: `noise-control-relevance-drift.test.js`, `noise-stack-control-relevance.test.js`.
+
+### Isometric Voxel Field shading fix (v1.5.84)
+
+#### Fixed
+- **Isometric Voxel Field.** One light model. Faces of the same orientation get the same hatch. Cast shadows are exact: they fall on the ground or on the faces under them and are hidden by blocks in front. All shadow uses the shadow hatch, drawn over the face hatch. Edges are drawn only where two surfaces meet.
+- **Isometric Voxel Field.** Blocks no longer float. Erosion and Band Shift could leave blocks with no support. The new Allow Floating Blocks option (off by default) keeps them. The Eroded Tower and Impossible Cube Field presets turn it on.
+- **Isometric Voxel Field.** Light Direction is now the on-screen direction the light comes from (the dial matches the picture). Light Height has a protractor dial that shows the real angle. Old files with a light direction draw with the light from a different side.
+
+#### Added
+- **Isometric Voxel Field.** Older documents keep their light: the saved world azimuth converts once to the new screen bearing when the file loads.
+- **Isometric Voxel Field.** Per-face spacing, cross-hatch and fill style for top, left, right and shadow. Fill styles come from the shared paint-bucket fill library.
 
 ### Feature punchlist wave 4 (v1.5.77)
 

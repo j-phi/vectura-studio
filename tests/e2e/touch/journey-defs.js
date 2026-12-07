@@ -227,7 +227,7 @@ JOURNEYS.push({
     stepOpenLayers('j1'),
     stepAddMenu('j1'),
     stepAlgoDrill('j1'),
-    stepPickAlgo('j1', 'lissajous'),
+    stepPickAlgo('j1', 'harmonograph'),
     stepOpenGenerator('j1'),
     ...[0, 1, 2].map((i) => ({
       id: `j1.slider-${i + 1}`, action: 'drag', route: `scroll the Generator pane by finger, drag the thumb of slider ${i + 1}`, selector: `SELECTORS.slider nth(${i})`,

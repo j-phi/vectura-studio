@@ -63,7 +63,6 @@
     terrain: TERRAIN_PRESET_LIBRARY = [],
     rings: RINGS_PRESET_LIBRARY = [],
     harmonograph: HARMONOGRAPH_PRESET_LIBRARY = [],
-    pendula: PENDULA_PRESET_LIBRARY = [],
     PETALIS_LAYER_TYPES = new Set(['petalisDesigner']),
     isPetalisLayerType = (type) => PETALIS_LAYER_TYPES.has(type),
   } = (window.Vectura && window.Vectura.PresetLibraries) || {};
@@ -234,7 +233,7 @@
     const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     return luminance > 0.62 ? dark : light;
   };
-  const SEEDLESS_ALGOS = new Set(['lissajous', 'harmonograph', 'pendula', 'shape', 'group']);
+  const SEEDLESS_ALGOS = new Set(['harmonograph', 'shape', 'group']);
   const usesSeed = (type) => !SEEDLESS_ALGOS.has(type);
   const mapRange = (value, inMin, inMax, outMin, outMax) => {
     if (inMax === inMin) return outMin;
@@ -1290,6 +1289,35 @@
       }
     }
 
+    // Point Waves noise controls: preview two values on a Topo layer fed by a single pointWave noise layer.
+    if (group === 'noise') {
+      const topoBase = (ALGO_DEFAULTS && ALGO_DEFAULTS.topo) || {};
+      const baseNoise = (Array.isArray(topoBase.noises) && topoBase.noises[0]) || {};
+      const pw = (extra) => ({
+        ...topoBase,
+        seed: 1234,
+        resolution: 70,
+        levels: 12,
+        noises: [{ ...baseNoise, type: 'pointWave', amplitude: 1, blend: 'add', waveSourceCount: 3, ...extra }],
+      });
+      const pair = (a, b, shared = {}) => ({
+        customVariants: [
+          { label: a.label, type: 'topo', params: pw({ ...shared, ...a.set }) },
+          { label: b.label, type: 'topo', params: pw({ ...shared, ...b.set }) },
+        ],
+      });
+      const ring = { waveArrangement: 'ring', waveSourceCount: 6 };
+      switch (param) {
+        case 'waveform': return pair({ label: 'SINE', set: { waveform: 'sine' } }, { label: 'SQUARE', set: { waveform: 'square' } });
+        case 'waveAttenuation': return pair({ label: 'NONE', set: { waveAttenuation: 0 } }, { label: 'STRONG', set: { waveAttenuation: 80 } });
+        case 'waveArrangement': return pair({ label: 'MANUAL', set: { waveArrangement: 'manual' } }, { label: 'RING', set: ring });
+        case 'waveArrangeRadius': return pair({ label: 'SMALL', set: { waveArrangeRadius: 25 } }, { label: 'LARGE', set: { waveArrangeRadius: 90 } }, ring);
+        case 'waveArrangeRotation': return pair({ label: '0°', set: { waveArrangeRotation: 0 } }, { label: '45°', set: { waveArrangeRotation: 45 } }, { waveArrangement: 'line', waveSourceCount: 4 });
+        case 'waveJitter': return pair({ label: 'NONE', set: { waveJitter: 0 } }, { label: 'LOOSE', set: { waveJitter: 30 } }, ring);
+        default: return null;
+      }
+    }
+
     const defs = CONTROL_DEFS[group];
     if (!defs) return null;
     const def = defs.find((item) => item.id === param);
@@ -1804,7 +1832,6 @@
       TERRAIN_PRESET_LIBRARY,
       RINGS_PRESET_LIBRARY,
       HARMONOGRAPH_PRESET_LIBRARY,
-      PENDULA_PRESET_LIBRARY,
       TRANSFORM_KEYS,
       // DOM / value helpers
       getEl,

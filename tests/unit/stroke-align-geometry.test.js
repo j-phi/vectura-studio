@@ -58,7 +58,7 @@ describe('STR-4 align stroke display-geometry transform', () => {
   const makeLayerWithPaths = (paths, { strokeWidth = 2, strokeAlign = 'center', curves = false } = {}) => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.getLayerById(id);
     layer.params.curves = curves;
     layer.paths = paths;

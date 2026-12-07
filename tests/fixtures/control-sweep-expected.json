@@ -62,6 +62,8 @@
    "checkbox:Curves#0": "Curves only changes how the renderer draws these paths, or they are straight segments"
   },
   "isoVoxel": {
+   "checkbox:Allow Floating Blocks#0": "the default noise field has no unsupported blocks, so allowing them changes nothing until Erosion or Band Shift is on",
+   "checkbox:Per-Face Spacing#0": "the four group spacings default to the Hatch Spacing value, so switching it on only changes output once a group spacing moves",
    "range:Smoothing#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
    "range:Simplify#0": "paths are straight segments, circles or already-fitted curves, which the universal fit leaves alone (GeometryUtils.applyCornerRounding)",
    "select:Right Face Tone#0": "light azimuth 135 shades every right face already",
@@ -88,12 +90,6 @@
    "select:Fill HatchWaveDotsContourSpiralRadialPolygonalFlow FieldVoro#0": "Pattern Designer editor state (selection, gap tolerance, filter used by the picker) or seams setting with no effect on the default tile",
    "checkbox:INPUT#0": "Pattern Designer editor state (selection, gap tolerance, filter used by the picker) or seams setting with no effect on the default tile",
    "checkbox:Remove seams at join#0": "Pattern Designer editor state (selection, gap tolerance, filter used by the picker) or seams setting with no effect on the default tile"
-  },
-  "pendula": {
-   "range:Settle Cutoff#0": "gated: the default duration never settles",
-   "range:Reveal#0": "playback control of the virtual plotter, not a layer param",
-   "select:Speed#0": "playback control of the virtual plotter, not a layer param",
-   "checkbox:Show Guides#0": "overlay drawn by the renderer, not geometry"
   },
   "petalisDesigner": {
    "range:Split Feathering#0": "gated by a value still at its default (jitter 0, drift 0, edge wave 0, one populated ring, center modifiers off) or noise entry of a disabled drift stack",

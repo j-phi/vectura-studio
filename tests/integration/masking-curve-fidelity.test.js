@@ -1,6 +1,6 @@
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
-// Regression for: masking a curve-rendered algorithm (lissajous, spiral, …) changed
+// Regression for: masking a curve-rendered algorithm (harmonograph, spiral, …) changed
 // the curve's CHARACTER — smooth arcs became straight radial chords — instead of
 // merely clipping it to the mask. The on-screen smoothness of these algorithms is a
 // render-time effect: the engine emits a sparse polyline and Renderer.tracePath rounds
@@ -28,11 +28,11 @@ describe('masking: clipped curves trace the displayed curve, not its chords', ()
     return pts;
   };
 
-  // A sparse Lissajous: 24 samples over the figure, so the midpoint-quadratic
+  // A sparse two-frequency figure: 24 samples over the figure, so the midpoint-quadratic
   // smoothing bulges visibly away from the chords between samples. freqX=3,
   // freqY=2 with a phase offset avoids sampling exactly on the axis-crossings
   // (which would degenerate the curve to a straight line).
-  const makeLissajous = (closed) => {
+  const makeFigure = (closed) => {
     const path = [];
     const span = closed ? Math.PI * 2 : Math.PI * 1.85; // closed: full period
     const N = 24;
@@ -46,11 +46,11 @@ describe('masking: clipped curves trace the displayed curve, not its chords', ()
 
   // The fix is shape-independent — it flattens whatever curve the renderer draws.
   // These sparse generators stand in for the curve-rendered algorithm family
-  // (lissajous, spiral, harmonograph, rings, …), which all share the same
+  // (spiral, harmonograph, rings, …), which all share the same
   // sparse-polyline + render-time-smoothing model and the same masking gate.
   const SHAPES = [
-    { name: 'open lissajous', make: () => makeLissajous(false) },
-    { name: 'closed lissajous', make: () => makeLissajous(true) },
+    { name: 'open figure', make: () => makeFigure(false) },
+    { name: 'closed figure', make: () => makeFigure(true) },
     {
       name: 'archimedean spiral', // sparse, open
       make: () => {
@@ -174,7 +174,7 @@ describe('masking: clipped curves trace the displayed curve, not its chords', ()
   test('discrimination: clipping the RAW polyline (pre-fix behavior) DOES change the curve', () => {
     // Proves the fidelity assertions above are load-bearing: without flatten-before-clip,
     // the same input produces long straight chords that deviate from the displayed curve.
-    const path = makeLissajous(true);
+    const path = makeFigure(true);
     const oval = makeOval(300, 250, 110, 90);
     const displayed = V.GeometryUtils.flattenSmoothedPath(path);
 

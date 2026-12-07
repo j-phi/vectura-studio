@@ -93,90 +93,29 @@
     return cfg().idleTools.indexOf(tool) === -1 ? 'pill' : 'card';
   };
 
-  /* w3-start-algo: "Start from algorithm" reuses the Add Layer algorithm list (#lvl-algo-submenu, built and
-     wired in src/ui/shortcuts.js). Its own click handler adds the layer (history, selection, toast), so a pick
-     here is exactly Layers > Add Layer > Algorithm Layer. This code only places the list under the button,
-     adds keyboard and outside-press dismissal, and tidies up afterwards. */
-  const picker = { menu: null, anchor: null, offs: [] };
+  /* w3-start-algo: "Start from algorithm" opens the algorithm picker pane (src/ui/shell/algorithm-picker-pane.js).
+     Starting from it calls ui.addAlgorithmLayer, the same code Layers > Add Layer > Algorithm Layer runs, so the layer
+     lands the same way (history, selection, toast). This code only owns the card button's expanded state and
+     the cleanup after the pane closes. */
+  const picker = { anchor: null };
+  const paneApi = () => UI.AlgorithmPickerPane || null;
   const closeAlgorithmPicker = ({ restoreFocus = false } = {}) => {
-    const { menu, anchor } = picker;
-    if (!menu) return;
-    picker.offs.splice(0).forEach((off) => off());
-    menu.style.display = 'none';
-    menu.style.maxHeight = '';
-    delete menu.dataset.startAlgo;
-    menu.removeAttribute('aria-label');
-    if (anchor) {
-      anchor.setAttribute('aria-expanded', 'false');
-      if (restoreFocus && anchor.isConnected) anchor.focus();
-    }
-    picker.menu = null;
-    picker.anchor = null;
-    refresh();
+    const pane = paneApi();
+    if (pane && pane.isOpen()) pane.close({ restoreFocus });
   };
   const openAlgorithmPicker = (anchor) => {
-    const d = G.document;
-    const menu = d && d.getElementById('lvl-algo-submenu');
-    if (!menu) return;
-    if (picker.menu) { closeAlgorithmPicker(); return; }
-    picker.menu = menu;
+    const pane = paneApi();
+    if (!pane) return;
+    if (pane.isOpen()) { pane.close({ restoreFocus: true }); return; }
     picker.anchor = anchor;
-    menu.dataset.startAlgo = 'open';
-    menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', str('algorithmPickerLabel'));
-    const items = () => Array.from(menu.querySelectorAll('.lvl-algo-sub-item'));
-    items().forEach((it) => { it.setAttribute('role', 'menuitem'); it.tabIndex = -1; });
     if (anchor) anchor.setAttribute('aria-expanded', 'true');
-
-    // Place it under the button (above when there is more room there), clamped to the viewport.
-    menu.style.display = 'block';
-    const PAD = 8;
-    const vw = G.innerWidth;
-    const vh = G.innerHeight;
-    const r = anchor ? anchor.getBoundingClientRect() : { left: vw / 2, right: vw / 2, top: vh / 2, bottom: vh / 2, width: 0 };
-    const below = vh - r.bottom - PAD * 2;
-    const above = r.top - PAD * 2;
-    const room = Math.max(120, below >= 240 || below >= above ? below : above);
-    menu.style.maxHeight = `${Math.floor(room)}px`;
-    const mw = menu.offsetWidth;
-    const mh = menu.offsetHeight;
-    const left = Math.max(PAD, Math.min(vw - mw - PAD, r.left + (r.width - mw) / 2));
-    const top = (below >= 240 || below >= above) ? r.bottom + PAD / 2 : Math.max(PAD, r.top - mh - PAD / 2);
-    menu.style.left = `${Math.round(left)}px`;
-    menu.style.top = `${Math.round(top)}px`;
-    const first = items()[0];
-    if (first) first.focus({ preventScroll: true });
-
-    const on = (target, evt, fn, opts) => {
-      target.addEventListener(evt, fn, opts);
-      picker.offs.push(() => target.removeEventListener(evt, fn, opts));
-    };
-    // A pick: shortcuts.js has already added the layer and hidden the list; finish the close here.
-    on(menu, 'click', (e) => { if (e.target.closest('.lvl-algo-sub-item')) closeAlgorithmPicker(); });
-    on(menu, 'keydown', (e) => {
-      const list = items();
-      const i = list.indexOf(d.activeElement);
-      const move = (n) => { const t = list[(n + list.length) % list.length]; if (t) t.focus(); };
-      if (e.key === 'ArrowDown') move(i + 1);
-      else if (e.key === 'ArrowUp') move(i < 0 ? -1 : i - 1);
-      else if (e.key === 'Home') move(0);
-      else if (e.key === 'End') move(-1);
-      else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) list[i].click();
-      else if (e.key === 'Escape') closeAlgorithmPicker({ restoreFocus: true });
-      else if (e.key === 'Tab') { closeAlgorithmPicker({ restoreFocus: true }); return; }
-      else return;
-      e.preventDefault();
-      e.stopPropagation();
+    pane.open({
+      anchor,
+      onClose: () => {
+        if (anchor) anchor.setAttribute('aria-expanded', 'false');
+        picker.anchor = null;
+      },
     });
-    // Cancel: Escape anywhere, or a press outside the list and the button (pointerdown so a pan cancels too).
-    on(d, 'keydown', (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAlgorithmPicker({ restoreFocus: true }); }
-    }, true);
-    on(d, 'pointerdown', (e) => {
-      const t = e.target;
-      if (t && (menu.contains(t) || (anchor && anchor.contains(t)))) return;
-      closeAlgorithmPicker();
-    }, true);
   };
   /* end w3-start-algo */
 
@@ -240,7 +179,7 @@
         + '<span class="canvas-onboarding-action-label"></span><span class="canvas-onboarding-action-desc"></span>';
       btn.querySelector('.canvas-onboarding-action-label').textContent = action.label;
       btn.querySelector('.canvas-onboarding-action-desc').textContent = action.description || '';
-      if (action.picker) { btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false'); } // w3-start-algo
+      if (action.picker) { btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false'); } // w3-start-algo
       btn.addEventListener('click', () => runAction(action, btn));
       row.appendChild(btn);
     });
@@ -276,7 +215,7 @@
       empty: isSheetEmpty(app), startPage: startPageOpen(), tour: tourOpen(), tool,
     });
     if (kind === null) {
-      if (picker.menu) closeAlgorithmPicker(); // w3-start-algo: the card is going away, so is its list
+      if (paneApi() && paneApi().isOpen()) closeAlgorithmPicker(); // w3-start-algo: the card is going away, so is the pane
       if (!root.hidden) root.hidden = true;
       state.kind = null;
       state.sig = null;

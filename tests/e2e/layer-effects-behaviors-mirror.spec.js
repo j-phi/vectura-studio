@@ -53,7 +53,7 @@ const addMirrorFx = async (page, label) => {
 };
 const guideLines = (page) => page.evaluate(() => window.Vectura.EffectOverlays.collect(window.app.renderer).filter((g) => g.kind === 'line' && g.effectId).length);
 
-// Open Lissajous with a clean Mirror-only stack (Ripple and Clip removed with real clicks on the row trash).
+// Open Harmonograph with a clean Mirror-only stack (Ripple and Clip removed with real clicks on the row trash).
 const mirrorOnly = async (page) => {
   const ids = await boot(page);
   await rowOf(page, ids.a).locator('.lvl-name').click();

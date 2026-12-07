@@ -1,0 +1,77 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Ring Of Six",
+  "meta": {
+    "presetId": "topo-ring-of-six",
+    "group": "Geometric",
+    "system": "topo",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "topo",
+      "params": {
+        "levels": 16,
+        "levelSpread": 90,
+        "resolution": 160,
+        "mappingMode": "bezier",
+        "clipShape": "circle",
+        "noises": [
+          {
+            "id": "noise-1",
+            "type": "pointWave",
+            "waveSourceCount": 6,
+            "waveSources": [
+              {
+                "x": 28,
+                "y": 32,
+                "wavelength": 38,
+                "phase": 0,
+                "amplitude": 1
+              },
+              {
+                "x": 72,
+                "y": 38,
+                "wavelength": 44,
+                "phase": 60,
+                "amplitude": 1
+              },
+              {
+                "x": 50,
+                "y": 72,
+                "wavelength": 52,
+                "phase": 120,
+                "amplitude": 1
+              },
+              {
+                "x": 17,
+                "y": 44,
+                "wavelength": 33,
+                "phase": 188,
+                "amplitude": 1
+              },
+              {
+                "x": 79,
+                "y": 32,
+                "wavelength": 40,
+                "phase": 235,
+                "amplitude": 1
+              },
+              {
+                "x": 41,
+                "y": 83,
+                "wavelength": 47,
+                "phase": 282,
+                "amplitude": 1
+              }
+            ],
+            "waveArrangement": "ring",
+            "waveArrangeRadius": 70,
+            "waveAttenuation": 35
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -15,10 +15,10 @@ const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
  */
 const ALGO_TYPES = [
   'wavetable', 'rings', 'topo', 'petalisDesigner', 'rainfall', 'flowfield',
-  'lissajous', 'pattern', 'harmonograph', 'pendula', 'spiral', 'halftone',
+  'pattern', 'harmonograph', 'spiral', 'halftone',
   'imageWeave', 'text', 'grid', 'phylla', 'boids', 'attractor', 'hyphae',
   'shapePack', 'terrain', 'spirograph', 'spiralizer', 'polyhedron',
-  'topoform', 'rasterPlane', 'stitch', 'moire', 'truchet', 'aperiodic', 'waveInterference', 'scaleTess', 'isoVoxel', 'marbling', 'radialRays', 'imageTrace', 'smartTrace',
+  'topoform', 'rasterPlane', 'stitch', 'moire', 'truchet', 'aperiodic', 'scaleTess', 'isoVoxel', 'marbling', 'radialRays', 'imageTrace', 'smartTrace',
   /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
   /* w3-gen-b */ 'lsystem', /* end w3-gen-b */
   /* w3-gen-a */ 'reactionDiffusion', /* end w3-gen-a */

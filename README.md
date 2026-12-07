@@ -73,18 +73,19 @@ Try the sample files in [`examples/`](examples/) (`.vectura` documents) via **Fi
 | Family | Algorithms |
 | --- | --- |
 | **Fields and flow** | Flowfield, Boids, Attractors, Hyphae, Phylla, Rainfall, Differential Growth, Marbling, Reaction Diffusion, Plants & L-Systems |
-| **Curves and waves** | Lissajous, Harmonograph, Pendula, Spirograph, Spiral, Wavetable, Conformal Grid |
-| **Rings, contours and landscapes** | Rings, Topo, Terrain, Horizon, Grid, Radial Rays |
+| **Curves and waves** | Harmonograph (with Lissajous figures, Motion Rack and Pintograph machine), Spirograph, Spiral, Wavetable, Conformal Grid |
+| **Rings, contours and landscapes** | Rings, Topo (Noise Rack contours, with Point Waves for interference patterns), Terrain, Horizon, Grid, Radial Rays |
 | **Shapes and patterns** | Petalis, Shape Pack, Pattern, Truchet Tiles, Aperiodic Tiles, Cellular Mosaic, Scale Tessellation, Isometric Voxel Field |
 | **Image and type** | Image Trace (painted regions, paper-aware tone, Reaction texture, Depth Contours, Dither Marks, Flow direction fields, Superformula Marks), Smart Trace, Dotscreen, Weave (wave shapes, spiral), Text (monoline, Google Fonts, JSON stroke fonts, nib-sized blackletter), SVG Distort |
 | **3D** | Spiralizer, Polyhedron, Topoform (including `.stl` import, Ring Lines and a modifier stack: Noise Displace, Lobes, Twist, Bend, Taper, Transform), Raster-Plane, 3D Scene Studio |
 | **Code** | Code layer (p5-style and turtle sketches in a sandboxed worker, with sliders from `param()`) |
 
-**Deeper controls (wave 4).** 15 generators gained creative controls and presets: Aperiodic Tiles, Truchet Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants & L-Systems, Reaction Diffusion, Moire Curtain, Wave Interference, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field and Scale Tessellation. New controls default to the old look. The Curve Shape generator was removed; old files open without its layers. **Squiggle Spiral was merged into Spiral:** Spiral now has Line Spacing, Arc Length sampling, a Shape section (Circle, Square, Rose) and a Squiggle section. The old presets are in Spiral under "Squiggle Spiral". Old files and saved presets open as Spiral. The old Wobble control is gone. The Noise Torus generator is now a Topoform torus in Ring Lines mode: its five presets live under Topoform (group Noise Torus), and old files with a Noise Torus layer open as a Topoform layer.
+**Deeper controls (wave 4).** 13 generators gained creative controls and presets: Aperiodic Tiles, Truchet Tiles, Stitch, Cellular Mosaic, Differential Growth, Plants & L-Systems, Reaction Diffusion, Moire Curtain, Radial Rays, Marbling, Conformal Grid, Isometric Voxel Field and Scale Tessellation. New controls default to the old look. Isometric Voxel Field now draws exact cast shadows, keeps blocks grounded unless Allow Floating Blocks is on, and lets each face group pick a spacing, cross-hatch and fill style from the shared fill library. The Curve Shape generator was removed; old files open without its layers. **Squiggle Spiral was merged into Spiral:** Spiral now has Line Spacing, Arc Length sampling, a Shape section (Circle, Square, Rose) and a Squiggle section. The old presets are in Spiral under "Squiggle Spiral". Old files and saved presets open as Spiral. The old Wobble control is gone. **Wave Interference is now part of Topo:** add a Point Waves layer to the Noise Rack. Old files and saved presets open as Topo layers that draw nearly the same lines (format version 8).
 
 On top of the generators:
 
 - **Layers, groups and masks** with undo for every structural edit, plus a Morph modifier that blends shapes into graduated in-between rings.
+- **Start from an algorithm:** on an empty sheet, one button opens a searchable picker of every generator with live tag filters, a preview rail, and starter looks taken from the saved presets.
 - **A familiar editor:** selection, direct selection, pen, shape, text, fill and scissor tools, pathfinder, align and distribute, and a contextual task bar.
 - **Plotter-aware export:** SVG in millimeters grouped by pen, hidden-geometry trimming, path optimization, multi-layer line sort, a plot-time estimate, and an animated "draw-on" SVG for sharing.
 - **Layer effects and fills:** Kaleidoscope (welded seams), Sculpt brushes, Line style, Ribbon, Follow path, Duplicator, Shatter, Split, Warp, Lens and more, plus Guided fill, Fade, tone from fill colour, layered flow hatch and eight 2D fill styles.

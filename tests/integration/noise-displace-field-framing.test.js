@@ -20,7 +20,7 @@ describe('Noise displace rack framing (Noise field, effective Blend only)', () =
     win.app = new win.Vectura.App();
     await wait();
     app = win.app; engine = app.engine;
-    id = engine.addLayer('lissajous');
+    id = engine.addLayer('harmonograph');
     engine.activeLayerId = id;
     app.renderer.setSelection([id], id);
     app.ui.buildControls();

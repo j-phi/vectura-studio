@@ -68,9 +68,17 @@
   // Squiggle carrier (SpiralMigrations.migrateSquiggleLayers). The drawing looks the same except the
   // old Wobble (private noise), which has no Spiral equivalent. New documents are stamped 6.
   //
+  // v7 (Harmonograph merge): Pendula and Lissajous became Harmonograph. The 6 → 7 step rewrites every
+  // saved 'pendula' layer to 'harmonograph' (params unchanged, preset id remapped) and every saved
+  // 'lissajous' layer to a two-pendulum 'harmonograph' with mapped params (HarmonographMigrations).
+  //
+  // v8 (Wave Interference merged into Topo): the generator was removed. The 7 → 8 step rewrites every
+  // waveInterference layer (groups included) to a topo layer holding one Noise Rack "pointWave" layer
+  // per sources list (one per source for Combine: Multiply) so it draws nearly the same contours.
+  //
   // v9 (Noise Torus -> Topoform): the Noise Torus generator was removed. The 8 -> 9 step rewrites every
   // `noiseTorus` layer to a `topoform` layer (Ring Lines + mesh modifiers) through LegacyMigrations.
-  // Steps 6 -> 7 and 7 -> 8 belong to other changes. New documents are stamped 9.
+  // New documents are stamped 9.
   const VECTURA_FORMAT_VERSION = 9;
   const SCENE_TREE_FORMAT_VERSION = 2;
 
@@ -111,7 +119,26 @@
       }
       return state;
     },
-    // Keys 6 and 7 belong to other changes; the migrate loop skips a missing step.
+    6: (state, paper) => { // 6 → 7: Pendula and Lissajous layers became Harmonograph (see above).
+      const mig = window.Vectura?.HarmonographMigrations;
+      if (mig && typeof mig.migrateLegacyHarmonographTypes === 'function') {
+        const copy = JSON.parse(JSON.stringify(state));
+        mig.migrateLegacyHarmonographTypes(copy.layers, paper);
+        return copy;
+      }
+      return state;
+    },
+    7: (state) => { // 7 → 8: waveInterference layers become topo layers with a pointWave rack (see above).
+      const mig = window.Vectura?.WaveInterferenceMigrations;
+      const layers = state?.layers;
+      const hasWave = (list) => Array.isArray(list) && list.some((l) => l && (l.type === 'waveInterference' || hasWave(l.children)));
+      if (mig && typeof mig.migrateLegacyLayers === 'function' && hasWave(layers)) {
+        const copy = JSON.parse(JSON.stringify(state));
+        mig.migrateLegacyLayers(copy.layers);
+        return copy;
+      }
+      return state;
+    },
     8: (state) => { // 8 → 9: Noise Torus layers become Topoform Ring Lines layers (see above).
       const mig = window.Vectura?.LegacyMigrations;
       if (mig && typeof mig.migrateNoiseTorusLayers === 'function' && (state?.layers || []).some((l) => l && l.type === 'noiseTorus')) {
@@ -125,12 +152,14 @@
 
   // Payloads NEWER than this build load as-is (best-effort forward compat);
   // the file-open UI surfaces a non-blocking warning for that case.
-  const migrateEngineState = (state) => {
+  // `paper` ({width, height}) is the document's paper when the caller knows it (importState passes the
+  // engine profile, which applyState set from the document settings before importing).
+  const migrateEngineState = (state, paper) => {
     let version = Number.isFinite(Number(state?.formatVersion)) ? Number(state.formatVersion) : 0;
     let out = state;
     while (version < VECTURA_FORMAT_VERSION) {
       const step = STATE_MIGRATIONS[version];
-      if (typeof step === 'function') out = step(out) || out;
+      if (typeof step === 'function') out = step(out, paper) || out;
       version += 1;
     }
     return out;
@@ -362,6 +391,9 @@
         ((Algorithms && Algorithms[type]) || (ALGO_DEFAULTS && ALGO_DEFAULTS[type]))
     );
   const resolveDrawableLayerType = (type, fallback = 'flowfield') => {
+    // A generator merged into another one (LEGACY_TYPE_MAP) resolves to its replacement.
+    const mapped = (window.Vectura?.LEGACY_TYPE_MAP || {})[type];
+    if (mapped && isValidDrawableLayerType(mapped)) return mapped;
     if (isValidDrawableLayerType(type)) return type;
     if (isValidDrawableLayerType(fallback)) return fallback;
     return 'flowfield';
@@ -1146,6 +1178,11 @@
     }
 
     addLayer(type = 'wavetable') {
+      // A retired type (Pendula, Lissajous) resolves to its replacement; Lissajous keeps its old look
+      // by mapping the retired defaults through the migration.
+      const legacyType = type;
+      const legacyMap = window.Vectura?.LEGACY_TYPE_MAP || {};
+      if (Object.prototype.hasOwnProperty.call(legacyMap, type)) type = legacyMap[type];
       type = resolveDrawableLayerType(type, 'wavetable');
       // Scene-tree Increment D — the "3D Scene" Add-Layer entry now creates a
       // scene TREE (a scene group seeded with one default object3d child), not a
@@ -1159,6 +1196,11 @@
       const prettyType = defaults && defaults.label ? defaults.label : type.charAt(0).toUpperCase() + type.slice(1);
       const name = `${prettyType} ${num}`;
       const layer = new Layer(id, type, name);
+      if (legacyType === 'lissajous' && window.Vectura?.HarmonographMigrations) {
+        const mapped = window.Vectura.HarmonographMigrations.lissajousToHarmonograph({}, this.currentProfile);
+        ['seed', 'posX', 'posY', 'scaleX', 'scaleY', 'rotation'].forEach((k) => { mapped[k] = layer.params[k]; });
+        layer.params = mapped;
+      }
       this.layers.push(layer);
       this.activeLayerId = id;
       this.generate(id);
@@ -2414,7 +2456,7 @@
       // predates v2 is expanded; a v2 doc is already canonical and left alone.
       const sourceFormatVersion = Number.isFinite(Number(state?.formatVersion))
         ? Number(state.formatVersion) : 0;
-      state = migrateEngineState(state);
+      state = migrateEngineState(state, this.currentProfile);
       // A layer whose generator was removed from the app cannot be rebuilt (saved
       // documents keep params, not geometry). Skip it and report it by name.
       const removedTypes = window.Vectura?.REMOVED_LAYER_TYPES || {};
@@ -2446,6 +2488,9 @@
         // corrupted/legacy file can poison p.scaleX, p.density, p.amplitude,
         // etc. and propagate NaN through the entire render pipeline.
         layer.params = sanitizeImportedParams(data.params || {}, data.type);
+        // Per-type load-time param upgrade (no format-version bump), e.g. isoVoxel legacy light azimuth.
+        const upgradeParams = window.Vectura?.AlgorithmRegistry?.[data.type]?.upgradeParams;
+        if (typeof upgradeParams === 'function') layer.params = upgradeParams(layer.params) || layer.params;
         layer.paramStates = JSON.parse(JSON.stringify(data.paramStates || {}));
         layer.parentId = data.parentId ?? null;
         layer.isGroup = Boolean(data.isGroup);

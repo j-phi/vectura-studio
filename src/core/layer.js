@@ -53,6 +53,7 @@
   class Layer {
     constructor(id, type = 'flowfield', name) {
       if (type === 'expanded') type = 'shape';
+      type = ((window.Vectura || {}).LEGACY_TYPE_MAP || {})[type] || type;
       this.id = id;
       this.type = type;
       this.name = name;

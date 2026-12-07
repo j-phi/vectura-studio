@@ -54,7 +54,7 @@ test('noise card header: reset, random, eye, trash; Change is a shelving-unit ic
 
 test('effect card: Change type is a shelving-unit icon button that opens the type picker', async ({ page }) => {
   await page.goto('/');
-  await bootLayer(page, 'lissajous');
+  await bootLayer(page, 'harmonograph');
   await page.evaluate(() => {
     const a = window.app;
     a.ui.effects.run('add', { type: 'ripple', ownerIds: [a.engine.activeLayerId], focus: true });

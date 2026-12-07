@@ -29,7 +29,7 @@ describe('EffectsExpand integration (spec 8 behavior 25)', () => {
   const addFx = (id, type, subtype) => { Ops.addEffect(engine, [id], type, { subtype }); engine.generate(id); engine.computeAllDisplayGeometry(); };
 
   test('layer: becomes a shape with the same output, empty list, and undo restores', () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     addFx(id, 'ripple');
     const before = sig(final(id));
     expect(before.length).toBeGreaterThan(10);
@@ -38,19 +38,19 @@ describe('EffectsExpand integration (spec 8 behavior 25)', () => {
     const l = engine.getLayerById(id);
     expect(l.type).toBe('shape');
     expect(l.effects).toEqual([]);
-    expect(l.params.expandedFrom).toBe('lissajous');
+    expect(l.params.expandedFrom).toBe('harmonograph');
     expect(Array.isArray(l.sourcePaths) && l.sourcePaths.length).toBeGreaterThan(0);
     expect(sig(final(id))).toBe(before);
     expect(cmds.lastToast.message).toBe('Expanded effects into paths');
     app.undo();
     const u = engine.getLayerById(id);
-    expect(u.type).toBe('lissajous');
+    expect(u.type).toBe('harmonograph');
     expect(u.effects.length).toBe(1);
     expect(sig(final(id))).toBe(before);
   });
 
   test('layer keeps pen and name; a transform is baked and reset', () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const l = engine.getLayerById(id);
     l.name = 'Spiro'; l.penId = 'pen-2'; l.params.posX = 12; l.params.rotation = 30; l.params.scaleX = 1.3;
     addFx(id, 'jitter');
@@ -63,7 +63,7 @@ describe('EffectsExpand integration (spec 8 behavior 25)', () => {
   });
 
   test('group: each child bakes its final output including group effects; every list clears', () => {
-    const a = engine.addLayer('lissajous');
+    const a = engine.addLayer('harmonograph');
     const b = engine.addLayer('rings');
     const gId = engine.addGroupLayer();
     engine.getLayerById(a).parentId = gId;
@@ -85,11 +85,11 @@ describe('EffectsExpand integration (spec 8 behavior 25)', () => {
     expect(sigSet(finalAll(b))).toBe(sigSet(rawBefore));
     app.undo();
     expect(engine.getLayerById(gId).effects.length).toBe(1);
-    expect(engine.getLayerById(a).type).toBe('lissajous');
+    expect(engine.getLayerById(a).type).toBe('harmonograph');
   });
 
   test('mirror: expanding never adds pen lifts and keeps total length', () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     addFx(id, 'mirror', 'line');
     const before = final(id);
     const beforeLen = len(before);
@@ -101,7 +101,7 @@ describe('EffectsExpand integration (spec 8 behavior 25)', () => {
   });
 
   test('works while Hide all effects is on (bakes the effected geometry)', () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     addFx(id, 'ripple');
     const effected = sig(final(id));
     cmds.run('hide-all', { on: true });
@@ -112,7 +112,7 @@ describe('EffectsExpand integration (spec 8 behavior 25)', () => {
   });
 
   test('can(expand) is enabled with effects and disabled without', () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     expect(cmds.can('expand', { ownerIds: [id] }).enabled).toBe(false);
     addFx(id, 'ripple');
     expect(cmds.can('expand', { ownerIds: [id] }).enabled).toBe(true);

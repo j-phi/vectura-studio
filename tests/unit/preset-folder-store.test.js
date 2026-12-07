@@ -86,7 +86,7 @@ describe('PresetFolderStore', () => {
     const root = makeDir('root');
     Store.__setHandleForTests(root);
     await Store.writePreset('rings', 'a', { name: 'A' });
-    await Store.writePreset('lissajous', 'b', { name: 'B' });
+    await Store.writePreset('harmonograph', 'b', { name: 'B' });
     // A non-.vectura file and an invalid-JSON .vectura should be skipped.
     const ringsDir = root._children.get('rings');
     ringsDir._children.set('notes.txt', makeFile('notes.txt', 'hello'));
@@ -94,7 +94,7 @@ describe('PresetFolderStore', () => {
 
     const all = await Store.readAll();
     const ids = all.map((e) => `${e.system}/${e.slug}`).sort();
-    expect(ids).toEqual(['lissajous/b', 'rings/a']);
+    expect(ids).toEqual(['harmonograph/b', 'rings/a']);
     const a = all.find((e) => e.slug === 'a');
     expect(a.doc.name).toBe('A');
   });

@@ -80,23 +80,14 @@ const loadTopoAlgorithm = () => {
       Vectura: {
         AlgorithmRegistry: {},
         NoiseRack: makeNoiseRackMock(),
-        AlgorithmUtils: {
-          clamp: (v, lo, hi) => Math.min(hi, Math.max(lo, v)),
-          clamp01: (v) => Math.max(0, Math.min(1, v)),
-          lerp: (a, b, t) => a + (b - a) * t,
-          frac: (v) => v - Math.floor(v),
-          applyPad: (t, pad) => {
-            if (pad <= 0) return t;
-            const span = 1 - pad * 2;
-            if (span <= 0) return 0.5;
-            return Math.max(0, Math.min(1, (t - pad) / span));
-          },
-        },
       },
     },
     Math,
   };
   vm.createContext(context);
+  // The real shared utils (isoContours, clipToDisc, applyPad ...) load first, as in index.html.
+  const utilsPath = path.resolve(__dirname, '../../src/core/algorithm-utils.js');
+  vm.runInContext(fs.readFileSync(utilsPath, 'utf8'), context, { filename: utilsPath });
   vm.runInContext(code, context, { filename: filePath });
   return context.window.Vectura.AlgorithmRegistry.topo;
 };

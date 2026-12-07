@@ -146,5 +146,25 @@
       description: 'Sets how contour lines are drawn from the field: straight segments, smoothed, rounded curves, or refined along the slope.',
       illustrate: false,
     },
+    'topo.levelSpread': {
+      title: 'Level Spread',
+      description: 'Narrows the band the contour levels cover. 100% spans the whole height range; lower values pack the lines around the middle of the range.',
+      illustrate: false,
+    },
+    'topo.levelOffset': {
+      title: 'Level Offset',
+      description: 'Slides the whole set of contour levels up or down the height range, as a percent of that range.',
+      illustrate: false,
+    },
+    'topo.clipShape': {
+      title: 'Clip Shape',
+      description: 'Page keeps every contour inside the drawable area. Circle also cuts the contours to a disc around the page centre.',
+      illustrate: false,
+    },
+    'topo.clipRadius': {
+      title: 'Clip Radius',
+      description: 'Radius in millimetres of the disc that clips the contours when Clip Shape is Circle.',
+      illustrate: false,
+    },
   });
 })();

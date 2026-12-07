@@ -1114,7 +1114,12 @@
   const compositeContainsPoint = (regions = [], x, y) =>
     _compositeNonzero
       ? compositeWinding(regions, x, y) !== 0
-      : regions.reduce((inside, region) => (polyContainsPoint(region, x, y) ? !inside : inside), false);
+      : regions.reduce((inside, region) => {
+        // A point outside the ring's bounding box cannot be inside it: skip the edge walk (many-ring composites).
+        const box = ringBox(region);
+        if (x < box.x0 || x > box.x1 || y < box.y0 || y > box.y1) return inside;
+        return polyContainsPoint(region, x, y) ? !inside : inside;
+      }, false);
 
   const scanLineClipComposite = (regions = [], y) => {
     if (_compositeNonzero) {
@@ -1442,11 +1447,13 @@
   // ── C1: Unified wave renderer (composite) ─────────────────────────────────
   // Samples a single waveform that interpolates between a triangle wave
   // (smoothing=0) and a sinusoid (smoothing=1).
+  // Module-level Math aliases: in the jsdom/vm realm a global `Math.x` lookup per sample dominated this loop.
+  const _mAbs = Math.abs, _mFloor = Math.floor, _mSin = Math.sin, _mMax = Math.max, _mMin = Math.min;
   const _waveSample = (phase, smoothing) => {
     const TAU = Math.PI * 2;
-    const triBase = 4 * Math.abs(phase - Math.floor(phase + 0.5)) - 1;
-    const sine = Math.sin(phase * TAU);
-    const s = Math.max(0, Math.min(1, smoothing));
+    const triBase = 4 * _mAbs(phase - _mFloor(phase + 0.5)) - 1;
+    const sine = _mSin(phase * TAU);
+    const s = _mMax(0, _mMin(1, smoothing));
     return s * sine + (1 - s) * triBase;
   };
 
@@ -1475,9 +1482,30 @@
       ? Math.floor((bounds.minX + rotShiftX) / (wavelength / 2)) * (wavelength / 2) - rotShiftX
       : bounds.minX;
     const result = [];
+    // Many-ring composites (Iso Voxel faces) span the page but fill little of each row. Sample a row only
+    // across the x-extent of the rings its wave band can touch, on the same x grid, so the output is unchanged
+    // and the empty stretches cost nothing.
+    const ringBoxes = rotRegions.length > 8 ? rotRegions.map(ringBox) : null;
     for (let cy = yStart; cy <= bounds.maxY + 1e-6; cy += density) {
+      let rowX0 = xStart;
+      let rowX1 = bounds.maxX + stepX;
+      if (ringBoxes) {
+        let lo = Infinity, hi = -Infinity;
+        for (let r = 0; r < ringBoxes.length; r++) {
+          const b = ringBoxes[r];
+          if (b.y1 < cy - amp - 1e-6 || b.y0 > cy + amp + 1e-6) continue;
+          if (b.x0 < lo) lo = b.x0;
+          if (b.x1 > hi) hi = b.x1;
+        }
+        if (lo > hi) continue;
+        rowX0 = lo - 2 * stepX;
+        rowX1 = Math.min(rowX1, hi + 2 * stepX);
+      }
       const rawPts = [];
-      for (let x = xStart; x <= bounds.maxX + stepX; x += stepX) {
+      let x = xStart;
+      // Step to the first sample of the row the same way the full row would (repeated adds), so the x grid is bit-identical.
+      while (x < rowX0 && x + stepX <= rowX1) x += stepX;
+      for (; x <= rowX1; x += stepX) {
         const xc = Math.min(x, bounds.maxX);
         const phase = (xc + rotShiftX) / wavelength;
         rawPts.push(unrotatePt({ x: xc, y: cy + amp * _waveSample(phase, s) }));
@@ -2548,7 +2576,7 @@
 
   // Marching squares: extract iso-lines of `field` (node-centred values) at
   // `level`, returned as stitched polylines in world space.
-  const _marchingSquares = (field, nx, ny, ox, oy, cs, level) => {
+  const _marchingSquares = (field, nx, ny, ox, oy, cs, level, cells = null) => {
     // Each iso-crossing lies on a unique grid edge shared by ≤2 cells; key by
     // edge id so segments from neighbouring cells connect into continuous loops.
     const nodeX = (i) => ox + (i + 0.5) * cs;
@@ -2566,8 +2594,13 @@
       if (!adj.has(k2)) adj.set(k2, []);
       adj.get(k1).push(k2); adj.get(k2).push(k1);
     };
-    for (let j = 0; j < ny - 1; j++) {
-      for (let i = 0; i < nx - 1; i++) {
+    // `cells` (optional, raster order) lists the cells the iso-line can cross; every other cell is c = 0 or 15
+    // and is skipped by the full scan anyway, so the result is identical.
+    const cellCount = cells ? cells.length : (ny - 1) * (nx - 1);
+    for (let n = 0; n < cellCount; n++) {
+      {
+        const lin = cells ? cells[n] : Math.floor(n / (nx - 1)) * nx + (n % (nx - 1));
+        const i = lin % nx, j = (lin - i) / nx;
         const tl = field[j * nx + i], tr = field[j * nx + i + 1];
         const bl = field[(j + 1) * nx + i], br = field[(j + 1) * nx + i + 1];
         let c = 0;
@@ -2616,6 +2649,42 @@
     return out;
   };
 
+  // Two-pass chamfer distance (cells) over rows' [lo, hi] spans, in place on `work`: a (nx+2) x (ny+2) Float32
+  // grid whose cells are seeded 0 / INF and whose one-cell border is INF. The border needs no bounds branches:
+  // an INF neighbour never lowers a cell, because the Float32 sum INF + D rounds back to INF and every cell
+  // starts at most INF. The loops are branch-free (`Math.min` through a local alias, since a global lookup is
+  // slow in the vm realm): under V8 coverage every `if` and `?:` body in a per-cell loop is a counted block,
+  // which made this the dominant cost (about 8x slower than the same loop with the branches folded into `min`).
+  // A seed-0 cell stays 0 (every candidate is >= 0). Returns the nx x ny field.
+  const _chamferField = (work, nx, ny, rowLo, rowHi) => {
+    const D1 = 1, D2 = Math.SQRT2;
+    const min = Math.min;
+    const w = nx + 2;
+    for (let j = 0; j < ny; j++) {
+      const hi = rowHi[j];
+      let k = (j + 1) * w + 1 + rowLo[j];
+      let ul = work[k - w - 1], um = work[k - w];
+      for (let i = rowLo[j]; i <= hi; i++, k++) {
+        const ur = work[k - w + 1];
+        work[k] = min(work[k], work[k - 1] + D1, um + D1, ul + D2, ur + D2);
+        ul = um; um = ur;
+      }
+    }
+    for (let j = ny - 1; j >= 0; j--) {
+      const lo = rowLo[j];
+      let k = (j + 1) * w + 1 + rowHi[j];
+      let dr = work[k + w + 1], dm = work[k + w];
+      for (let i = rowHi[j]; i >= lo; i--, k--) {
+        const dl = work[k + w - 1];
+        work[k] = min(work[k], work[k + 1] + D1, dm + D1, dr + D2, dl + D2);
+        dr = dm; dm = dl;
+      }
+    }
+    const dist = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) dist.set(work.subarray((j + 1) * w + 1, (j + 1) * w + 1 + nx), j * nx);
+    return dist;
+  };
+
   const _contourFieldFill = (regions, density, direction = 'inset', simplify = 0, centerPadding = 0, stepVariance = 0, bezier = false, bezierSmoothing = 0) => {
     const valid = regions.filter((r) => Array.isArray(r) && r.length >= 3);
     if (!valid.length) return [];
@@ -2641,43 +2710,53 @@
     if (nx * ny > 1600000) return [];
     // Inside grid via scanline (honours the active fill rule through scanLine-
     // ClipComposite — nonzero spans for text, even-odd otherwise).
-    const inside = new Uint8Array(nx * ny);
+    // The padded work grid is seeded here, run by run (typed-array fills, no per-cell loop). INSET seeds
+    // outside cells 0 and inside cells INF; OUTSET the reverse.
+    const INF = 1e9;
+    const wk = nx + 2;
+    const work = new Float32Array(wk * (ny + 2));
+    if (outset) work.fill(INF);
+    else {
+      work.fill(INF, 0, wk);
+      work.fill(INF, (ny + 1) * wk);
+      for (let j = 1; j <= ny; j++) { work[j * wk] = INF; work[j * wk + nx + 1] = INF; }
+    }
+    const seedValue = outset ? 0 : INF;
+    // Per-row span [rowLo, rowHi] of inside cells. INSET seeds every outside cell with 0, so a cell beyond its
+    // row's span (and its neighbours') stays 0 through both chamfer passes and never crosses a level: skip it.
+    // OUTSET grows into the outside, so it keeps the full row.
+    const rowLo = new Int32Array(ny).fill(outset ? 0 : nx);
+    const rowHi = new Int32Array(ny).fill(outset ? nx - 1 : -1);
     for (let j = 0; j < ny; j++) {
       const y = oy + (j + 0.5) * cs;
       for (const [x0, x1] of scanLineClipComposite(valid, y)) {
         const i0 = Math.max(0, Math.floor((x0 - ox) / cs - 0.5));
         const i1 = Math.min(nx - 1, Math.ceil((x1 - ox) / cs - 0.5));
-        for (let i = i0; i <= i1; i++) {
-          const x = ox + (i + 0.5) * cs;
-          if (x >= x0 - 1e-9 && x <= x1 + 1e-9) inside[j * nx + i] = 1;
+        // Cell centres rise with i, so the cells inside [x0, x1] form one run: trim its two ends, then fill it.
+        let a = i0, e = i1;
+        while (a <= e && ox + (a + 0.5) * cs < x0 - 1e-9) a++;
+        while (e >= a && ox + (e + 0.5) * cs > x1 + 1e-9) e--;
+        if (a <= e) {
+          work.fill(seedValue, (j + 1) * wk + 1 + a, (j + 1) * wk + 2 + e);
+          if (!outset) { if (a < rowLo[j]) rowLo[j] = a; if (e > rowHi[j]) rowHi[j] = e; }
         }
       }
     }
     // Two-pass chamfer distance transform. INSET: distance INTO the ink (seed =
     // outside cells). OUTSET: distance OUTWARD from the ink (seed = inside cells).
-    const INF = 1e9, D1 = 1, D2 = Math.SQRT2;
-    const dist = new Float32Array(nx * ny);
-    for (let k = 0; k < dist.length; k++) dist[k] = (outset ? inside[k] : !inside[k]) ? 0 : INF;
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      const k = j * nx + i; if (dist[k] === 0) continue;
-      let m = dist[k];
-      if (i > 0) m = Math.min(m, dist[k - 1] + D1);
-      if (j > 0) m = Math.min(m, dist[k - nx] + D1);
-      if (i > 0 && j > 0) m = Math.min(m, dist[k - nx - 1] + D2);
-      if (i < nx - 1 && j > 0) m = Math.min(m, dist[k - nx + 1] + D2);
-      dist[k] = m;
-    }
-    for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) {
-      const k = j * nx + i; if (dist[k] === 0) continue;
-      let m = dist[k];
-      if (i < nx - 1) m = Math.min(m, dist[k + 1] + D1);
-      if (j < ny - 1) m = Math.min(m, dist[k + nx] + D1);
-      if (i < nx - 1 && j < ny - 1) m = Math.min(m, dist[k + nx + 1] + D2);
-      if (i > 0 && j < ny - 1) m = Math.min(m, dist[k + nx - 1] + D2);
-      dist[k] = m;
-    }
+    const dist = _chamferField(work, nx, ny, rowLo, rowHi);
     let maxD = 0;
-    for (let k = 0; k < dist.length; k++) { dist[k] *= cs; if (dist[k] < INF && dist[k] > maxD) maxD = dist[k]; }
+    // INSET leaves every cell outside a row's span at 0 (0 * cs = 0 and never raises maxD), so only spans scale.
+    // Branch-free (see _chamferField); a cell the chamfer never reached (>= INF) is excluded by the re-scan below.
+    const mx0 = Math.max;
+    for (let j = 0; j < ny; j++) {
+      const lo = outset ? 0 : rowLo[j], hi = outset ? nx - 1 : rowHi[j];
+      for (let k = j * nx + lo, kEnd = j * nx + hi; k <= kEnd; k++) { dist[k] *= cs; maxD = mx0(maxD, dist[k]); }
+    }
+    if (maxD >= INF) {
+      maxD = 0;
+      for (let k = 0; k < dist.length; k++) if (dist[k] < INF && dist[k] > maxD) maxD = dist[k];
+    }
     if (maxD <= 0) return [];
     // INSET spacing ≈ rings across the THICKEST ink (maxD) so a thin wall / stroke
     // still gets several rings while a fat stem gets `density`; floored at 2 cells.
@@ -2733,11 +2812,47 @@
     };
     // stepVariance jitters the gap between successive rings (per-level noise);
     // at 0 the spacing is uniform.
+    const levels = [];
     let L = 0;
     for (let iter = 0; iter < 4000; iter++) {
       L += Math.max(spacing * 0.25, _contourStepNoise(iter, spacing, stepVariance));
       if (L > cap + 1e-6) break;
-      for (let ring of _marchingSquares(dist, nx, ny, ox, oy, cs, L)) {
+      levels.push(L);
+    }
+    // Bucket each cell under the levels that can cross it (min corner < level <= max corner), in raster
+    // order, so a level walks only its own cells instead of the whole grid (the grid spans the page for
+    // many-ring composites such as Iso Voxel shadows, with hundreds of levels).
+    const levelCells = levels.map(() => []);
+    const mn = Math.min, mx = Math.max; // local aliases: a global Math lookup per cell is slow in the vm realm
+    if (levels.length) {
+      // binFirst[b] = first level > b / binScale, so a cell's first crossed level starts at its bin's entry.
+      // A level-sized bin holds at most a step or two, so the scan up is short (a binary search per cell was
+      // the hot cost under V8 coverage). Same result as the search: only the starting point is cheaper.
+      const levelCount = levels.length;
+      const binCount = 4096, binMax = levels[levelCount - 1], binScale = binCount / binMax;
+      const binFirst = new Int32Array(binCount + 1);
+      for (let bi = 0, q = 0, lastQ = 0; bi <= binCount; bi++) {
+        while (q < levelCount && levels[q] <= bi / binScale) q++;
+        binFirst[bi] = bi > 0 ? lastQ : q; lastQ = q;
+      }
+      for (let j = 0; j < ny - 1; j++) {
+        const iFrom = mx(0, mn(rowLo[j], rowLo[j + 1]) - 1);
+        const iTo = mn(nx - 2, mx(rowHi[j], rowHi[j + 1]));
+        for (let i = iFrom; i <= iTo; i++) {
+          const k = j * nx + i;
+          const a = dist[k], b = dist[k + 1], c2 = dist[k + nx], d = dist[k + nx + 1];
+          const cmin = mn(a, b, c2, d), cmax = mx(a, b, c2, d);
+          if (cmin === cmax) continue;
+          // First level > cmin: jump to the table entry for cmin's bin (a lower bound), then step up.
+          let first = cmin >= binMax ? levelCount : binFirst[(cmin * binScale) | 0]; // one bin below: rounding-safe lower bound
+          while (first < levelCount && levels[first] <= cmin) first++;
+          for (let q = first; q < levelCount && levels[q] <= cmax; q++) levelCells[q].push(k);
+        }
+      }
+    }
+    for (let q = 0; q < levels.length; q++) {
+      const level = levels[q];
+      for (let ring of _marchingSquares(dist, nx, ny, ox, oy, cs, level, levelCells[q])) {
         if (simplify > 0) ring = _simplifyRing(ring, simplify);
         if (ring.length >= 2) result.push(smoothRing(ring));
       }
@@ -3020,19 +3135,53 @@
     return out;
   };
 
-  const clipSegmentToComposite = (p0, p1, regions) => {
+  // Per-ring bounding boxes, so a segment skips every ring it cannot touch. Many-ring
+  // composites (Isometric Voxel Field fills) cost O(segments x all edges) without it.
+  const _ringBoxes = new WeakMap();
+  const ringBox = (poly) => {
+    let box = _ringBoxes.get(poly);
+    if (box && box.n === poly.length) return box;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < poly.length; i++) {
+      const q = poly[i];
+      if (q.x < x0) x0 = q.x;
+      if (q.x > x1) x1 = q.x;
+      if (q.y < y0) y0 = q.y;
+      if (q.y > y1) y1 = q.y;
+    }
+    box = { x0, y0, x1, y1, n: poly.length };
+    _ringBoxes.set(poly, box);
+    return box;
+  };
+
+  // `boxes` (optional) is regions.map(ringBox), hoisted by a caller that clips many segments against the same
+  // rings. The reject tests combine comparisons with `|`/`&` instead of `||`/`&&`: the result is the same, but
+  // under V8 coverage every short-circuit operand in this per-segment, per-edge loop is a counted block.
+  const clipSegmentToComposite = (p0, p1, regions, boxes = null) => {
     const dx = p1.x - p0.x, dy = p1.y - p0.y;
     const ts = [0, 1];
-    for (const poly of regions) {
+    const min = Math.min, max = Math.max;
+    const sx0 = min(p0.x, p1.x) - 1e-6, sx1 = max(p0.x, p1.x) + 1e-6;
+    const sy0 = min(p0.y, p1.y) - 1e-6, sy1 = max(p0.y, p1.y) + 1e-6;
+    for (let r = 0; r < regions.length; r++) {
+      const poly = regions[r];
+      const box = boxes ? boxes[r] : ringBox(poly);
+      if ((box.x1 < sx0) | (box.x0 > sx1) | (box.y1 < sy0) | (box.y0 > sy1)) continue;
       const n = poly.length;
+      let a = poly[n - 1];
       for (let i = 0; i < n; i++) {
-        const a = poly[i], b = poly[(i + 1) % n];
-        const ex = b.x - a.x, ey = b.y - a.y;
+        // Edge (a -> b) runs from the previous vertex; the closing edge poly[n-1] -> poly[0] comes first, so
+        // `ts` gathers the crossings in a different order than i -> i+1, which the sort below makes irrelevant.
+        const b = poly[i];
+        const ax = a.x, ay = a.y, bx = b.x, by = b.y;
+        a = b;
+        if (((ax < sx0) & (bx < sx0)) | ((ax > sx1) & (bx > sx1)) | ((ay < sy0) & (by < sy0)) | ((ay > sy1) & (by > sy1))) continue;
+        const ex = bx - ax, ey = by - ay;
         const denom = dx * ey - dy * ex;
         if (Math.abs(denom) < 1e-10) continue;
-        const t = ((a.x - p0.x) * ey - (a.y - p0.y) * ex) / denom;
-        const u = ((a.x - p0.x) * dy - (a.y - p0.y) * dx) / denom;
-        if (t > 1e-9 && t < 1 - 1e-9 && u >= -1e-9 && u <= 1 + 1e-9) ts.push(t);
+        const t = ((ax - p0.x) * ey - (ay - p0.y) * ex) / denom;
+        const u = ((ax - p0.x) * dy - (ay - p0.y) * dx) / denom;
+        if ((t > 1e-9) & (t < 1 - 1e-9) & (u >= -1e-9) & (u <= 1 + 1e-9)) ts.push(t);
       }
     }
     ts.sort((a, b) => a - b);
@@ -3077,12 +3226,33 @@
     return result;
   };
 
-  const clipPolylineToComposite = (pts, regions) => {
+  const clipPolylineToComposite = (pts, regionsIn) => {
     if (pts.length < 2) return [];
+    let regions = regionsIn;
+    // A ring whose bounding box misses the whole polyline cannot cross it or contain any of its points
+    // (even-odd parity and nonzero winding are both unchanged), so drop it once per polyline instead of
+    // testing it for every segment. A page-wide wave row over a many-ring composite (Iso Voxel) needs this.
+    if (regionsIn.length > 8) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        const q = pts[i];
+        if (q.x < x0) x0 = q.x;
+        if (q.x > x1) x1 = q.x;
+        if (q.y < y0) y0 = q.y;
+        if (q.y > y1) y1 = q.y;
+      }
+      x0 -= 1e-6; y0 -= 1e-6; x1 += 1e-6; y1 += 1e-6;
+      regions = regionsIn.filter((poly) => {
+        const box = ringBox(poly);
+        return !(box.x1 < x0 || box.x0 > x1 || box.y1 < y0 || box.y0 > y1);
+      });
+      if (!regions.length) return [];
+    }
     const result = [];
     let seg = null;
+    const boxes = regions.map(ringBox);
     for (let i = 0; i + 1 < pts.length; i++) {
-      const clipped = clipSegmentToComposite(pts[i], pts[i + 1], regions);
+      const clipped = clipSegmentToComposite(pts[i], pts[i + 1], regions, boxes);
       if (clipped.length === 0) {
         if (seg && seg.length >= 2) { result.push(seg); seg = null; }
         continue;

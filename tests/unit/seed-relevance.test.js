@@ -5,7 +5,7 @@ const load = () => loadFoundationModules(['src/core/param-schema.js', 'src/confi
 describe('SeedRelevance', () => {
   test('pure-math generators ignore the seed', () => {
     const SR = load().SeedRelevance;
-    ['spirograph', 'lissajous'].forEach((type) => {
+    ['spirograph'].forEach((type) => {
       const r = SR.evaluate(type, { seed: 5, noises: [{ enabled: true }] });
       expect(r).toEqual({ known: true, affects: false, ids: [] });
     });

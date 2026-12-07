@@ -21,7 +21,7 @@ const makeArt = ({ blobX = 10, wide = 300, high = 100 } = {}) => {
 
 describe('parseArtSvg', () => {
   test('parses a real exported piece into polylines with lengths', () => {
-    const art = G.parseArtSvg(fixture('lissajous-trefoil.svg'));
+    const art = G.parseArtSvg(fixture('trefoil.svg'));
     expect(art.vb).toHaveLength(4);
     expect(art.vb[2]).toBeGreaterThan(0);
     expect(art.polys.length).toBeGreaterThan(0);

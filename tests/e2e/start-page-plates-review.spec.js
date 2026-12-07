@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 // P2 review fixes, end to end: framing survives edits, Use as cover keeps a special fill (and persists), arrange focus.
-const TYPES = ['rings', 'topo', 'flowfield', 'rainfall', 'lissajous', 'wavetable', 'spiral'];
+const TYPES = ['rings', 'topo', 'flowfield', 'rainfall', 'harmonograph', 'wavetable', 'spiral'];
 
 const { resetStorage, flush, worksReady } = require('./helpers/start-page');
 

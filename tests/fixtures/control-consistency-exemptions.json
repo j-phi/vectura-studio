@@ -6,7 +6,6 @@
     "*.fillSpiralDirection": "select: clockwise or counterclockwise",
     "*.fillContourDirection": "select: inset or outset",
     "harmonograph.paperRotation": "a rotation rate in Hz, not an angle",
-    "pendula.paperRotation": "a rotation rate in Hz, not an angle",
     "petalis.tipTwist": "a percentage curl strength, not an angle",
     "petalis.centerCurlBoost": "a percentage curl strength, not an angle",
     "wavetable.tilt": "Row Shift: a row offset count, not an angle",
@@ -16,7 +15,6 @@
     "rings.knotDirection": "select: knot direction preset",
     "halftone.dotSpinCurve": "select: spin offset curve",
     "halftone.glyphAngleSource": "select: where the glyph angle comes from",
-    "waveInterference.levelSpread": "a percentage of contour levels, not an angle",
     "lsystem.turnBias": "a signed -0.6..0.6 bias factor, not an angle",
     "reactionDiffusion.levelSpread": "a 0.02-0.3 level spacing, not an angle",
     "hyphae.angleVar": "Wiggle: a 0-2 radian jitter strength shown as a plain amount",
@@ -40,10 +38,6 @@
       "reason": "Pattern Designer is a bespoke tile editor with its own compact number boxes and gap slider; moving it to shared sliders and dials is a redesign (deferred)"
     },
     "harmonograph": {
-      "selector": ".harmonograph-plotter-plotrange input, .harmonograph-plotter-range",
-      "reason": "virtual plotter transport: a dual-thumb plot range and a scrub bar, not parameter controls"
-    },
-    "pendula": {
       "selector": ".harmonograph-plotter-plotrange input, .harmonograph-plotter-range",
       "reason": "virtual plotter transport: a dual-thumb plot range and a scrub bar, not parameter controls"
     },

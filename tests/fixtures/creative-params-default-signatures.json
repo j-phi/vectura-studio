@@ -21,10 +21,10 @@
   "diffGrowth:diffgrowth-brain-fold": "1/8001/d9181271333206c0",
   "diffGrowth:diffgrowth-coral-reef": "1/9001/e5df72db147067ec",
   "diffGrowth:diffgrowth-fern-line": "1/4000/4598ed85fb69e7b2",
-  "isoVoxel:factory": "2265/4530/8bcaba3d8d0eb431",
-  "isoVoxel:isoVoxel-eroded-tower": "1926/3852/c2c55ea84bb0b28c",
-  "isoVoxel:isoVoxel-impossible-cube-field": "1787/3574/e56024e091a672cd",
-  "isoVoxel:isoVoxel-nested-room": "1942/3884/7c781eb93c7a809c",
+  "isoVoxel:factory": "1834/3668/d997800a3a40a55f",
+  "isoVoxel:isoVoxel-eroded-tower": "1861/3722/cf154945da5a7166",
+  "isoVoxel:isoVoxel-impossible-cube-field": "1567/3134/6de6293ef646ab30",
+  "isoVoxel:isoVoxel-nested-room": "891/1782/973e33fb9f4fe7a4",
   "lsystem:factory": "685/1414/8e5f2941794ce280",
   "lsystem:lsystem-barnsley-fern": "938/2426/d421260146c4f55d",
   "lsystem:lsystem-dragon-curve": "1/2049/450b1ef17828145b",
@@ -60,9 +60,5 @@
   "stitch:factory": "119/238/8a1185e4ba432b94",
   "stitch:stitch-cardioid": "199/398/e81065a420c92a7a",
   "stitch:stitch-parabola-fan": "60/120/e46892f3429f7315",
-  "stitch:stitch-pentagon-bloom": "216/432/373010ccb3955913",
-  "waveInterference:factory": "209/58701/4410f6dfad2b3443",
-  "waveInterference:waveinterference-moire-pair": "3417/147617/821d3f47ef65bee3",
-  "waveInterference:waveinterference-pond-drops": "261/70841/ad97cdf83fcb0450",
-  "waveInterference:waveinterference-standing-lattice": "1427/132531/ad7ded1b8e671070"
+  "stitch:stitch-pentagon-bloom": "216/432/373010ccb3955913"
 }

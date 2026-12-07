@@ -121,13 +121,6 @@
         "params": {}
       },
       {
-        "id": "lissajous-default",
-        "name": "Default",
-        "preset_system": "lissajous",
-        "group": "Classic",
-        "params": {}
-      },
-      {
         "id": "lsystem-default",
         "name": "Default",
         "preset_system": "lsystem",
@@ -154,16 +147,6 @@
         "preset_system": "object3d",
         "group": "Classic",
         "params": {}
-      },
-      {
-        "id": "pendula-default",
-        "name": "Default",
-        "preset_system": "pendula",
-        "group": "Classic",
-        "params": {
-          "duration": 43,
-          "loopDrift": 0.0005
-        }
       },
       {
         "id": "petalisdesigner-default",
@@ -409,13 +392,6 @@
         "id": "truchet-default",
         "name": "Default",
         "preset_system": "truchet",
-        "group": "Classic",
-        "params": {}
-      },
-      {
-        "id": "waveinterference-default",
-        "name": "Default",
-        "preset_system": "waveInterference",
         "group": "Classic",
         "params": {}
       },
@@ -1225,6 +1201,62 @@
         }
       },
       {
+        "id": "harmonograph-breathing-orbit",
+        "name": "Breathing Orbit",
+        "preset_system": "harmonograph",
+        "group": "Evolving",
+        "params": {
+          "duration": 32,
+          "scale": 0.55,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 110,
+              "ampY": 110,
+              "phaseX": 90,
+              "phaseY": 0,
+              "damp": 0.0004,
+              "freq": 2,
+              "micro": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 22,
+              "ampY": 22,
+              "phaseX": 90,
+              "phaseY": 0,
+              "damp": 0,
+              "freq": 2,
+              "micro": 0
+            }
+          ],
+          "motion": {
+            "sources": [
+              {
+                "id": "lfo-breath",
+                "enabled": true,
+                "shape": "sine",
+                "syncMode": "sync",
+                "rate": 1,
+                "depth": 1,
+                "phase": 0,
+                "polarity": "bi"
+              }
+            ],
+            "edges": [
+              {
+                "id": "e-breath",
+                "sourceId": "lfo-breath",
+                "targetParamPath": "pendulums.1.freq",
+                "amount": 0.06
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "harmonograph-classic-3-2-star",
         "name": "Classic 3:2 Star",
         "preset_system": "harmonograph",
@@ -1261,6 +1293,133 @@
         }
       },
       {
+        "id": "harmonograph-clover",
+        "name": "Clover",
+        "preset_system": "harmonograph",
+        "group": "Geometric",
+        "params": {
+          "samples": 2000,
+          "duration": 1,
+          "scale": 0.8,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 86.36000000000001,
+              "ampY": 0,
+              "phaseX": 28.64788975654116,
+              "phaseY": 0,
+              "freq": 3,
+              "micro": 0,
+              "damp": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 86.36000000000001,
+              "phaseX": 0,
+              "phaseY": 0,
+              "freq": 5,
+              "micro": 0,
+              "damp": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-damped-knot",
+        "name": "Damped Knot",
+        "preset_system": "harmonograph",
+        "group": "Complex",
+        "params": {
+          "samples": 12000,
+          "duration": 31.830988618379067,
+          "scale": 0.8,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 86.36000000000001,
+              "ampY": 0,
+              "phaseX": 85.94366926962348,
+              "phaseY": 0,
+              "freq": 7,
+              "micro": 0,
+              "damp": 0.006283185307179587
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 86.36000000000001,
+              "phaseX": 0,
+              "phaseY": 0,
+              "freq": 5,
+              "micro": 0,
+              "damp": 0.006283185307179587
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-drift-star",
+        "name": "Drift Star",
+        "preset_system": "harmonograph",
+        "group": "Evolving",
+        "params": {
+          "samples": 7000,
+          "duration": 40,
+          "scale": 0.5,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 110,
+              "ampY": 0,
+              "phaseX": 90,
+              "phaseY": 0,
+              "damp": 0,
+              "freq": 3,
+              "micro": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 110,
+              "phaseX": 0,
+              "phaseY": 0,
+              "damp": 0,
+              "freq": 2,
+              "micro": 0
+            }
+          ],
+          "motion": {
+            "sources": [
+              {
+                "id": "lfo-drift",
+                "enabled": true,
+                "shape": "saw",
+                "syncMode": "sync",
+                "rate": 1,
+                "depth": 1,
+                "phase": 0,
+                "polarity": "uni"
+              }
+            ],
+            "edges": [
+              {
+                "id": "e-drift",
+                "sourceId": "lfo-drift",
+                "targetParamPath": "loopDrift",
+                "amount": 0.02
+              }
+            ]
+          }
+        }
+      },
+      {
         "id": "harmonograph-evolving-snake",
         "name": "Evolving Snake",
         "preset_system": "harmonograph",
@@ -1290,6 +1449,290 @@
               "phaseX": 90,
               "phaseY": 0,
               "freq": 1.1,
+              "micro": 0,
+              "damp": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-figure-eight",
+        "name": "Figure Eight",
+        "preset_system": "harmonograph",
+        "group": "Classic",
+        "params": {
+          "samples": 2000,
+          "duration": 1,
+          "scale": 0.8,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 86.36000000000001,
+              "ampY": 0,
+              "phaseX": 89.95437383553926,
+              "phaseY": 0,
+              "freq": 1,
+              "micro": 0,
+              "damp": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 86.36000000000001,
+              "phaseX": 0,
+              "phaseY": 0,
+              "freq": 2,
+              "micro": 0,
+              "damp": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-lissajous-classic",
+        "name": "Lissajous Classic",
+        "preset_system": "harmonograph",
+        "group": "Classic",
+        "params": {
+          "samples": 7640,
+          "duration": 31.830988618379067,
+          "scale": 0.8,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 86.36000000000001,
+              "ampY": 0,
+              "phaseX": 85.94366926962348,
+              "phaseY": 0,
+              "freq": 3,
+              "micro": 0,
+              "damp": 0.006283185307179587
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 86.36000000000001,
+              "phaseX": 0,
+              "phaseY": 0,
+              "freq": 2,
+              "micro": 0,
+              "damp": 0.006283185307179587
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-lissajous-star",
+        "name": "Lissajous Star",
+        "preset_system": "harmonograph",
+        "group": "Geometric",
+        "params": {
+          "samples": 2000,
+          "duration": 1,
+          "scale": 0.8,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 86.36000000000001,
+              "ampY": 0,
+              "phaseX": 57.29577951308232,
+              "phaseY": 0,
+              "freq": 4,
+              "micro": 0,
+              "damp": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 86.36000000000001,
+              "phaseX": 0,
+              "phaseY": 0,
+              "freq": 3,
+              "micro": 0,
+              "damp": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-pendula-classic",
+        "name": "Pendula Classic",
+        "preset_system": "harmonograph",
+        "group": "Classic",
+        "params": {
+          "duration": 43,
+          "loopDrift": 0.0005,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 100,
+              "ampY": 100,
+              "phaseX": 90,
+              "phaseY": 0,
+              "damp": 0.0008,
+              "freq": 2,
+              "micro": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 40,
+              "ampY": 40,
+              "phaseX": 0,
+              "phaseY": 90,
+              "damp": 0.0008,
+              "freq": 3,
+              "micro": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-pulsing-web",
+        "name": "Pulsing Web",
+        "preset_system": "harmonograph",
+        "group": "Classic",
+        "params": {
+          "samples": 8000,
+          "duration": 44,
+          "scale": 0.45,
+          "paperRotation": 0.02,
+          "loopDrift": 0.0008,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 120,
+              "ampY": 0,
+              "phaseX": 90,
+              "phaseY": 0,
+              "damp": 0.0003,
+              "freq": 5,
+              "micro": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 120,
+              "phaseX": 0,
+              "phaseY": 0,
+              "damp": 0.0003,
+              "freq": 4,
+              "micro": 0
+            },
+            {
+              "id": "pend-3",
+              "enabled": true,
+              "ampX": 36,
+              "ampY": 36,
+              "phaseX": 45,
+              "phaseY": 45,
+              "damp": 0.0006,
+              "freq": 9,
+              "micro": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "harmonograph-tidal-lissajous",
+        "name": "Tidal Lissajous",
+        "preset_system": "harmonograph",
+        "group": "Evolving",
+        "params": {
+          "duration": 36,
+          "scale": 0.55,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 120,
+              "ampY": 0,
+              "phaseX": 90,
+              "phaseY": 0,
+              "damp": 0,
+              "freq": 3,
+              "micro": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 90,
+              "phaseX": 0,
+              "phaseY": 0,
+              "damp": 0,
+              "freq": 4,
+              "micro": 0
+            }
+          ],
+          "motion": {
+            "sources": [
+              {
+                "id": "lfo-tide",
+                "enabled": true,
+                "shape": "sine",
+                "syncMode": "sync",
+                "rate": 1,
+                "depth": 1,
+                "phase": 0,
+                "polarity": "bi"
+              }
+            ],
+            "edges": [
+              {
+                "id": "e-tide-phase",
+                "sourceId": "lfo-tide",
+                "targetParamPath": "pendulums.1.phaseY",
+                "amount": 120
+              },
+              {
+                "id": "e-tide-amp",
+                "sourceId": "lfo-tide",
+                "targetParamPath": "pendulums.0.ampY",
+                "amount": 40
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "harmonograph-trefoil",
+        "name": "Trefoil",
+        "preset_system": "harmonograph",
+        "group": "Classic",
+        "params": {
+          "samples": 2000,
+          "duration": 1,
+          "scale": 0.8,
+          "pendulums": [
+            {
+              "id": "pend-1",
+              "enabled": true,
+              "ampX": 86.36000000000001,
+              "ampY": 0,
+              "phaseX": 89.95437383553926,
+              "phaseY": 0,
+              "freq": 1,
+              "micro": 0,
+              "damp": 0
+            },
+            {
+              "id": "pend-2",
+              "enabled": true,
+              "ampX": 0,
+              "ampY": 86.36000000000001,
+              "phaseX": 0,
+              "phaseY": 0,
+              "freq": 3,
               "micro": 0,
               "damp": 0
             }
@@ -2329,7 +2772,8 @@
           "leftFill": 1,
           "rightFill": 2,
           "sizePct": 95,
-          "lightAzimuth": 120,
+          "lightAzimuth": 260,
+          "floatingBlocks": true,
           "lightElevation": 18
         }
       },
@@ -2352,7 +2796,8 @@
           "topFill": 0,
           "leftFill": 1,
           "rightFill": 2,
-          "lightAzimuth": 135,
+          "lightAzimuth": 270,
+          "floatingBlocks": true,
           "lightElevation": 24
         }
       },
@@ -2408,79 +2853,9 @@
           "mode": "radial",
           "clipShape": "circle",
           "terraceStep": 2,
-          "crossHatch": "shaded",
+          "shadowCross": true,
           "gridSize": 16,
           "maxHeight": 10
-        }
-      },
-      {
-        "id": "lissajous-clover",
-        "name": "Clover",
-        "preset_system": "lissajous",
-        "group": "Geometric",
-        "params": {
-          "freqX": 3,
-          "freqY": 5,
-          "phase": 0.5,
-          "damping": 0,
-          "resolution": 500,
-          "scale": 0.8
-        }
-      },
-      {
-        "id": "lissajous-damped-knot",
-        "name": "Damped Knot",
-        "preset_system": "lissajous",
-        "group": "Complex",
-        "params": {
-          "freqX": 7,
-          "freqY": 5,
-          "phase": 1.5,
-          "damping": 0.001,
-          "resolution": 600,
-          "scale": 0.8
-        }
-      },
-      {
-        "id": "lissajous-figure-eight",
-        "name": "Figure Eight",
-        "preset_system": "lissajous",
-        "group": "Classic",
-        "params": {
-          "freqX": 1,
-          "freqY": 2,
-          "phase": 1.57,
-          "damping": 0,
-          "resolution": 300,
-          "scale": 0.8
-        }
-      },
-      {
-        "id": "lissajous-star",
-        "name": "Star",
-        "preset_system": "lissajous",
-        "group": "Geometric",
-        "params": {
-          "freqX": 4,
-          "freqY": 3,
-          "phase": 1,
-          "damping": 0,
-          "resolution": 500,
-          "scale": 0.8
-        }
-      },
-      {
-        "id": "lissajous-trefoil",
-        "name": "Trefoil",
-        "preset_system": "lissajous",
-        "group": "Classic",
-        "params": {
-          "freqX": 1,
-          "freqY": 3,
-          "phase": 1.57,
-          "damping": 0,
-          "resolution": 400,
-          "scale": 0.8
         }
       },
       {
@@ -2919,245 +3294,6 @@
           "warpAmp": 4,
           "warpFreq": 4,
           "phaseStep": 60
-        }
-      },
-      {
-        "id": "pendula-breathing-orbit",
-        "name": "Breathing Orbit",
-        "preset_system": "pendula",
-        "group": "Evolving",
-        "params": {
-          "renderMode": "line",
-          "samples": 6000,
-          "duration": 32,
-          "scale": 0.55,
-          "loopDrift": 0,
-          "paperRotation": 0,
-          "pendulums": [
-            {
-              "id": "pend-1",
-              "enabled": true,
-              "ampX": 110,
-              "ampY": 110,
-              "phaseX": 90,
-              "phaseY": 0,
-              "damp": 0.0004,
-              "freq": 2,
-              "micro": 0
-            },
-            {
-              "id": "pend-2",
-              "enabled": true,
-              "ampX": 22,
-              "ampY": 22,
-              "phaseX": 90,
-              "phaseY": 0,
-              "damp": 0,
-              "freq": 2,
-              "micro": 0
-            }
-          ],
-          "motion": {
-            "sources": [
-              {
-                "id": "lfo-breath",
-                "enabled": true,
-                "shape": "sine",
-                "syncMode": "sync",
-                "rate": 1,
-                "depth": 1,
-                "phase": 0,
-                "polarity": "bi"
-              }
-            ],
-            "edges": [
-              {
-                "id": "e-breath",
-                "sourceId": "lfo-breath",
-                "targetParamPath": "pendulums.1.freq",
-                "amount": 0.06
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "pendula-drift-star",
-        "name": "Drift Star",
-        "preset_system": "pendula",
-        "group": "Evolving",
-        "params": {
-          "renderMode": "line",
-          "samples": 7000,
-          "duration": 40,
-          "scale": 0.5,
-          "loopDrift": 0,
-          "paperRotation": 0,
-          "pendulums": [
-            {
-              "id": "pend-1",
-              "enabled": true,
-              "ampX": 110,
-              "ampY": 0,
-              "phaseX": 90,
-              "phaseY": 0,
-              "damp": 0,
-              "freq": 3,
-              "micro": 0
-            },
-            {
-              "id": "pend-2",
-              "enabled": true,
-              "ampX": 0,
-              "ampY": 110,
-              "phaseX": 0,
-              "phaseY": 0,
-              "damp": 0,
-              "freq": 2,
-              "micro": 0
-            }
-          ],
-          "motion": {
-            "sources": [
-              {
-                "id": "lfo-drift",
-                "enabled": true,
-                "shape": "saw",
-                "syncMode": "sync",
-                "rate": 1,
-                "depth": 1,
-                "phase": 0,
-                "polarity": "uni"
-              }
-            ],
-            "edges": [
-              {
-                "id": "e-drift",
-                "sourceId": "lfo-drift",
-                "targetParamPath": "loopDrift",
-                "amount": 0.02
-              }
-            ]
-          }
-        }
-      },
-      {
-        "id": "pendula-pulsing-web",
-        "name": "Pulsing Web",
-        "preset_system": "pendula",
-        "group": "Classic",
-        "params": {
-          "renderMode": "line",
-          "samples": 8000,
-          "duration": 44,
-          "scale": 0.45,
-          "loopDrift": 0.0008,
-          "paperRotation": 0.02,
-          "pendulums": [
-            {
-              "id": "pend-1",
-              "enabled": true,
-              "ampX": 120,
-              "ampY": 0,
-              "phaseX": 90,
-              "phaseY": 0,
-              "damp": 0.0003,
-              "freq": 5,
-              "micro": 0
-            },
-            {
-              "id": "pend-2",
-              "enabled": true,
-              "ampX": 0,
-              "ampY": 120,
-              "phaseX": 0,
-              "phaseY": 0,
-              "damp": 0.0003,
-              "freq": 4,
-              "micro": 0
-            },
-            {
-              "id": "pend-3",
-              "enabled": true,
-              "ampX": 36,
-              "ampY": 36,
-              "phaseX": 45,
-              "phaseY": 45,
-              "damp": 0.0006,
-              "freq": 9,
-              "micro": 0
-            }
-          ],
-          "motion": {
-            "sources": [],
-            "edges": []
-          }
-        }
-      },
-      {
-        "id": "pendula-tidal-lissajous",
-        "name": "Tidal Lissajous",
-        "preset_system": "pendula",
-        "group": "Evolving",
-        "params": {
-          "renderMode": "line",
-          "samples": 6000,
-          "duration": 36,
-          "scale": 0.55,
-          "loopDrift": 0,
-          "paperRotation": 0,
-          "pendulums": [
-            {
-              "id": "pend-1",
-              "enabled": true,
-              "ampX": 120,
-              "ampY": 0,
-              "phaseX": 90,
-              "phaseY": 0,
-              "damp": 0,
-              "freq": 3,
-              "micro": 0
-            },
-            {
-              "id": "pend-2",
-              "enabled": true,
-              "ampX": 0,
-              "ampY": 90,
-              "phaseX": 0,
-              "phaseY": 0,
-              "damp": 0,
-              "freq": 4,
-              "micro": 0
-            }
-          ],
-          "motion": {
-            "sources": [
-              {
-                "id": "lfo-tide",
-                "enabled": true,
-                "shape": "sine",
-                "syncMode": "sync",
-                "rate": 1,
-                "depth": 1,
-                "phase": 0,
-                "polarity": "bi"
-              }
-            ],
-            "edges": [
-              {
-                "id": "e-tide-phase",
-                "sourceId": "lfo-tide",
-                "targetParamPath": "pendulums.1.phaseY",
-                "amount": 120
-              },
-              {
-                "id": "e-tide-amp",
-                "sourceId": "lfo-tide",
-                "targetParamPath": "pendulums.0.ampY",
-                "amount": 40
-              }
-            ]
-          }
         }
       },
       {
@@ -7625,6 +7761,319 @@
         }
       },
       {
+        "id": "topo-moire-pair",
+        "name": "Moire Pair",
+        "preset_system": "topo",
+        "group": "Classic",
+        "params": {
+          "levels": 30,
+          "levelSpread": 90,
+          "resolution": 200,
+          "mappingMode": "bezier",
+          "noises": [
+            {
+              "id": "noise-1",
+              "type": "pointWave",
+              "waveSourceCount": 2,
+              "waveSources": [
+                {
+                  "x": 35,
+                  "y": 50,
+                  "wavelength": 14,
+                  "phase": 0,
+                  "amplitude": 1
+                },
+                {
+                  "x": 65,
+                  "y": 50,
+                  "wavelength": 14,
+                  "phase": 0,
+                  "amplitude": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "topo-pond-drops",
+        "name": "Pond Drops",
+        "preset_system": "topo",
+        "group": "Classic",
+        "params": {
+          "levels": 18,
+          "levelSpread": 95,
+          "resolution": 160,
+          "mappingMode": "bezier",
+          "noises": [
+            {
+              "id": "noise-1",
+              "type": "pointWave",
+              "waveSourceCount": 3,
+              "waveSources": [
+                {
+                  "x": 28,
+                  "y": 32,
+                  "wavelength": 38,
+                  "phase": 0,
+                  "amplitude": 1
+                },
+                {
+                  "x": 72,
+                  "y": 38,
+                  "wavelength": 44,
+                  "phase": 60,
+                  "amplitude": 1
+                },
+                {
+                  "x": 50,
+                  "y": 72,
+                  "wavelength": 52,
+                  "phase": 120,
+                  "amplitude": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "topo-ring-of-six",
+        "name": "Ring Of Six",
+        "preset_system": "topo",
+        "group": "Geometric",
+        "params": {
+          "levels": 16,
+          "levelSpread": 90,
+          "resolution": 160,
+          "mappingMode": "bezier",
+          "clipShape": "circle",
+          "noises": [
+            {
+              "id": "noise-1",
+              "type": "pointWave",
+              "waveSourceCount": 6,
+              "waveSources": [
+                {
+                  "x": 28,
+                  "y": 32,
+                  "wavelength": 38,
+                  "phase": 0,
+                  "amplitude": 1
+                },
+                {
+                  "x": 72,
+                  "y": 38,
+                  "wavelength": 44,
+                  "phase": 60,
+                  "amplitude": 1
+                },
+                {
+                  "x": 50,
+                  "y": 72,
+                  "wavelength": 52,
+                  "phase": 120,
+                  "amplitude": 1
+                },
+                {
+                  "x": 17,
+                  "y": 44,
+                  "wavelength": 33,
+                  "phase": 188,
+                  "amplitude": 1
+                },
+                {
+                  "x": 79,
+                  "y": 32,
+                  "wavelength": 40,
+                  "phase": 235,
+                  "amplitude": 1
+                },
+                {
+                  "x": 41,
+                  "y": 83,
+                  "wavelength": 47,
+                  "phase": 282,
+                  "amplitude": 1
+                }
+              ],
+              "waveArrangement": "ring",
+              "waveArrangeRadius": 70,
+              "waveAttenuation": 35
+            }
+          ]
+        }
+      },
+      {
+        "id": "topo-standing-lattice",
+        "name": "Standing Lattice",
+        "preset_system": "topo",
+        "group": "Geometric",
+        "params": {
+          "levels": 16,
+          "levelSpread": 80,
+          "resolution": 180,
+          "mappingMode": "bezier",
+          "noises": [
+            {
+              "id": "noise-1",
+              "type": "pointWave",
+              "blend": "multiply",
+              "waveSourceCount": 1,
+              "waveSources": [
+                {
+                  "x": 25,
+                  "y": 25,
+                  "wavelength": 34,
+                  "phase": 0,
+                  "amplitude": 1
+                }
+              ]
+            },
+            {
+              "id": "noise-2",
+              "type": "pointWave",
+              "blend": "multiply",
+              "waveSourceCount": 1,
+              "waveSources": [
+                {
+                  "x": 75,
+                  "y": 25,
+                  "wavelength": 34,
+                  "phase": 60,
+                  "amplitude": 1
+                }
+              ]
+            },
+            {
+              "id": "noise-3",
+              "type": "pointWave",
+              "blend": "multiply",
+              "waveSourceCount": 1,
+              "waveSources": [
+                {
+                  "x": 25,
+                  "y": 75,
+                  "wavelength": 34,
+                  "phase": 120,
+                  "amplitude": 1
+                }
+              ]
+            },
+            {
+              "id": "noise-4",
+              "type": "pointWave",
+              "blend": "multiply",
+              "waveSourceCount": 1,
+              "waveSources": [
+                {
+                  "x": 75,
+                  "y": 75,
+                  "wavelength": 34,
+                  "phase": 188,
+                  "amplitude": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "topo-triangle-grid",
+        "name": "Triangle Grid",
+        "preset_system": "topo",
+        "group": "Geometric",
+        "params": {
+          "levels": 12,
+          "levelSpread": 90,
+          "resolution": 160,
+          "mappingMode": "bezier",
+          "noises": [
+            {
+              "id": "noise-1",
+              "type": "pointWave",
+              "waveSourceCount": 4,
+              "waveSources": [
+                {
+                  "x": 28,
+                  "y": 32,
+                  "wavelength": 38,
+                  "phase": 0,
+                  "amplitude": 1
+                },
+                {
+                  "x": 72,
+                  "y": 38,
+                  "wavelength": 44,
+                  "phase": 60,
+                  "amplitude": 1
+                },
+                {
+                  "x": 50,
+                  "y": 72,
+                  "wavelength": 52,
+                  "phase": 120,
+                  "amplitude": 1
+                },
+                {
+                  "x": 17,
+                  "y": 44,
+                  "wavelength": 33,
+                  "phase": 188,
+                  "amplitude": 1
+                }
+              ],
+              "waveArrangement": "grid",
+              "waveArrangeRadius": 55,
+              "waveJitter": 4,
+              "waveform": "triangle"
+            }
+          ]
+        }
+      },
+      {
+        "id": "topo-wave-interference",
+        "name": "Wave Interference",
+        "preset_system": "topo",
+        "group": "Waves",
+        "params": {
+          "levels": 14,
+          "levelSpread": 90,
+          "resolution": 160,
+          "mappingMode": "bezier",
+          "noises": [
+            {
+              "id": "noise-1",
+              "type": "pointWave",
+              "waveSourceCount": 3,
+              "waveSources": [
+                {
+                  "x": 28,
+                  "y": 32,
+                  "wavelength": 38,
+                  "phase": 0,
+                  "amplitude": 1
+                },
+                {
+                  "x": 72,
+                  "y": 38,
+                  "wavelength": 44,
+                  "phase": 60,
+                  "amplitude": 1
+                },
+                {
+                  "x": 50,
+                  "y": 72,
+                  "wavelength": 52,
+                  "phase": 120,
+                  "amplitude": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
         "id": "topoform-noise-torus-ghost-ring",
         "name": "Ghost Ring",
         "preset_system": "topoform",
@@ -8045,92 +8494,6 @@
           "arcLines": 3,
           "lineGap": 9,
           "placement": "random"
-        }
-      },
-      {
-        "id": "waveinterference-moire-pair",
-        "name": "Moire Pair",
-        "preset_system": "waveInterference",
-        "group": "Classic",
-        "params": {
-          "sourceCount": 2,
-          "combine": "add",
-          "contourCount": 30,
-          "s1x": 35,
-          "s1y": 50,
-          "s1wavelength": 14,
-          "s2x": 65,
-          "s2y": 50,
-          "s2wavelength": 14,
-          "s2phase": 0,
-          "contourSmoothing": 2,
-          "resolution": 200
-        }
-      },
-      {
-        "id": "waveinterference-pond-drops",
-        "name": "Pond Drops",
-        "preset_system": "waveInterference",
-        "group": "Classic",
-        "params": {
-          "sourceCount": 3,
-          "combine": "add",
-          "contourCount": 18,
-          "levelSpread": 95
-        }
-      },
-      {
-        "id": "waveinterference-standing-lattice",
-        "name": "Standing Lattice",
-        "preset_system": "waveInterference",
-        "group": "Geometric",
-        "params": {
-          "sourceCount": 4,
-          "combine": "multiply",
-          "contourCount": 16,
-          "levelSpread": 80,
-          "s1x": 25,
-          "s1y": 25,
-          "s1wavelength": 34,
-          "s2x": 75,
-          "s2y": 25,
-          "s2wavelength": 34,
-          "s3x": 25,
-          "s3y": 75,
-          "s3wavelength": 34,
-          "s4x": 75,
-          "s4y": 75,
-          "s4wavelength": 34,
-          "resolution": 180
-        }
-      },
-      {
-        "id": "waveinterference-ring-of-six",
-        "name": "Ring of Six",
-        "preset_system": "waveInterference",
-        "group": "Geometric",
-        "params": {
-          "sourceCount": 6,
-          "arrangement": "ring",
-          "arrangeRadius": 70,
-          "attenuation": 35,
-          "contourCount": 16,
-          "clipShape": "circle",
-          "clipRadius": 80
-        }
-      },
-      {
-        "id": "waveinterference-triangle-grid",
-        "name": "Triangle Grid",
-        "preset_system": "waveInterference",
-        "group": "Geometric",
-        "params": {
-          "sourceCount": 4,
-          "arrangement": "grid",
-          "arrangeRadius": 55,
-          "waveform": "triangle",
-          "contourCount": 12,
-          "placementJitter": 4
         }
       },
       {

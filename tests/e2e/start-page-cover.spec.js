@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 // Start Page cover (P1). Opt in to the launch overlay with ?startPage=launch.
-const TYPES = ['wavetable', 'lissajous', 'rings', 'spiral', 'topo', 'harmonograph', 'grid'];
+const TYPES = ['wavetable', 'flowfield', 'rings', 'spiral', 'topo', 'harmonograph', 'grid'];
 
 const boot = async (page, query = '?startPage=launch') => {
   await page.goto(`/${query}`);

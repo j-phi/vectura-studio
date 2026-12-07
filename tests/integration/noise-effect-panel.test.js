@@ -18,7 +18,7 @@ describe('Noise displace effect editor hosts the full Noise Rack (3C)', () => {
     win.app = new win.Vectura.App();
     await wait();
     app = win.app; engine = app.engine;
-    id = engine.addLayer('lissajous');
+    id = engine.addLayer('harmonograph');
     engine.activeLayerId = id;
     app.renderer.setSelection([id], id);
     app.ui.buildControls();

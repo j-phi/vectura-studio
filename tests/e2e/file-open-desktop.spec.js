@@ -11,7 +11,7 @@ test('desktop File > Open keeps the desktop accept and loads a .vectura', async 
   await boot();
   const fixture = await page.evaluate(() => {
     window.app.engine.addLayer('wavetable');
-    window.app.engine.addLayer('lissajous');
+    window.app.engine.addLayer('harmonograph');
     return JSON.stringify({ type: 'vectura', version: 'x', state: window.app.captureState(), images: {} });
   });
   const expected = JSON.parse(fixture).state.engine.layers.map((l) => l.type);

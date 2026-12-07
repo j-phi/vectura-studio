@@ -69,7 +69,7 @@ describe('StartPageInk.mount', () => {
 
   test('small pieces stay inline vector SVG recolored through --sp-* custom properties', async () => {
     const el = document.createElement('div'); document.body.appendChild(el); sizeBox(el, 300, 200);
-    const h = await Ink.mount(el, { id: 'tre', svg: fixture('lissajous-trefoil.svg') }, { colorway, fit: 'cover' });
+    const h = await Ink.mount(el, { id: 'tre', svg: fixture('trefoil.svg') }, { colorway, fit: 'cover' });
     expect(h.mode).toBe('svg');
     expect(el.querySelector('svg')).toBeTruthy();
     expect(el.querySelector('canvas.sp-ink-canvas')).toBeNull();
@@ -131,7 +131,7 @@ describe('StartPageInk.mount', () => {
 
   test('unmount removes everything it added', async () => {
     const el = document.createElement('div'); document.body.appendChild(el); sizeBox(el, 100, 100);
-    await Ink.mount(el, { id: 'tre', svg: fixture('lissajous-trefoil.svg') }, { colorway });
+    await Ink.mount(el, { id: 'tre', svg: fixture('trefoil.svg') }, { colorway });
     Ink.unmount(el);
     expect(el.querySelector('svg')).toBeNull();
     expect(el.classList.contains('sp-ink')).toBe(false);
@@ -168,7 +168,7 @@ describe('StartPageInk.mount', () => {
 
   test('drawIn(plot) with still motion finishes instantly and resolves', async () => {
     const el = document.createElement('div'); document.body.appendChild(el); sizeBox(el, 100, 100);
-    await Ink.mount(el, { id: 'tre', svg: fixture('lissajous-trefoil.svg') }, { colorway });
+    await Ink.mount(el, { id: 'tre', svg: fixture('trefoil.svg') }, { colorway });
     Ink.setMotion({ still: true });
     await Ink.drawIn(el, { style: 'plot' });
     expect(el.classList.contains('sp-ink-drawing')).toBe(false);
@@ -181,7 +181,7 @@ describe('StartPageInk.fillWord', () => {
     const Ink = load(); document.body.innerHTML = '';
     window.devicePixelRatio = 2;
     const el = document.createElement('div'); document.body.appendChild(el); sizeBox(el, 600, 120);
-    const h = await Ink.fillWord(el, 'Vectura', { id: 'tre', svg: fixture('lissajous-trefoil.svg') }, { colorway, font: { family: 'serif', weight: 700 } });
+    const h = await Ink.fillWord(el, 'Vectura', { id: 'tre', svg: fixture('trefoil.svg') }, { colorway, font: { family: 'serif', weight: 700 } });
     const cv = el.querySelector('canvas.sp-word-fill');
     expect(cv).toBeTruthy();
     expect(h.inkBox.height).toBeGreaterThanOrEqual(h.inkBox.glyphHeight);

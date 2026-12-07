@@ -26,7 +26,7 @@ describe('Engine integration workflows', () => {
     const engine = new VectorEngine();
 
     const initialCount = engine.layers.length;
-    const addedId = engine.addLayer('lissajous');
+    const addedId = engine.addLayer('harmonograph');
     expect(engine.layers.length).toBe(initialCount + 1);
 
     const duplicate = engine.duplicateLayer(addedId);
@@ -366,21 +366,19 @@ describe('Engine integration workflows', () => {
   test('export/import roundtrip restores full engine state deterministically', () => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.layers.find((item) => item.id === id);
 
-    layer.params.freqX = 4.8;
-    layer.params.freqY = 7.4;
-    layer.params.resolution = 380;
+    layer.params.duration = 20;
+    layer.params.samples = 380;
     layer.params.scale = 0.95;
     engine.generate(id);
 
     const beforeState = engine.exportState();
     const beforeSignature = pathSignature(engine.layers.map((item) => item.paths));
 
-    layer.params.freqX = 1.2;
-    layer.params.freqY = 1.4;
-    layer.params.resolution = 60;
+    layer.params.duration = 8;
+    layer.params.samples = 400;
     engine.generate(id);
 
     engine.importState(beforeState);

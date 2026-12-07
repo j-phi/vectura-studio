@@ -35,8 +35,8 @@ describe('control audit fixes (w4)', () => {
   };
   const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: true }));
 
-  test('Curves toggle regenerates, so the generate-time curve fit follows it (lissajous)', () => {
-    const layer = sweep.freshLayer('lissajous');
+  test('Curves toggle regenerates, so the generate-time curve fit follows it (rings)', () => {
+    const layer = sweep.freshLayer('rings');
     expect(layer.params.curves).toBe(true);
     expect(layer.paths[0].meta && Array.isArray(layer.paths[0].meta.anchors)).toBe(true);
     const before = sweep.pathSig(layer);

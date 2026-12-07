@@ -1,0 +1,72 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Tidal Lissajous",
+  "meta": {
+    "presetId": "harmonograph-tidal-lissajous",
+    "group": "Evolving",
+    "system": "harmonograph",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "harmonograph",
+      "params": {
+        "duration": 36,
+        "scale": 0.55,
+        "pendulums": [
+          {
+            "id": "pend-1",
+            "enabled": true,
+            "ampX": 120,
+            "ampY": 0,
+            "phaseX": 90,
+            "phaseY": 0,
+            "damp": 0,
+            "freq": 3,
+            "micro": 0
+          },
+          {
+            "id": "pend-2",
+            "enabled": true,
+            "ampX": 0,
+            "ampY": 90,
+            "phaseX": 0,
+            "phaseY": 0,
+            "damp": 0,
+            "freq": 4,
+            "micro": 0
+          }
+        ],
+        "motion": {
+          "sources": [
+            {
+              "id": "lfo-tide",
+              "enabled": true,
+              "shape": "sine",
+              "syncMode": "sync",
+              "rate": 1,
+              "depth": 1,
+              "phase": 0,
+              "polarity": "bi"
+            }
+          ],
+          "edges": [
+            {
+              "id": "e-tide-phase",
+              "sourceId": "lfo-tide",
+              "targetParamPath": "pendulums.1.phaseY",
+              "amount": 120
+            },
+            {
+              "id": "e-tide-amp",
+              "sourceId": "lfo-tide",
+              "targetParamPath": "pendulums.0.ampY",
+              "amount": 40
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

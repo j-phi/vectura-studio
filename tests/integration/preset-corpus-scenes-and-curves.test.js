@@ -6,4 +6,4 @@
  */
 const { definePresetCorpusSuite } = require('../helpers/preset-corpus');
 
-definePresetCorpusSuite('scenes-and-curves', ['scene3d', 'rasterPlane', 'wavetable', 'pendula', 'halftone', 'lissajous', 'spirograph', 'svgDistort', 'sceneGround3d']);
+definePresetCorpusSuite('scenes-and-curves', ['scene3d', 'rasterPlane', 'wavetable', 'harmonograph', 'halftone', 'spirograph', 'svgDistort', 'sceneGround3d']);

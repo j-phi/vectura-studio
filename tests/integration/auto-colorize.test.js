@@ -62,8 +62,8 @@ describe('auto-colorize panel (mixin dissolved)', () => {
     ];
     // Add two layers via engine so getAutoColorizationTargets has work to do.
     const engine = window.app.engine;
-    engine.addLayer({ type: 'lissajous' });
-    engine.addLayer({ type: 'lissajous' });
+    engine.addLayer({ type: 'harmonograph' });
+    engine.addLayer({ type: 'harmonograph' });
     const config = ui.getAutoColorizationConfig();
     config.enabled = true;
     config.mode = 'order';

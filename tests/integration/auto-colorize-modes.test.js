@@ -18,7 +18,7 @@ describe('auto-colorize: modes, scope, and pen-list independence', () => {
   const resetDoc = (penCount = 3, layerCount = 4) => {
     S.pens = Array.from({ length: penCount }, (_, i) => ({ id: `t${i + 1}`, name: `T${i + 1}`, color: `#00000${i}`, width: 0.3 + i / 10 }));
     engine.layers.length = 0;
-    for (let i = 0; i < layerCount; i++) engine.addLayer({ type: 'lissajous' });
+    for (let i = 0; i < layerCount; i++) engine.addLayer({ type: 'harmonograph' });
     engine.layers.forEach((l) => { l.penId = 't1'; l.color = '#000000'; });
     delete S.autoColorization;
     return ui.getAutoColorizationConfig();

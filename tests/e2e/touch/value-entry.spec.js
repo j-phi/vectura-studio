@@ -150,11 +150,16 @@ test.describe('TUX-038 value entry', () => {
     const lbl = label(page, 'Center Offset X');
     await lbl.scrollIntoViewIfNeeded();
     const p = { ...(await labelTextPoint(lbl)), id: 0 };
+    // The finger moves LEFT, away from the 44 px reset button at the label's right edge. A 14 px move is inside
+    // Chromium's tap slop, so the release is still a tap: on hosted Linux a rightward move reset the value (40 -> 0).
+    const end = { ...p, x: p.x - 14 };
+    const hits = await page.evaluate((pts) => pts.map((q) => !!document.elementFromPoint(q.x, q.y)?.closest('.control-modified')), [p, end]);
+    expect(hits, 'neither end of the drag is on the reset button').toEqual([false, false]);
     // start and move go in one task: as two WebKit round trips a busy runner can put the move past the 500 ms hold, and the menu
     // opens before the 10 px slop is seen (the nightly flake of issue #124). The hold under test is the 750 ms that follows.
-    await touch.touchSequence(page, [{ phase: 'start', points: [p] }, { phase: 'move', points: [{ ...p, x: p.x + 14 }] }]);
+    await touch.touchSequence(page, [{ phase: 'start', points: [p] }, { phase: 'move', points: [end] }]);
     await sleep(750);
-    await touch.touchPhase(page, 'end', [{ ...p, x: p.x + 14 }]);
+    await touch.touchPhase(page, 'end', [end]);
     await expect(holdMenu(page)).toBeHidden();
     expect(await param(page, id, 'offsetX')).toBe(40);
   });

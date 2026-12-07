@@ -17,7 +17,7 @@ test('touch: Effect > Distort > Ripple adds ripple in one undo step, flyout hit-
   await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.ui.effects && window.app.engine));
   const id = await page.evaluate(() => {
     const a = window.app;
-    const lid = a.engine.addLayer('lissajous');
+    const lid = a.engine.addLayer('harmonograph');
     a.engine.activeLayerId = lid;
     a.renderer.setSelection([lid], lid);
     a.ui.renderLayers();

@@ -69,7 +69,7 @@ test.describe('Noise type picker', () => {
   test('effect rack: compact cards, picker per layer, one undo per pick', async ({ page }) => {
     await bootWave(page);
     await page.evaluate(() => {
-      const e = window.app.engine; const id = e.addLayer('lissajous'); e.activeLayerId = id;
+      const e = window.app.engine; const id = e.addLayer('harmonograph'); e.activeLayerId = id;
       window.app.renderer.setSelection([id], id); window.app.ui.renderLayers(); window.app.ui.buildControls();
     });
     await page.click('#fx-tab-effects');

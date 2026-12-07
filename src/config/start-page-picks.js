@@ -73,7 +73,6 @@
     topo: 'Studies',
     terrain: 'Studies',
     flowfield: 'Studies',
-    lissajous: 'Studies',
     harmonograph: 'Studies',
     spirograph: 'Studies',
     stitch: 'Studies',
@@ -83,7 +82,6 @@
     /* w2-gen-a */ truchet: 'Studies',
     aperiodic: 'Studies', /* end w2-gen-a */
     /* w3-gen-a */ reactionDiffusion: 'Studies', /* end w3-gen-a */
-    pendula: 'Studies',
     spiral: 'Studies',
     grid: 'Studies',
     halftone: 'Studies',

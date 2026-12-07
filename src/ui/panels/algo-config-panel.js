@@ -148,7 +148,7 @@
       PETALIS_MODIFIER_TYPES, PETALIS_PETAL_MODIFIER_TYPES, PETALIS_SHADING_TYPES,
       PETALIS_LINE_TYPES,
       PETALIS_PRESET_LIBRARY, TERRAIN_PRESET_LIBRARY, RINGS_PRESET_LIBRARY,
-      HARMONOGRAPH_PRESET_LIBRARY, PENDULA_PRESET_LIBRARY,
+      HARMONOGRAPH_PRESET_LIBRARY,
       TRANSFORM_KEYS,
       // DOM / value helpers
       getEl, escapeHtml, roundToStep, clone, clamp,
@@ -1939,6 +1939,13 @@
     // Mirrors the set the engine's sanitizeImportedParams migrates.
     const SCENE_MIGRATED_TYPES = new Set(['scene3d', 'object3d', 'sceneGroup3d', 'booleanGroup3d']);
     const lookupPreset = (type, presetId) => {
+      // A retired Pendula / Lissajous preset id (an old document, a saved user preset) resolves to its
+      // Harmonograph replacement, and presets saved under the retired storage keys move across first.
+      const hm = window.Vectura && window.Vectura.HarmonographMigrations;
+      if (hm && type === 'harmonograph') {
+        if (typeof hm.migrateUserPresetStores === 'function') hm.migrateUserPresetStores();
+        presetId = hm.remapPresetId(presetId);
+      }
       const libs = (typeof window !== 'undefined' ? window : globalThis)?.Vectura?.PresetLibraries;
       const builtIn = (libs && libs[type]) || [];
       let hit = null;
@@ -1949,6 +1956,8 @@
       // and divergence-checks the override. Resolving the bundled copy first
       // applied stale params and dropped the trigger straight back to "Custom".
       try {
+        const wim = window.Vectura && window.Vectura.WaveInterferenceMigrations;
+        if (type === 'topo' && wim) wim.migrateStoredUserPresets();
         const raw = typeof localStorage !== 'undefined' && localStorage.getItem(`vectura.user_presets.${type}`);
         const user = raw ? JSON.parse(raw) : [];
         hit = Array.isArray(user) ? user.find((item) => item.id === presetId) : null;
@@ -2970,7 +2979,7 @@
         const AMP_MAX = 200; // matches the ampX/ampY slider max
         const buildVectorPad = (pendulum, onCommit, cfg) => {
           const afterCommit = () => { if (typeof onCommit === 'function') onCommit(); };
-          const infoPrefix = layer.type === 'pendula' ? 'pendula' : 'harmonograph';
+          const infoPrefix = 'harmonograph';
           const pad = document.createElement('div');
           pad.className = `pendulum-pluck-pad pendulum-vector-pad pad-${cfg.padKey}`;
           pad.innerHTML = `
@@ -3343,13 +3352,12 @@
         return;
       }
       if (def.type === 'harmonographPlotter') {
-        // Harmonograph family: harmonograph + the pendula studio.
-        if (layer.type !== 'harmonograph' && layer.type !== 'pendula') return;
+        if (layer.type !== 'harmonograph') return;
         this.mountHarmonographPlotter(layer, target);
         return;
       }
       if (def.type === 'harmonographMotion') {
-        if (layer.type !== 'harmonograph' && layer.type !== 'pendula') return;
+        if (layer.type !== 'harmonograph') return;
         const rack = (typeof window !== 'undefined' ? window : globalThis)?.Vectura?.UI?.HarmonographMotionRack;
         if (typeof rack !== 'function') return;
         // The Motion Rack component OWNS its mount node (it clears it on every
@@ -4288,6 +4296,8 @@
             : this.createWavetableNoise(idx),
           label: getDisplayLabel(def) || 'Noise Stack',
           containerClass: 'noise-list mb-4',
+          relevanceAlgo: layer.type,
+          relevanceParams: () => layer.params,
         });
         return;
       }
@@ -5465,7 +5475,7 @@
   // identifies seedless algos via the locally-defined SEEDLESS_ALGOS set.
   // Layer types whose fills draw from Seed only once `params.seedMode === 'seeded'`.
   const SEED_MODE_TYPES = new Set(['scene3d', 'object3d', 'booleanGroup3d']);
-  const SEEDLESS_ALGOS_LIST = ['lissajous', 'harmonograph', 'pendula', 'shape', 'group'];
+  const SEEDLESS_ALGOS_LIST = ['harmonograph', 'shape', 'group'];
   // Does the Seed do anything for this 3D layer? Answers true unless the style
   // tables PROVE every fill is seed-free (Params.styleUsesSeed / sceneUsesSeed).
   const SEED_NO_EFFECT_NOTE = 'Seed has no effect for this style. This Fill Style, Type and shape draw no random marks, so every seed gives the same picture. Pick a style that scatters marks (Stipple, Maze, Voronoi web, wobble) and the Seed returns.';

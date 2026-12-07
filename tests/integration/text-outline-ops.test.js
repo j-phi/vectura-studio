@@ -97,7 +97,7 @@ describe('Outline Text integration (TXT-1)', () => {
     expect(app.history.length).toBe(before);
 
     // Same for a non-text layer and an unknown id.
-    const otherId = app.engine.addLayer('lissajous');
+    const otherId = app.engine.addLayer('harmonograph');
     expect(V.TextOutlineOps.outlineText(otherId)).toBeNull();
     expect(V.TextOutlineOps.outlineText('nope')).toBeNull();
     expect(app.history.length).toBe(before);

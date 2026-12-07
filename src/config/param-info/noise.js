@@ -33,5 +33,47 @@
       description: 'Moves the polygon up or down inside the noise field, in field units. 0 keeps it centered.',
       illustrate: false,
     },
+    'noise.waveSourceCount': {
+      title: 'Sources',
+      description: 'How many wave sources Point Waves places on the page, from 1 to 12. Each source sends out circular waves, and the waves add together.',
+      illustrate: false,
+      hidePreview: true,
+    },
+    'noise.waveSources': {
+      title: 'Source List',
+      description: 'Position, wavelength, phase and amplitude for each source. X and Y are percent of the drawable area and only apply to the Manual layout. Wavelength is in millimetres. Phase shifts the wave in degrees. Amplitude scales one source against the others.',
+      illustrate: false,
+      hidePreview: true,
+    },
+    'noise.waveArrangement': {
+      title: 'Source Layout',
+      description: 'Manual uses the X and Y of each source. Ring, Line and Grid place the sources by pattern around the page centre. Random scatters them with the noise seed.',
+      illustrate: false,
+    },
+    'noise.waveArrangeRadius': {
+      title: 'Layout Size',
+      description: 'How far from the page centre the Ring, Line and Grid layouts reach, as a percent of half the shorter page side.',
+      illustrate: false,
+    },
+    'noise.waveArrangeRotation': {
+      title: 'Layout Rotation',
+      description: 'Turns the placed sources about the page centre. It has no effect on one source in the centre.',
+      illustrate: false,
+    },
+    'noise.waveJitter': {
+      title: 'Placement Jitter',
+      description: 'Moves each source a random distance from its place, up to this percent of the shorter page side. The noise seed picks the offsets.',
+      illustrate: false,
+    },
+    'noise.waveform': {
+      title: 'Waveform',
+      description: 'Shape of each wave: Sine is smooth, Triangle has sharp crests, Square makes flat bands with hard edges, Saw ramps and drops.',
+      illustrate: false,
+    },
+    'noise.waveAttenuation': {
+      title: 'Attenuation',
+      description: 'Fades each wave with distance from its source. 0% keeps the waves at full strength across the page. Higher values make each source a local ripple.',
+      illustrate: false,
+    },
   });
 })();

@@ -4,6 +4,14 @@
 
 The full per-version history. A human-curated summary also lives in [CHANGELOG.md](../CHANGELOG.md).
 
+### 1.5.87 - Pendula and Lissajous merged into Harmonograph
+- **Harmonograph.** Machine select, Motion Rack and Close Lines on every Harmonograph layer. The 11 Pendula and Lissajous presets are Harmonograph presets now.
+- **Old files.** Pendula and Lissajous layers open as Harmonograph layers that look the same (format version 7).
+
+### 1.5.84 - Spirograph fix
+- **Spirograph Randomize.** Randomize always gives a closed curve (no more open tails or sparse meshes).
+- **Spirograph.** The draft preview keeps at least 12 samples per pen turn, so loops no longer show notches and steps on the edges. Final renders are unchanged.
+
 ### 1.5.78 - Main CI fixes
 - **Faster.** Topoform hidden-line removal about 10x faster; Reaction Diffusion simulation faster. Both draw the same lines as before.
 - **Tests.** Control-sweep roster split by cost into six files; TUX-038 touch gestures aim at the label text, not its reset dot.

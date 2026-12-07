@@ -31,8 +31,10 @@ describe('Send to Plotter with the EBB driver (simulated)', () => {
     app = new window.Vectura.App();
     window.app = app;
     STP = window.Vectura.UI.Modals.SendToPlotter;
-    const id = app.engine.addLayer('lissajous');
-    Object.assign(app.engine.layers.find((l) => l.id === id).params, { resolution: 40, damping: 0.1 });
+    const id = app.engine.addLayer('harmonograph');
+    // The default Harmonograph figure is a long line (about 22 m at 400 samples): the job sent about 3000 simulated
+    // moves and each one refreshes the panel. Plot only the first fifth, near the old Lissajous workload of 800 moves.
+    Object.assign(app.engine.layers.find((l) => l.id === id).params, { samples: 400, plotEnd: 20 });
     app.engine.generate(id);
     app.render?.();
     click('#btn-send-to-plotter');

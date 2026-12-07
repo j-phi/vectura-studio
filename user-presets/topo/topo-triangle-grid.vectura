@@ -1,0 +1,63 @@
+{
+  "type": "vectura",
+  "version": null,
+  "name": "Triangle Grid",
+  "meta": {
+    "presetId": "topo-triangle-grid",
+    "group": "Geometric",
+    "system": "topo",
+    "savedAt": 0
+  },
+  "layers": [
+    {
+      "type": "topo",
+      "params": {
+        "levels": 12,
+        "levelSpread": 90,
+        "resolution": 160,
+        "mappingMode": "bezier",
+        "noises": [
+          {
+            "id": "noise-1",
+            "type": "pointWave",
+            "waveSourceCount": 4,
+            "waveSources": [
+              {
+                "x": 28,
+                "y": 32,
+                "wavelength": 38,
+                "phase": 0,
+                "amplitude": 1
+              },
+              {
+                "x": 72,
+                "y": 38,
+                "wavelength": 44,
+                "phase": 60,
+                "amplitude": 1
+              },
+              {
+                "x": 50,
+                "y": 72,
+                "wavelength": 52,
+                "phase": 120,
+                "amplitude": 1
+              },
+              {
+                "x": 17,
+                "y": 44,
+                "wavelength": 33,
+                "phase": 188,
+                "amplitude": 1
+              }
+            ],
+            "waveArrangement": "grid",
+            "waveArrangeRadius": 55,
+            "waveJitter": 4,
+            "waveform": "triangle"
+          }
+        ]
+      }
+    }
+  ]
+}

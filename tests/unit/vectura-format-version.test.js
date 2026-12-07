@@ -26,20 +26,23 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
 
   test('exportState stamps the current formatVersion and registers it on the namespace', () => {
     const engine = freshEngine();
-    engine.addLayer('lissajous');
+    engine.addLayer('harmonograph');
 
     const state = engine.exportState();
     // v2 (Scene-tree Increment F): monolith scene3d layers expand to a tree on
     // load. v3 (Layer Effects): each layer gains `effects[]`. Non-scene payloads
     // are otherwise shape-identical across the whole chain.
     // v6: Squiggle Spiral layers become Spiral layers on load (see spiral-squiggle-migration.test.js).
-    expect(runtime.window.Vectura.VECTURA_FORMAT_VERSION).toBeGreaterThanOrEqual(6);
-    expect(state.formatVersion).toBe(runtime.window.Vectura.VECTURA_FORMAT_VERSION);
+    // v7: Pendula and Lissajous layers become Harmonograph layers (see harmonograph-migrations.test.js).
+    // v8: Wave Interference layers become Topo layers on load (see wave-interference-to-topo.test.js).
+    // v9: Noise Torus layers become Topoform layers on load (see noise-torus-migration tests).
+    expect(state.formatVersion).toBe(9);
+    expect(runtime.window.Vectura.VECTURA_FORMAT_VERSION).toBe(9);
   });
 
   test('a legacy payload without formatVersion (version 0) round-trips layers unchanged', () => {
     const engine = freshEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.getLayerById(id);
     layer.origin = { x: 12, y: 34 };
 
@@ -50,7 +53,7 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
     engine.importState(legacy);
     const restored = engine.getLayerById(id);
     expect(restored).toBeTruthy();
-    expect(restored.type).toBe('lissajous');
+    expect(restored.type).toBe('harmonograph');
     expect(restored.origin).toEqual({ x: 12, y: 34 });
     // Params survive the legacy path identically to the versioned path.
     const versioned = freshEngine();
@@ -60,7 +63,7 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
 
   test('a payload from a future format still imports (best-effort forward compat)', () => {
     const engine = freshEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
 
     const state = engine.exportState();
     state.formatVersion = 999;
@@ -68,6 +71,6 @@ describe('.vectura formatVersion + migration shim (AUD-02)', () => {
     engine.importState(state);
     const restored = engine.getLayerById(id);
     expect(restored).toBeTruthy();
-    expect(restored.type).toBe('lissajous');
+    expect(restored.type).toBe('harmonograph');
   });
 });

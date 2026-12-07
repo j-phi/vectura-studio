@@ -18,7 +18,6 @@
     petalis: PETALIS_PRESET_LIBRARY = [],
     terrain: TERRAIN_PRESET_LIBRARY = [],
     harmonograph: HARMONOGRAPH_PRESET_LIBRARY = [],
-    pendula: PENDULA_PRESET_LIBRARY = [],
   } = (window.Vectura && window.Vectura.PresetLibraries) || {};
 
   const PETALIS_PRESET_OPTIONS = [
@@ -39,13 +38,6 @@
     { value: 'custom', label: 'Custom' },
     ...(Array.isArray(HARMONOGRAPH_PRESET_LIBRARY)
       ? HARMONOGRAPH_PRESET_LIBRARY.map((preset) => ({ value: preset.id, label: preset.name }))
-      : []),
-  ];
-
-  const PENDULA_PRESET_OPTIONS = [
-    { value: 'custom', label: 'Custom' },
-    ...(Array.isArray(PENDULA_PRESET_LIBRARY)
-      ? PENDULA_PRESET_LIBRARY.map((preset) => ({ value: preset.id, label: preset.name }))
       : []),
   ];
 
@@ -406,17 +398,6 @@
       { id: 'minSteps', label: 'Minimum Steps', type: 'range', min: 2, max: 200, step: 2, randomMax: 30, infoKey: 'flowfield.minSteps' },
       { id: 'minLength', label: 'Minimum Length', type: 'range', min: 0, max: 200, step: 2, randomMax: 40, infoKey: 'flowfield.minLength' },
     ],
-    lissajous: [
-      { id: 'freqX', inlineGroup: 'pair-freqX-2', label: 'Freq X', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqX' },
-      { id: 'freqY', inlineGroup: 'pair-freqX-2', label: 'Freq Y', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqY' },
-      { id: 'damping', label: 'Damping', type: 'range', min: 0, max: 0.01, step: 0.0001, infoKey: 'lissajous.damping' },
-      { id: 'phase', label: 'Phase', type: 'range', min: 0, max: 6.28, step: 0.1, displayMin: 0, displayMax: 360, displayStep: 1, displayUnit: '\u00b0', infoKey: 'lissajous.phase' },
-      { id: 'resolution', label: 'Resolution', type: 'range', min: 50, max: 800, step: 10, infoKey: 'lissajous.resolution' },
-      { id: 'scale', label: 'Scale', type: 'range', min: 0.2, max: 1.2, step: 0.05, infoKey: 'lissajous.scale' },
-      { id: 'truncateStart', inlineGroup: 'pair-truncateStart-3', label: 'Truncate Start', type: 'range', min: 0, max: 100, step: 1, infoKey: 'lissajous.truncateStart' },
-      { id: 'truncateEnd', inlineGroup: 'pair-truncateStart-3', label: 'Truncate End', type: 'range', min: 0, max: 100, step: 1, infoKey: 'lissajous.truncateEnd' },
-      { id: 'closeLines', label: 'Close Lines', type: 'checkbox', infoKey: 'lissajous.closeLines' },
-    ],
     harmonograph: [
       { type: 'section', label: 'Presets' },
       {
@@ -425,6 +406,17 @@
         type: 'select',
         options: HARMONOGRAPH_PRESET_OPTIONS,
         infoKey: 'harmonograph.preset',
+      },
+      { type: 'section', label: 'Machine' },
+      {
+        id: 'machineType',
+        label: 'Machine',
+        type: 'select',
+        options: [
+          { value: 'lateral', label: 'Lateral (damped)' },
+          { value: 'pintograph', label: 'Pintograph (perpetual)' },
+        ],
+        infoKey: 'harmonograph.machineType',
       },
       { type: 'section', label: 'Render' },
       {
@@ -442,6 +434,7 @@
       { id: 'samples', label: 'Samples', type: 'range', min: 400, max: 12000, step: 100, infoKey: 'harmonograph.samples' },
       { id: 'duration', label: 'Duration (s)', type: 'range', min: 5, max: 600, step: 1, infoKey: 'harmonograph.duration' },
       { id: 'scale', label: 'Scale', type: 'range', min: 0.2, max: 1.5, step: 0.05, infoKey: 'harmonograph.scale' },
+      { id: 'closeLines', label: 'Close Lines', type: 'checkbox', infoKey: 'harmonograph.closeLines' },
       {
         id: 'paperRotation',
         label: 'Paper Rotation (Hz)',
@@ -585,6 +578,8 @@
         showIf: (p) => ['dashed', 'points', 'segments'].includes(p.renderMode),
       },
       { type: 'pendulumList' },
+      { type: 'section', label: 'Motion' },
+      { type: 'harmonographMotion' },
       { type: 'harmonographPlotter' },
       { type: 'section', label: 'Pendulum Guides' },
       {
@@ -1216,6 +1211,19 @@
       // — observed up to 7.4s locally (60s+ on CI) at resolution 215 × levels 35.
       { id: 'resolution', label: 'Resolution', type: 'range', min: 40, max: 240, step: 5, randomMax: 90, infoKey: 'topo.resolution' },
       { id: 'levels', label: 'Contour Levels', type: 'range', min: 4, max: 60, step: 1, randomMax: 20, infoKey: 'topo.levels' },
+      { id: 'levelSpread', label: 'Level Spread', type: 'range', min: 10, max: 100, step: 1, displayUnit: '%', randomMin: 40, randomMax: 100, infoKey: 'topo.levelSpread' },
+      { id: 'levelOffset', label: 'Level Offset', type: 'range', min: -50, max: 50, step: 1, displayUnit: '%', randomMin: -20, randomMax: 20, infoKey: 'topo.levelOffset' },
+      {
+        id: 'clipShape',
+        label: 'Clip Shape',
+        type: 'select',
+        infoKey: 'topo.clipShape',
+        options: [
+          { value: 'rect', label: 'Page' },
+          { value: 'circle', label: 'Circle' },
+        ],
+      },
+      { id: 'clipRadius', label: 'Clip Radius', type: 'range', min: 5, max: 400, step: 1, displayUnit: 'mm', infoKey: 'topo.clipRadius', showIf: (p) => p.clipShape === 'circle' },
       /* w2-fills */
       { id: 'indexEvery', label: 'Index Every Nth', type: 'range', min: 0, max: 12, step: 1, randomMax: 0 },
       { id: 'indexPenSlot', label: 'Index Pen (0 = Same)', type: 'range', min: 0, max: 8, step: 1, randomMax: 0, showIf: (p) => Number(p.indexEvery) >= 1 || !!p.indexCoast },
@@ -1956,102 +1964,6 @@
       { id: 'pruneLength', label: 'Prune Length', type: 'range', min: 0, max: 30, step: 0.5, displayUnit: 'mm', showIf: (p) => p.mode === 'centerline' },
     ],
     /* end w2-image-c */
-    waveInterference: [
-      { type: 'section', label: 'Field' },
-      { id: 'sourceCount', label: 'Sources', type: 'range', min: 2, max: 12, step: 1, randomMin: 2, randomMax: 6 },
-      {
-        id: 'combine',
-        label: 'Combine',
-        type: 'select',
-        options: [
-          { value: 'add', label: 'Add' },
-          { value: 'multiply', label: 'Multiply' },
-        ],
-      },
-      { type: 'section', label: 'Contours' },
-      { id: 'contourCount', label: 'Contour Count', type: 'range', min: 2, max: 60, step: 1, randomMin: 6, randomMax: 30 },
-      { id: 'levelSpread', label: 'Level Spread', type: 'range', min: 10, max: 100, step: 1, displayUnit: '%', randomMin: 60, randomMax: 100 },
-      { id: 'levelOffset', label: 'Level Offset', type: 'range', min: -50, max: 50, step: 1, displayUnit: '%', randomMin: -20, randomMax: 20 },
-      { id: 'contourSmoothing', label: 'Contour Smoothing', type: 'range', min: 0, max: 3, step: 1 },
-      { id: 'resolution', label: 'Resolution', type: 'range', min: 40, max: 400, step: 5, randomMin: 100, randomMax: 220 },
-      {
-        type: 'sectionHint',
-        showIf: (p) => Boolean(window.Vectura?.AlgorithmRegistry?.waveInterference?.noticeForParams?.(p)),
-        text: (p) => window.Vectura?.AlgorithmRegistry?.waveInterference?.noticeForParams?.(p)?.message || '',
-      },
-      { type: 'section', label: 'Source 1', collapsed: true, showIf: (p) => (p.sourceCount ?? 3) >= 1 },
-      { id: 's1x', inlineGroup: 'pair-s1x-wi', label: 'X', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 1 },
-      { id: 's1y', inlineGroup: 'pair-s1x-wi', label: 'Y', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 1 },
-      { id: 's1wavelength', label: 'Wavelength', type: 'range', min: 4, max: 200, step: 1, displayUnit: 'mm', randomMin: 14, randomMax: 80, showIf: (p) => (p.sourceCount ?? 3) >= 1 },
-      { id: 's1phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.sourceCount ?? 3) >= 1 },
-      { id: 's1amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 1 },
-      { type: 'section', label: 'Source 2', collapsed: true, showIf: (p) => (p.sourceCount ?? 3) >= 2 },
-      { id: 's2x', inlineGroup: 'pair-s2x-wi', label: 'X', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 2 },
-      { id: 's2y', inlineGroup: 'pair-s2x-wi', label: 'Y', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 2 },
-      { id: 's2wavelength', label: 'Wavelength', type: 'range', min: 4, max: 200, step: 1, displayUnit: 'mm', randomMin: 14, randomMax: 80, showIf: (p) => (p.sourceCount ?? 3) >= 2 },
-      { id: 's2phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.sourceCount ?? 3) >= 2 },
-      { id: 's2amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 2 },
-      { type: 'section', label: 'Source 3', collapsed: true, showIf: (p) => (p.sourceCount ?? 3) >= 3 },
-      { id: 's3x', inlineGroup: 'pair-s3x-wi', label: 'X', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 3 },
-      { id: 's3y', inlineGroup: 'pair-s3x-wi', label: 'Y', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 3 },
-      { id: 's3wavelength', label: 'Wavelength', type: 'range', min: 4, max: 200, step: 1, displayUnit: 'mm', randomMin: 14, randomMax: 80, showIf: (p) => (p.sourceCount ?? 3) >= 3 },
-      { id: 's3phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.sourceCount ?? 3) >= 3 },
-      { id: 's3amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 3 },
-      { type: 'section', label: 'Source 4', collapsed: true, showIf: (p) => (p.sourceCount ?? 3) >= 4 },
-      { id: 's4x', inlineGroup: 'pair-s4x-wi', label: 'X', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 4 },
-      { id: 's4y', inlineGroup: 'pair-s4x-wi', label: 'Y', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 4 },
-      { id: 's4wavelength', label: 'Wavelength', type: 'range', min: 4, max: 200, step: 1, displayUnit: 'mm', randomMin: 14, randomMax: 80, showIf: (p) => (p.sourceCount ?? 3) >= 4 },
-      { id: 's4phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.sourceCount ?? 3) >= 4 },
-      { id: 's4amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 4 },
-      { type: 'section', label: 'Source 5', collapsed: true, showIf: (p) => (p.sourceCount ?? 3) >= 5 },
-      { id: 's5x', inlineGroup: 'pair-s5x-wi', label: 'X', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 5 },
-      { id: 's5y', inlineGroup: 'pair-s5x-wi', label: 'Y', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 5 },
-      { id: 's5wavelength', label: 'Wavelength', type: 'range', min: 4, max: 200, step: 1, displayUnit: 'mm', randomMin: 14, randomMax: 80, showIf: (p) => (p.sourceCount ?? 3) >= 5 },
-      { id: 's5phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.sourceCount ?? 3) >= 5 },
-      { id: 's5amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 5 },
-      { type: 'section', label: 'Source 6', collapsed: true, showIf: (p) => (p.sourceCount ?? 3) >= 6 },
-      { id: 's6x', inlineGroup: 'pair-s6x-wi', label: 'X', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 6 },
-      { id: 's6y', inlineGroup: 'pair-s6x-wi', label: 'Y', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 6 },
-      { id: 's6wavelength', label: 'Wavelength', type: 'range', min: 4, max: 200, step: 1, displayUnit: 'mm', randomMin: 14, randomMax: 80, showIf: (p) => (p.sourceCount ?? 3) >= 6 },
-      { id: 's6phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.sourceCount ?? 3) >= 6 },
-      { id: 's6amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 6 },
-      { type: 'section', label: 'Source 7', collapsed: true, showIf: (p) => (p.sourceCount ?? 3) >= 7 },
-      { id: 's7x', inlineGroup: 'pair-s7x-wi', label: 'X', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 7 },
-      { id: 's7y', inlineGroup: 'pair-s7x-wi', label: 'Y', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 7 },
-      { id: 's7wavelength', label: 'Wavelength', type: 'range', min: 4, max: 200, step: 1, displayUnit: 'mm', randomMin: 14, randomMax: 80, showIf: (p) => (p.sourceCount ?? 3) >= 7 },
-      { id: 's7phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.sourceCount ?? 3) >= 7 },
-      { id: 's7amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 7 },
-      { type: 'section', label: 'Source 8', collapsed: true, showIf: (p) => (p.sourceCount ?? 3) >= 8 },
-      { id: 's8x', inlineGroup: 'pair-s8x-wi', label: 'X', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 8 },
-      { id: 's8y', inlineGroup: 'pair-s8x-wi', label: 'Y', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 8 },
-      { id: 's8wavelength', label: 'Wavelength', type: 'range', min: 4, max: 200, step: 1, displayUnit: 'mm', randomMin: 14, randomMax: 80, showIf: (p) => (p.sourceCount ?? 3) >= 8 },
-      { id: 's8phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.sourceCount ?? 3) >= 8 },
-      { id: 's8amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 8 },
-      { type: 'section', label: 'Source 9', collapsed: true, showIf: (p) => (p.sourceCount ?? 3) >= 9 },
-      { id: 's9x', inlineGroup: 'pair-s9x-wi', label: 'X', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 9 },
-      { id: 's9y', inlineGroup: 'pair-s9x-wi', label: 'Y', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 9 },
-      { id: 's9wavelength', label: 'Wavelength', type: 'range', min: 4, max: 200, step: 1, displayUnit: 'mm', randomMin: 14, randomMax: 80, showIf: (p) => (p.sourceCount ?? 3) >= 9 },
-      { id: 's9phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.sourceCount ?? 3) >= 9 },
-      { id: 's9amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 9 },
-      { type: 'section', label: 'Source 10', collapsed: true, showIf: (p) => (p.sourceCount ?? 3) >= 10 },
-      { id: 's10x', inlineGroup: 'pair-s10x-wi', label: 'X', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 10 },
-      { id: 's10y', inlineGroup: 'pair-s10x-wi', label: 'Y', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 10 },
-      { id: 's10wavelength', label: 'Wavelength', type: 'range', min: 4, max: 200, step: 1, displayUnit: 'mm', randomMin: 14, randomMax: 80, showIf: (p) => (p.sourceCount ?? 3) >= 10 },
-      { id: 's10phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.sourceCount ?? 3) >= 10 },
-      { id: 's10amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 10 },
-      { type: 'section', label: 'Source 11', collapsed: true, showIf: (p) => (p.sourceCount ?? 3) >= 11 },
-      { id: 's11x', inlineGroup: 'pair-s11x-wi', label: 'X', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 11 },
-      { id: 's11y', inlineGroup: 'pair-s11x-wi', label: 'Y', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 11 },
-      { id: 's11wavelength', label: 'Wavelength', type: 'range', min: 4, max: 200, step: 1, displayUnit: 'mm', randomMin: 14, randomMax: 80, showIf: (p) => (p.sourceCount ?? 3) >= 11 },
-      { id: 's11phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.sourceCount ?? 3) >= 11 },
-      { id: 's11amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 11 },
-      { type: 'section', label: 'Source 12', collapsed: true, showIf: (p) => (p.sourceCount ?? 3) >= 12 },
-      { id: 's12x', inlineGroup: 'pair-s12x-wi', label: 'X', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 12 },
-      { id: 's12y', inlineGroup: 'pair-s12x-wi', label: 'Y', type: 'range', min: -50, max: 150, step: 1, displayUnit: '%', randomMin: 5, randomMax: 95, showIf: (p) => (p.sourceCount ?? 3) >= 12 },
-      { id: 's12wavelength', label: 'Wavelength', type: 'range', min: 4, max: 200, step: 1, displayUnit: 'mm', randomMin: 14, randomMax: 80, showIf: (p) => (p.sourceCount ?? 3) >= 12 },
-      { id: 's12phase', label: 'Phase', type: 'range', min: 0, max: 360, step: 1, displayUnit: '\u00b0', showIf: (p) => (p.sourceCount ?? 3) >= 12 },
-      { id: 's12amplitude', label: 'Amplitude', type: 'range', min: 0, max: 2, step: 0.05, randomMin: 0.5, randomMax: 1.5, showIf: (p) => (p.sourceCount ?? 3) >= 12 },
-    ],
     /* w3-gen-b */
     lsystem: [
       { type: 'section', label: 'Grammar' },
@@ -2827,6 +2739,10 @@
 
   /* w3-gen-d */
   const ISO_PENS = [{ value: 1, label: 'Pen 1' }, { value: 2, label: 'Pen 2' }, { value: 3, label: 'Pen 3' }, { value: 4, label: 'Pen 4' }];
+  // Fill styles come from the shared paint-bucket list (fill-control-surface.js loads first) plus the Fills B types.
+  const ISO_FILL_STYLES = (window.Vectura.UI?.FillControlSurface?.FILL_TYPE_OPTIONS || [{ value: 'hatch', label: 'Hatch' }])
+    .filter((o) => o.value !== 'none')
+    .concat(window.Vectura.FILLS_B_CONFIG?.TYPE_OPTIONS || []);
   const ISO_FILLS = [{ value: 0, label: 'Outline Only' }, { value: 1, label: 'Light (every 3rd line)' }, { value: 2, label: 'Medium (every 2nd line)' }, { value: 3, label: 'Full' }];
   CONTROL_DEFS.isoVoxel = [
     { type: 'section', label: 'Blocks' },
@@ -2860,6 +2776,7 @@
     { id: 'erosionNoise', label: 'Erosion Noise Mix', type: 'range', min: 0, max: 1, step: 0.05, showIf: (p) => (p.erosion || 0) > 0, livePreview: true },
     { id: 'bandHeight', label: 'Band Height', type: 'range', min: 1, max: 12, step: 1, showIf: (p) => (p.bandShift || 0) !== 0, livePreview: true },
     { id: 'bandShift', label: 'Band Shift', type: 'range', min: -4, max: 4, step: 1, livePreview: true },
+    { id: 'floatingBlocks', label: 'Allow Floating Blocks', type: 'checkbox', infoKey: 'isoVoxel.floatingBlocks' },
     { type: 'section', label: 'View' },
     { id: 'sizePct', label: 'Size', type: 'range', min: 10, max: 200, step: 1, displayUnit: '%', livePreview: true },
     { id: 'offsetX', label: 'Offset X', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
@@ -2874,16 +2791,19 @@
         { value: 'shared', label: 'Shared Screen Hatch' },
       ],
     },
-    { id: 'hatchSpacing', label: 'Hatch Spacing', type: 'range', min: 0.3, max: 8, step: 0.1, displayUnit: 'mm', randomMin: 0.8, randomMax: 2.5, livePreview: true },
+    { id: 'hatchSpacing', label: 'Hatch Spacing', type: 'range', min: 0.3, max: 8, step: 0.1, displayUnit: 'mm', randomMin: 0.8, randomMax: 2.5, showIf: (p) => p.perFaceSpacing !== true, livePreview: true },
+    { id: 'perFaceSpacing', label: 'Per-Face Spacing', type: 'checkbox', infoKey: 'isoVoxel.perFaceSpacing' },
     { id: 'sharedAngle', label: 'Shared Hatch Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode === 'shared', livePreview: true },
-    { id: 'topAngle', label: 'Top Face Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
-    { id: 'leftAngle', label: 'Left Face Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
-    { id: 'rightAngle', label: 'Right Face Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
-    { id: 'topFill', label: 'Top Face Tone', type: 'select', options: ISO_FILLS },
-    { id: 'leftFill', label: 'Left Face Tone', type: 'select', options: ISO_FILLS },
-    { id: 'rightFill', label: 'Right Face Tone', type: 'select', options: ISO_FILLS },
     { id: 'shadeFaces', label: 'Full Tone for Faces in Shadow', type: 'checkbox' },
     { id: 'outline', label: 'Draw Edges', type: 'checkbox' },
+    ...[['top', 'Top Face'], ['left', 'Left Face'], ['right', 'Right Face']].flatMap(([g, name]) => [
+      { type: 'section', label: name },
+      { id: `${g}FillStyle`, label: `${name} Fill`, type: 'select', options: ISO_FILL_STYLES, infoKey: 'isoVoxel.fillStyle' },
+      { id: `${g}Angle`, label: `${name} Angle`, type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
+      { id: `${g}Fill`, label: `${name} Tone`, type: 'select', options: ISO_FILLS },
+      { id: `${g}Spacing`, label: `${name} Spacing`, type: 'range', min: 0.3, max: 8, step: 0.1, displayUnit: 'mm', showIf: (p) => p.perFaceSpacing === true, livePreview: true },
+      { id: `${g}Cross`, label: `Cross-Hatch ${g.charAt(0).toUpperCase() + g.slice(1)} Faces`, type: 'checkbox', infoKey: 'isoVoxel.cross' },
+    ]),
     { type: 'section', label: 'Pens' },
     { id: 'topPen', label: 'Top Face Pen', type: 'select', options: ISO_PENS },
     { id: 'leftPen', label: 'Left Face Pen', type: 'select', options: ISO_PENS },
@@ -2892,9 +2812,13 @@
     { id: 'outlinePen', label: 'Edge Pen', type: 'select', options: ISO_PENS, showIf: (p) => p.outline !== false },
     { type: 'section', label: 'Light and Shadow' },
     { id: 'castShadow', label: 'Cast Shadow on Ground', type: 'checkbox' },
-    { id: 'lightAzimuth', label: 'Light Direction', type: 'range', min: 0, max: 360, step: 5, displayUnit: '\u00b0', livePreview: true },
-    { id: 'lightElevation', label: 'Light Height', type: 'range', min: 8, max: 80, step: 1, displayUnit: '\u00b0', livePreview: true },
-    { id: 'shadowAngle', label: 'Shadow Hatch Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.castShadow !== false && p.hatchMode !== 'shared', livePreview: true },
+    { id: 'lightAzimuth', label: 'Light Direction', infoKey: 'isoVoxel.lightAzimuth', type: 'range', min: 0, max: 360, step: 5, displayUnit: '\u00b0', livePreview: true },
+    { id: 'lightElevation', label: 'Light Height', type: 'range', min: 8, max: 80, step: 1, displayUnit: '\u00b0', dialMode: 'elevation', livePreview: true },
+    { type: 'section', label: 'Shadow' },
+    { id: 'shadowFillStyle', label: 'Shadow Fill', type: 'select', options: ISO_FILL_STYLES, infoKey: 'isoVoxel.fillStyle' },
+    { id: 'shadowAngle', label: 'Shadow Hatch Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
+    { id: 'shadowSpacing', label: 'Shadow Spacing', type: 'range', min: 0.3, max: 8, step: 0.1, displayUnit: 'mm', showIf: (p) => p.perFaceSpacing === true, livePreview: true },
+    { id: 'shadowCross', label: 'Cross-Hatch Shadow', type: 'checkbox', infoKey: 'isoVoxel.cross' },
     { type: 'noiseList' },
   ];
   /* end w3-gen-d */
@@ -3737,43 +3661,6 @@
   ];
   CONTROL_DEFS.petalisDesigner = petalisDesignerControls;
 
-  // Pendula = the kinetic-harmonograph studio. Its control panel is the
-  // harmonograph panel (kept in lock-step by deriving from it here, not by
-  // duplicating ~190 lines) with two changes: the Preset selector lists the
-  // pendula library, and a Motion Rack (temporal LFOs) is grafted in right
-  // after the virtual-plotter widget. Motion stays pendula-only — harmonograph
-  // is intentionally left untouched.
-  CONTROL_DEFS.pendula = (CONTROL_DEFS.harmonograph || []).reduce((acc, def) => {
-    if (!def || typeof def !== 'object') { acc.push(def); return acc; }
-    const copy = { ...def };
-    if (copy.id === 'preset') copy.options = PENDULA_PRESET_OPTIONS;
-    if (typeof copy.infoKey === 'string') copy.infoKey = copy.infoKey.replace(/^harmonograph\./, 'pendula.');
-    if (copy.type === 'harmonographPlotter') {
-      // The Motion Rack sits ABOVE the Virtual Plotter for pendula — you shape
-      // the figure with LFOs, then the plotter below previews/plays it.
-      acc.push({ type: 'section', label: 'Motion' });
-      acc.push({ type: 'harmonographMotion' });
-      acc.push(copy);
-      return acc;
-    }
-    acc.push(copy);
-    if (copy.id === 'preset') {
-      // Machine type (pendula-only): Lateral = damped spiral-in; Pintograph =
-      // constant-velocity disks, damping forced to 0 for perpetual loops.
-      acc.push({ type: 'section', label: 'Machine' });
-      acc.push({
-        id: 'machineType',
-        label: 'Machine',
-        type: 'select',
-        options: [
-          { value: 'lateral', label: 'Lateral (damped)' },
-          { value: 'pintograph', label: 'Pintograph (perpetual)' },
-        ],
-        infoKey: 'pendula.machineType',
-      });
-    }
-    return acc;
-  }, []);
   /* w4-creative: creative-depth controls. addCreativeControls(type, defs, { after: '<control id>' })
      inserts after that control (or before the trailing noiseList / at the end when no anchor). */
   // eslint-disable-next-line no-unused-vars
@@ -4101,51 +3988,6 @@
   }
   /* end w4-creative:moire */
 
-  // ---- waveInterference ----
-  /* w4-creative:waveInterference */
-  addCreativeControls('waveInterference', [
-    {
-      id: 'waveform',
-      label: 'Waveform',
-      type: 'select',
-      options: [
-        { value: 'sine', label: 'Sine' },
-        { value: 'triangle', label: 'Triangle' },
-        { value: 'square', label: 'Square (soft)' },
-        { value: 'saw', label: 'Sawtooth' },
-      ],
-    },
-    { id: 'attenuation', label: 'Attenuation', type: 'range', min: 0, max: 100, step: 1, displayUnit: '%', randomMin: 0, randomMax: 60, livePreview: true },
-    { type: 'section', label: 'Arrangement' },
-    {
-      id: 'arrangement',
-      label: 'Source Layout',
-      type: 'select',
-      options: [
-        { value: 'manual', label: 'Manual (per source)' },
-        { value: 'ring', label: 'Ring' },
-        { value: 'line', label: 'Line' },
-        { value: 'grid', label: 'Grid' },
-        { value: 'random', label: 'Random (seed)' },
-      ],
-    },
-    { id: 'arrangeRadius', label: 'Layout Size', type: 'range', min: 0, max: 150, step: 1, displayUnit: '%', showIf: (p) => ['ring', 'line', 'grid'].includes(p.arrangement), livePreview: true },
-    { id: 'arrangeRotation', label: 'Layout Rotation', type: 'angle', min: -180, max: 180, step: 1, displayUnit: '\u00b0', livePreview: true },
-    { id: 'placementJitter', label: 'Placement Jitter', type: 'range', min: 0, max: 50, step: 1, displayUnit: '%', randomMin: 0, randomMax: 15, livePreview: true },
-  ], { after: 'combine' });
-  addCreativeControls('waveInterference', [
-    {
-      id: 'clipShape',
-      label: 'Clip Shape',
-      type: 'select',
-      options: [
-        { value: 'rect', label: 'Page' },
-        { value: 'circle', label: 'Circle' },
-      ],
-    },
-    { id: 'clipRadius', label: 'Clip Radius', type: 'range', min: 5, max: 200, step: 1, displayUnit: 'mm', showIf: (p) => p.clipShape === 'circle', livePreview: true },
-  ], { after: 'resolution' });
-  /* end w4-creative:waveInterference */
 
   // ---- radialRays ----
   /* w4-creative:radialRays */
@@ -4272,15 +4114,7 @@
   ], { after: 'doorWidth' });
   addCreativeControls('isoVoxel', [
     { id: 'hatchJitter', label: 'Hatch Angle Jitter', type: 'range', min: 0, max: 45, step: 1, displayUnit: '\u00b0', randomMin: 0, randomMax: 20, livePreview: true },
-    {
-      id: 'crossHatch', label: 'Cross-Hatch', type: 'select',
-      options: [
-        { value: 'off', label: 'Off' },
-        { value: 'shaded', label: 'Full-Tone Faces' },
-        { value: 'all', label: 'All Hatched Faces' },
-      ],
-    },
-  ], { after: 'rightAngle' });
+  ], { after: 'sharedAngle' });
   /* end w4-creative:isoVoxel */
 
   // ---- scaleTess ----
@@ -4308,19 +4142,19 @@
   // Every remaining algorithm gets a "Presets" section + preset selector at the
   // top of its panel so the universal gallery (which intercepts any `preset`
   // control whose library is non-empty) can mount. Algorithms that already
-  // declare a preset control (harmonograph, petalis, terrain, pendula) are left
+  // declare a preset control (harmonograph, petalis, terrain) are left
   // untouched. Options are derived from the per-system library so the <select>
   // fallback (used only if the gallery component is missing) still lists them.
   const PRESET_CONTROL_SYSTEMS = [
     'rings', 'svgDistort', 'flowfield', 'boids', 'attractor', 'hyphae',
-    'lissajous', 'wavetable', 'topo', 'grid', 'rainfall', 'phylla',
+    'wavetable', 'topo', 'grid', 'rainfall', 'phylla',
     'spiral', 'shapePack', 'spirograph', 'spiralizer', 'polyhedron',
     'topoform', 'rasterPlane', 'text', 'halftone', 'imageWeave', 'imageTrace',
     'stitch', 'moire',
     'marbling', 'radialRays', /* w2-gen-c */
     'codeSketch', /* w3-gen-c */
     'smartTrace', /* w2-image-c */
-    'waveInterference', 'scaleTess', /* w2-gen-d */
+    'scaleTess', /* w2-gen-d */
     'conformal', /* w3-gen-e */
     /* w2-gen-b */ 'diffGrowth', 'cellMosaic', /* end w2-gen-b */
     /* w3-gen-b */ 'lsystem', /* end w3-gen-b */

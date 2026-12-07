@@ -76,34 +76,34 @@ describe('Preset folder read-back / two-way sync (Phase 3)', () => {
 
   test('an external edit to a disk file is pulled into the matching browser preset (LWW)', async () => {
     await boot();
-    app.engine.addLayer('lissajous');
+    app.engine.addLayer('harmonograph');
     app.ui.renderLayers();
     app.ui.buildControls();
 
     const layer = app.engine.getActiveLayer();
-    layer.params.freqX = (layer.params.freqX || 0) + 5;
+    layer.params.duration = (layer.params.duration || 0) + 5;
     app.regen();
     saveActiveAs('Folder Look');
     await flush();
 
-    const saved = ls('lissajous');
+    const saved = ls('harmonograph');
     expect(saved).toHaveLength(1);
     const id = saved[0].id;
 
     // Simulate another machine editing the file: same presetId, newer savedAt,
     // changed params.
-    const file = root._children.get('lissajous')._children.get('folder-look.vectura');
+    const file = root._children.get('harmonograph')._children.get('folder-look.vectura');
     const doc = JSON.parse(file._read());
-    doc.layers[0].params.freqX = 99;
+    doc.layers[0].params.duration = 99;
     doc.meta.savedAt = (doc.meta.savedAt || 0) + 10000;
     file._write(JSON.stringify(doc));
 
     await app._pullPresetFolderAndRefresh();
 
-    const after = ls('lissajous');
+    const after = ls('harmonograph');
     expect(after).toHaveLength(1);
     expect(after[0].id).toBe(id);          // same preset, updated in place
-    expect(after[0].params.freqX).toBe(99); // disk edit pulled in
+    expect(after[0].params.duration).toBe(99); // disk edit pulled in
   });
 
   test('a .vectura file dropped into the folder is imported as a new User preset', async () => {
@@ -130,19 +130,19 @@ describe('Preset folder read-back / two-way sync (Phase 3)', () => {
 
   test('read-back is additive: a file removed from disk does not delete the browser preset', async () => {
     await boot();
-    app.engine.addLayer('lissajous');
+    app.engine.addLayer('harmonograph');
     app.ui.renderLayers();
     app.ui.buildControls();
     const layer = app.engine.getActiveLayer();
-    layer.params.freqX = (layer.params.freqX || 0) + 3;
+    layer.params.duration = (layer.params.duration || 0) + 3;
     app.regen();
     saveActiveAs('Stays');
     await flush();
-    expect(ls('lissajous')).toHaveLength(1);
+    expect(ls('harmonograph')).toHaveLength(1);
 
     // Delete the disk file, then pull — the browser preset must remain.
-    root._children.get('lissajous')._children.delete('stays.vectura');
+    root._children.get('harmonograph')._children.delete('stays.vectura');
     await app._pullPresetFolderAndRefresh();
-    expect(ls('lissajous')).toHaveLength(1);
+    expect(ls('harmonograph')).toHaveLength(1);
   });
 });

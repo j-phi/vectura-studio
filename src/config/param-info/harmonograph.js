@@ -1,5 +1,5 @@
 /**
- * Parameter info copy for "harmonograph". See common.js for the entry schema.
+ * Parameter info copy for "harmonograph" (absorbed Pendula and Lissajous in v1.5.81). See common.js for the entry schema.
  */
 (() => {
   const G = (typeof window !== 'undefined' ? window : globalThis);
@@ -560,6 +560,115 @@
       title: 'Plot End',
       description: 'Cuts off the last part of the line. The value is a percent of the path length. At 100% the whole path is drawn.',
       illustrate: false
+    },
+    'harmonograph.machineType': {
+      title: 'Machine',
+      description: 'Lateral swings fade with their damping, so the line spirals to the center. Pintograph forces damping to 0, so the loops never fade.',
+      illustrate: true,
+      preview: {
+        base: {
+          renderMode: 'line',
+          samples: 3000,
+          duration: 60,
+          scale: 0.3,
+          paperRotation: 0,
+          widthMultiplier: 1,
+          loopDrift: 0,
+          settleThreshold: 0,
+          plotStart: 0,
+          plotEnd: 100,
+          showPendulumGuides: false,
+          pendulums: [
+            {
+              id: 'pend-1',
+              enabled: true,
+              ampX: 100,
+              ampY: 100,
+              phaseX: 90,
+              phaseY: 0,
+              damp: 0.02,
+              freq: 0.25,
+              micro: 0
+            }
+          ],
+          machineType: 'lateral'
+        },
+        variants: [
+          { label: 'Lateral', overrides: { machineType: 'lateral' } },
+          { label: 'Pintograph', overrides: { machineType: 'pintograph' } }
+        ]
+      }
+    },
+
+    'harmonograph.motion.rack': {
+      title: 'Motion Rack',
+      description: 'A patch bay of modulators — LFOs and macros — wired onto the figure\'s parameters to animate it as the virtual plotter loops. Every edit here is playback-only: it never regenerates the static figure, it just makes the live performance breathe, drift, and evolve. Patch a slow source onto a detune or amplitude and watch a locked shape come alive.',
+    },
+
+    'harmonograph.motion.addLfo': {
+      title: 'Add LFO',
+      description: 'Drops a new oscillator source into the rack — a time-varying signal you can shape (sine, saw, square, sample-and-hold, or a hand-drawn curve) and route onto any parameter. The LFO does nothing until you assign it to a target; once patched, it sweeps that parameter every cycle to give the figure continuous motion.',
+    },
+
+    'harmonograph.motion.addMacro': {
+      title: 'Add Macro',
+      description: 'Drops in a Macro source — a single static knob (0–1) rather than an oscillator. Patch one macro onto many parameters at once and a single slider becomes a master control that reshapes the whole figure in one move. Use it for poses and instant variations rather than continuous animation.',
+    },
+
+    'harmonograph.motion.macroValue': {
+      title: 'Macro Value',
+      description: 'The macro\'s current position from 0 to 1. Every parameter this macro is patched to follows it through its signed Amount, so sweeping this one slider drives all of those targets together. It is a static value — it holds where you leave it rather than oscillating.',
+    },
+
+    'harmonograph.motion.drawn': {
+      title: 'Drawn Curve',
+      description: 'A hand-drawn modulator shape: the editor traces an arbitrary waveform the LFO plays back instead of a stock sine or saw. Double-click empty space to add a point, drag a point to shape the curve (height is the output, left-to-right is one cycle), and double-click a point to remove it. The endpoints stay pinned so the curve loops cleanly.',
+    },
+
+    'harmonograph.motion.shape': {
+      title: 'LFO Shape',
+      description: 'The waveform this modulator sweeps through each cycle. Sine and Triangle glide smoothly for organic drift and breathing figures; Saw ramps in one direction then snaps back; Square jumps between two states to toggle the figure between poses; Sample & Hold and Random freeze a fresh value each cycle for stair-stepped, ever-reconfiguring motion.',
+    },
+
+    'harmonograph.motion.syncMode': {
+      title: 'Sync',
+      description: 'Sets the modulator\'s time base. Synced ties its rate to the figure\'s loop length, so it repeats exactly with the drawing — a clean, shareable, perfectly looping animation. Free runs in real Hz, independent of the loop, so the figure never quite repeats and drifts continuously into new territory.',
+    },
+
+    'harmonograph.motion.rate': {
+      title: 'Rate',
+      description: 'How fast the modulator oscillates. In Synced mode it counts cycles per figure loop (so 1 = one full sweep per drawing); in Free mode it is a frequency in Hz. Slow rates give a gentle evolving drift; fast rates add visible shimmer and texture to the figure.',
+    },
+
+    'harmonograph.motion.depth': {
+      title: 'Depth',
+      description: 'An attenuator on the modulator\'s output — how much of its full swing reaches the routings, from 0 (silent) to 1 (full strength). Pull it back to keep modulation subtle; the per-routing Amount then scales it further for each target.',
+    },
+
+    'harmonograph.motion.phase': {
+      title: 'Phase',
+      description: 'Shifts where in its cycle the modulator begins (0–1 of a full turn). Offsetting the phase of two modulators lets them push and pull against each other rather than moving in lockstep — useful for keeping a multi-LFO figure lively.',
+    },
+
+    'harmonograph.motion.polarity': {
+      title: 'Polarity',
+      description: 'Sets which way the modulation pushes from the parameter\'s base value. Bipolar swings both above and below the base (the base sits at center) — ideal for wobbling a locked circle symmetrically both ways. Unipolar only pushes in one direction, so the parameter is nudged away from its base and back, never past it.',
+    },
+
+    'harmonograph.motion.targetParamPath': {
+      title: 'Modulation Target',
+      description: 'The parameter this routing drives — assigned by dragging the modulator onto a control. One modulator can fan out to many targets at once, so a single slow sweep can detune a frequency, breathe an amplitude, and turn the paper together for a coordinated evolution.',
+    },
+
+    'harmonograph.motion.amount': {
+      title: 'Amount',
+      description: 'The signed strength of this one routing — how far, and in which direction, the modulator moves its target. Positive and negative values flip the direction of the effect, and a small amount on a frequency or micro-detune is exactly the recipe for slowly drifting a locked figure into a snake-like evolving shape.',
+    },
+
+    'harmonograph.closeLines': {
+      title: 'Close Lines',
+      description: 'Trims loose line ends back to the point where they cross the curve, so the ends do not stick out.',
+      illustrate: false,
     },
   });
 })();

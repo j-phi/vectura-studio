@@ -76,17 +76,21 @@
       expect(angles({ hatchJitter: 20 })).toBeGreaterThan(12);
     });
 
-    test('Cross-Hatch adds a perpendicular pass on full-tone faces, or on every hatched face', () => {
+    test('Cross-Hatch adds a perpendicular pass on the shadow overlay, or on every hatched face too', () => {
       const off = gen({});
       const shaded = gen({ crossHatch: 'shaded' });
       const all = gen({ crossHatch: 'all' });
       expect(off.filter((p) => p.meta.cross).length).toBe(0);
+      // 'shaded': only the shadow overlay (form shadow, cast shadow, ground) draws a second pass at +90 deg.
       const crossShaded = shaded.filter((p) => p.meta.cross);
       expect(crossShaded.length).toBeGreaterThan(0);
-      crossShaded.forEach((p) => expect(p.meta.shaded).toBe(true));
-      expect(all.filter((p) => p.meta.cross).length).toBeGreaterThan(crossShaded.length);
+      crossShaded.forEach((p) => expect(p.meta.kind).toBe('shadow'));
+      // 'all': every base face hatch gets a +90 deg pass as well.
+      const crossAll = all.filter((p) => p.meta.cross);
+      expect(crossAll.length).toBeGreaterThan(crossShaded.length);
+      expect(crossAll.some((p) => p.meta.kind === 'hatch')).toBe(true);
       // The cross pass is perpendicular to the face's own hatch angle (top 0 -> 90).
-      const topCross = all.filter((p) => p.meta.cross && p.meta.face === 'top' && !p.meta.shaded);
+      const topCross = all.filter((p) => p.meta.cross && p.meta.kind === 'hatch' && p.meta.face === 'top' && !p.meta.shaded);
       expect(topCross.length).toBeGreaterThan(0);
       topCross.forEach((p) => expect(dirDeg(p)).toBe(90));
     });

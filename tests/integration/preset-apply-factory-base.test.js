@@ -85,8 +85,8 @@ describe('preset apply is based on the factory parameters', () => {
   });
 
   // One test per algorithm, so every preset is proven (hash) without one 20-minute test.
-  const typeNames = ['attractor', 'boids', 'flowfield', 'grid', 'halftone', 'harmonograph', 'hyphae', 'imageWeave', 'lissajous', 'pendula',
-    'petalisDesigner', 'rainfall', 'rings', 'shapePack', 'spiral', 'spirograph', 'svgDistort', 'phylla', 'topo', 'wavetable', 'terrain', 'rasterPlane', 'pattern', 'waveInterference'];
+  const typeNames = ['attractor', 'boids', 'flowfield', 'grid', 'halftone', 'harmonograph', 'hyphae', 'imageWeave',
+    'petalisDesigner', 'rainfall', 'rings', 'shapePack', 'spiral', 'spirograph', 'svgDistort', 'phylla', 'topo', 'wavetable', 'terrain', 'rasterPlane', 'pattern'];
   it.each(typeNames)('%s: every preset renders as it did when applied to a fresh layer', (type) => {
     const algo = V.ALGO_DEFAULTS[type];
     if (!algo || !lib(type).length) return;

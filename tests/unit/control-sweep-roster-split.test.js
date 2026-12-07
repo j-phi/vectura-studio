@@ -2,7 +2,7 @@
  * The control-sweep roster (tests/integration/control-sweep-roster-N.test.js) is split by measured sweep cost.
  *
  * Guards: every roster type is swept by exactly one shard file, there is one file per shard, and no shard
- * carries far more than its share. The old index split (i % 5) put Reaction Diffusion, Wave Interference,
+ * carries far more than its share. The old index split (i % 5) put Reaction Diffusion, Squiggle Spiral,
  * Image Weave, Moire and Terrain in one file: 115 s locally under coverage against a 58 s average, and past
  * its 240 s timeout on CI.
  */

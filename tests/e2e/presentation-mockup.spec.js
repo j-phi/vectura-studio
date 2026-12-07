@@ -6,7 +6,7 @@ test.describe('Mockup studio', () => {
   test('scenes paint, the light drags, and PNG export downloads', async ({ page }) => {
     await page.goto('/');
     await page.waitForFunction(() => !!(window.app && window.app.ui && window.Vectura.UI.Mockup));
-    await page.evaluate(() => { window.app.engine.addLayer('lissajous'); });
+    await page.evaluate(() => { window.app.engine.addLayer('harmonograph'); });
     await page.evaluate(() => document.getElementById('btn-view-mockup-studio').click());
     await expect(page.locator('#mockup-studio')).toBeVisible();
     await page.waitForTimeout(800);

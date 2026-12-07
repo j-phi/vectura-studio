@@ -23,9 +23,9 @@ describe('VectorEngine layer-management methods', () => {
   const buildEngine = () => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const a = engine.addLayer('lissajous');
-    const b = engine.addLayer('lissajous');
-    const c = engine.addLayer('lissajous');
+    const a = engine.addLayer('harmonograph');
+    const b = engine.addLayer('harmonograph');
+    const c = engine.addLayer('harmonograph');
     return { engine, a, b, c };
   };
 
