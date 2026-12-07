@@ -18,6 +18,7 @@ const HELPER = 'src/ui/download-blob.js';
 const ALLOW = {
   'src/core/algorithms/reaction-diffusion.js:434': 'revokes the Worker script URL once the Gray-Scott worker ends; not a download',
   'src/core/ink-heatmap.js:123': 'revokes the Worker script URL once the ink heatmap worker ends; not a download',
+  'src/ui/shell/algorithm-picker-pane.js:202': 'revokes the picker pane preview image URLs when the pane closes; not a download',
 };
 
 const walk = (dir, out = []) => {

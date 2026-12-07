@@ -53,6 +53,9 @@ describe('Reduced-motion compliance', () => {
     'sp-hfx-glare': ['.sp-hfx-glare::before, .sp-hfx-glare.go::before { animation: none', 'reduce'],
     // Help > About retro credits roll (reduced motion: the credits hold still).
     'about-retro-roll': ['.about-retro-roll { animation: none', 'reduce'],
+    // Start-from-algorithm picker pane open (reduced motion: the pane and scrim appear without animation).
+    'algo-pane-in': ['.algo-picker.is-open .algo-pane, .algo-picker.is-open .algo-scrim { animation: none', 'reduce'],
+    'algo-scrim-in': ['.algo-picker.is-open .algo-pane, .algo-picker.is-open .algo-scrim { animation: none', 'reduce'],
   };
 
   test('motion.css declares a prefers-reduced-motion: reduce block', () => {

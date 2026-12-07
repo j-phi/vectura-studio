@@ -6,7 +6,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
-### Wave Interference merged into Topo (v1.5.88)
+### Wave Interference merged into Topo (v1.5.89)
 
 #### Added
 - **Topo.** Level Spread and Level Offset choose which part of the field the contour levels cover (100 % and 0 draw as before). Clip Shape Circle with a Clip Radius cuts the contours to a disc about the page centre.
@@ -25,6 +25,17 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 #### Removed
 - **Pendula and Lissajous algorithms.** Format version 7 converts them on open: a Pendula layer becomes a Harmonograph layer with the same values; a Lissajous layer becomes a two-pendulum Harmonograph sized to the document paper. Saved user presets of both types convert when they load. Parity tests compare every converted preset with the old output (largest gap 0.21 mm).
+
+### Algorithm picker pane (v1.5.88)
+
+#### Changed
+- **Start from algorithm.** The button on the empty-sheet card now opens a near-full-window picker instead of a small dropdown. It has a search field, All / 2D / 3D / Image tabs with live counts, a Tags popover (Intent and Traits chips with live counts, OR within a group, AND across groups) and removable tag chips. A Recently used row heads the grid, then one tile grid per category (5 columns, 7 when the preview rail is collapsed). Each tile shows the algorithm's own icon and colour (the same palette as the Add Layer menu, read each time the pane opens), a real render of its default preset, and up to two tags.
+- **Preview rail.** Click a tile to preview, double-click or Start to add the layer. The rail shows a large preview, the real description, a "Good for" line, all tags and up to three Starter looks. Starter looks are real saved presets: a click adds the layer from that preset, in one undo step. Collapse the rail (Preview button or the strip) and one click starts. Under 1000 px wide the rail starts collapsed. Esc closes the Tags popover first, then the pane, and focus returns to the card button.
+- **Add path.** Add Layer > Algorithm Layer and the pane share one function, `ui.addAlgorithmLayer(type, { presetId })`.
+
+#### Added
+- **Config.** `src/config/algorithm-tags.js`: one intent and one or two traits plus a "Good for" line for every visible algorithm. A unit test fails when a new algorithm is left untagged. `SETTINGS.recentAlgorithms` (max 5) keeps the Recently used row.
+- **Tests.** Unit tests for tags, filtering, starter looks and live colours. The `start-from-algorithm` e2e spec now drives the pane, including geometry checks for the centred Preview label and Start button text.
 
 ### Iso Voxel Randomize run 8 slowness
 
