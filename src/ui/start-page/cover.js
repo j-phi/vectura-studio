@@ -132,6 +132,29 @@
     const FALLBACK_TYPE = { id: 'grotesk', css: '"Space Grotesk", system-ui, sans-serif', weight: 700, kern: true, scale: 100 };
     const coverType = () => (Vectura.START_PAGE && Vectura.START_PAGE.coverType ? Vectura.START_PAGE.coverType(ctx.prefs()) : FALLBACK_TYPE);
     const applyFont = (el) => { const t = coverType(); el.style.fontFamily = t.css; el.style.fontWeight = String(t.weight); };
+    // A web face (the Type tool's catalog) loads once, before the word is measured; a slow or failed load falls back to the
+    // group's system face after FACE_WAIT_MS so the cover never stalls. Faces already in the page (Space Grotesk, JetBrains
+    // Mono, system faces) have no slug and resolve at once.
+    const FACE_WAIT_MS = 4000;
+    const faces = new Map();
+    const loadFace = () => {
+      const t = coverType();
+      const url = Vectura.START_PAGE && Vectura.START_PAGE.coverFontUrl ? Vectura.START_PAGE.coverFontUrl(t) : '';
+      if (!url || !t.family) return Promise.resolve();
+      const doc = G.document;
+      if (!faces.has(url)) {
+        let p = Promise.resolve();
+        try {
+          if (typeof G.FontFace === 'function' && doc.fonts) {
+            const face = new G.FontFace(t.family, `url(${url}) format("woff2")`, { weight: String(t.weight), style: 'normal', display: 'swap' });
+            doc.fonts.add(face);
+            p = face.load().then(() => {}, () => { faces.delete(url); });
+          }
+        } catch (_) { /* the fallback face stands in */ }
+        faces.set(url, p);
+      }
+      return Promise.race([faces.get(url), new Promise((r) => setTimeout(r, FACE_WAIT_MS))]);
+    };
     const TRACK = -0.045;
     const KERN = { Ve: -0.075, ur: -0.065 };
     const gapEm = (prev, ch) => (prev && prev.trim() ? TRACK + (coverType().kern ? (KERN[prev + ch] || 0) : 0) : 0);
@@ -271,6 +294,7 @@
       wrap.addEventListener('focusin', over);
       wrap.addEventListener('pointerleave', hideKey);
       wrap.addEventListener('focusout', (e) => { if (!wrap.contains(e.relatedTarget)) hideKey(); });
+      await loadFace();
       try { if (G.document.fonts && G.document.fonts.ready) await G.document.fonts.ready; } catch (_) { /* noop */ }
       if (my !== gen) return;
       fitMosaic();
@@ -313,6 +337,7 @@
       cap.querySelector('.sp-sw2').style.setProperty('--p', cw.paper); cap.querySelector('.sp-sw2').style.setProperty('--i', cw.ink);
       const open = () => ctx.onOpen(art, tiles[0].cw);
       onOpenClick(el, open); // a native button: Enter and Space fire click
+      await loadFace();
       try { if (G.document.fonts && G.document.fonts.ready) await G.document.fonts.ready; } catch (_) { /* noop */ }
       if (my !== gen) return;
       const ink = Ink();
