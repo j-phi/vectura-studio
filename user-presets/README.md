@@ -17,8 +17,6 @@ Each subfolder name must **exactly** match the layer `type` field inside the `.v
 | Grid | `grid` |
 | Harmonograph | `harmonograph` |
 | Hyphae | `hyphae` |
-| Lissajous | `lissajous` |
-| Pendula | `pendula` |
 | Phylla | `phylla` |
 | Rainfall | `rainfall` |
 | Rings | `rings` |

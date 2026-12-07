@@ -41,7 +41,20 @@ const PRECISION = 3;
 //   - a parametric/marker algorithm (rings, shapePack)
 const SCENARIOS = [
   { id: 'flowfield', type: 'flowfield', seed: 101, overrides: { density: 40, maxSteps: 30, stepLen: 5, octaves: 2 } },
-  { id: 'lissajous', type: 'lissajous', seed: 202, overrides: { freqX: 4.6, freqY: 7.2, phase: 1.1, resolution: 90 } },
+  // A two-pendulum harmonograph (one pendulum per axis) draws a two-frequency figure.
+  {
+    id: 'harmonograph-figure',
+    type: 'harmonograph',
+    seed: 202,
+    overrides: {
+      pendulums: [
+        { id: 'pend-1', enabled: true, ampX: 84, ampY: 0, phaseX: 63, phaseY: 0, freq: 4.6, micro: 0, damp: 0.0075 },
+        { id: 'pend-2', enabled: true, ampX: 0, ampY: 84, phaseX: 0, phaseY: 0, freq: 7.2, micro: 0, damp: 0.0075 },
+      ],
+      duration: 30,
+      samples: 600,
+    },
+  },
   { id: 'spiral', type: 'spiral', seed: 303, overrides: {} },
   { id: 'rings', type: 'rings', seed: 404, overrides: {} },
   { id: 'harmonograph', type: 'harmonograph', seed: 505, overrides: {} },

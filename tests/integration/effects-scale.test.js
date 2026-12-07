@@ -17,7 +17,7 @@ describe('Scale effects (spec 8 behavior 26, D13)', () => {
   const fx = (id, i = 0) => engine.getLayerById(id).effects[i];
 
   test('200% -> Ripple amplitude 6 (capped), wavelength 18, toast reports the cap, undo restores', () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     Ops.addEffect(engine, [id], 'ripple', {});
     // The default amplitude (config) is below the cap at 200%; pin one that hits it.
     fx(id).params.amplitude = 3.2;
@@ -33,7 +33,7 @@ describe('Scale effects (spec 8 behavior 26, D13)', () => {
   });
 
   test('noise zoom is divided and amplitude multiplied', () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     Ops.addEffect(engine, [id], 'noise', {});
     const n0 = fx(id).params.noises[0];
     cmds.run('scale', { ownerIds: [id], percent: 200 });
@@ -43,7 +43,7 @@ describe('Scale effects (spec 8 behavior 26, D13)', () => {
   });
 
   test('without a percent the dialog opens; typing 150 and Enter scales; Esc cancels', async () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     Ops.addEffect(engine, [id], 'jitter', {});
     const a0 = fx(id).params.amount;
     const r = cmds.run('scale', { ownerIds: [id] });
@@ -62,7 +62,7 @@ describe('Scale effects (spec 8 behavior 26, D13)', () => {
   });
 
   test('Transform option: off keeps absolute effect size on resize; on leaves params alone', () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     Ops.addEffect(engine, [id], 'ripple', {});
     const layer = engine.getLayerById(id);
     const renderer = app.renderer;
@@ -80,7 +80,7 @@ describe('Scale effects (spec 8 behavior 26, D13)', () => {
   });
 
   test('editEnvelope is one undo entry per gesture; legacy probe-marker mutators still work', () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     Ops.addEffect(engine, [id], 'ripple', {});
     const eid = fx(id).id;
     const h0 = app.history.length;

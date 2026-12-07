@@ -1,5 +1,5 @@
 /**
- * Deep-audit fixC: attractor integrator (F3/F10), Lissajous sampling (F2/F26),
+ * Deep-audit fixC: attractor integrator (F3/F10), Harmonograph sampling (F2/F26),
  * Harmonograph dash budget (F4), Flowfield min steps (F7/F26), new-layer
  * curve defaults (F20/F21). The HASH block proves unchanged output for every
  * saved-document case the fixes must not touch.
@@ -20,7 +20,7 @@ const BASE_HASHES = {
   "spirograph": "29da2ec11f921d2dfa6916fb78b36074c8167afa2086e7e7f1f5f3498cac1406",
   "harmoLine": "8e45dc3e1ce2a83c53d839ceb187a9fd97786188d7be405258071ecd41930f2b",
   "harmoDashed": "eadd5792e99149365c861f3790e4de48883c0c01bddd6e231bae8496b75251b8",
-  "pendulaDashed": "ceb45c66ebba23c614318859b8f2a7c074fcc032fc2669478642e32b8aa8142f"
+  "pendulaDefaultDashed": "ceb45c66ebba23c614318859b8f2a7c074fcc032fc2669478642e32b8aa8142f"
 };
 
 describe('fixC algorithm math', () => {
@@ -58,7 +58,15 @@ describe('fixC algorithm math', () => {
       flowfieldDefault: ['flowfield', {}], flowfieldMinSteps: ['flowfield', { minSteps: 20, maxSteps: 60 }],
       hyphae: ['hyphae', {}], spirograph: ['spirograph', {}],
       harmoLine: ['harmonograph', {}], harmoDashed: ['harmonograph', { renderMode: 'dashed' }],
-      pendulaDashed: ['pendula', { renderMode: 'dashed', widthMultiplier: 2 }],
+      // The retired Pendula factory defaults (its own two pendulums) on the harmonograph generator: the saved
+      // Pendula documents migrate to exactly these params, so their dashed output must stay byte-identical.
+      pendulaDefaultDashed: ['harmonograph', {
+        renderMode: 'dashed', widthMultiplier: 2,
+        pendulums: [
+          { id: 'pend-1', enabled: true, ampX: 100, ampY: 100, phaseX: 90, phaseY: 0, damp: 0.0008, freq: 2, micro: 0 },
+          { id: 'pend-2', enabled: true, ampX: 40, ampY: 40, phaseX: 0, phaseY: 90, damp: 0.0008, freq: 3, micro: 0 },
+        ],
+      }],
     };
     Object.entries(cases).forEach(([name, [type, ov]]) => {
       test(name, () => {
@@ -98,23 +106,27 @@ describe('fixC algorithm math', () => {
     });
   });
 
-  describe('lissajous (F2, F26)', () => {
-    test('default curve is sampled smoothly (no big facets)', () => {
-      const path = gen('lissajous')[0];
+  describe('harmonograph sampling (F2, F26)', () => {
+    // A two-frequency figure is a two-pendulum harmonograph (one pendulum per axis). The Lissajous-only
+    // per-cycle sampling floor (Resolution) is gone with that algorithm; Samples is now explicit.
+    const twoPendulumFigure = (samples, duration = 10) => ({
+      pendulums: [
+        { id: 'pend-1', enabled: true, ampX: 84, ampY: 0, phaseX: 86, phaseY: 0, freq: 3, micro: 0, damp: 0.002 },
+        { id: 'pend-2', enabled: true, ampX: 0, ampY: 84, phaseX: 0, phaseY: 0, freq: 2, micro: 0, damp: 0.002 },
+      ],
+      duration,
+      samples,
+    });
+    test('a densely sampled figure has no big facets', () => {
+      const path = gen('harmonograph', twoPendulumFigure(6000))[0];
       expect(path.length).toBeGreaterThan(2000);
       expect(maxTurnDeg(path)).toBeLessThan(12);
     });
-    test('low resolution still samples at least 24 points per cycle', () => {
-      const path = gen('lissajous', { resolution: 50 })[0];
-      expect(maxTurnDeg(path)).toBeLessThan(13);
-    });
-    test('Truncate 100 emits no zero-point path', () => {
-      ['truncateStart', 'truncateEnd'].forEach((key) => {
-        const out = gen('lissajous', { [key]: 100 });
-        expect(out.every((path) => path.length >= 2)).toBe(true);
+    test('Plot Start 100, Plot End 0 and both together emit no zero-point path', () => {
+      [{ plotStart: 100 }, { plotEnd: 0 }, { plotStart: 100, plotEnd: 0 }].forEach((range) => {
+        const out = gen('harmonograph', { ...twoPendulumFigure(1200), ...range });
+        expect(out.every((path) => path.length >= 2), JSON.stringify(range)).toBe(true);
       });
-      const both = gen('lissajous', { truncateStart: 100, truncateEnd: 100 });
-      expect(both.every((path) => path.length >= 2)).toBe(true);
     });
   });
 
@@ -127,10 +139,6 @@ describe('fixC algorithm math', () => {
       expect(paths.length).toBeLessThanOrEqual(30000);
       expect(paths.length).toBeGreaterThan(1000);
       expect(Date.now() - t0).toBeLessThan(2500);
-    });
-    test('pendula shares the budget', () => {
-      const paths = gen('pendula', { renderMode: 'dashed', widthMultiplier: 6, thickeningMode: 'sinusoidal', dashLength: 0.5, dashGap: 0, duration: 120 });
-      expect(paths.length).toBeLessThanOrEqual(30000);
     });
   });
 

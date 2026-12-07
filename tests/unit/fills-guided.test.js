@@ -374,7 +374,7 @@ describe('Guided fill follows its guide layer through the engine (review check)'
   test('moving or restyling the guide layer regenerates the host layer fill', () => {
     const engine = new V.VectorEngine();
     runtime.window.app = { engine }; V.app = { engine };
-    const gid = engine.addLayer('lissajous'); const hid = engine.addLayer('shape');
+    const gid = engine.addLayer('harmonograph'); const hid = engine.addLayer('shape');
     const guide = engine.layers.find((l) => l.id === gid); const host = engine.layers.find((l) => l.id === hid);
     engine.generate(gid); engine.generate(hid);
     const poly = rect(20, 20, 160, 130);

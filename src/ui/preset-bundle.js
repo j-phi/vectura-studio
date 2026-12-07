@@ -88,9 +88,16 @@
     if (!isValidBundle(bundle)) return null;
     let imported = 0;
     const systems = [];
-    for (const system of Object.keys(bundle.presets)) {
-      const incoming = Array.isArray(bundle.presets[system]) ? bundle.presets[system] : [];
+    for (const rawSystem of Object.keys(bundle.presets)) {
+      let system = rawSystem;
+      let incoming = Array.isArray(bundle.presets[rawSystem]) ? bundle.presets[rawSystem] : [];
       if (!incoming.length) continue;
+      // Pendula and Lissajous presets become Harmonograph presets (HarmonographMigrations).
+      const hm = Vectura.HarmonographMigrations;
+      if (hm && hm.LEGACY_TYPES && hm.LEGACY_TYPES[rawSystem]) {
+        incoming = incoming.map((entry) => hm.migrateUserPresetEntry(rawSystem, entry));
+        system = hm.LEGACY_TYPES[rawSystem];
+      }
       const key = PREFIX + system;
       let next;
       if (mode === 'replace') {
@@ -103,7 +110,7 @@
       }
       try { localStorage.setItem(key, JSON.stringify(next)); } catch (_) { /* quota */ }
       imported += incoming.length;
-      systems.push(system);
+      if (!systems.includes(system)) systems.push(system);
     }
     // Squiggle Spiral was merged into Spiral: move any imported squiggleSpiral presets across.
     const mig = Vectura.SpiralMigrations;

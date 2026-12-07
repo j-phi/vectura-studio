@@ -14,7 +14,7 @@ describe('VectorEngine export/import origin round-trip', () => {
   test('exportState includes a cloned origin per layer', () => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.getLayerById(id);
     layer.origin = { x: 50, y: -25 };
 
@@ -31,7 +31,7 @@ describe('VectorEngine export/import origin round-trip', () => {
   test('importState restores origin to a fresh clone', () => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.getLayerById(id);
     layer.origin = { x: 50, y: -25 };
 
@@ -52,7 +52,7 @@ describe('VectorEngine export/import origin round-trip', () => {
   test('importState defaults origin to {x:0, y:0} when payload omits it', () => {
     const { VectorEngine } = runtime.window.Vectura;
     const engine = new VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
 
     const state = engine.exportState();
     state.layers.forEach((entry) => {

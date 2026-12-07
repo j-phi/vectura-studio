@@ -29,7 +29,7 @@ describe('Effects tab (left pane)', () => {
   afterEach(() => { app.ui.effects.dispose && app.ui.effects.dispose(); runtime.cleanup(); });
 
   it('shows Algorithm | Effects (N) for an algorithm layer and keeps the Algorithm tab enabled', () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     const tabs = doc.getElementById('left-tabs');
     expect(tabs.hidden).toBe(false);
@@ -41,7 +41,7 @@ describe('Effects tab (left pane)', () => {
   });
 
   it('opens a group on Effects with the Algorithm tab disabled', () => {
-    const a = engine.addLayer('lissajous');
+    const a = engine.addLayer('harmonograph');
     const b = engine.addLayer('rings');
     app.renderer.setSelection([a, b], b);
     app.ui.groupSelection();
@@ -77,7 +77,7 @@ describe('Effects tab (left pane)', () => {
   });
 
   it('adds through the + Add effect menu and mounts the schema controls', async () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     doc.getElementById('fx-tab-effects').click();
     doc.querySelector('#left-section-effects .vx-stack-add').click();
@@ -95,7 +95,7 @@ describe('Effects tab (left pane)', () => {
   });
 
   it('Change type within a category carries params; across categories resets in one undo step', async () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     app.ui.effects.run('add', { ownerIds: [id], type: 'ripple' });
     await wait();
@@ -110,7 +110,7 @@ describe('Effects tab (left pane)', () => {
   });
 
   it('a strength drag is one undo step and the type picker opens from Change type', async () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     app.ui.effects.run('add', { ownerIds: [id], type: 'ripple' });
     await wait();
@@ -128,7 +128,7 @@ describe('Effects tab (left pane)', () => {
   });
 
   it('Alt+ArrowDown reorders and keeps focus; Backspace deletes; neither reaches the nudge', async () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     ['ripple', 'twist', 'jitter'].forEach((t) => app.ui.effects.run('add', { ownerIds: [id], type: t }));
     await wait();
@@ -151,7 +151,7 @@ describe('Effects tab (left pane)', () => {
   });
 
   it('shows the master-off banner and Show restores the effects', async () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     app.ui.effects.run('add', { ownerIds: [id], type: 'ripple' });
     app.ui.effects.run('toggle-master', { ownerIds: [id], on: false });
@@ -164,7 +164,7 @@ describe('Effects tab (left pane)', () => {
   });
 
   it('keeps effects when the algorithm type changes (they live on the layer, not in params)', () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     app.ui.effects.run('add', { ownerIds: [id], type: 'ripple' });
     const layer = engine.getActiveLayer();

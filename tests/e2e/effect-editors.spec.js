@@ -7,7 +7,7 @@ const boot = async (page, type) => {
   await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.ui.effects && window.app.engine));
   const ids = await page.evaluate((t) => {
     const a = window.app;
-    const id = a.engine.addLayer('lissajous');
+    const id = a.engine.addLayer('harmonograph');
     a.engine.activeLayerId = id;
     a.renderer.setSelection([id], id);
     a.ui.renderLayers();

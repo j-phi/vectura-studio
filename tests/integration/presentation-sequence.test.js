@@ -25,7 +25,7 @@ describe('Snapshot sequence in the app', () => {
     P = window.Vectura.UI.Presentation;
     ctl = P.init(app);
     await wait(60);
-    layerId = app.engine.addLayer('lissajous');
+    layerId = app.engine.addLayer('harmonograph');
     // Building the panel for a new layer fills its per-algorithm param cache; settle that first so "before" is what a user would have.
     app.applyState(app.captureState());
     const l = layer();

@@ -1,7 +1,7 @@
 /**
  * B9 — Spirograph fill tests.
  *
- * Single parametric curve (Lissajous / hypotrochoid family).
+ * Single parametric curve (hypotrochoid family).
  *   - renders for a 100×100 square at defaults
  *   - more spiroTurns → more vertices on the curve
  *   - output shape contract

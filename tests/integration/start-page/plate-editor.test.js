@@ -30,7 +30,7 @@ const load = () => {
   return window.Vectura;
 };
 
-const svg = fixture('lissajous-trefoil.svg');
+const svg = fixture('trefoil.svg');
 const ART = { id: 'w1', name: 'riverbed-rorschach.vectura', algorithm: 'Flowfield · Mirror', collection: 'Studies', svg,
   ownColors: { paper: '#f4efe4', ink: '#1d3a8a', penName: 'Triplus Blue', paperName: 'Cotton rag' } };
 const SPECS = [['Paper', 'A3 · 297 × 420 mm'], ['Pen', 'Triplus 0.3 Burnt Sienna'], ['Stock', 'Cotton rag · buff'],

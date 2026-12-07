@@ -51,7 +51,7 @@ describe('Send to Plotter helper actions (Frame, Scale check, Test swatch)', () 
     window.app = app;
     STP = window.Vectura.UI.Modals.SendToPlotter;
     STP.simOptions = { bannerDelayMs: 10, speed: 4000 };
-    app.engine.addLayer('lissajous');
+    app.engine.addLayer('harmonograph');
     app.render?.();
     click('#btn-send-to-plotter');
     panel = STP.getPanel();

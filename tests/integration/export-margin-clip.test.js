@@ -107,7 +107,7 @@ describe('margin-clipped export', () => {
   }, 60000);
 
   test('a curves layer margin-cropped exports its smooth curve, not the raw control polyline (F2 export)', () => {
-    const layer = setup('lissajous', { curves: true });
+    const layer = setup('harmonograph', { curves: true });
     const SETTINGS = window.Vectura.SETTINGS;
     const svg = build();
     const d = ds(svg);

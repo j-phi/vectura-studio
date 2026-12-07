@@ -2,7 +2,7 @@
 /**
  * Regenerates src/config/user-presets.js — the SINGLE source of truth for the
  * preset library — from .vectura files placed in any per-algorithm subdirectory
- * of user-presets/ (e.g. user-presets/pendula/, user-presets/flowfield/, …).
+ * of user-presets/ (e.g. user-presets/flowfield/, …).
  * The reserved user-presets/wallpaper/ directory is skipped — wallpaper recipes
  * are bundled by build-user-wallpaper-recipes.js.
  *

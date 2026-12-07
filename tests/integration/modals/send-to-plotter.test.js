@@ -37,12 +37,12 @@ describe('Send to Plotter panel', () => {
     window.app = app;
     STP = window.Vectura.UI.Modals.SendToPlotter;
     STP.simOptions = { bannerDelayMs: 10, speed: 4000 };
-    // Lissajous resolution is samples per cycle now (the default doc is ~8000 points). The simulator
+    // The default harmonograph document is thousands of points. The simulator
     // pays a timer tick per block, so keep the plotted document a few hundred points: this test is
     // about plotting to completion, not the density of the curve.
-    const lissId = app.engine.addLayer('lissajous');
-    Object.assign(app.engine.layers.find((l) => l.id === lissId).params, { resolution: 60, damping: 0.1 });
-    app.engine.generate(lissId);
+    const hId = app.engine.addLayer('harmonograph');
+    Object.assign(app.engine.layers.find((l) => l.id === hId).params, { samples: 400 });
+    app.engine.generate(hId);
     app.render?.();
   });
 

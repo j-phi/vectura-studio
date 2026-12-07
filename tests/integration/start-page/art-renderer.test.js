@@ -81,7 +81,7 @@ describe('StartPageArtRenderer', () => {
 
   test('leaves SETTINGS, the live engine and NOISE_IMAGES untouched when a render succeeds', async () => {
     const live = new V.VectorEngine();
-    live.addLayer('lissajous');
+    live.addLayer('harmonograph');
     const liveBefore = JSON.stringify(live.exportState());
     const settingsBefore = liveState();
     const imagesBefore = V.NOISE_IMAGES;
@@ -89,7 +89,7 @@ describe('StartPageArtRenderer', () => {
     const doc = makeDoc();
     doc.images = { 'noise-test-1': { width: 1, height: 1, data: [0, 0, 0, 255] } };
     await R.renderDocument(doc);
-    await R.renderPreset(V.PRESETS.find((p) => p.id === 'lissajous-star'));
+    await R.renderPreset(V.PRESETS.find((p) => p.id === 'harmonograph-lissajous-star'));
     expect(liveState()).toBe(settingsBefore);
     expect(JSON.stringify(live.exportState())).toBe(liveBefore);
     expect(live.layers).toHaveLength(1);
@@ -110,7 +110,7 @@ describe('StartPageArtRenderer', () => {
     await expect(R.renderPreset({ id: 'x' })).rejects.toThrow(/preset/);
     expect(liveState()).toBe(settingsBefore);
     // The queue survives a failure: the next render still works.
-    const ok = await R.renderPreset(V.PRESETS.find((p) => p.id === 'lissajous-star'));
+    const ok = await R.renderPreset(V.PRESETS.find((p) => p.id === 'harmonograph-lissajous-star'));
     expect(ok.svg).toContain('<path');
   });
 
@@ -124,7 +124,7 @@ describe('StartPageArtRenderer', () => {
       constructor() { super(); active += 1; maxActive = Math.max(maxActive, active); Promise.resolve().then(() => { active -= 1; }); }
     };
     try {
-      const ids = ['lissajous-star', 'lissajous-clover', 'lissajous-trefoil'];
+      const ids = ['harmonograph-lissajous-star', 'harmonograph-clover', 'harmonograph-trefoil'];
       const outs = await Promise.all(ids.map((id) => R.renderPreset(V.PRESETS.find((p) => p.id === id))));
       expect(outs).toHaveLength(3);
       expect(calls).toHaveLength(3);

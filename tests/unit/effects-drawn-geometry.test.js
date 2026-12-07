@@ -1,6 +1,6 @@
 /**
  * Layer Effects must displace what the layer DRAWS (regression: ripple on the stock
- * Lissajous displaced the raw sample chords, so the drawn result was a serrated
+ * Harmonograph displaced the raw sample chords, so the drawn result was a serrated
  * mess ~1.3x the plain layer instead of a gently rippled copy of it).
  *
  * Invariant for a pure displacement of at most `A` mm: every point of the drawn
@@ -65,10 +65,10 @@ describe('effects displace the drawn geometry', () => {
   };
 
   const cases = [
-    ['lissajous', true, { type: 'ripple', params: { amplitude: 1, wavelength: 9, direction: 'radial' } }, 1],
-    ['lissajous', true, { type: 'ripple', params: { amplitude: 3.2, wavelength: 9, direction: 'radial' } }, 3.2],
-    ['lissajous', false, { type: 'ripple', params: { amplitude: 1, wavelength: 9, direction: 'radial' } }, 1],
-    ['lissajous', true, { type: 'jitter', params: { amount: 0.8 } }, 0.8],
+    ['harmonograph', true, { type: 'ripple', params: { amplitude: 1, wavelength: 9, direction: 'radial' } }, 1],
+    ['harmonograph', true, { type: 'ripple', params: { amplitude: 3.2, wavelength: 9, direction: 'radial' } }, 3.2],
+    ['harmonograph', false, { type: 'ripple', params: { amplitude: 1, wavelength: 9, direction: 'radial' } }, 1],
+    ['harmonograph', true, { type: 'jitter', params: { amount: 0.8 } }, 0.8],
     ['spirograph', true, { type: 'ripple', params: { amplitude: 1.5, wavelength: 8, direction: 'radial' } }, 1.5],
     ['flowfield', true, { type: 'ripple', params: { amplitude: 1, wavelength: 6, direction: 'x' } }, 1],
   ];

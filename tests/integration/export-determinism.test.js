@@ -25,15 +25,15 @@ describe('Engine -> SVG determinism', () => {
       truncate: true,
     };
 
-    const paramsA = clone(ALGO_DEFAULTS.lissajous);
-    const paramsB = clone(ALGO_DEFAULTS.lissajous);
+    const paramsA = clone(ALGO_DEFAULTS.harmonograph);
+    const paramsB = clone(ALGO_DEFAULTS.harmonograph);
     paramsA.seed = 1212;
     paramsB.seed = 1212;
-    paramsA.resolution = 420;
-    paramsB.resolution = 420;
+    paramsA.samples = 420;
+    paramsB.samples = 420;
 
-    const outA = Algorithms.lissajous.generate(paramsA, new SeededRNG(1212), new SimpleNoise(1212), bounds);
-    const outB = Algorithms.lissajous.generate(paramsB, new SeededRNG(1212), new SimpleNoise(1212), bounds);
+    const outA = Algorithms.harmonograph.generate(paramsA, new SeededRNG(1212), new SimpleNoise(1212), bounds);
+    const outB = Algorithms.harmonograph.generate(paramsB, new SeededRNG(1212), new SimpleNoise(1212), bounds);
 
     const svgA = pathsToSvg({ width: bounds.width, height: bounds.height, paths: outA, precision: 3 });
     const svgB = pathsToSvg({ width: bounds.width, height: bounds.height, paths: outB, precision: 3 });

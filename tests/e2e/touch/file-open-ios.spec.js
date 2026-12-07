@@ -39,7 +39,7 @@ test('File > Open takes a .vectura through the picker and loads it', async ({ pa
   const fixture = await page.evaluate(() => {
     const a = window.app;
     a.engine.addLayer('wavetable');
-    a.engine.addLayer('lissajous');
+    a.engine.addLayer('harmonograph');
     return JSON.stringify({ type: 'vectura', version: 'x', state: a.captureState(), images: {} });
   });
   const expected = JSON.parse(fixture).state.engine.layers.map((l) => l.type);

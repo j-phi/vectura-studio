@@ -29,7 +29,7 @@ describe('Wave 2 effects B: Roughen, Line filter, Image overlay', () => {
   });
 
   test.each(NEW_TYPES)('%s adds from the command layer, shows in the Effects list and changes the geometry', async (type) => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     const before = JSON.stringify(engine.getLayerById(id).paths.map((p) => p.length));
     const beforeCount = engine.getLayerById(id).paths.length;
@@ -54,7 +54,7 @@ describe('Wave 2 effects B: Roughen, Line filter, Image overlay', () => {
   });
 
   test('bypassing the effect restores the original geometry', () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     const before = JSON.stringify(engine.getLayerById(id).paths);
     cmds.run('add', { ownerIds: [id], type: 'roughen' });
@@ -80,7 +80,7 @@ describe('Wave 2 effects B: Roughen, Line filter, Image overlay', () => {
 
   test.each(NEW_TYPES)('%s has a bespoke editor and every schema key is reachable', async (type) => {
     expect(V.UI.EffectEditors.has(type)).toBe(true);
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     cmds.run('add', { ownerIds: [id], type });
     const e = engine.getLayerById(id).effects.slice(-1)[0];
@@ -96,7 +96,7 @@ describe('Wave 2 effects B: Roughen, Line filter, Image overlay', () => {
   });
 
   test('Image overlay shows the built-in picture block and Choose/Clear controls', async () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     cmds.run('add', { ownerIds: [id], type: 'imageoverlay' });
     const e = engine.getLayerById(id).effects.slice(-1)[0];
@@ -111,7 +111,7 @@ describe('Wave 2 effects B: Roughen, Line filter, Image overlay', () => {
   });
 
   test('Roughen shows the Size unit beside the slider label and follows the unit toggle', async () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     cmds.run('add', { ownerIds: [id], type: 'roughen' });
     const e = engine.getLayerById(id).effects.slice(-1)[0];

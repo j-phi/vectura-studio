@@ -19,10 +19,19 @@ const SCENARIOS = [
     overrides: { density: 120, maxSteps: 40, stepLen: 4, octaves: 2 },
   },
   {
-    id: 'lissajous-canonical',
-    type: 'lissajous',
+    // A two-pendulum harmonograph (one pendulum per axis) draws a damped two-frequency figure.
+    id: 'harmonograph-figure-canonical',
+    type: 'harmonograph',
     seed: 202,
-    overrides: { freqX: 4.6, freqY: 7.2, phase: 1.1, resolution: 360, damping: 0.0012, scale: 0.9 },
+    overrides: {
+      pendulums: [
+        { id: 'pend-1', enabled: true, ampX: 84, ampY: 0, phaseX: 63, phaseY: 0, freq: 4.6, micro: 0, damp: 0.0075 },
+        { id: 'pend-2', enabled: true, ampX: 0, ampY: 84, phaseX: 0, phaseY: 0, freq: 7.2, micro: 0, damp: 0.0075 },
+      ],
+      duration: 30,
+      samples: 2400,
+      scale: 0.9,
+    },
   },
   {
     id: 'petalis-canonical',
@@ -417,7 +426,7 @@ const SCENARIOS = [
     },
   },
   // One canonical scene per algorithm that had no SVG golden (attractor, boids, grid,
-  // halftone, hyphae, image weave, pattern, pendula, phylla, SVG distort, topo). Sizes are
+  // halftone, hyphae, image weave, pattern, harmonograph, phylla, SVG distort, topo). Sizes are
   // kept small (each renders in a few ms, SVG under ~120 KB). Byte-identical on arm64 and
   // x64 (checked in a linux/amd64 Node 20 container when they were added).
   { id: 'attractor-canonical', type: 'attractor', seed: 901, overrides: {} },
@@ -428,7 +437,7 @@ const SCENARIOS = [
   { id: 'hyphae-canonical', type: 'hyphae', seed: 905, overrides: { sources: 4, steps: 120 } },
   { id: 'image-weave-canonical', type: 'imageWeave', seed: 906, overrides: { lineCount: 20, detail: 16, frequency: 1200 } },
   { id: 'pattern-canonical', type: 'pattern', seed: 907, overrides: {} },
-  { id: 'pendula-canonical', type: 'pendula', seed: 908, overrides: {} },
+  { id: 'harmonograph-canonical', type: 'harmonograph', seed: 908, overrides: {} },
   { id: 'phylla-canonical', type: 'phylla', seed: 909, overrides: { count: 220 } },
   {
     id: 'svgdistort-canonical',

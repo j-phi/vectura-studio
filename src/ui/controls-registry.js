@@ -18,7 +18,6 @@
     petalis: PETALIS_PRESET_LIBRARY = [],
     terrain: TERRAIN_PRESET_LIBRARY = [],
     harmonograph: HARMONOGRAPH_PRESET_LIBRARY = [],
-    pendula: PENDULA_PRESET_LIBRARY = [],
   } = (window.Vectura && window.Vectura.PresetLibraries) || {};
 
   const PETALIS_PRESET_OPTIONS = [
@@ -39,13 +38,6 @@
     { value: 'custom', label: 'Custom' },
     ...(Array.isArray(HARMONOGRAPH_PRESET_LIBRARY)
       ? HARMONOGRAPH_PRESET_LIBRARY.map((preset) => ({ value: preset.id, label: preset.name }))
-      : []),
-  ];
-
-  const PENDULA_PRESET_OPTIONS = [
-    { value: 'custom', label: 'Custom' },
-    ...(Array.isArray(PENDULA_PRESET_LIBRARY)
-      ? PENDULA_PRESET_LIBRARY.map((preset) => ({ value: preset.id, label: preset.name }))
       : []),
   ];
 
@@ -406,17 +398,6 @@
       { id: 'minSteps', label: 'Minimum Steps', type: 'range', min: 2, max: 200, step: 2, randomMax: 30, infoKey: 'flowfield.minSteps' },
       { id: 'minLength', label: 'Minimum Length', type: 'range', min: 0, max: 200, step: 2, randomMax: 40, infoKey: 'flowfield.minLength' },
     ],
-    lissajous: [
-      { id: 'freqX', inlineGroup: 'pair-freqX-2', label: 'Freq X', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqX' },
-      { id: 'freqY', inlineGroup: 'pair-freqX-2', label: 'Freq Y', type: 'range', min: 0.5, max: 12, step: 0.1, infoKey: 'lissajous.freqY' },
-      { id: 'damping', label: 'Damping', type: 'range', min: 0, max: 0.01, step: 0.0001, infoKey: 'lissajous.damping' },
-      { id: 'phase', label: 'Phase', type: 'range', min: 0, max: 6.28, step: 0.1, displayMin: 0, displayMax: 360, displayStep: 1, displayUnit: '\u00b0', infoKey: 'lissajous.phase' },
-      { id: 'resolution', label: 'Resolution', type: 'range', min: 50, max: 800, step: 10, infoKey: 'lissajous.resolution' },
-      { id: 'scale', label: 'Scale', type: 'range', min: 0.2, max: 1.2, step: 0.05, infoKey: 'lissajous.scale' },
-      { id: 'truncateStart', inlineGroup: 'pair-truncateStart-3', label: 'Truncate Start', type: 'range', min: 0, max: 100, step: 1, infoKey: 'lissajous.truncateStart' },
-      { id: 'truncateEnd', inlineGroup: 'pair-truncateStart-3', label: 'Truncate End', type: 'range', min: 0, max: 100, step: 1, infoKey: 'lissajous.truncateEnd' },
-      { id: 'closeLines', label: 'Close Lines', type: 'checkbox', infoKey: 'lissajous.closeLines' },
-    ],
     harmonograph: [
       { type: 'section', label: 'Presets' },
       {
@@ -425,6 +406,17 @@
         type: 'select',
         options: HARMONOGRAPH_PRESET_OPTIONS,
         infoKey: 'harmonograph.preset',
+      },
+      { type: 'section', label: 'Machine' },
+      {
+        id: 'machineType',
+        label: 'Machine',
+        type: 'select',
+        options: [
+          { value: 'lateral', label: 'Lateral (damped)' },
+          { value: 'pintograph', label: 'Pintograph (perpetual)' },
+        ],
+        infoKey: 'harmonograph.machineType',
       },
       { type: 'section', label: 'Render' },
       {
@@ -442,6 +434,7 @@
       { id: 'samples', label: 'Samples', type: 'range', min: 400, max: 12000, step: 100, infoKey: 'harmonograph.samples' },
       { id: 'duration', label: 'Duration (s)', type: 'range', min: 5, max: 600, step: 1, infoKey: 'harmonograph.duration' },
       { id: 'scale', label: 'Scale', type: 'range', min: 0.2, max: 1.5, step: 0.05, infoKey: 'harmonograph.scale' },
+      { id: 'closeLines', label: 'Close Lines', type: 'checkbox', infoKey: 'harmonograph.closeLines' },
       {
         id: 'paperRotation',
         label: 'Paper Rotation (Hz)',
@@ -585,6 +578,8 @@
         showIf: (p) => ['dashed', 'points', 'segments'].includes(p.renderMode),
       },
       { type: 'pendulumList' },
+      { type: 'section', label: 'Motion' },
+      { type: 'harmonographMotion' },
       { type: 'harmonographPlotter' },
       { type: 'section', label: 'Pendulum Guides' },
       {
@@ -3767,43 +3762,6 @@
   ];
   CONTROL_DEFS.petalisDesigner = petalisDesignerControls;
 
-  // Pendula = the kinetic-harmonograph studio. Its control panel is the
-  // harmonograph panel (kept in lock-step by deriving from it here, not by
-  // duplicating ~190 lines) with two changes: the Preset selector lists the
-  // pendula library, and a Motion Rack (temporal LFOs) is grafted in right
-  // after the virtual-plotter widget. Motion stays pendula-only — harmonograph
-  // is intentionally left untouched.
-  CONTROL_DEFS.pendula = (CONTROL_DEFS.harmonograph || []).reduce((acc, def) => {
-    if (!def || typeof def !== 'object') { acc.push(def); return acc; }
-    const copy = { ...def };
-    if (copy.id === 'preset') copy.options = PENDULA_PRESET_OPTIONS;
-    if (typeof copy.infoKey === 'string') copy.infoKey = copy.infoKey.replace(/^harmonograph\./, 'pendula.');
-    if (copy.type === 'harmonographPlotter') {
-      // The Motion Rack sits ABOVE the Virtual Plotter for pendula — you shape
-      // the figure with LFOs, then the plotter below previews/plays it.
-      acc.push({ type: 'section', label: 'Motion' });
-      acc.push({ type: 'harmonographMotion' });
-      acc.push(copy);
-      return acc;
-    }
-    acc.push(copy);
-    if (copy.id === 'preset') {
-      // Machine type (pendula-only): Lateral = damped spiral-in; Pintograph =
-      // constant-velocity disks, damping forced to 0 for perpetual loops.
-      acc.push({ type: 'section', label: 'Machine' });
-      acc.push({
-        id: 'machineType',
-        label: 'Machine',
-        type: 'select',
-        options: [
-          { value: 'lateral', label: 'Lateral (damped)' },
-          { value: 'pintograph', label: 'Pintograph (perpetual)' },
-        ],
-        infoKey: 'pendula.machineType',
-      });
-    }
-    return acc;
-  }, []);
   /* w4-creative: creative-depth controls. addCreativeControls(type, defs, { after: '<control id>' })
      inserts after that control (or before the trailing noiseList / at the end when no anchor). */
   // eslint-disable-next-line no-unused-vars
@@ -4345,12 +4303,12 @@
   // Every remaining algorithm gets a "Presets" section + preset selector at the
   // top of its panel so the universal gallery (which intercepts any `preset`
   // control whose library is non-empty) can mount. Algorithms that already
-  // declare a preset control (harmonograph, petalis, terrain, pendula) are left
+  // declare a preset control (harmonograph, petalis, terrain) are left
   // untouched. Options are derived from the per-system library so the <select>
   // fallback (used only if the gallery component is missing) still lists them.
   const PRESET_CONTROL_SYSTEMS = [
     'rings', 'svgDistort', 'flowfield', 'boids', 'attractor', 'hyphae',
-    'lissajous', 'wavetable', 'topo', 'grid', 'rainfall', 'phylla',
+    'wavetable', 'topo', 'grid', 'rainfall', 'phylla',
     'spiral', 'shapePack', 'spirograph', 'spiralizer', 'polyhedron',
     'topoform', 'rasterPlane', 'text', 'halftone', 'imageWeave', 'imageTrace',
     'stitch', 'moire',

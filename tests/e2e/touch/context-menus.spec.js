@@ -58,7 +58,7 @@ const setup = async (page, { extra = 15, pane = true } = {}) => {
   await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.engine));
   const polyId = await page.evaluate((extra) => {
     const { engine, ui } = window.app;
-    const types = ['spiral', 'flowfield', 'lissajous', 'grid', 'rings'];
+    const types = ['spiral', 'flowfield', 'harmonograph', 'grid', 'rings'];
     for (let i = 0; i < extra; i += 1) engine.addLayer(types[i % types.length]);
     const id = engine.addLayer('polyhedron');
     // Keep the polyhedron near the top of the list (list is top = last layer).

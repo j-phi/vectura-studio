@@ -23,7 +23,7 @@ describe('EffectOverlays (canvas guides and handles)', () => {
     engine = app.engine;
     cmds = app.ui.effects;
     EO = window.Vectura.EffectOverlays;
-    layerId = engine.addLayer('lissajous');
+    layerId = engine.addLayer('harmonograph');
     engine.activeLayerId = layerId;
     app.renderer.setSelection([layerId], layerId);
     app.history = [];

@@ -503,7 +503,7 @@ const topAt = (page, x, y) => page.evaluate(({ x, y }) => {
 // Fixture: one layer, selected, so the context bar is populated. Returns the screen centre of its bbox.
 const addAndSelectLayer = (page) => page.evaluate(() => {
   const app = window.app;
-  const id = app.engine.addLayer('lissajous');
+  const id = app.engine.addLayer('harmonograph');
   const rn = app.renderer;
   rn.setSelection([id], id);
   rn.activeTool = 'select';

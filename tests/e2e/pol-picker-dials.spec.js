@@ -89,7 +89,7 @@ const turnDial = async (page, dial, [dx, dy] = [14, 0]) => {
 
 test('a pendulum Phase dial turns by mouse and commits one undoable value', async ({ page }) => {
   await boot(page);
-  const id = await addLayer(page, 'pendula');
+  const id = await addLayer(page, 'harmonograph');
   await page.evaluate(() => { document.querySelectorAll('.pendulum-advanced').forEach((d) => { d.open = true; }); });
   const dial = page.locator('#dynamic-controls .pendulum-card .mp-dial[data-dial-param="phaseX"]').first();
   const before = await param(page, id, 'l.params.pendulums[0].phaseX');

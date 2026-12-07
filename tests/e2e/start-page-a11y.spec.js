@@ -3,7 +3,7 @@ const { setColorMode } = require('./helpers/start-page');
 
 // Start Page accessibility (WCAG 2.1 AA): text contrast in all four Meridian/Classic skins, 2.5.8 target size at
 // 400 px, and the structural fixes from the P4 audit (action vs toggle semantics, per-item names, focus order, toasts).
-const TYPES = ['rings', 'topo', 'flowfield', 'rainfall', 'lissajous', 'wavetable', 'spiral'];
+const TYPES = ['rings', 'topo', 'flowfield', 'rainfall', 'harmonograph', 'wavetable', 'spiral'];
 const THEMES = ['dark', 'light', 'classic-dark', 'classic-light'];
 
 const boot = async (page) => {
@@ -180,7 +180,7 @@ test('semantics: dice is an action, Open buttons are named per item, toasts are 
   // the seeded works are named for their algorithm; example plates (beside them by default) carry their own titles
   const workNames = await page.evaluate(() => [...document.querySelectorAll('#sp-plates .sp-pl:not([data-example]) .spl-btn')].map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
   expect(workNames.length).toBeGreaterThan(3); // mounted work plates (Show 5 by default)
-  expect(workNames.every((n) => /Rings|Topo|Flow|Rain|Lissajous|Wave|Spiral/i.test(n))).toBe(true);
+  expect(workNames.every((n) => /Rings|Topo|Flow|Rain|Harmonograph|Wave|Spiral/i.test(n))).toBe(true);
   const picks = await page.evaluate(() => [...document.querySelectorAll('.sp-pick-btn')].map((b) => b.getAttribute('aria-label') || ''));
   expect(picks.length).toBeGreaterThan(1);
   expect(picks.every((n) => n.startsWith('Open'))).toBe(true);

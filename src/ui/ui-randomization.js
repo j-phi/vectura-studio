@@ -15,8 +15,6 @@
         this.applyPetalisRandomBias(layer.params);
       } else if (layer.type === 'rainfall') {
         this.applyRainfallRandomBias(layer.params);
-      } else if (layer.type === 'lissajous') {
-        this.applyLissajousRandomBias(layer.params);
       } else if (layer.type === 'pattern') {
         this.applyPatternRandomBias(layer.params);
       }
@@ -129,29 +127,5 @@
       }
     },
 
-    applyLissajousRandomBias(params) {
-      const interestingPairs = [
-        [3, 4],
-        [5, 7],
-        [7, 9],
-        [4, 9],
-        [2.5, 7.5],
-        [6, 11],
-        [3.5, 8.5],
-      ];
-      const pair = interestingPairs[Math.floor(Math.random() * interestingPairs.length)] || [3, 4];
-      const xJitter = (Math.random() - 0.5) * 1.4;
-      const yJitter = (Math.random() - 0.5) * 1.4;
-      params.freqX = clamp(pair[0] + xJitter, 0.5, 12);
-      params.freqY = clamp(pair[1] + yJitter, 0.5, 12);
-      if (Math.abs(params.freqX - params.freqY) < 0.6) {
-        params.freqY = clamp(params.freqY + 1.2, 0.5, 12);
-      }
-      params.resolution = Math.round(clamp(params.resolution ?? 320, 220, 800));
-      params.damping = clamp(params.damping ?? 0.002, 0.0002, 0.0058);
-      params.scale = clamp(params.scale ?? 0.8, 0.35, 1.15);
-      params.phase = clamp(params.phase ?? 0, 0, Math.PI * 2);
-      params.closeLines = Math.random() > 0.25;
-    },
   };
 })();

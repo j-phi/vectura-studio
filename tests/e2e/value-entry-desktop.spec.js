@@ -95,9 +95,9 @@ test('a mouse press-and-hold on a label opens no menu', async ({ page }) => {
   expect(await param(page, id, 'offsetX')).toBe(40);
 });
 
-test('pendula curve: dblclick adds a point, right-click removes one', async ({ page }) => {
+test('harmonograph curve: dblclick adds a point, right-click removes one', async ({ page }) => {
   const points = [{ x: 0, y: -1 }, { x: 0.25, y: 0 }, { x: 0.5, y: 1 }, { x: 0.75, y: 0 }, { x: 1, y: -1 }];
-  const { id } = await boot(page, 'pendula', {});
+  const { id } = await boot(page, 'harmonograph', {});
   await page.evaluate(({ id, points }) => {
     const layer = window.app.engine.getLayerById(id);
     layer.params.motion = { sources: [{ id: 'lfo-d', enabled: true, shape: 'drawn', syncMode: 'sync', rate: 1, depth: 1, phase: 0, polarity: 'bi', points }], edges: [] };

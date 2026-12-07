@@ -12,7 +12,7 @@ const boot = async (page, query = '?startPage=launch') => {
 // Preferences live in localStorage AND the vectura_prefs cookie; recents live in IndexedDB.
 const { resetStorage } = require('./helpers/start-page');
 
-const makeFixture = async (page, types = ['wavetable', 'lissajous']) => page.evaluate((list) => {
+const makeFixture = async (page, types = ['wavetable', 'harmonograph']) => page.evaluate((list) => {
   list.forEach((t) => window.app.engine.addLayer(t));
   return JSON.stringify({ type: 'vectura', version: 'x', state: window.app.captureState(), images: {} });
 }, types);

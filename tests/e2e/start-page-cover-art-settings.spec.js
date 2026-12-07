@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { resetStorage, openSettings, closeSettings, flush } = require('./helpers/start-page');
 
 // Settings > Cover > Cover art: pick the piece (your pieces or templates) and the colorway for every cover style.
-const TYPES = ['wavetable', 'lissajous', 'rings'];
+const TYPES = ['wavetable', 'harmonograph', 'rings'];
 const SHOTS = process.env.VECTURA_SHOTS_DIR || '';
 
 const boot = async (page) => {

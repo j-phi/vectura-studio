@@ -1,5 +1,5 @@
 /*
- * Animated "draw-on" SVG builder (Pendula studio, Phase 4).
+ * Animated "draw-on" SVG builder (Harmonograph studio, Phase 4).
  *
  * Produces a self-contained SVG where the artwork draws itself on a loop using
  * SMIL stroke-dashoffset animation — a shareable artifact that shows the pen

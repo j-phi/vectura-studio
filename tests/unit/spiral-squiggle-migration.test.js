@@ -19,7 +19,7 @@ describe('Squiggle Spiral -> Spiral migration', () => {
   });
 
   test('importState turns a v5 squiggleSpiral layer into a Spiral layer that renders', () => {
-    expect(V.VECTURA_FORMAT_VERSION).toBe(6);
+    expect(V.VECTURA_FORMAT_VERSION).toBeGreaterThanOrEqual(6);
     const e = new V.VectorEngine();
     const state = doc(5);
     const frozen = JSON.parse(JSON.stringify(state));
@@ -35,7 +35,7 @@ describe('Squiggle Spiral -> Spiral migration', () => {
     e.generate('l1');
     expect(layer.paths.length).toBeGreaterThan(0);
     expect(layer.paths[0].length).toBeGreaterThan(100);
-    expect(e.exportState().formatVersion).toBe(6);
+    expect(e.exportState().formatVersion).toBe(V.VECTURA_FORMAT_VERSION);
   });
 
   test('a v6 document is not migrated again and a Spiral layer is left alone', () => {

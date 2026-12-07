@@ -32,15 +32,15 @@ describe('PresetBundle', () => {
 
   it('exportAll collects user presets by system, omitting empty/unrelated keys', () => {
     set('rings', [{ id: 'user-rings-1', name: 'R1' }]);
-    set('lissajous', [{ id: 'user-lissajous-1', name: 'L1' }, { id: 'user-lissajous-2', name: 'L2' }]);
+    set('harmonograph', [{ id: 'user-harmonograph-1', name: 'L1' }, { id: 'user-harmonograph-2', name: 'L2' }]);
     set('grid', []); // empty → omitted
     win.localStorage.setItem('vectura.something.else', 'x'); // unrelated → ignored
 
     const bundle = B.exportAll();
     expect(bundle.schema).toBe('vectura-presets');
     expect(bundle.version).toBe(1);
-    expect(Object.keys(bundle.presets).sort()).toEqual(['lissajous', 'rings']);
-    expect(bundle.presets.lissajous).toHaveLength(2);
+    expect(Object.keys(bundle.presets).sort()).toEqual(['harmonograph', 'rings']);
+    expect(bundle.presets.harmonograph).toHaveLength(2);
     expect(B.countAll()).toBe(3);
   });
 

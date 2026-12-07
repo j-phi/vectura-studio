@@ -41,7 +41,7 @@ const texts = (over) => Object.assign({
   specs: [['Paper', 'A3 · 297 × 420 mm'], ['Pen', 'Triplus 0.3 Burnt Sienna'], ['Stock', 'Cotton rag · buff'], ['Plot time', '≈ 2 h 35 min']],
 }, over || {});
 const CW = { id: 'buff-sienna', ground: '#f6eac7', ink: '#9a3412', accent: '#0c4a6e', class: 'light' };
-const svg = fixture('lissajous-trefoil.svg');
+const svg = fixture('trefoil.svg');
 
 describe('StartPagePlateLayouts', () => {
   let L; let R; let V;
