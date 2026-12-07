@@ -46,7 +46,7 @@
     scaleTess: ['Geometric', ['Tiles', 'Curves'], 'Wave fans|Japanese motifs|Scale textures'],
     shapePack: ['Geometric', ['Tiles'], 'Bubble packs|Polygon mosaics|Dot scatter'],
     spiral: ['Harmonic', ['Noise-driven', 'Single line'], 'Vinyl grooves|Coils|Hypnotic swirls'],
-    spirograph: ['Harmonic', ['Curves'], 'Gear curves|Roulettes|Mandalas'], 'Wobbly spirals|Continuous lines|Textured coils'],
+    spirograph: ['Harmonic', ['Curves'], 'Gear curves|Roulettes|Mandalas'],
     stitch: ['Geometric', ['Curves'], 'String art|Curve weaving|Thread looks'],
     svgDistort: ['From image', ['Image input', 'Noise-driven'], 'Logo fills|Hatching shapes|Imported art'],
     topo: ['Organic', ['Contours', 'Noise-driven'], 'Contour maps|Landscapes|Layered ridges'],
