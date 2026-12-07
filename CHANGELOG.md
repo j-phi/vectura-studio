@@ -26,6 +26,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Removed
 - **Pendula and Lissajous algorithms.** Format version 7 converts them on open: a Pendula layer becomes a Harmonograph layer with the same values; a Lissajous layer becomes a two-pendulum Harmonograph sized to the document paper. Saved user presets of both types convert when they load. Parity tests compare every converted preset with the old output (largest gap 0.21 mm).
 
+### Randomize slowness under coverage (Reaction Diffusion)
+
+#### Fixed
+- **Reaction Diffusion.** A Randomize roll now keeps Resolution squared times Iterations under 6e7 cell updates. The roll range alone reached 2.4e8, which took 12 to 18 s of CPU on a coverage shard and failed the Randomize budget on main. The sliders still allow the full range. Defaults and presets do not change. A roll now takes about 0.5 s (2 s under coverage) at most.
+
 ### Touch info buttons
 
 #### Fixed
