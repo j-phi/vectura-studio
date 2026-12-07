@@ -335,7 +335,15 @@
       ? null
       : TJ.makeClip(clipShape, cx, cy, (clamp(num(p.clipSize, 90), 10, 150) / 100) * (Math.min(W, H) / 2), 0);
     // Drop is decided after the tile's variant is picked, so the tiles that stay keep their look.
-    const dropped = (c) => tileDrop > 0 && TJ.hash01(c.x, c.y, seed, 11) < tileDrop;
+    // A coarse lattice has only a few tiles, so a seeded drop can remove them all. `lowestHash` remembers the
+    // tile closest to surviving; if none survives, the lattice is laid again with the drop set to that hash.
+    let lowestHash = Infinity;
+    const dropped = (c) => {
+      if (!(tileDrop > 0)) return false;
+      const h = TJ.hash01(c.x, c.y, seed, 11);
+      if (h < lowestHash) lowestHash = h;
+      return h < tileDrop;
+    };
 
     const strands = [];
     let tileCount = 0;
@@ -497,12 +505,19 @@
       }
     }
 
+    // Tile Drop must thin the lattice, never empty it: keep the tile with the lowest drop hash.
+    if (tileDrop > 0 && tileCount === 0 && Number.isFinite(lowestHash)) {
+      return generate({ ...p, tileDrop: lowestHash * 100 }, rng, noise, bounds);
+    }
+
     // Join the strands into long tracks, then draw them as lines or tubes.
     // Straight corner styles bend at the ports, so they join with any bend (each port has one partner).
     let tracks = Vectura.TrackJoin
       ? Vectura.TrackJoin.join(strands, arcStyle === 'arc' ? {} : { angleTol: 180 })
       : strands.map((pts) => ({ pts, closed: false, meta: pts.meta }));
     if (trackDrop > 0 || minTrackLength > 0) {
+      // Track Drop and Min Track Length thin the tracks; they never remove the last one (keep the longest).
+      const allTracks = tracks;
       tracks = tracks.filter((track) => {
         if (track.pts.length < 2) return false;
         if (minTrackLength > 0 && polyLength(track.pts) < minTrackLength) return false;
@@ -514,6 +529,10 @@
         }
         return true;
       });
+      if (!tracks.length && allTracks.length) {
+        const longest = allTracks.reduce((best, track) => (polyLength(track.pts) > polyLength(best.pts) ? track : best));
+        if (longest.pts.length >= 2) tracks = [longest];
+      }
     }
     if (clip) {
       const cut = [];
