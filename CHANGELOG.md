@@ -26,6 +26,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Removed
 - **Pendula and Lissajous algorithms.** Format version 7 converts them on open: a Pendula layer becomes a Harmonograph layer with the same values; a Lissajous layer becomes a two-pendulum Harmonograph sized to the document paper. Saved user presets of both types convert when they load. Parity tests compare every converted preset with the old output (largest gap 0.21 mm).
 
+### Send to Plotter slowdown (main CI red)
+
+#### Fixed
+- **Send to Plotter profile reads.** Each panel refresh copied every built-in plotter profile to read one. A plot with thousands of moves refreshed the panel on every move and spent about a third of its time copying. The panel now copies only the profile it reads. The EBB plot test now plots a fifth of the default Harmonograph figure, which was 3.6 times longer than the Lissajous figure the test used before the Harmonograph merge.
+
 ### Randomize slowness under coverage (Reaction Diffusion)
 
 #### Fixed
