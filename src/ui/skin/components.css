@@ -17971,6 +17971,9 @@ body.touch-ui .wordmark-btn { display: inline-flex; align-items: center; min-hei
 .sp-word-row { display: flex; align-items: flex-end; white-space: nowrap; width: max-content; max-width: none; line-height: 1; font-family: var(--font-ui); font-weight: 700; }
 .sp-lt { position: relative; display: inline-block; line-height: 1; border-radius: 2px; cursor: pointer; padding: 0; }
 .sp-lt .sp-word { display: inline-block; font-size: inherit; }
+/* The letter buttons take the cover typeface from their row; the skin's `[data-ui-skin] button { font-family }` would
+   otherwise set every typeface in the UI sans. */
+[data-ui-skin] .sp-word-row .sp-lt { font-family: inherit; font-weight: inherit; }
 /* Letters are never a solid placeholder: the hairline outline (canvas) leads, then the art plots inside the glyphs. */
 .sp-lt .sp-vw, .sp-lt .sp-vw .sp-word-text { color: transparent; }
 .sp-lt .sp-vw.sp-ink-error .sp-word-text { color: color-mix(in srgb, var(--sp-ph, var(--ui-text-2)) 55%, var(--ui-text-2)); }

@@ -66,7 +66,7 @@
   const TOUCH_DIAL_DEG_PER_PX = 0.5;
   function touchDialValue(start, dx, mode, min, max) {
     const v = Math.round(start + dx * TOUCH_DIAL_DEG_PER_PX);
-    if (mode === 'range') return Math.max(min, Math.min(max, v));
+    if (mode === 'range' || mode === 'elevation') return Math.max(min, Math.min(max, v));
     // control-consistency: a multi-turn domain (e.g. a +-720 twist) keeps counting past a full turn.
     if (Number.isFinite(min) && Number.isFinite(max) && max - min > 360) return Math.max(min, Math.min(max, v));
     if (Number.isFinite(min) && Number.isFinite(max) && max - min < 360) return wrapToDomain(v, min, max);
@@ -96,6 +96,7 @@
     const min = cfg && cfg.min !== undefined ? cfg.min : (def.displayMin !== undefined ? def.displayMin : def.min);
     const max = cfg && cfg.max !== undefined ? cfg.max : (def.displayMax !== undefined ? def.displayMax : def.max);
     const span = max - min;
+    if (def.dialMode === 'elevation') return 'elevation';
     if (def.dialMode === 'range') return span <= 180 ? 'range' : null;
     if (def.type === 'angle' || span >= 360) return 'compass';
     return span <= 180 ? 'range' : null;
@@ -125,6 +126,18 @@
     const signed = compassDeg <= 180 ? compassDeg : compassDeg - 360;
     const frac = Math.max(-1, Math.min(1, signed / 90));
     return Math.round(center + frac * half);
+  }
+
+  // Elevation protractor: the pin is a line at `value` degrees above the right-hand horizon, so 0 points right
+  // (compass 90) and 90 points up (compass 0). Compass angle = 90 - value.
+  function elevationPinAngle(value) {
+    return (((90 - value) % 360) + 360) % 360;
+  }
+  // pointer compass angle -> elevation value. The lower right quadrant clamps to min, the left half to max.
+  function elevationValueFromCompass(compassDeg, min, max) {
+    const c = ((compassDeg % 360) + 360) % 360;
+    const v = c <= 180 ? 90 - c : 450 - c;
+    return Math.round(Math.max(min, Math.min(max, v)));
   }
 
   function fireDialBlip(dial) {
@@ -185,16 +198,17 @@
   // The dial face only (used by html() and by callers that wrap it in their own row).
   function faceHtml(def) {
     const range = def.mode === 'range';
+    const elev = def.mode === 'elevation';
     const min = def.min != null ? def.min : (range ? 45 : 0);
     const max = def.max != null ? def.max : (range ? 135 : 360);
     const value = def.value != null ? def.value : min;
     const offset = !range && Number.isFinite(def.offset) ? def.offset : 0;
-    const pin = range ? rangePinAngle(value, min, max) : value + offset;
+    const pin = elev ? elevationPinAngle(value) : range ? rangePinAngle(value, min, max) : value + offset;
     const attrs = [
       'class="mp-dial vx-dial"', 'role="slider"', `aria-valuemin="${min}"`, `aria-valuemax="${max}"`,
       `aria-valuenow="${value}"`, `aria-label="${esc(def.ariaLabel || def.label)}"`, `data-dial-param="${esc(def.param)}"`,
     ];
-    if (def.modeAttr || range) attrs.push(`data-dial-mode="${range ? 'range' : 'compass'}"`);
+    if (def.modeAttr || range || elev) attrs.push(`data-dial-mode="${elev ? 'elevation' : range ? 'range' : 'compass'}"`);
     if (offset) attrs.push(`data-dial-offset="${offset}"`);
     if (def.disabled) attrs.push('aria-disabled="true"');
     return `<div ${attrs.join(' ')}>`
@@ -217,9 +231,12 @@
     const pin = dial.querySelector('.mp-dial-pin');
     if (pin) {
       let pinDeg = v + (Number(dial.dataset.dialOffset) || 0);
-      if ((dial.dataset.dialMode || 'compass') === 'range') {
+      const dm = dial.dataset.dialMode || 'compass';
+      if (dm === 'range') {
         const meta = dialRangeMeta(dial);
         pinDeg = rangePinAngle(v, meta.min, meta.max);
+      } else if (dm === 'elevation') {
+        pinDeg = elevationPinAngle(v);
       }
       pin.style.setProperty('--angle', `${pinDeg}deg`);
     }
@@ -240,7 +257,12 @@
         if (slider.disabled) return;
         const r = dial.getBoundingClientRect();
         let v;
-        if ((dial.dataset.dialMode || 'compass') === 'range') {
+        if ((dial.dataset.dialMode || 'compass') === 'elevation') {
+          const { min, max } = dialRangeMeta(dial);
+          const compass = pointToAngleDeg(ev.clientX, ev.clientY, r, false);
+          v = elevationValueFromCompass(compass, min, max);
+          if (readMods(ev).shift) v = Math.max(min, Math.min(max, Math.round(v / 5) * 5));
+        } else if ((dial.dataset.dialMode || 'compass') === 'range') {
           // Top-semicircle gauge: map pointer onto [min,max]; snap to 5 with Shift.
           const { min, max } = dialRangeMeta(dial);
           const compass = pointToAngleDeg(ev.clientX, ev.clientY, r, false);
@@ -265,7 +287,7 @@
       let startHist = 0;
       let startValue = null; // value at pointerdown, restored if the browser cancels the gesture
       const dialMode = () => (dial.dataset.dialMode || 'compass');
-      const fineBounds = () => (dialMode() === 'range' ? dialRangeMeta(dial) : compassMeta(dial));
+      const fineBounds = () => (dialMode() === 'range' || dialMode() === 'elevation' ? dialRangeMeta(dial) : compassMeta(dial));
       dial.addEventListener('pointerdown', (e) => {
         if (slider.disabled) return;
         e.preventDefault();
@@ -431,6 +453,6 @@
   UI.DialSlider = {
     html, faceHtml, bind, sync, mount, modeForDef,
     pointToAngleDeg, wrapToDomain, touchDialValue, nearestTurn, TOUCH_DIAL_DEG_PER_PX,
-    dialRangeMeta, rangePinAngle, rangeValueFromCompass, fireDialBlip,
+    dialRangeMeta, rangePinAngle, rangeValueFromCompass, elevationPinAngle, elevationValueFromCompass, fireDialBlip,
   };
 })();

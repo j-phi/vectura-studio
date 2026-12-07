@@ -85,10 +85,25 @@
     const height = Math.max(4, finite(p.mainHeight, 140));
     const mainTeeth = Math.max(4, Math.round(finite(p.mainTeeth, 240)));
     const gearTeeth = Math.max(3, Math.round(finite(p.gearTeeth, 59)));
-    const loops = Math.min(80, gearTeeth / gcd(mainTeeth, gearTeeth));
+    // The curve closes only after the full period, gear / gcd(main, gear) polar loops. A cap here cut the
+    // period short and left an open tail (a chord drawn back to the start) for every ratio above it.
+    const loops = gearTeeth / gcd(mainTeeth, gearTeeth);
     const preview = Boolean(p.fastPreview || bounds.fastPreview);
     const resolution = clamp(finite(p.curveResolution, 1200), 120, 5000);
-    const steps = Math.max(90, Math.round(resolution * loops * (preview ? (G3?.previewDetailScale?.(bounds) ?? 0.4) * 0.6 : 1) / 8));
+    const sign = mode === 'inside' ? -1 : 1;
+    const T = Vectura.AlgorithmTuning.spirograph;
+    // The pen turns |main +/- gear| / gear times per polar loop. A step count that only scales with
+    // resolution leaves a few samples per pen turn, so the chords cut each loop into a polygon with notches
+    // on the edges. Floor the count per pen turn, and per polygon/star point (the radius swings once per
+    // point per polar loop). Cap the FINAL count: the floors grow with the period, which reaches 499 loops.
+    const turnsPerLoop = Math.abs(mainTeeth + sign * gearTeeth) / gearTeeth;
+    const turnFloor = Math.ceil(loops * turnsPerLoop * (preview ? T.draftSamplesPerTurn : T.samplesPerTurn));
+    const scaled = Math.round(resolution * loops * (preview ? (G3?.previewDetailScale?.(bounds) ?? 0.4) * 0.6 : 1) / 8);
+    const cornered = p.mainShape === 'star' || p.mainShape === 'polygon' || p.mainShape == null;
+    const loopFloor = cornered
+      ? Math.ceil(loops * Math.max(1, Math.round(finite(p.mainPoints, 6))) * (preview ? T.draftSamplesPerPoint : T.samplesPerPoint))
+      : 0;
+    const steps = Math.min(preview ? T.draftMaxSteps : T.maxSteps, Math.max(90, scaled, turnFloor, loopFloor));
     const penAngle = (finite(p.penAngle, 0) * Math.PI) / 180;
     const penPct = clamp(finite(p.penOffset, 83) / 100, 0, 2.5);
     const cx = bounds.width * 0.5;
@@ -107,7 +122,6 @@
       );
       let gearR = gearRadiusAt(p, theta, mainR);
       if (mode === 'inside') gearR = Math.min(gearR, mainR * 0.92);
-      const sign = mode === 'inside' ? -1 : 1;
       const centerR = Math.max(0.5, mainR + sign * gearR);
       const roll = theta * (mainTeeth + sign * gearTeeth) / Math.max(1, gearTeeth);
       const radialX = Math.cos(theta);

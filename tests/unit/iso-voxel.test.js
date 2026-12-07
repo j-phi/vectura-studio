@@ -50,15 +50,18 @@ describe('isoVoxel generator', () => {
     const paths = run({ fill: 1, maxHeight: 1, castShadow: false, outline: false, topFill: 3, leftFill: 3, rightFill: 3, shadeFaces: false });
     const hatch = of(paths, 'hatch');
     expect(hatch.length).toBeGreaterThan(50);
-    const top = hatch.filter((p) => p.meta.face === 'top').length;
-    expect(top / hatch.length).toBeGreaterThan(0.6);
+    // Hatch runs now merge across coplanar faces, so compare hatched length (not segment count).
+    const lengthOf = (list) => list.reduce((sum, p) => sum + Math.hypot(p[1].x - p[0].x, p[1].y - p[0].y), 0);
+    const top = lengthOf(hatch.filter((p) => p.meta.face === 'top'));
+    expect(top / lengthOf(hatch)).toBeGreaterThan(0.6);
   });
 
   test('painter order: the cast shadow never shows inside a block silhouette', () => {
     // A steep radial falloff on a tiny grid gives one small block.
     const paths = run({ mode: 'radial', gridSize: 4, maxHeight: 24, radialFalloff: 4, radialNoise: 0, sizePct: 40, offsetX: -40, erosion: 0 });
     const body = paths.filter((p) => p.meta.kind !== 'shadow');
-    const shadow = of(paths, 'shadow');
+    // Ground shadow only: the shadow overlay on the block faces themselves is legitimate.
+    const shadow = of(paths, 'shadow').filter((p) => p.meta.on === 'ground');
     expect(shadow.length).toBeGreaterThan(5);
     let minX = Infinity;
     let maxX = -Infinity;
@@ -94,16 +97,20 @@ describe('isoVoxel generator', () => {
     of(sh, 'hatch').concat(of(sh, 'shadow')).forEach((p) => expect(near(angle(p), 60)).toBe(true));
   });
 
-  test('shared mode puts every hatch and shadow line on one global lattice', () => {
+  test('shared mode: hatch lines sit on one global lattice, shadow lines on the same lattice shifted half a spacing', () => {
     const spacing = 1.4;
     const ang = (50 * Math.PI) / 180;
     const nx = -Math.sin(ang);
     const ny = Math.cos(ang);
     const sh = run({ hatchMode: 'shared', sharedAngle: 50, hatchSpacing: spacing });
-    const lines = of(sh, 'hatch').concat(of(sh, 'shadow'));
-    expect(lines.length).toBeGreaterThan(100);
-    lines.forEach((p) => {
+    expect(of(sh, 'hatch').length).toBeGreaterThan(100);
+    expect(of(sh, 'shadow').length).toBeGreaterThan(50);
+    of(sh, 'hatch').forEach((p) => {
       const k = (p[0].x * nx + p[0].y * ny) / spacing;
+      expect(Math.abs(k - Math.round(k))).toBeLessThan(1e-4);
+    });
+    of(sh, 'shadow').forEach((p) => {
+      const k = (p[0].x * nx + p[0].y * ny) / spacing - 0.5;
       expect(Math.abs(k - Math.round(k))).toBeLessThan(1e-4);
     });
   });

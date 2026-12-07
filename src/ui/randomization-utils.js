@@ -249,6 +249,38 @@
 
   // Traces shorter than minSteps / minLength are discarded, so keep both well under what the
   // layer can actually trace (maxSteps x stepLen). Drawn independently they blanked 37% of runs.
+  // Aperiodic Tiles lays about (page area / tile area) tiles, then a clip shape, a class filter and Drop Tiles remove
+  // most of them. With under ~8 left the layer can draw nothing, so Randomize keeps the expected count up: first by
+  // not dropping tiles, then by shrinking Tile Scale. Rough numbers on purpose (a 240 x 176 mm drawing area).
+  const applyAperiodicBias = (params) => {
+    const AREA = 240 * 176;
+    const edge = Number.isFinite(params.tileScale) ? params.tileScale : 14;
+    const shape = params.clipShape && params.clipShape !== 'page';
+    const r = ((Number.isFinite(params.clipSize) ? params.clipSize : 90) / 100) * 88;
+    const frac = shape ? Math.min(1, (Math.PI * r * r) / AREA) : 1;
+    const cls = params.showClasses === 'large' || params.showClasses === 'small' ? 0.5 : 1;
+    const visible = (e) => (AREA / (e * e * 0.9)) * frac * cls;
+    const drop = Number.isFinite(params.dropChance) ? params.dropChance / 100 : 0;
+    if (visible(edge) * (1 - drop) < 8 && drop > 0) params.dropChance = 0;
+    if (visible(edge) < 8) params.tileScale = Math.max(2, Math.sqrt((AREA * frac * cls) / (8 * 0.9)));
+  };
+
+  // Bars draw about Rows x Columns x Sides walls. 31 x 34 heptagons (7378) took 2.3 s here and 4.4 s on a CI runner,
+  // over the 3 s budget. Keep the product near 3500 by shrinking the grid (Rows and Columns together).
+  const RASTER_BARS_WALL_BUDGET = 3500;
+  const applyRasterPlaneBias = (params) => {
+    if (params.mode !== 'bars') return;
+    const rows = Number.isFinite(params.barRows) ? params.barRows : 0;
+    const cols = Number.isFinite(params.barColumns) ? params.barColumns : 0;
+    const sides = Math.max(4, Number.isFinite(params.barSides) ? params.barSides : 4);
+    const walls = rows * cols * sides;
+    if (!rows || !cols || walls <= RASTER_BARS_WALL_BUDGET) return;
+    const k = Math.sqrt(RASTER_BARS_WALL_BUDGET / walls);
+    params.barRows = Math.max(2, Math.floor(rows * k));
+    params.barColumns = Math.max(2, Math.floor(cols * k));
+  };
+
+  const FLOWFIELD_SAMPLE_BUDGET = 350000;
   const applyFlowfieldBias = (params) => {
     const maxSteps = Number.isFinite(params.maxSteps) ? params.maxSteps : 200;
     const stepLen = Number.isFinite(params.stepLen) ? params.stepLen : 4;
@@ -265,6 +297,13 @@
       params.minSteps = Math.max(2, Math.min(params.minSteps, Math.floor(60 / stepLen)));
     }
     if (Number.isFinite(params.minLength)) params.minLength = Math.min(params.minLength, 60);
+    // Work is about Density x Max Steps field samples, and Curl takes four per step. A Crackle stack at
+    // 1100 x 210 in Curl mode took ~6 s. Lower Density (not Max Steps, which sets the look) to keep it near 2 s.
+    const curl = params.flowMode === 'curl' || (params.flowMode === undefined && params.noiseType === 'curl');
+    if (Number.isFinite(params.density)) {
+      const cap = Math.max(50, Math.floor(FLOWFIELD_SAMPLE_BUDGET / (Math.max(1, maxSteps) * (curl ? 4 : 1))));
+      params.density = Math.min(params.density, cap);
+    }
   };
 
   // The faces / edges / vertices toggles are the whole drawing: all three off is a blank layer.
@@ -340,11 +379,48 @@
     if (params.regionMode === 'map' && !params.regionMapSrc && !params.regionMapId) params.regionMode = 'off';
   };
 
+  // Spirograph closes after gear / gcd(main, gear) polar loops. Uniform rolls of the two tooth counts give a
+  // period of hundreds of loops (a dense unreadable mesh) and gears bigger than the main shape. Keep the gear
+  // inside the main shape and the period inside the configured range: pick a loop count L, a common factor g,
+  // then gear = g * L and main = g * m, with m coprime to L and m >= L / gearMaxRatio. Limits live in
+  // AlgorithmTuning.spirograph. Pure: returns { mainTeeth, gearTeeth }.
+  const gcdInt = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const spirographTeeth = (mainIn, gearIn, random = Math.random, tuning = window.Vectura.AlgorithmTuning.spirograph) => {
+    const T = tuning;
+    const main = Math.max(4, Math.min(T.mainTeethMax, Math.round(Number(mainIn) || 240)));
+    const gear = Math.max(3, Math.min(T.gearTeethMax, Math.round(Number(gearIn) || 59)));
+    const loops = gear / gcdInt(main, gear);
+    if (gear <= main * T.gearMaxRatio && loops >= T.loopsMin && loops <= T.loopsMax) return { mainTeeth: main, gearTeeth: gear };
+    const L = T.loopsMin + Math.floor(random() * (T.loopsMax - T.loopsMin + 1));
+    const mMin = Math.ceil(L / T.gearMaxRatio);
+    // L consecutive integers hold one coprime to L, so m <= mMin + L always exists; g is the largest factor that fits.
+    const gMax = Math.max(1, Math.floor(T.mainTeethMax / (mMin + L)));
+    const g = 1 + Math.floor(random() * gMax);
+    const mCap = Math.floor(T.mainTeethMax / g);
+    const want = Math.min(mCap, Math.max(mMin, Math.round(main / g)));
+    let m = 0;
+    for (let d = 0; d <= mCap && !m; d++) {
+      if (want + d <= mCap && gcdInt(want + d, L) === 1 && want + d >= mMin) m = want + d;
+      else if (want - d >= mMin && gcdInt(want - d, L) === 1) m = want - d;
+    }
+    if (!m) { m = mMin; while (gcdInt(m, L) !== 1) m += 1; }
+    return { mainTeeth: m * g, gearTeeth: L * g };
+  };
+  const applySpirographBias = (params, random = Math.random) => {
+    Object.assign(params, spirographTeeth(params.mainTeeth, params.gearTeeth, random));
+  };
+
   const applyAlgorithmBias = (layer, random = Math.random) => {
     if (!layer || !layer.params) return;
     switch (layer.type) {
       case 'flowfield':
         applyFlowfieldBias(layer.params);
+        break;
+      case 'rasterPlane':
+        applyRasterPlaneBias(layer.params);
+        break;
+      case 'aperiodic':
+        applyAperiodicBias(layer.params);
         break;
       case 'polyhedron':
         applyPolyhedronBias(layer.params);
@@ -372,6 +448,9 @@
         break;
       case 'rainfall':
         applyRainfallBias(layer.params, random);
+        break;
+      case 'spirograph':
+        applySpirographBias(layer.params, random);
         break;
       case 'lissajous':
         applyLissajousBias(layer.params, random);
@@ -511,6 +590,7 @@
   const api = {
     randomizeLayerParams,
     applyAlgorithmBias,
+    spirographTeeth,
     applyHarmonographFamilyBias,
     randomInRange,
   };
