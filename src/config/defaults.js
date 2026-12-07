@@ -3600,6 +3600,8 @@
     pens: DEFAULT_PENS.map((pen) => ({ ...pen })),
     globalLayerCount: 0,
     layerBarPaletteId: 'prism',
+    // Algorithm types last started from the algorithm picker pane (newest first, max 5).
+    recentAlgorithms: [],
     showTourOnFirstLaunch: false,
     tourSeen: false,
     // Start Page preferences (one object, sanitized by START_PAGE.sanitize on every load/save).

@@ -687,9 +687,7 @@
       const item = e.target.closest('.lvl-algo-sub-item');
       if (!item) return;
       closeAddMenu();
-      _doAddAlgoLayer(item.dataset.algoType || this.getPreferredNewLayerType?.() || 'wavetable');
-      this.renderLayers();
-      this.app.render();
+      this.addAlgorithmLayer(item.dataset.algoType || this.getPreferredNewLayerType?.() || 'wavetable');
     });
 
     const addMenuEl = document.getElementById('layer-add-menu');
@@ -865,6 +863,23 @@
         this.app.renderer.setSelection([id], id);
       }
       _toast(`Added ${layerType} layer`);
+    };
+    // The one "add an algorithm layer" path: the Add Layer > Algorithm Layer menu and the algorithm picker pane
+    // (src/ui/shell/algorithm-picker-pane.js) both land here. `presetId` starts the layer from that saved preset through
+    // the same applier the Presets menus use, inside the same history step (one undo removes the layer).
+    this.addAlgorithmLayer = (layerType, { presetId = null, seed = null } = {}) => {
+      _doAddAlgoLayer(layerType);
+      if (presetId && typeof this._applyActivePreset === 'function') this._applyActivePreset(presetId);
+      // `seed`: the picker's thumbnails are drawn with a fixed seed; the new layer takes the same one (when it has a seed).
+      const made = seed !== null && Number.isFinite(Number(seed)) ? this.app.engine.getActiveLayer?.() : null;
+      if (made && made.params && Object.prototype.hasOwnProperty.call(made.params, 'seed') && made.params.seed !== Number(seed)) {
+        made.params.seed = Number(seed);
+        this.storeLayerParams?.(made);
+        this.app.regen?.();
+        this.buildControls?.();
+      }
+      this.renderLayers();
+      this.app.render();
     };
 
     addMenuEl?.addEventListener('click', (e) => {
