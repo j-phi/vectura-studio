@@ -4135,6 +4135,8 @@
             : this.createWavetableNoise(idx),
           label: getDisplayLabel(def) || 'Noise Stack',
           containerClass: 'noise-list mb-4',
+          relevanceAlgo: layer.type,
+          relevanceParams: () => layer.params,
         });
         return;
       }

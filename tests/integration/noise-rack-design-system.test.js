@@ -66,6 +66,8 @@ describe('Noise rack: Mirror design system (F2)', () => {
 
     test('related values share a two-column row; one label vocabulary; selects show no second value label', async () => {
       await boot();
+      // Blend mode shows from the second noise on (the first has nothing to combine with), so add one.
+      rackEl().querySelector('.noise-add').click();
       const r = rackEl();
       const pairOf = (label) => {
         const l = Array.from(r.querySelectorAll('.vx-paired .control-label')).find((e) => e.textContent.trim() === label);
@@ -148,8 +150,9 @@ describe('Noise rack: Mirror design system (F2)', () => {
       expect(r.querySelector('.noise-add').classList.contains('vx-stack-add')).toBe(true);
       const groups = Array.from(r.querySelectorAll('.vx-paired')).map((p) => Array.from(p.querySelectorAll('.control-label')).map((e) => e.textContent.trim()).join('|'));
       expect(groups).toEqual(expect.arrayContaining(['Amplitude|Zoom', 'Frequency|Octaves', 'Lacunarity|Gain', 'X shift|Y shift']));
+      // Tile mode matters for the Image type only in Noise displace (w5 relevance), so a simplex noise hides it.
       const tile = Array.from(r.querySelectorAll('.noise-control')).find((c) => c.querySelector('.control-label')?.textContent.trim() === 'Tile mode');
-      expect(tile.querySelector('.font-mono')).toBeFalsy();
+      expect(tile).toBeUndefined();
     });
   });
 });

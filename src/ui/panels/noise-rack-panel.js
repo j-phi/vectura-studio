@@ -1592,6 +1592,8 @@
         getNoiseDefault,
         resetNoise,
         createNoise: (idx) => this.createPetalisModifierNoise(idx, modifier),
+        relevanceAlgo: 'petalisDesigner',
+        relevanceParams: () => ({}),
         label: options.label || 'Noise Rack',
         containerClass: 'noise-list mt-3',
       });
@@ -1764,7 +1766,8 @@
           createNoise,
           label: opts.label || 'Noise stack', // algorithm racks: one name everywhere; Noise displace passes "Noise field"
           addLabel: opts.addLabel,
-          effectiveBlendOnly: !!opts.effectiveBlendOnly,
+          relevanceAlgo: opts.relevanceAlgo || 'noiseDisplace',
+          relevanceParams: () => ({}),
           containerClass: 'noise-list fx-noise-list',
           compact,
         });
@@ -1816,7 +1819,7 @@
       });
       this.applyRandomizationBias(layer);
     },
-    _buildNoiseRack(target, { layer, noiseDefs, noiseBase, noiseTemplates, noises, assignNoiseStack, getNoiseDefault, resetNoise, createNoise, label, containerClass, compact, addLabel, effectiveBlendOnly }) {
+    _buildNoiseRack(target, { layer, noiseDefs, noiseBase, noiseTemplates, noises, assignNoiseStack, getNoiseDefault, resetNoise, createNoise, label, containerClass, compact, addLabel, relevanceAlgo, relevanceParams }) {
       // NOTE: the attachValueEditor option was removed with the UI.AngleDial
       // migration — the dial's inline degree input replaced the last
       // chip/hidden-input editor in this rack.
@@ -1869,8 +1872,8 @@
         'Noise Amplitude': 'Amplitude', 'Noise Zoom': 'Zoom', 'Noise Angle': 'Angle', 'Noise Seed': 'Seed',
         'Noise X-Shift': 'X shift', 'Noise Y-Shift': 'Y shift', 'Noise Offset X': 'X shift', 'Noise Offset Y': 'Y shift',
       };
-      const rackLabel = (def) => {
-        const raw = getDisplayLabel(def);
+      const rackLabel = (def, noise) => {
+        const raw = (def && typeof def.labelFor === 'function' && def.labelFor(noise)) || getDisplayLabel(def);
         if (RACK_LABELS[raw]) return RACK_LABELS[raw];
         return String(raw || '').replace(/(\s)([A-Z])([a-z]+)\b/g, (m, sp, c, rest) => `${sp}${c.toLowerCase()}${rest}`);
       };
@@ -1886,7 +1889,7 @@
         control.className = `noise-control noise-control--pair vx-root${defB ? '' : ' noise-control--single'}`;
         const defs = [defA, defB].filter(Boolean);
         const field = (d) => ({
-          param: d.key, label: rackLabel(d), labelHtml: `<span class="control-label mb-0">${rackLabel(d)}</span>${infoOf(d)}`,
+          param: d.key, label: rackLabel(d, noise), labelHtml: `<span class="control-label mb-0">${rackLabel(d, noise)}</span>${infoOf(d)}`,
           min: getDisplayConfig(d).min, max: getDisplayConfig(d).max, step: getDisplayConfig(d).step,
         });
         control.innerHTML = UI.PairedSlider.pairHtml({ left: field(defA), right: defB ? field(defB) : null });
@@ -1900,7 +1903,7 @@
           const inst = UI.Slider(host, {
             value: toDisplayValue(d, noise[d.key] ?? dv),
             min, max, step,
-            ariaLabel: rackLabel(d),
+            ariaLabel: rackLabel(d, noise),
             labelEl: lbl || undefined,
             format: (x) => formatDisplayValue(d, fromDisplayValue(d, x)),
             parse: (t) => parseFloat(t),
@@ -2714,19 +2717,24 @@
       // eye, trash), same as the Mirror axes and the effect rows. Noise layers have no lock (there is no saved
       // key for it), so that button is dropped. Legacy hooks (noise-header, noise-grip, noise-actions,
       // noise-delete, noise-card-summary, noise-title, noise-card-head) stay as extra classes.
-      // Noise displace builds one field: the first enabled noise's blend is ignored (combineBlend), so Blend
-      // is hidden there (and with a single noise). Display only; the saved blend value is never touched.
-      const blendIsNoOp = (idx) => {
-        if (!effectiveBlendOnly) return false;
-        if (noises.length < 2) return true;
-        return !noises.slice(0, idx).some((n) => n && n.enabled !== false);
+      // Control relevance (src/config/noise-relevance.js `controlRelevant`): a control that cannot change the
+      // output for this type / algorithm / position is hidden. Display only; the saved value is never touched.
+      // The first enabled noise has no Blend (nothing to combine with), except where the algorithm combines
+      // onto a base value (flowfield Base Flow). Every rebuild (reorder, enable, add, type change) re-runs this.
+      const NR = () => (window.Vectura && window.Vectura.NoiseRelevance) || null;
+      const relevantFor = (noise, idx) => {
+        const nr = NR();
+        if (!nr || !nr.controlRelevant) return () => true;
+        const ctx = { algo: relevanceAlgo, params: relevanceParams ? relevanceParams() : (layer && layer.params), noises, index: idx };
+        return (key) => nr.controlRelevant(key, noise, ctx);
       };
+      const defVisible = (def, noise, idx) => (!def.showIf || def.showIf(noise)) && relevantFor(noise, idx)(def.key);
       const buildNoiseRow = (noise, idx, compactOpen, bodyId, open) => {
         const typeDef = noiseDefs.find((d) => d.key === 'type');
         const blendDef = noiseDefs.find((d) => d.key === 'blend');
         const optLabel = (d, v) => ((d && d.options && d.options.find((o) => o.value === v)) || {}).label || v || '';
         const fmtNum = (v) => (Number.isFinite(v) ? String(Math.round(v * 1000) / 1000) : '');
-        const blendTxt = !blendIsNoOp(idx) && noise.blend && noise.blend !== 'add' ? optLabel(blendDef, noise.blend) : '';
+        const blendTxt = relevantFor(noise, idx)('blend') && noise.blend && noise.blend !== 'add' ? optLabel(blendDef, noise.blend) : '';
         const summary = [optLabel(typeDef, noise.type), blendTxt, fmtNum(noise.amplitude)].filter(Boolean).join(' · ');
         const name = noise.type === 'imageSource' ? 'Image' : ('Noise ' + String(idx + 1).padStart(2, '0'));
         const tpl = document.createElement('div');
@@ -2855,7 +2863,7 @@
           randBtn.onclick = () => {
             if (this.app.pushHistory) this.app.pushHistory();
             noiseDefs.forEach((nDef) => {
-              if (nDef.showIf && !nDef.showIf(noise)) return;
+              if (!defVisible(nDef, noise, idx)) return;
               if (nDef.key === 'type' || nDef.key === 'blend') return;
               if (nDef.type === 'select') {
                 const opts = nDef.options || [];
@@ -2950,7 +2958,7 @@
           ].map((key) => noiseDefs.find((d) => d.key === key)).filter(Boolean));
           controls.appendChild(buildImageEffectsList(noise));
         } else {
-          layoutDefs(noiseDefs.filter((d) => (!d.showIf || d.showIf(noise)) && !(d.key === 'blend' && blendIsNoOp(idx))), {
+          layoutDefs(noiseDefs.filter((d) => defVisible(d, noise, idx)), {
             type: () => controls.appendChild(buildNoiseImageBlock(noise, idx)),
             imageInvertOpacity: () => controls.appendChild(buildImageEffectsList(noise)),
           });

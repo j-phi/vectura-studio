@@ -30,7 +30,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Squiggle Spiral layer type.** Old `.vectura` files (format 5 and older) open as Spiral layers, and saved or imported user presets move to Spiral. The file format is now version 6. The Wobble control has no Spiral equivalent and is dropped; only the Rose Zigzag preset used it.
 - **Squiggle noise.** The squiggle reads the shared Noise Rack, not a private noise field.
 
-### Pendula and Lissajous merged into Harmonograph (v1.5.85)
+### Pendula and Lissajous merged into Harmonograph (v1.5.87)
 
 #### Changed
 - **Harmonograph.** Harmonograph now has everything Pendula and Lissajous had. The panel adds a Machine select (Lateral or Pintograph), the Motion Rack (LFOs and macros) above the Virtual Plotter, and Close Lines (trims the loose tails at the first crossings). The Plot range in the Virtual Plotter replaces Lissajous Truncate Start and Truncate End.
@@ -77,6 +77,23 @@ Main had been red on every push and nightly since wave 4. Four causes, all fixed
 
 #### Changed
 - **Start your drawing.** The empty-sheet card is now a two-by-two grid at all widths. Start from algorithm is at the upper left and Import is at the upper right. Draw and Write are on the second row. Tab order follows the same order.
+
+### Noise stacks hide controls with no effect (v1.5.86)
+
+#### Changed
+- **Noise stack Freq on Image.** Freq is no longer hidden for the Image noise type, because it scales the image coordinates. It is labelled "Scale" there. Octaves, Lacunarity and Gain were already visible for Fractal in the Flowfield, Grid, Phylla and Petalis drift racks; the drift test now proves every sampler reads them.
+- **Noise stack.** Every noise stack hides the controls that cannot change the output. Blend Mode is hidden on the first enabled noise (nothing to combine with), except on Flowfield while Base Flow is set. Tile Mode shows for the Image type and for Wavetable, Rainfall, Spiral, Topography and Raster Plane. Tile Padding shows only there. Seed, Pattern Scale, Warp Strength, Cell Scale, Cell Jitter and Step Count show only for the noise types that read them (Facet no longer shows Seed; Radial shows Seed; Triangle shows Pattern Scale). Hidden values keep their saved numbers, and Randomize skips hidden controls. The rule is `Vectura.NoiseRelevance.controlRelevant` in `src/config/noise-relevance.js`; `noise-relevance.js` now loads before `control-defs-data.js`. Guard tests: `noise-control-relevance-drift.test.js`, `noise-stack-control-relevance.test.js`.
+
+### Isometric Voxel Field shading fix (v1.5.84)
+
+#### Fixed
+- **Isometric Voxel Field.** One light model. Faces of the same orientation get the same hatch. Cast shadows are exact: they fall on the ground or on the faces under them and are hidden by blocks in front. All shadow uses the shadow hatch, drawn over the face hatch. Edges are drawn only where two surfaces meet.
+- **Isometric Voxel Field.** Blocks no longer float. Erosion and Band Shift could leave blocks with no support. The new Allow Floating Blocks option (off by default) keeps them. The Eroded Tower and Impossible Cube Field presets turn it on.
+- **Isometric Voxel Field.** Light Direction is now the on-screen direction the light comes from (the dial matches the picture). Light Height has a protractor dial that shows the real angle. Old files with a light direction draw with the light from a different side.
+
+#### Added
+- **Isometric Voxel Field.** Older documents keep their light: the saved world azimuth converts once to the new screen bearing when the file loads.
+- **Isometric Voxel Field.** Per-face spacing, cross-hatch and fill style for top, left, right and shadow. Fill styles come from the shared paint-bucket fill library.
 
 ### Feature punchlist wave 4 (v1.5.77)
 

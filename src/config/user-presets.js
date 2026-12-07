@@ -2786,7 +2786,8 @@
           "leftFill": 1,
           "rightFill": 2,
           "sizePct": 95,
-          "lightAzimuth": 120,
+          "lightAzimuth": 260,
+          "floatingBlocks": true,
           "lightElevation": 18
         }
       },
@@ -2809,7 +2810,8 @@
           "topFill": 0,
           "leftFill": 1,
           "rightFill": 2,
-          "lightAzimuth": 135,
+          "lightAzimuth": 270,
+          "floatingBlocks": true,
           "lightElevation": 24
         }
       },
@@ -2865,7 +2867,7 @@
           "mode": "radial",
           "clipShape": "circle",
           "terraceStep": 2,
-          "crossHatch": "shaded",
+          "shadowCross": true,
           "gridSize": 16,
           "maxHeight": 10
         }

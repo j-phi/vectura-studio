@@ -2457,6 +2457,9 @@
         // corrupted/legacy file can poison p.scaleX, p.density, p.amplitude,
         // etc. and propagate NaN through the entire render pipeline.
         layer.params = sanitizeImportedParams(data.params || {}, data.type);
+        // Per-type load-time param upgrade (no format-version bump), e.g. isoVoxel legacy light azimuth.
+        const upgradeParams = window.Vectura?.AlgorithmRegistry?.[data.type]?.upgradeParams;
+        if (typeof upgradeParams === 'function') layer.params = upgradeParams(layer.params) || layer.params;
         layer.paramStates = JSON.parse(JSON.stringify(data.paramStates || {}));
         layer.parentId = data.parentId ?? null;
         layer.isGroup = Boolean(data.isGroup);

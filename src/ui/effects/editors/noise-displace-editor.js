@@ -40,7 +40,7 @@
       const effect = ctx.effect;
       let rack = null;
       if (owner && effect && ui && typeof ui.mountEffectNoiseRack === 'function') {
-        rack = ui.mountEffectNoiseRack(owner, rackHost, effect, { cmds: ui.effects, label: COPY.stack, addLabel: COPY.add, effectiveBlendOnly: true });
+        rack = ui.mountEffectNoiseRack(owner, rackHost, effect, { cmds: ui.effects, label: COPY.stack, addLabel: COPY.add, relevanceAlgo: 'noiseDisplace' });
         if (ctx.locked && rack && rack.el) { rack.el.setAttribute('inert', ''); rack.el.classList.add('is-locked'); }
       }
 

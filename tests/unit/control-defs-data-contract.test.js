@@ -50,6 +50,7 @@ describe('control-defs-data compile gate (Meridian Unit 1.5)', () => {
     // resolve to real numbers. control-defs-data.js loads after.
     dom = loadInJSDOM([
       'src/config/defaults.js',
+      'src/config/noise-relevance.js',
       'src/ui/panels/control-defs-data.js',
     ]);
     const w = dom.window;
@@ -81,7 +82,7 @@ describe('control-defs-data compile gate (Meridian Unit 1.5)', () => {
     expect(ControlDefsData.WAVE_CELL_TYPES).toEqual(['cellular', 'voronoi', 'crackle']);
     expect(ControlDefsData.WAVE_STEP_TYPES).toEqual(['steps', 'facet']);
     expect(ControlDefsData.WAVE_WARP_TYPES).toEqual(['warp', 'domain']);
-    expect(ControlDefsData.WAVE_SEEDED_TYPES).toEqual(['steps', 'value', 'perlin', 'facet']);
+    expect(ControlDefsData.WAVE_SEEDED_TYPES).toEqual(['steps', 'value', 'value-smooth', 'perlin', 'radial']);
 
     expect(Array.isArray(ControlDefsData.WAVE_NOISE_BLEND_OPTIONS)).toBe(true);
     expect(ControlDefsData.WAVE_NOISE_BLEND_OPTIONS.length).toBe(7);
