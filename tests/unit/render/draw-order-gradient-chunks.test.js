@@ -1,6 +1,6 @@
 const { loadVecturaRuntime } = require('../../helpers/load-vectura-runtime');
 
-// REGRESSION: single-stroke algorithms (Pendula/Harmonograph, Attractor) emit
+// REGRESSION: single-stroke algorithms (Harmonograph, Attractor) emit
 // their entire drawing as ONE optimized path. The Draw-Order overlay gradient
 // used to key its colour purely on a path's INDEX among sibling optimized
 // paths (index/total), gated behind `overlayItems.length > 1` — so a layer
@@ -66,7 +66,7 @@ describe('Renderer.buildLineSortGradientChunks — draw-order gradient spans sin
     expect(chunks[0].path).toBe(circle);
   });
 
-  // REGRESSION: Harmonograph/Pendula default to curves:true, so their single
+  // REGRESSION: Harmonograph defaults to curves:true, so their single
   // long optimized path carries real bezier handles (meta.anchors). The old
   // code left ANY anchored path whole (see the stale comment this replaces),
   // which is fine for multi-path layers but collapses a single-path layer to

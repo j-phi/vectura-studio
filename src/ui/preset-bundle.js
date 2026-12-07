@@ -88,14 +88,22 @@
     if (!isValidBundle(bundle)) return null;
     let imported = 0;
     const systems = [];
-    for (const legacySystem of Object.keys(bundle.presets)) {
+    for (const rawSystem of Object.keys(bundle.presets)) {
+      let system = rawSystem;
+      let incoming = Array.isArray(bundle.presets[rawSystem]) ? bundle.presets[rawSystem] : [];
       // A bundle saved before Wave Interference merged into Topo: its presets load as Topo presets.
-      const legacy = legacySystem === 'waveInterference';
-      const system = legacy ? 'topo' : legacySystem;
-      const mig = window.Vectura && window.Vectura.WaveInterferenceMigrations;
-      const raw = Array.isArray(bundle.presets[legacySystem]) ? bundle.presets[legacySystem] : [];
-      const incoming = legacy && mig ? raw.map((e) => mig.migratePresetEntry(JSON.parse(JSON.stringify(e)))) : raw;
+      const wm = window.Vectura && window.Vectura.WaveInterferenceMigrations;
+      if (rawSystem === 'waveInterference') {
+        system = 'topo';
+        if (wm) incoming = incoming.map((e) => wm.migratePresetEntry(JSON.parse(JSON.stringify(e))));
+      }
       if (!incoming.length) continue;
+      // Pendula and Lissajous presets become Harmonograph presets (HarmonographMigrations).
+      const hm = Vectura.HarmonographMigrations;
+      if (hm && hm.LEGACY_TYPES && hm.LEGACY_TYPES[rawSystem]) {
+        incoming = incoming.map((entry) => hm.migrateUserPresetEntry(rawSystem, entry));
+        system = hm.LEGACY_TYPES[rawSystem];
+      }
       const key = PREFIX + system;
       let next;
       if (mode === 'replace') {
@@ -108,7 +116,7 @@
       }
       try { localStorage.setItem(key, JSON.stringify(next)); } catch (_) { /* quota */ }
       imported += incoming.length;
-      systems.push(system);
+      if (!systems.includes(system)) systems.push(system);
     }
     // Squiggle Spiral was merged into Spiral: move any imported squiggleSpiral presets across.
     const mig = Vectura.SpiralMigrations;

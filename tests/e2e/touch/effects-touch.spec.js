@@ -18,7 +18,7 @@ test('touch drag of the badge opens the chooser; Copy here copies', async ({ pag
   await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.engine));
   const { a, s } = await page.evaluate(() => {
     const e = window.app.engine;
-    const a = e.addLayer('lissajous');
+    const a = e.addLayer('harmonograph');
     const s = e.addLayer('spirograph');
     ['ripple', 'jitter'].forEach((t) => window.app.ui.effects.run('add', { type: t, ownerIds: [a], focus: false }));
     window.app.ui.renderLayers();

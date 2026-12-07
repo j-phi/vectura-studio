@@ -38,7 +38,7 @@ const test = base.test.extend({
 
 const ready = (page) => page.waitForFunction(() => !!(window.app && window.app.ui && window.app.ui.effects && window.app.engine));
 
-// Lissajous "Lissajous 01" with Ripple, Clip (disabled), Mirror (line, layer centre); Spirograph
+// Harmonograph "Harmonograph 01" with Ripple, Clip (disabled), Mirror (line, layer centre); Spirograph
 // "Spirograph 02" with none, selected. Effects are added through the command layer (state setup);
 // every behavior under test is then driven with real mouse, keyboard or touch input.
 const boot = async (page, { spirographEffects = [] } = {}) => {
@@ -47,9 +47,9 @@ const boot = async (page, { spirographEffects = [] } = {}) => {
   return page.evaluate((extra) => {
     const e = window.app.engine;
     e.layers = [];
-    const a = e.addLayer('lissajous');
+    const a = e.addLayer('harmonograph');
     const s = e.addLayer('spirograph');
-    e.getLayerById(a).name = 'Lissajous 01';
+    e.getLayerById(a).name = 'Harmonograph 01';
     e.getLayerById(s).name = 'Spirograph 02';
     const fingerprint = (id) => { const l = e.getLayerById(id); const src = (l.displayPaths && l.displayPaths.length ? l.displayPaths : l.paths) || []; return JSON.stringify(src.map((p) => (Array.isArray(p) ? p.map((q) => [Math.round(q.x * 1000), Math.round(q.y * 1000)]) : p))); };
     const base = { a: fingerprint(a), s: fingerprint(s) };

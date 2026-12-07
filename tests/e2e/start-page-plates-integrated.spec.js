@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 // Start Page plates, integrated (P2): editor, arrange, fan, Use as cover, color rhythm, exact-color opens.
-const TYPES = ['rings', 'topo', 'flowfield', 'rainfall', 'lissajous', 'wavetable', 'spiral'];
+const TYPES = ['rings', 'topo', 'flowfield', 'rainfall', 'harmonograph', 'wavetable', 'spiral'];
 
 const boot = async (page, query = '?startPage=launch') => {
   await page.goto(`/${query}`);

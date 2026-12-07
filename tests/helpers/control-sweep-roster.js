@@ -24,7 +24,7 @@ const SWEEP_COST = {
   reactionDiffusion: 59, scaleTess: 30, diffGrowth: 27, flowfield: 19,
   topoform: 15, petalisDesigner: 14, imageWeave: 13, moire: 10, terrain: 9, isoVoxel: 9, wavetable: 7,
   noiseTorus: 7, rasterPlane: 7, marbling: 7, cellMosaic: 6, rings: 6, harmonograph: 5, radialRays: 5,
-  imageTrace: 5, pendula: 5,
+  imageTrace: 5,
 };
 const DEFAULT_COST = 2;
 const EXPECTED_PATH = path.join(__dirname, '..', 'fixtures', 'control-sweep-expected.json');

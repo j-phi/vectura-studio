@@ -194,7 +194,7 @@ describe('Mirror effect (3A)', () => {
     expect(group.effects[0].type).toBe('mirror');
     expect(group.effects[0].params.center).toBe('layer');
     expect(group.effects[0].params.mirrors[0].type).toBe('radial');
-    const again = Ops.wrapInMirrorGroup(engine, [engine.addLayer('grid'), engine.addLayer('lissajous')], 'line');
+    const again = Ops.wrapInMirrorGroup(engine, [engine.addLayer('grid'), engine.addLayer('harmonograph')], 'line');
     expect(engine.getLayerById(again.groupId).name).toBe('Mirror group 2');
   });
 

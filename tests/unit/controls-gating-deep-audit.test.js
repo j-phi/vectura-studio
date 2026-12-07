@@ -82,10 +82,8 @@ describe('deep-audit control gating and Randomize limits', () => {
     expect(def('rainfall', 'dropSize').showIf({ dropShape: 'none', widthMultiplier: 1 })).toBe(false);
     expect(def('rainfall', 'dropSize').showIf({ dropShape: 'none', widthMultiplier: 3 })).toBe(true);
     expect(def('rainfall', 'dropSize').showIf({ dropShape: 'circle', widthMultiplier: 1 })).toBe(true);
-    ['harmonograph', 'pendula'].forEach((algo) => {
-      expect(def(algo, 'thickeningMode').showIf({ widthMultiplier: 1 })).toBe(false);
-      expect(def(algo, 'thickeningMode').showIf({ widthMultiplier: 2 })).toBe(true);
-    });
+    expect(def('harmonograph', 'thickeningMode').showIf({ widthMultiplier: 1 })).toBe(false);
+    expect(def('harmonograph', 'thickeningMode').showIf({ widthMultiplier: 2 })).toBe(true);
     expect(def('spiral', 'pulseFreq').showIf({ pulseAmp: 0 })).toBe(false);
     expect(def('spiral', 'pulseFreq').showIf({ pulseAmp: 0.1 })).toBe(true);
     expect(def('shapePack', 'rotationStep').showIf({ shape: 'circle' })).toBe(false);
@@ -108,7 +106,6 @@ describe('deep-audit control gating and Randomize limits', () => {
     capped('flowfield', 'minSteps', 30);
     capped('flowfield', 'minLength', 40);
     capped('harmonograph', 'widthMultiplier', 3);
-    capped('pendula', 'widthMultiplier', 3);
     capped('rasterPlane', 'sampleDetail', 50);
     capped('rasterPlane', 'amplitude', 60);
     expect(def('topo', 'thresholdOffset').randomMax).toBeLessThanOrEqual(0.5);

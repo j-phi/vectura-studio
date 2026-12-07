@@ -104,7 +104,7 @@ test.describe('Start Page P3 fixes', () => {
   test('a pointer that arrives before the art is parsed still gets the hover effect once it is ready', async ({ page }) => {
     await fresh(page);
     const r = await page.evaluate(async () => {
-      const V = window.Vectura; const svg = await (await fetch('/tests/fixtures/start-page/lissajous-trefoil.svg')).text();
+      const V = window.Vectura; const svg = await (await fetch('/tests/fixtures/start-page/trefoil.svg')).text();
       const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:300px;z-index:99999';
       document.body.appendChild(host);
       let calls = 0; const orig = V.StartPageHoverFx.attach; V.StartPageHoverFx.attach = function () { calls += 1; return orig.apply(this, arguments); };

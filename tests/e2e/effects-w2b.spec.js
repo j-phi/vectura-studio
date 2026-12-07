@@ -8,9 +8,9 @@ const boot = async (page) => {
   await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.engine));
   return page.evaluate(() => {
     const e = window.app.engine;
-    const a = e.addLayer('lissajous');
+    const a = e.addLayer('harmonograph');
     const s = e.addLayer('spirograph');
-    e.getLayerById(a).name = 'Lissajous 01';
+    e.getLayerById(a).name = 'Harmonograph 01';
     e.getLayerById(s).name = 'Spirograph 02';
     const fx = window.app.ui.effects;
     ['ripple', 'jitter', 'twist'].forEach((t) => fx.run('add', { type: t, ownerIds: [a], focus: false }));

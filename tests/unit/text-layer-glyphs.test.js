@@ -53,7 +53,7 @@ describe('layer.glyphs (M1 seam)', () => {
 
   test('non-text layer has empty glyphs', () => {
     const engine = new V.VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     engine.generate(id);
     const layer = engine.layers.find((l) => l.id === id);
     expect(layer.glyphs).toEqual([]);

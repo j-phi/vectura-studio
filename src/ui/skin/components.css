@@ -3868,9 +3868,9 @@
   text-align: center; line-height: 1.2;
 }
 
-/* ── Harmonograph/Pendula preset dropdown ─────────────────────────────────
+/* ── Harmonograph preset dropdown ─────────────────────────────────
    Compact trigger + grouped popover that replaces the former card gallery for
-   the harmonograph + pendula studios. Each option renders a 28 px figure
+   the harmonograph studio. Each option renders a 28 px figure
    thumbnail; groups follow the craft-ladder order (Classic → Detuned →
    Evolving). Tokens-only. */
 .hg-preset-dropdown-wrap { position: relative; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }

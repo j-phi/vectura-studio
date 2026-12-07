@@ -68,11 +68,11 @@ describe('PresetNameHeuristics.suggestName', () => {
   });
 
   it('ignores transform/seed/marker keys entirely', () => {
-    const name = NH.suggestName('lissajous', { seed: 9, posX: 3, rotation: 45, preset: 'x' }, {
+    const name = NH.suggestName('harmonograph', { seed: 9, posX: 3, rotation: 45, preset: 'x' }, {
       basis: { seed: 0, posX: 0, rotation: 0 },
     });
     // No nameable scalar diverged → numbered fallback.
-    expect(name).toBe('My Lissajous 1');
+    expect(name).toBe('My Harmonograph 1');
   });
 
   it('falls back to a unique numbered name when nothing diverges', () => {

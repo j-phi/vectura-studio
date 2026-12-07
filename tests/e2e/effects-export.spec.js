@@ -16,10 +16,10 @@ const boot = async (page) => {
   return problems;
 };
 
-// Two lissajous layers: A carries a layer Ripple, A + B sit in a Mirror group that also has a group Twist.
+// Two harmonograph layers: A carries a layer Ripple, A + B sit in a Mirror group that also has a group Twist.
 const build = (page) => page.evaluate(() => {
   const { engine, ui, renderer } = window.app;
-  const a = engine.addLayer('lissajous');
+  const a = engine.addLayer('harmonograph');
   const b = engine.addLayer('spirograph');
   ui.effects.run('add', { type: 'ripple', ownerIds: [a], focus: false });
   engine.activeLayerId = a;
@@ -93,7 +93,7 @@ for (const scope of ['layer', 'group']) {
     const problems = await boot(page);
     const ids = scope === 'group' ? await build(page) : await page.evaluate(() => {
       const { engine, ui } = window.app;
-      const a = engine.addLayer('lissajous');
+      const a = engine.addLayer('harmonograph');
       ['ripple', 'twist'].forEach((t) => ui.effects.run('add', { type: t, ownerIds: [a], focus: false }));
       window.app.ui.renderLayers();
       return { a, gid: null };

@@ -10,7 +10,7 @@ const boot = async (page) => {
   return page.evaluate(() => {
     const { engine, renderer, ui } = window.app;
     engine.layers = [];
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     engine.activeLayerId = id;
     renderer.setSelection([id], id);
     renderer.setTool?.('select');
@@ -89,7 +89,7 @@ test('legacy Mirror container disables Add group effect with the reason', async 
   await boot(page);
   const res = await page.evaluate(() => {
     const eng = window.app.engine;
-    const a = eng.addLayer('lissajous');
+    const a = eng.addLayer('harmonograph');
     const m = eng.addModifierLayer('mirror');
     eng.getLayerById(a).parentId = m;
     return window.app.ui.effects.can('add', { ownerIds: [m] });

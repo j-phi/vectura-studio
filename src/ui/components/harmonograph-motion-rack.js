@@ -120,7 +120,7 @@
 
       const head = el('div', 'harmonograph-plotter-head');
       const headLabel = el('span', 'text-[10px] uppercase tracking-widest text-vectura-muted flex items-center gap-1', 'Motion Rack');
-      headLabel.appendChild(infoBtn('pendula.motion.rack'));
+      headLabel.appendChild(infoBtn('harmonograph.motion.rack'));
       head.appendChild(headLabel);
       const addBtn = el('button', 'motion-add-lfo text-xs border border-vectura-border px-2 py-1 hover:bg-vectura-border text-vectura-accent transition-colors', '+ LFO');
       addBtn.type = 'button';
@@ -129,7 +129,7 @@
         commit();
       };
       head.appendChild(addBtn);
-      head.appendChild(infoBtn('pendula.motion.addLfo'));
+      head.appendChild(infoBtn('harmonograph.motion.addLfo'));
       const addMacroBtn = el('button', 'motion-add-macro text-xs border border-vectura-border px-2 py-1 hover:bg-vectura-border text-vectura-accent transition-colors', '+ Macro');
       addMacroBtn.type = 'button';
       addMacroBtn.title = 'Macro — a static knob (0–1) you can patch to many params at once';
@@ -138,7 +138,7 @@
         commit();
       };
       head.appendChild(addMacroBtn);
-      head.appendChild(infoBtn('pendula.motion.addMacro'));
+      head.appendChild(infoBtn('harmonograph.motion.addMacro'));
       wrap.appendChild(head);
 
       if (!motion.sources.length) {
@@ -176,7 +176,7 @@
           retarget.value = edge.targetParamPath;
           retarget.onchange = (e) => { edge.targetParamPath = e.target.value; commit(); };
           row.appendChild(retarget);
-          row.appendChild(infoBtn('pendula.motion.targetParamPath'));
+          row.appendChild(infoBtn('harmonograph.motion.targetParamPath'));
           const amt = el('input', 'motion-edge-amount bg-vectura-bg border border-vectura-border p-1 text-[10px] w-16 text-vectura-text');
           amt.type = 'number';
           amt.step = '0.01';
@@ -186,7 +186,7 @@
           const rm = el('button', 'motion-edge-remove text-[10px] border border-vectura-border px-2 text-vectura-danger', '×');
           rm.type = 'button';
           rm.onclick = () => { motion.edges = motion.edges.filter((x) => x.id !== edge.id); commit(); };
-          row.append(amt, infoBtn('pendula.motion.amount'), rm);
+          row.append(amt, infoBtn('harmonograph.motion.amount'), rm);
           card.appendChild(row);
         });
 
@@ -200,7 +200,7 @@
           motion.edges.push({ id: nextId('edge'), sourceId: src.id, targetParamPath: path, amount: defaultAmountFor(path) });
           commit();
         };
-        assignRow.append(tgtSel, infoBtn('pendula.motion.targetParamPath'), addEdge);
+        assignRow.append(tgtSel, infoBtn('harmonograph.motion.targetParamPath'), addEdge);
         card.appendChild(assignRow);
       };
 
@@ -230,7 +230,7 @@
           }
           commit();
         };
-        r1.append(shapeSel, infoBtn('pendula.motion.shape'));
+        r1.append(shapeSel, infoBtn('harmonograph.motion.shape'));
         const syncBtn = el('button', 'motion-lfo-sync text-[10px] border border-vectura-border px-2 py-1 text-vectura-text', src.syncMode === 'free' ? 'Free' : 'Sync');
         syncBtn.type = 'button';
         syncBtn.title = 'Sync = repeats exactly each loop; Free = drifts forever';
@@ -239,25 +239,25 @@
         delBtn.type = 'button';
         delBtn.title = 'Remove LFO';
         delBtn.onclick = () => removeSource(src);
-        r1.append(syncBtn, infoBtn('pendula.motion.syncMode'), delBtn);
+        r1.append(syncBtn, infoBtn('harmonograph.motion.syncMode'), delBtn);
         card.appendChild(r1);
 
         // Drawn shape: mount the hand-drawn curve editor below the shape row.
         if (src.shape === 'drawn') {
           if (!Array.isArray(src.points) || src.points.length < 2) src.points = defaultDrawnPoints();
           const drawn = buildDrawnEditor(src);
-          drawn.appendChild(infoBtn('pendula.motion.drawn'));
+          drawn.appendChild(infoBtn('harmonograph.motion.drawn'));
           card.appendChild(drawn);
         }
 
         const r2 = el('div', 'motion-row flex items-center gap-2 mt-1');
-        r2.appendChild(mkNum(src.syncMode === 'free' ? 'Hz' : 'cyc/loop', src.rate ?? 1, 0.05, (v) => { src.rate = Number.isFinite(v) ? v : 1; commit(); }, 'Rate', undefined, 'pendula.motion.rate'));
-        r2.appendChild(mkNum('Depth', src.depth ?? 1, 0.05, (v) => { src.depth = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; commit(); }, 'Output depth 0–1', undefined, 'pendula.motion.depth'));
+        r2.appendChild(mkNum(src.syncMode === 'free' ? 'Hz' : 'cyc/loop', src.rate ?? 1, 0.05, (v) => { src.rate = Number.isFinite(v) ? v : 1; commit(); }, 'Rate', undefined, 'harmonograph.motion.rate'));
+        r2.appendChild(mkNum('Depth', src.depth ?? 1, 0.05, (v) => { src.depth = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; commit(); }, 'Output depth 0–1', undefined, 'harmonograph.motion.depth'));
         const polBtn = el('button', 'motion-lfo-polarity text-[10px] border border-vectura-border px-2 py-1 text-vectura-text', src.polarity === 'uni' ? 'Uni' : 'Bi');
         polBtn.type = 'button';
         polBtn.title = 'Bipolar (−/+) or Unipolar (0/+)';
         polBtn.onclick = () => { src.polarity = src.polarity === 'uni' ? 'bi' : 'uni'; commit(); };
-        r2.append(polBtn, infoBtn('pendula.motion.polarity'));
+        r2.append(polBtn, infoBtn('harmonograph.motion.polarity'));
         card.appendChild(r2);
 
         appendEdgeRows(card, src);
@@ -300,12 +300,12 @@
         src.value = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
         commit();
       };
-      valLabel.append(document.createTextNode('Value'), slider, readout, infoBtn('pendula.motion.macroValue'));
+      valLabel.append(document.createTextNode('Value'), slider, readout, infoBtn('harmonograph.motion.macroValue'));
       r2.appendChild(valLabel);
       card.appendChild(r2);
 
       const r3 = el('div', 'motion-row flex items-center gap-2 mt-1');
-      r3.appendChild(mkNum('Depth', src.depth ?? 1, 0.05, (v) => { src.depth = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; commit(); }, 'Output depth 0–1', 'motion-macro-depth', 'pendula.motion.depth'));
+      r3.appendChild(mkNum('Depth', src.depth ?? 1, 0.05, (v) => { src.depth = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; commit(); }, 'Output depth 0–1', 'motion-macro-depth', 'harmonograph.motion.depth'));
       card.appendChild(r3);
 
       appendEdgeRows(card, src);

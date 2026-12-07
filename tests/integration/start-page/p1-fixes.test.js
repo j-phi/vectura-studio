@@ -188,7 +188,7 @@ describe('Start Page P1 review fixes', () => {
       await boot();
       const calls = [];
       window.requestIdleCallback = (fn, opts) => { calls.push(opts); return setTimeout(() => fn({ didTimeout: false, timeRemaining: () => 50 }), 0); };
-      const preset = V.PRESETS.find((p) => p.id === 'lissajous-star');
+      const preset = V.PRESETS.find((p) => p.id === 'harmonograph-lissajous-star');
       await V.StartPageArtRenderer.renderPreset(preset);
       expect(calls.length).toBeGreaterThan(0);
       calls.forEach((o) => expect(o && o.timeout).toBeUndefined());
@@ -200,7 +200,7 @@ describe('Start Page P1 review fixes', () => {
       const cache = (version) => V.StartPageArtSource.createCache
         ? V.StartPageArtSource.createCache(() => null, version) : null;
       expect(cache).toBeTruthy();
-      const preset = V.PRESETS.find((p) => p.id === 'lissajous-star');
+      const preset = V.PRESETS.find((p) => p.id === 'harmonograph-lissajous-star');
       let renders = 0;
       const renderer = { renderPreset: async () => { renders += 1; return { svg: '<svg viewBox="0 0 1 1"><path d="M0 0L1 1"/></svg>', ownColors: null, algorithm: 'lissajous', bytes: 10 }; }, renderDocument: async () => ({}) };
       const mk = (version, preset2) => V.StartPageArtSource.create({
@@ -258,7 +258,7 @@ describe('Start Page P1 review fixes', () => {
       const orig = B.buildExportSnapshot;
       B.buildExportSnapshot = (...a) => { seen.light = clone(S.lightSource); return orig(...a); };
       try {
-        await V.StartPageArtRenderer.renderPreset(V.PRESETS.find((p) => p.id === 'lissajous-star'));
+        await V.StartPageArtRenderer.renderPreset(V.PRESETS.find((p) => p.id === 'harmonograph-lissajous-star'));
         expect(seen.light).toEqual(app.defaultSettingsSnapshot.lightSource);
       } finally { B.buildExportSnapshot = orig; }
     });
@@ -275,7 +275,7 @@ describe('Start Page P1 review fixes', () => {
       const before = JSON.stringify(S);
       const keys = Object.keys(S).join();
       await V.StartPageArtRenderer.renderDocument(doc);
-      await V.StartPageArtRenderer.renderPreset(V.PRESETS.find((p) => p.id === 'lissajous-star'));
+      await V.StartPageArtRenderer.renderPreset(V.PRESETS.find((p) => p.id === 'harmonograph-lissajous-star'));
       expect(V.SETTINGS).toBe(refs.S);
       expect(S.pens).toBe(refs.pens);
       expect(S.pens[0]).toBe(refs.pen0);

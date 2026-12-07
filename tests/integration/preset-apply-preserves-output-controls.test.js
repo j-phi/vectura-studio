@@ -42,7 +42,7 @@ describe('preset apply preserves the universal output controls', () => {
   });
 
   // A spread of algorithms that were NOT in the old EXTRA_PRESERVED table.
-  const TYPES = ['flowfield', 'lissajous', 'spiral', 'harmonograph', 'hyphae'];
+  const TYPES = ['flowfield', 'spiral', 'harmonograph', 'hyphae'];
 
   const firstPresetId = (type) => {
     const libs = window.Vectura.PresetLibraries || {};

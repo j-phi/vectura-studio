@@ -63,13 +63,13 @@ describe('Preset save mirrors to a connected folder (Phase 2)', () => {
 
     window.app = new window.Vectura.App();
     app = window.app;
-    app.engine.addLayer('lissajous');
+    app.engine.addLayer('harmonograph');
     app.ui.renderLayers();
     app.ui.buildControls();
 
     // Diverge → pip appears → open modal → save.
     const layer = app.engine.getActiveLayer();
-    layer.params.freqX = (layer.params.freqX || 0) + 5;
+    layer.params.duration = (layer.params.duration || 0) + 5;
     app.regen();
     expect(pip().hidden).toBe(false);
     pip().click();
@@ -77,19 +77,19 @@ describe('Preset save mirrors to a connected folder (Phase 2)', () => {
     document.querySelector('.preset-save-confirm').click();
 
     // localStorage mirror written.
-    const ls = JSON.parse(window.localStorage.getItem('vectura.user_presets.lissajous') || '[]');
+    const ls = JSON.parse(window.localStorage.getItem('vectura.user_presets.harmonograph') || '[]');
     expect(ls).toHaveLength(1);
 
     // Folder write is fire-and-forget (a microtask) — flush, then assert.
     await new Promise((r) => setTimeout(r, 0));
-    const sysDir = root._children.get('lissajous');
+    const sysDir = root._children.get('harmonograph');
     expect(sysDir).toBeTruthy();
     const file = sysDir._children.get('folder-look.vectura');
     expect(file).toBeTruthy();
     const doc = JSON.parse(file._read());
     expect(doc.type).toBe('vectura');
     expect(doc.name).toBe('Folder Look');
-    expect(doc.layers[0].type).toBe('lissajous');
+    expect(doc.layers[0].type).toBe('harmonograph');
     // transform/seed stripped from the mirrored params too.
     expect('posX' in doc.layers[0].params).toBe(false);
   });

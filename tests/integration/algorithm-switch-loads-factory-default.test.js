@@ -61,7 +61,7 @@ describe('a layer that changes algorithm loads that algorithm’s factory Defaul
   /*
    * The reference: a brand-new layer of this type, bought through the engine and put
    * through the same panel build + regen. Not `factoryParams()` raw — the noise rack and
-   * the pendula panel canonicalize their entries in place on the first regen (key order,
+   * the harmonograph panel canonicalizes their entries in place on the first regen (key order,
    * ids, legacy mirror keys), so the raw factory object is not what a live layer holds.
    * Comparing a switched layer against a live fresh one is the claim we actually mean.
    */

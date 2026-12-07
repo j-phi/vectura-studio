@@ -1949,7 +1949,7 @@
       this.ui?._activeImageSourceRefresh?.();
       // Image Trace: refresh the ink-length readout and budget messages after each generate.
       this.ui?._activeImageTraceRefresh?.();
-      // The harmonograph/pendula virtual plotter caches a STATIC figure; refresh
+      // The harmonograph virtual plotter caches a STATIC figure; refresh
       // it on every regen so its ghost tracks ALL param edits (pendulum stack,
       // base params, dice, presets, Motion Rack), not just Motion Rack edits.
       // No-op when no plotter is mounted (state is nulled for non-family layers).

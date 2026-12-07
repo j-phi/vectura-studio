@@ -39,7 +39,7 @@ describe('Preset apply uses a localStorage override of a built-in id', () => {
     ['cellMosaic', 'cellmosaic-stained-glass', 'cells'],
     ['flowfield', 'flowfield-storm-cell', 'density'],
     ['diffGrowth', 'diffgrowth-brain-fold', null],
-    ['lissajous', 'lissajous-clover', null],
+    ['harmonograph', 'harmonograph-clover', null],
   ];
 
   test.each(CASES)('%s: picking %s applies the override and the trigger names it', async (type, presetId, keyHint) => {

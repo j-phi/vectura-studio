@@ -7,7 +7,7 @@ const boot = async (page, type = 'clip') => {
   await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.ui.effects && window.app.engine));
   return page.evaluate((t) => {
     const a = window.app;
-    const id = a.engine.addLayer('lissajous');
+    const id = a.engine.addLayer('harmonograph');
     a.engine.activeLayerId = id;
     a.renderer.setSelection([id], id);
     a.renderer.setTool?.('select');

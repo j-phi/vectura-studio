@@ -68,7 +68,9 @@
   // Squiggle carrier (SpiralMigrations.migrateSquiggleLayers). The drawing looks the same except the
   // old Wobble (private noise), which has no Spiral equivalent. New documents are stamped 6.
   //
-  // v7 is reserved for the Harmonograph migration (PR #235); no step is registered for 6 until it merges.
+  // v7 (Harmonograph merge): Pendula and Lissajous became Harmonograph. The 6 → 7 step rewrites every
+  // saved 'pendula' layer to 'harmonograph' (params unchanged, preset id remapped) and every saved
+  // 'lissajous' layer to a two-pendulum 'harmonograph' with mapped params (HarmonographMigrations).
   //
   // v8 (Wave Interference merged into Topo): the generator was removed. The 7 → 8 step rewrites every
   // waveInterference layer (groups included) to a topo layer holding one Noise Rack "pointWave" layer
@@ -114,6 +116,15 @@
       }
       return state;
     },
+    6: (state, paper) => { // 6 → 7: Pendula and Lissajous layers became Harmonograph (see above).
+      const mig = window.Vectura?.HarmonographMigrations;
+      if (mig && typeof mig.migrateLegacyHarmonographTypes === 'function') {
+        const copy = JSON.parse(JSON.stringify(state));
+        mig.migrateLegacyHarmonographTypes(copy.layers, paper);
+        return copy;
+      }
+      return state;
+    },
     7: (state) => { // 7 → 8: waveInterference layers become topo layers with a pointWave rack (see above).
       const mig = window.Vectura?.WaveInterferenceMigrations;
       const layers = state?.layers;
@@ -129,12 +140,14 @@
 
   // Payloads NEWER than this build load as-is (best-effort forward compat);
   // the file-open UI surfaces a non-blocking warning for that case.
-  const migrateEngineState = (state) => {
+  // `paper` ({width, height}) is the document's paper when the caller knows it (importState passes the
+  // engine profile, which applyState set from the document settings before importing).
+  const migrateEngineState = (state, paper) => {
     let version = Number.isFinite(Number(state?.formatVersion)) ? Number(state.formatVersion) : 0;
     let out = state;
     while (version < VECTURA_FORMAT_VERSION) {
       const step = STATE_MIGRATIONS[version];
-      if (typeof step === 'function') out = step(out) || out;
+      if (typeof step === 'function') out = step(out, paper) || out;
       version += 1;
     }
     return out;
@@ -1153,6 +1166,11 @@
     }
 
     addLayer(type = 'wavetable') {
+      // A retired type (Pendula, Lissajous) resolves to its replacement; Lissajous keeps its old look
+      // by mapping the retired defaults through the migration.
+      const legacyType = type;
+      const legacyMap = window.Vectura?.LEGACY_TYPE_MAP || {};
+      if (Object.prototype.hasOwnProperty.call(legacyMap, type)) type = legacyMap[type];
       type = resolveDrawableLayerType(type, 'wavetable');
       // Scene-tree Increment D — the "3D Scene" Add-Layer entry now creates a
       // scene TREE (a scene group seeded with one default object3d child), not a
@@ -1166,6 +1184,11 @@
       const prettyType = defaults && defaults.label ? defaults.label : type.charAt(0).toUpperCase() + type.slice(1);
       const name = `${prettyType} ${num}`;
       const layer = new Layer(id, type, name);
+      if (legacyType === 'lissajous' && window.Vectura?.HarmonographMigrations) {
+        const mapped = window.Vectura.HarmonographMigrations.lissajousToHarmonograph({}, this.currentProfile);
+        ['seed', 'posX', 'posY', 'scaleX', 'scaleY', 'rotation'].forEach((k) => { mapped[k] = layer.params[k]; });
+        layer.params = mapped;
+      }
       this.layers.push(layer);
       this.activeLayerId = id;
       this.generate(id);
@@ -2421,7 +2444,7 @@
       // predates v2 is expanded; a v2 doc is already canonical and left alone.
       const sourceFormatVersion = Number.isFinite(Number(state?.formatVersion))
         ? Number(state.formatVersion) : 0;
-      state = migrateEngineState(state);
+      state = migrateEngineState(state, this.currentProfile);
       // A layer whose generator was removed from the app cannot be rebuilt (saved
       // documents keep params, not geometry). Skip it and report it by name.
       const removedTypes = window.Vectura?.REMOVED_LAYER_TYPES || {};

@@ -200,7 +200,7 @@ const line = (over = {}) => ({ angle: 90, xShift: 0, yShift: 0, replacedSide: 'p
   reset();
   e = fresh();
   container(e, 'm1', null, [withType('line', { angle: 90 }), withType('radial', { count: 4 })]);
-  const lid = e.addLayer('lissajous');
+  const lid = e.addLayer('harmonograph');
   const lj = e.layers.find((l) => l.id === lid);
   lj.parentId = 'm1';
   lj.params.rotation = 25;

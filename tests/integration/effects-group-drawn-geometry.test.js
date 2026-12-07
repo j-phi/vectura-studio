@@ -4,7 +4,7 @@
  */
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
-const SEED_LISSAJOUS = 4242;
+const SEED_HARMONOGRAPH = 4242;
 const SEED_SPIRAL = 777;
 
 describe('group effects run on the drawn geometry', () => {
@@ -43,11 +43,11 @@ describe('group effects run on the drawn geometry', () => {
   const hausdorff = (A, B) => Math.max(oneSided(A, B), oneSided(B, A));
 
   // Fixed seeds: addLayer() draws a random seed per layer, and the Expand tolerance below depends on the
-  // curve's corner radius, so an unseeded run could land on a sharper Lissajous and flake (measured 0.4-0.77 mm across seeds; the bug this guards is tens of mm, so 0.6 stays).
-  const SEEDS = { lissajous: SEED_LISSAJOUS, spiral: SEED_SPIRAL };
+  // curve's corner radius, so an unseeded run could land on a sharper harmonograph and flake (measured 0.4-0.77 mm across seeds; the bug this guards is tens of mm, so 0.6 stays).
+  const SEEDS = { harmonograph: SEED_HARMONOGRAPH, spiral: SEED_SPIRAL };
   const build = (effect) => {
     const engine = new V.VectorEngine();
-    const a = engine.addLayer('lissajous');
+    const a = engine.addLayer('harmonograph');
     const b = engine.addLayer('spiral');
     const gid = engine.addGroupLayer();
     const group = engine.layers.find((l) => l.id === gid);
@@ -61,9 +61,9 @@ describe('group effects run on the drawn geometry', () => {
 
   test('a Ripple group effect stays within its amplitude of the drawn plain curve (not of the raw chords)', () => {
     const plainEngine = new V.VectorEngine();
-    const pid = plainEngine.addLayer('lissajous');
+    const pid = plainEngine.addLayer('harmonograph');
     const pl = plainEngine.layers.find((l) => l.id === pid);
-    pl.params.curves = true; pl.params.seed = SEEDS.lissajous; plainEngine.generate(pid);
+    pl.params.curves = true; pl.params.seed = SEEDS.harmonograph; plainEngine.generate(pid);
     const plain = drawn(pl, pl.paths);
 
     const { engine, a } = build(ripple());
@@ -80,9 +80,9 @@ describe('group effects run on the drawn geometry', () => {
 
     // Same effect on the layer itself (the reference: layer effects already run on the drawn curve).
     const e2 = new V.VectorEngine();
-    const id = e2.addLayer('lissajous');
+    const id = e2.addLayer('harmonograph');
     const l2 = e2.layers.find((l) => l.id === id);
-    l2.params.curves = true; l2.params.seed = SEEDS.lissajous;
+    l2.params.curves = true; l2.params.seed = SEEDS.harmonograph;
     l2.effects = [mirror()];
     e2.generate(id); e2.computeAllDisplayGeometry();
     const own = drawn(l2, e2.getRenderablePaths(l2));
@@ -91,7 +91,7 @@ describe('group effects run on the drawn geometry', () => {
     const rawPts = leaf.paths.reduce((n, p) => n + p.length, 0);
     const groupedPts = grouped.reduce((n, p) => n + p.length, 0);
     const ownPts = own.reduce((n, p) => n + p.length, 0);
-    // Lissajous is now sampled by cycles (about 8k points raw), so the drawn curve no longer has twice the
+    // The harmonograph is densely sampled (thousands of points raw), so the drawn curve no longer has twice the
     // raw points; the guard is that the grouped output is at least as dense as the raw curve, like the layer pass.
     expect(groupedPts).toBeGreaterThan(rawPts);
     expect(ownPts).toBeGreaterThan(rawPts);
@@ -111,7 +111,7 @@ describe('group effects run on the drawn geometry', () => {
       expect(l.type).toBe('shape');
       const after = drawn(l, engine.getRenderablePaths(l));
       // Expand joins path pairs that meet on the axis (no extra pen lifts), which rounds a corner of the
-      // drawn curve by a millimeter or so (the cycle-sampled Lissajous has tight tips; measured 1.5 mm at seed
+      // drawn curve by a millimeter or so (the harmonograph has tight tips; measured 1.5 mm at seed
       // 4242). The bug this guards drew a different picture (bands, tens of mm).
       expect(hausdorff(after, before[i])).toBeLessThanOrEqual(2);
     });
@@ -139,9 +139,9 @@ describe('effect frame is sized from the drawn curve', () => {
     return { w: b.maxX - b.minX, h: b.maxY - b.minY };
   };
 
-  test('a default Lissajous layer effect context matches the drawn bbox, not the raw polyline bbox', () => {
+  test('a default harmonograph layer effect context matches the drawn bbox, not the raw polyline bbox', () => {
     const engine = new V.VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.layers.find((l) => l.id === id);
     layer.params.curves = true;
     engine.generate(id);
@@ -155,7 +155,7 @@ describe('effect frame is sized from the drawn curve', () => {
 
   test('a group context is the union of the drawn bboxes of its children', () => {
     const engine = new V.VectorEngine();
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     const layer = engine.layers.find((l) => l.id === id);
     layer.params.curves = true;
     engine.generate(id);

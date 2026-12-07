@@ -236,7 +236,7 @@ describe('Export SVG modal', () => {
 
     test('an effect overlay never leaks into the exported SVG', () => {
       closeAnyOpenModal();
-      const id = app.engine.addLayer('lissajous');
+      const id = app.engine.addLayer('harmonograph');
       app.engine.activeLayerId = id;
       app.renderer.setSelection([id], id);
       app.ui.effects.run('add', { type: 'clip' });

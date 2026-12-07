@@ -37,7 +37,7 @@ for (const vp of VIEWPORTS) {
       await expect(fxRow(page, s, 'jitter')).toHaveCount(2);
     });
 
-    test('20. multi-select Lissajous + Spirograph (Ctrl-click), Effect > Distort > Noise displace gives each one and the toast names 2 layers', async ({ page }) => {
+    test('20. multi-select Harmonograph + Spirograph (Ctrl-click), Effect > Distort > Noise displace gives each one and the toast names 2 layers', async ({ page }) => {
       const { a, s } = await boot(page);
       await rowOf(page, a).locator('.lvl-name').click();
       await rowOf(page, s).locator('.lvl-name').click({ modifiers: ['Control'] });
@@ -105,7 +105,7 @@ for (const vp of VIEWPORTS) {
       await closeMenus(page);
     });
 
-    test('23. Copy effects on Lissajous then Paste effects on Spirograph gives 3 effects; Copy effect Ripple then Paste "Ripple" appends 1 to Border', async ({ page }) => {
+    test('23. Copy effects on Harmonograph then Paste effects on Spirograph gives 3 effects; Copy effect Ripple then Paste "Ripple" appends 1 to Border', async ({ page }) => {
       const { a, s } = await boot(page);
       const border = await page.evaluate(() => {
         const e = window.app.engine;

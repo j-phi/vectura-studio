@@ -42,7 +42,7 @@ describe('Send to Plotter v2 flow', () => {
     app = new window.Vectura.App();
     window.app = app;
     STP = window.Vectura.UI.Modals.SendToPlotter;
-    app.engine.addLayer('lissajous');
+    app.engine.addLayer('harmonograph');
     app.render?.();
     click('#btn-send-to-plotter');
   });

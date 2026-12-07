@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const touch = require('../helpers/touch');
 
-// TUX-038 req 4: the pendula Motion Rack drawn-curve editor adds and removes points by finger.
+// TUX-038 req 4: the harmonograph Motion Rack drawn-curve editor adds and removes points by finger.
 // Tap within 20 px of a point (22 px hit radius on a touch screen), then use the 44 px
 // "Remove point" / "Add point" buttons. No dblclick, no right-click, no native contextmenu
 // (WebKit does not fire one on touch). Setup (layer, pane) goes through page.evaluate.
@@ -15,7 +15,7 @@ test('tap a point, then Remove point and Add point change the point count', asyn
   await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.engine && window.app.renderer));
   const id = await page.evaluate((points) => {
     const eng = window.app.engine;
-    const lid = eng.addLayer('pendula');
+    const lid = eng.addLayer('harmonograph');
     const layer = eng.getLayerById(lid);
     layer.params.motion = { sources: [{ id: 'lfo-t', enabled: true, shape: 'drawn', syncMode: 'sync', rate: 1, depth: 1, phase: 0, polarity: 'bi', points }], edges: [] };
     eng.activeLayerId = lid;

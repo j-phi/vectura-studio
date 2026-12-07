@@ -27,7 +27,7 @@ const load = () => {
   FILES.forEach((f) => window.eval(SRC(f)));
   return window.Vectura;
 };
-const svg = fixture('lissajous-trefoil.svg');
+const svg = fixture('trefoil.svg');
 const ART = { id: 'w1', name: 'rolling-hills.vectura', algorithm: 'Wavetable', collection: 'Studies', svg,
   ownColors: { paper: '#f4efe4', ink: '#1d3a8a' } };
 const blank = (over) => Object.assign({ id: 'w1', artId: 'w1', order: 0, hidden: false, layout: null, texts: null, pin: null,

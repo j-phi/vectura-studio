@@ -29,7 +29,7 @@ describe('Wave 1 effects: Vortex, Polar wrap, Dash chop, Mirror N-fold', () => {
   });
 
   test.each(NEW_TYPES)('%s adds from the command layer, shows in the Effects list and changes the geometry', async (type) => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     const before = JSON.stringify(engine.getLayerById(id).paths.map((p) => p.length));
     const res = cmds.run('add', { ownerIds: [id], type });
@@ -72,7 +72,7 @@ describe('Wave 1 effects: Vortex, Polar wrap, Dash chop, Mirror N-fold', () => {
   });
 
   test('Mirror panel offers the N-fold mode and folds up to 36', async () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     cmds.run('add', { ownerIds: [id], type: 'mirror', subtype: 'radial' });
     const e = engine.getLayerById(id).effects.slice(-1)[0];
@@ -94,7 +94,7 @@ describe('Wave 1 effects: Vortex, Polar wrap, Dash chop, Mirror N-fold', () => {
 
   test.each(NEW_TYPES)('%s has a bespoke editor and every schema key is reachable', async (type) => {
     expect(V.UI.EffectEditors.has(type)).toBe(true);
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     cmds.run('add', { ownerIds: [id], type });
     const e = engine.getLayerById(id).effects.slice(-1)[0];
@@ -110,7 +110,7 @@ describe('Wave 1 effects: Vortex, Polar wrap, Dash chop, Mirror N-fold', () => {
   });
 
   test('dash chop pen weight sliders write the pens list and the budget notice shows', async () => {
-    const id = engine.addLayer('lissajous');
+    const id = engine.addLayer('harmonograph');
     select(id);
     cmds.run('add', { ownerIds: [id], type: 'dashchop' });
     const e = engine.getLayerById(id).effects.slice(-1)[0];
