@@ -3,9 +3,11 @@
  * Sections: Cover (cover word, cover style, cover art) · Colorway (mode, seed dice, swatches; color-controls.js renders into the section's
  * host) · Plates (Show example plates) · Under the cover (Show name, Show practice line) · Launch (Show Start Page on launch).
  * P3 sections: "Art animates in" (startPage.animateIn, with a Preview that replays the cover) and "Hover effect" (startPage.hover).
+ * Backup (last section): "Export settings…" calls onExport(); "Import settings…" opens a hidden file input and calls onImport(file)
+ * (the input is reset after each pick so the same file can be imported twice).
  * Keyboard: the gear toggles it (aria-expanded), the style rows are a radiogroup (arrows), Esc closes and focus
  * returns to the gear, a click outside or focus leaving closes it.
- *   create({ root, button, prefs(), onStyle(k), onWord(id, custom?), onToggle(key, on), onPref(key, value), onPreview(), onGlobalDefault({ lockCoverType }), examples(), onSync() })
+ *   create({ root, button, prefs(), onStyle(k), onWord(id, custom?), onToggle(key, on), onPref(key, value), onPreview(), onGlobalDefault({ lockCoverType }), examples(), onSync(), onExport(), onImport(file) })
  *   Developer Mode adds a row under Size: "Lock for everyone" and "Set as global default…" (onGlobalDefault).
  *     -> { open, close, toggle, sync, isOpen, el, colorwayHost, coverArtHost }
  *   coverArtHost sits under "Cover style" (cover-art-controls.js renders per-piece art and colorway pickers into it);
@@ -34,7 +36,7 @@
     ['replot', 'Re-plot'], ['holo', 'Hologram Foil'], ['ripple', 'Pressure Ripple'], ['stipple', 'Stipple Weather'], ['breeze', 'Paper Breeze'],
     ['gravity', 'Gravity Well'], ['current', 'Light Current']];
 
-  const create = ({ root, button, prefs, onStyle, onWord, onToggle, onPref, onPreview, onGlobalDefault, examples, onSync }) => {
+  const create = ({ root, button, prefs, onStyle, onWord, onToggle, onPref, onPreview, onGlobalDefault, examples, onSync, onExport, onImport }) => {
     const { h } = Vectura.StartPageDom;
     const isMac = () => /mac|iphone|ipad|ipod/.test(`${navigator.platform || ''} ${navigator.userAgent || ''}`.toLowerCase());
     const mod = () => (isMac() ? '⌘' : 'Ctrl+');
@@ -57,6 +59,7 @@
     const wordForm = h('div', { class: 'sp-wp-form', hidden: true }, wordInput, wordApply);
     const colorwayHost = h('div', { class: 'sp-set-colorway' });
     const coverArtHost = h('div', { class: 'sp-set-coverart', 'data-slot': 'cover-art' });
+    const importInput = h('input', { type: 'file', accept: '.json,application/json', hidden: true, tabindex: '-1', 'aria-hidden': 'true', 'data-import-file': '' });
     const exHelp = h('p', { class: 'sp-set-help', id: 'sp-set-showExamples-h' });
 
     const pop = h('div', { id: 'sp-settings', class: 'sp-settings', role: 'dialog', 'aria-labelledby': 'sp-settings-h', hidden: true },
@@ -118,7 +121,14 @@
       h('section', { class: 'sp-set-sec' },
         h('span', { class: 'sp-micro', text: 'Launch' }),
         sw('showOnLaunch', 'Show Start Page on launch'),
-        h('p', { class: 'sp-set-help', text: `Also in File → Document Setup (${mod()}K) → History & Preferences.` })));
+        h('p', { class: 'sp-set-help', text: `Also in File → Document Setup (${mod()}K) → History & Preferences.` })),
+      h('section', { class: 'sp-set-sec', 'data-slot': 'backup' },
+        h('span', { class: 'sp-micro', text: 'Backup' }),
+        h('div', { class: 'sp-set-pick' },
+          h('button', { type: 'button', class: 'sp-set-btn', 'data-act': 'export-prefs', text: 'Export settings…' }),
+          h('button', { type: 'button', class: 'sp-set-btn', 'data-act': 'import-prefs', text: 'Import settings…' })),
+        importInput,
+        h('p', { class: 'sp-set-help', text: 'Save your Start Page setup as a file, or load one from another device. Your works are not included.' })));
     root.append(pop);
 
     const radios = () => [...pop.querySelectorAll('.sp-style')];
@@ -246,6 +256,13 @@
       }
       const pv = e.target.closest && e.target.closest('[data-act="preview-animate"]');
       if (pv && typeof onPreview === 'function') onPreview();
+      if (e.target.closest && e.target.closest('[data-act="export-prefs"]') && typeof onExport === 'function') onExport();
+      if (e.target.closest && e.target.closest('[data-act="import-prefs"]')) importInput.click();
+    });
+    importInput.addEventListener('change', () => {
+      const f = importInput.files && importInput.files[0];
+      importInput.value = ''; // the same file can be picked again
+      if (f && typeof onImport === 'function') onImport(f);
     });
     pop.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }

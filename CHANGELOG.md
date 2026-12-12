@@ -17,6 +17,12 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Pen Paint review fixes.** Straight polylines keep their corners, repeat paints rejoin paths that revisit a vertex, a second finger starts a pinch instead of a stroke, paint origins no longer collide after reload, and one stroke runs one display pass.
 - **Pen Paint polish.** The tool strip stays on one line. Radial menu slices show a filled ink swatch above each name, labels are 11 px, the centre shows the current pen, and the highlighted slice keeps its swatch visible. An e2e layout guard covers both.
 
+### Start Page settings backup
+
+#### Added
+- **Backup section in Start Page settings.** The gear popover has **Export settings…** and **Import settings…**. Export saves `vectura-start-page-YYYY-MM-DD.json` (`format: vectura-start-page`, `version: 1`, app, `exportedAt`, and a `startPage` block with the non-default preferences). The file holds the cover word, style, typeface and size, the colorway, the plates options, the animation and hover effect, the launch options, and the name and practice line. It holds no works, recents or plate images.
+- **Safe import.** Import checks and cleans the file. It skips unknown keys, resets out-of-range values, refuses a file from a newer version, and refuses a file over 256 KB. It replaces the Start Page settings and turns on preference saving if it was off. A toast shows with Undo. A cover art pick that points to a work not on this device falls back to automatic art.
+
 ### CI robustness (no product change)
 
 #### Fixed
