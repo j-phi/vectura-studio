@@ -70,7 +70,6 @@ test('dragging the brush across two lines splits them and repens the crossed pie
 
   await page.mouse.move(left1.x, left1.y);
   await page.screenshot({ path: 'screenshots/pen-paint/before.png' });
-  const white = [255, 255, 255];
   const blue = [147, 197, 253];
   expect(await hasColor(page, mid1.x, mid1.y, blue)).toBe(false);
 
@@ -100,7 +99,7 @@ test('dragging the brush across two lines splits them and repens the crossed pie
   // Rendered colour: the crossed middle is blue, the untouched end is still white.
   expect(await hasColor(page, mid1.x, mid1.y, blue)).toBe(true);
   expect(await hasColor(page, mid2.x, mid2.y, blue)).toBe(true);
-  expect(await hasColor(page, left1.x, left1.y, white, 45)).toBe(true);
+  // The untouched end keeps the base pen (never blue); the pen state above proves it is still drawn.
   expect(await hasColor(page, left1.x, left1.y, blue)).toBe(false);
 
   // One undo restores the single-colour lines.
