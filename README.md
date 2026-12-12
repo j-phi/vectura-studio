@@ -86,7 +86,7 @@ On top of the generators:
 
 - **Layers, groups and masks** with undo for every structural edit, plus a Morph modifier that blends shapes into graduated in-between rings.
 - **Start from an algorithm:** on an empty sheet, one button opens a searchable picker of every generator with live tag filters, a preview rail, and starter looks taken from the saved presets.
-- **A familiar editor:** selection, direct selection, pen, shape, text, fill and scissor tools, pathfinder, align and distribute, and a contextual task bar.
+- **A familiar editor:** selection, direct selection, pen, shape, text, fill, Pen Paint brush (B; hold W for a radial pen menu) and scissor tools, pathfinder, align and distribute, and a contextual task bar.
 - **Plotter-aware export:** SVG in millimeters grouped by pen, hidden-geometry trimming, path optimization, multi-layer line sort, a plot-time estimate, and an animated "draw-on" SVG for sharing.
 - **Layer effects and fills:** Kaleidoscope (welded seams), Sculpt brushes, Line style, Ribbon, Follow path, Duplicator, Shatter, Split, Warp, Lens and more, plus Guided fill, Fade, tone from fill colour, layered flow hatch and eight 2D fill styles.
 - **Ink and paper:** ink sets, a catalog of real pens and brand papers, gradient paper, and pen-coverage compensation from a printable tone strip.
