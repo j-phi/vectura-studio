@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### CI robustness (no product change)
+
+#### Fixed
+- **Playwright setup.** The setup action drops the runner's `packages.microsoft.com` apt source (its 403 failed two nightly smoke jobs) and retries the browser install up to three times. The Scene3D receive-map query budget uses the best of three runs; the 500 ms budget is unchanged.
+
 ### Touch test timing flakes (test-only)
 
 #### Fixed
