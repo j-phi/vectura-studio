@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Isometric Voxel Field: fill style controls
+
+#### Added
+- **Isometric Voxel Field.** A face group (Top, Left, Right, Shadow) with a library Fill Style now shows the controls of that style: Dots gives Dot Shape, Dot Pattern, Dot Size and Dot Jitter; Wave gives Amplitude, Wave Smoothing and Wave Frequency; Maze, Truchet, Stripes, Weave, Contour, Spiral, Radial, Polygonal, Dashes, Triangles, Flow lines and the eight Fills A styles show their own. The list comes from the same capability table (`FILL_CAPS`) and control schema the paint bucket uses. Each group keeps its own values (`shadowDotLength`, `topWaveFrequency` and so on; defaults and key list in `src/config/iso-voxel-fills.js`) and the values reach the pattern engine for that group only. Spacing still follows Hatch Spacing (or the group Spacing slider with Per-Face Spacing on); a hint says so. The Fill Style list also offers the eight Fills A styles (Concentric, Wave (capped), Organic stipple, Rays, Scribble line, Hilbert curve, Archimedean chords, Octagram spiral). Files saved before this change draw exactly as before (`tests/unit/iso-voxel-fill-params.test.js`).
+
 ### Isometric Voxel Field: haloed depth breaks
 
 #### Added

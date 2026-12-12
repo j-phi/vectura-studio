@@ -72,7 +72,7 @@
     'isoVoxel.rightSpacing': E('Right Spacing', 'Sets the distance between lines on the right group in millimeters. Smaller values give denser lines. Shown when Per-Face Spacing is on.'),
     'isoVoxel.shadowSpacing': E('Shadow Spacing', 'Sets the distance between lines on the shadow group in millimeters. Smaller values give denser lines. Shown when Per-Face Spacing is on.'),
     'isoVoxel.perFaceSpacing': E('Per-Face Spacing', 'Off: every group uses Hatch Spacing. On: Top, Left, Right and Shadow each get their own line spacing. Tone still thins the lines of a face group.'),
-    'isoVoxel.fillStyle': E('Face Fill Style', 'Hatch draws the native isometric line lattice. Any other style comes from the shared fill library (the same list as the paint bucket) and fills the exact visible area of this group.'),
+    'isoVoxel.fillStyle': E('Face Fill Style', 'Hatch draws the native isometric line lattice. Any other style comes from the shared fill library (the same list as the paint bucket) and fills the exact visible area of this group. The controls under the select, such as Dot Size or Wave Frequency, belong to the chosen style and change only this group.'),
     'isoVoxel.cross': E('Cross-Hatch', 'Adds a second pass of lines at 90 degrees to this group. For library fill styles, only line styles such as Wave take the second pass.'),
     'isoVoxel.shadowAngle': E('Shadow Hatch Angle', 'Sets the angle of the shadow hatch lines. Only for Per Face hatching with Cast Shadow on.'),
     'isoVoxel.clipShape': E('Footprint Shape', 'Cuts the field to a shape: square, circle, diamond, cross or ring. Cells outside the shape stay empty.', {
@@ -99,4 +99,75 @@
       ] },
     }),
   });
+
+  // Per-group controls of a library Fill Style (keys '<group><RecordKey>', list in src/config/iso-voxel-fills.js).
+  // One line per record key; each group gets its own entry with the group name in the title.
+  const FILL_COPY = {
+    amplitude: ['Amplitude', 'Sets how far the wave swings from its centre line. 0 gives a straight line.'],
+    waveSmoothing: ['Wave Smoothing', 'Rounds the corners of the wave. At 0 the wave is a zigzag. At 1 it is a smooth curve.'],
+    waveFrequency: ['Wave Frequency', 'Sets how many waves fit in one line. Higher values give tighter waves.'],
+    dotLength: ['Dot Size', 'Sets the size of each dot in mm. At 0 each dot is a single point. Larger values draw a small spiral or a bigger mark.'],
+    dotRotation: ['Dot Rotation', 'Turns each dot mark. It shows for sized dots and for shapes other than Circle.'],
+    dotPattern: ['Dot Pattern', 'Sets how the dots are laid out: Brick, Grid, Hex or Jitter.'],
+    dotShape: ['Dot Shape', 'Sets the mark that replaces each dot: Circle, Square, Filled Square, Cross or Tick.'],
+    dotJitter: ['Dot Jitter', 'Moves each dot a random amount. At 0 the dots sit on the pattern exactly.'],
+    axes: ['Sides', 'Sets how many sides each polygon has.'],
+    polyTile: ['Tile Method', 'Sets how the polygons are laid out: Grid, Brick, Hexagonal or a single shape.'],
+    polyPadding: ['Poly Padding', 'Leaves a gap between neighbouring polygons.'],
+    polyRotation: ['Poly Rotation', 'Turns every polygon by this angle.'],
+    polyRotationStep: ['Poly Rotation Step', 'Adds this much turn to each nested polygon.'],
+    polyScale: ['Poly Scale', 'Scales every polygon. Values below 1 make them smaller.'],
+    spiralTightness: ['Spiral Tightness', 'Sets how tightly the spiral winds. At 0 the spiral uses the plain spacing.'],
+    spiralDirection: ['Spiral Direction', 'Sets whether the spiral turns clockwise or counterclockwise.'],
+    radialSkip: ['Radial Skip', 'Leaves out every Nth ray. At 0 every ray is drawn.'],
+    contourDirection: ['Contour Direction', 'Inset draws rings that shrink toward the centre. Outset draws rings that grow outward.'],
+    contourStepVariance: ['Step Variance', 'Varies the gap between rings by a random amount. At 0 the gap is even.'],
+    contourSimplify: ['Simplify', 'Removes small bends from the rings. At 0 the rings keep every point.'],
+    contourCenterPadding: ['Center Padding', 'Leaves an empty area at the centre of the rings, in mm.'],
+    truchetTileSet: ['Tile Set', 'Picks the tile drawing for the Truchet pattern.'],
+    truchetTileSize: ['Tile Spacing', 'Sets the size of one Truchet tile, in mm.'],
+    truchetSeed: ['Seed', 'Changes the random choice of tile turns. The same seed gives the same pattern.'],
+    truchetRotations: ['Rotations', 'Sets how many turns each tile can take.'],
+    mazeCellSize: ['Cell Spacing', 'Sets the size of one maze cell, in mm.'],
+    mazeAlgorithm: ['Algorithm', 'Picks the rule that builds the maze.'],
+    mazeBranchBias: ['Branch Bias', 'Sets how often the maze path branches. Low values give long corridors.'],
+    mazeSeed: ['Seed', 'Changes the random maze. The same seed gives the same maze.'],
+    mazeWallMode: ['Render', 'Draws the maze walls, the path, or both.'],
+    stripeBandWidth: ['Band Spacing', 'Sets the width of each stripe band, in mm.'],
+    stripeGap: ['Gap', 'Sets the empty gap between stripe bands, in mm.'],
+    stripeAngle: ['Angle', 'Sets the direction of the stripe bands.'],
+    stripePrimary: ['Primary Fill', 'Picks the fill style drawn inside each band.'],
+    stripeSecondary: ['Secondary Fill', 'Picks the fill style drawn in the gaps. None leaves the gaps empty.'],
+    stripeSecondaryDensity: ['Secondary Density', 'Sets how dense the gap fill is.'],
+    weavePattern: ['Pattern', 'Picks the weave: Plain, Twill, Basket or Satin.'],
+    weaveStrandWidth: ['Strand Spacing', 'Sets the width of one strand, in mm.'],
+    weaveGap: ['Gap', 'Sets the gap between strands.'],
+    weaveAngle: ['Angle', 'Turns the whole weave.'],
+    weaveOver: ['Over', 'Sets how many strands each strand passes over.'],
+    weaveUnder: ['Under', 'Sets how many strands each strand passes under.'],
+    dashLength: ['Dash Length', 'Sets the length of each dash, in mm.'],
+    dashGap: ['Dash Gap', 'Sets the gap between dashes on a line, in mm.'],
+    dashStagger: ['Dash Stagger', 'Shifts the dashes of neighbouring lines. At 0 the dashes line up.'],
+    triInset: ['Triangle Gap', 'Shrinks each triangle to leave a gap between them.'],
+    lineFlowScale: ['Flow Scale', 'Sets the size of the flow pattern the lines follow, in mm.'],
+    lineFlowSwing: ['Flow Swing', 'Sets how far the lines turn away from the base angle.'],
+    lineFlowSeed: ['Flow Seed', 'Changes the random flow. The same seed gives the same flow.'],
+    shapeSeed: ['Seed', 'Changes the random part of the style. The same seed gives the same drawing.'],
+    stippleBias: ['Center Bias', 'Pulls the stipple dots toward the centre of the shape.'],
+    starPoints: ['Star Points', 'Sets how many points the star has.'],
+    starStep: ['Star Step', 'Sets how many points each line skips.'],
+    starTwist: ['Twist', 'Turns each ring of the star a little more than the last.'],
+    chordStep: ['Chord Skip', 'Sets how many points each chord skips.'],
+    waveForm: ['Waveform', 'Picks the wave shape: Smooth, Zigzag, Square or Noise.'],
+    wavePhase: ['Phase per Line', 'Shifts each wave line along its length by this angle.'],
+    waveCross: ['Let Lines Cross', 'On lets neighbouring waves cross each other. Off keeps them apart.'],
+  };
+  const FILL_GROUPS = [['top', 'Top Face'], ['left', 'Left Face'], ['right', 'Right Face'], ['shadow', 'Shadow']];
+  const IV = Vectura.ISO_VOXEL_FILL;
+  if (IV) {
+    FILL_GROUPS.forEach(([g, name]) => IV.RECORD_KEYS.forEach((rec) => {
+      const [title, text] = FILL_COPY[rec] || [rec, 'A control of the chosen Fill Style.'];
+      Vectura.PARAM_INFO[`isoVoxel.${IV.paramKey(g, rec)}`] = E(`${name} ${title}`, `${text} Changes only the ${name} group, and only while its Fill Style uses this control.`);
+    }));
+  }
 })();

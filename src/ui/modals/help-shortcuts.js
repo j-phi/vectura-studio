@@ -365,7 +365,8 @@
         <p><strong>Isometric Voxel Field.</strong> Pick an Occupancy Rule: Noise Heightfield, Radial Tower or Nested Rooms.
         Grid Size and Max Height set the block count. Erosion Holes cuts gaps; Band Shift slides height bands sideways. In
         Hatch Mode, Per Face gives each face its own angle and pen; Shared Screen Hatch draws one line set and lets each face
-        show every 1st, 2nd or 3rd line by tone. Light Direction and Light Height aim the cast shadow. If a hint says the grid
+        show every 1st, 2nd or 3rd line by tone. Each face group (Top, Left, Right, Shadow) has a Fill Style. Choose Dots, Wave, Maze or another
+        library style, and that group shows the controls of the style, such as Dot Size, Dot Pattern or Wave Frequency. Light Direction and Light Height aim the cast shadow. If a hint says the grid
         was trimmed or the spacing raised, move the slider it names.</p>
         <p><strong>Reaction Diffusion.</strong> Pick a Pattern and a Container, then set Iterations: the growth is the same
         each time, so a low number shows an early frame and a high number a late one. Resolution sets how fine the pattern is

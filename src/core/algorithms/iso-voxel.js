@@ -1107,12 +1107,15 @@
       return out;
     };
     // One library call (plus a +90 degree pass for line styles when cross is on) over a set of even-odd rings.
-    const libEmit = (out, style, rings, angle, mm, shift, meta, penId, cross) => {
+    const libEmit = (out, style, rings, angle, mm, shift, meta, penId, cross, grp) => {
+      // The group's own fill controls (dot size, wave amplitude ...), unprefixed as the pattern engine reads them.
+      const own = (Vectura.ISO_VOXEL_FILL && grp) ? Vectura.ISO_VOXEL_FILL.recordFields(p, grp) : {};
       if (!rings.length) return;
       const passes = cross && LINE_LIKE.has(style) ? [[angle, meta], [angle + 90, { ...meta, cross: true }]] : [[angle, meta]];
       passes.forEach(([ang, mt]) => {
         const a = ang * DEG;
         const fill = {
+          ...own,
           fillType: style,
           regions: rings,
           density: libDensity(style, mm),
@@ -1204,14 +1207,14 @@
         faces.forEach((f) => { if (f.cls === cls) f.vis.forEach((e) => ents.push(e)); });
         if (!ents.length) return;
         const mm = spacingOf[cls] * mult * TONE_EVERY[classFill[cls]];
-        libEmit(out, styleOf[cls], latticeRings(ents), angleOf[cls], mm, false, { kind: 'hatch', face: cls, shaded: formShadow[cls] }, penIds[cls], crossOf[cls]);
+        libEmit(out, styleOf[cls], latticeRings(ents), angleOf[cls], mm, false, { kind: 'hatch', face: cls, shaded: formShadow[cls] }, penIds[cls], crossOf[cls], cls);
       });
       if (styleOf.shadow !== 'hatch' && shadowJobs.length) {
         shadowBuckets().forEach(({ on, rings, separate }) => {
           const meta = { kind: 'shadow', on };
           const mm = spacingOf.shadow * mult;
-          libEmit(out, styleOf.shadow, rings, angleOf.shadow, mm, true, meta, penIds.shadow, crossOf.shadow);
-          separate.forEach((ring) => libEmit(out, styleOf.shadow, [ring], angleOf.shadow, mm, true, meta, penIds.shadow, crossOf.shadow));
+          libEmit(out, styleOf.shadow, rings, angleOf.shadow, mm, true, meta, penIds.shadow, crossOf.shadow, 'shadow');
+          separate.forEach((ring) => libEmit(out, styleOf.shadow, [ring], angleOf.shadow, mm, true, meta, penIds.shadow, crossOf.shadow, 'shadow'));
         });
       }
       return out;
