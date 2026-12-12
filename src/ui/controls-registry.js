@@ -2796,6 +2796,7 @@
     { id: 'sharedAngle', label: 'Shared Hatch Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode === 'shared', livePreview: true },
     { id: 'shadeFaces', label: 'Full Tone for Faces in Shadow', type: 'checkbox' },
     { id: 'outline', label: 'Draw Edges', type: 'checkbox' },
+    { id: 'haloGap', label: 'Depth Break Gap', type: 'range', min: 0, max: 3, step: 0.1, displayUnit: 'mm', infoKey: 'isoVoxel.haloGap', randomize: false, livePreview: true },
     ...[['top', 'Top Face'], ['left', 'Left Face'], ['right', 'Right Face']].flatMap(([g, name]) => [
       { type: 'section', label: name },
       { id: `${g}FillStyle`, label: `${name} Fill`, type: 'select', options: ISO_FILL_STYLES, infoKey: 'isoVoxel.fillStyle' },

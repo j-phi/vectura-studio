@@ -57,6 +57,7 @@
     'isoVoxel.rightFill': E('Right Face Tone', 'Sets how dense the hatch is on right faces. Outline Only draws no hatch. Full draws every line.'),
     'isoVoxel.shadeFaces': E('Full Tone for Faces in Shadow', 'Hatches faces at full density when they turn away from the light or other blocks block it. Off keeps each face tone.'),
     'isoVoxel.outline': E('Draw Edges', 'Draws the edges of the blocks. Off leaves only the hatching.'),
+    'isoVoxel.haloGap': E('Depth Break Gap', 'Where a nearer roof lands edge to edge with a farther, lower surface, the drawing can look like an impossible fold. This leaves a gap of this many millimeters on the far surface next to that edge: no hatch, fill or edge line enters it. Edges where faces truly meet are not changed. 0 draws no gap.'),
     'isoVoxel.topPen': E('Top Face Pen', 'Sets the pen that draws the hatch on top faces.'),
     'isoVoxel.leftPen': E('Left Face Pen', 'Sets the pen that draws the hatch on left faces.'),
     'isoVoxel.rightPen': E('Right Face Pen', 'Sets the pen that draws the hatch on right faces.'),

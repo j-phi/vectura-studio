@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Isometric Voxel Field: haloed depth breaks
+
+#### Added
+- **Isometric Voxel Field.** New Depth Break Gap slider (`haloGap`, 0 to 3 mm, default 0.8, 0 = old drawing). On the exact isometric view, a nearer roof can land edge to edge with a farther, lower surface (the same view rays shifted by whole voxels along the diagonal). The shared edge used to be a plain line and read as an impossible fold. Each lattice edge between two visible faces is now a fold (the faces meet in 3D along it) or a depth break (they do not: the faces sit at different depths). At a depth break the far surface keeps a gap: no base hatch, no shadow hatch, no fill-library mark and no silhouette edge line enters the strip of that width next to the break. The break edge itself and fold edges are drawn whole. The gap only removes lines, so the path count never rises. Existing documents with no `haloGap` now use 0.8 mm; set it to 0 to keep the old drawing.
+
 ### Touch test timing flakes (test-only)
 
 #### Fixed

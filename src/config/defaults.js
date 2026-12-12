@@ -1842,6 +1842,7 @@
       bandHeight: 3,
       bandShift: 0,
       floatingBlocks: false,
+      haloGap: 0.8,
       sizePct: 90,
       offsetX: 0,
       offsetY: 0,
