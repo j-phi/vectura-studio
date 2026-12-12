@@ -143,24 +143,20 @@
       g.appendChild(path);
       const rm = (s.r0 + s.r1) / 2;
       if (s.item.id !== MORE_ID && s.item.color) {
-        const half = Math.min(14, (rm * step) / 4);
-        const [sx, sy] = polar(rm - 8, mid);
-        const w = Math.max(2, Math.min(10, Number(s.item.width) > 0 ? Number(s.item.width) * 4 : 4));
-        const line = doc.createElementNS(SVG_NS, 'line');
-        line.setAttribute('class', 'radial-menu__swatch');
-        // Swatch runs tangentially so it fits narrow wedges.
-        const tx = Math.cos(mid) * half;
-        const ty = Math.sin(mid) * half;
-        line.setAttribute('x1', String(Math.round((sx - tx) * 100) / 100));
-        line.setAttribute('y1', String(Math.round((sy - ty) * 100) / 100));
-        line.setAttribute('x2', String(Math.round((sx + tx) * 100) / 100));
-        line.setAttribute('y2', String(Math.round((sy + ty) * 100) / 100));
-        line.setAttribute('stroke', String(s.item.color));
-        line.setAttribute('stroke-width', String(w));
-        line.setAttribute('stroke-linecap', 'round');
-        g.appendChild(line);
+        // Filled ink disc: legible on any background, sized for touch-glance reading.
+        const [cx0, cy0] = polar(rm, mid);
+        const sx = cx0;
+        const sy = cy0 - 9; // swatch stacked above the label at every angle
+        const dot = doc.createElementNS(SVG_NS, 'circle');
+        dot.setAttribute('class', 'radial-menu__swatch');
+        dot.setAttribute('cx', String(Math.round(sx * 100) / 100));
+        dot.setAttribute('cy', String(Math.round(sy * 100) / 100));
+        dot.setAttribute('r', String(s.ring === 1 ? 7 : 8));
+        dot.setAttribute('fill', String(s.item.color));
+        g.appendChild(dot);
       }
-      const [lx, ly] = polar(rm + 10, mid);
+      const [lx, ly0] = polar(rm, mid);
+      const ly = ly0 + (s.item.id !== MORE_ID && s.item.color ? 10 : 0);
       const text = doc.createElementNS(SVG_NS, 'text');
       text.setAttribute('class', 'radial-menu__label');
       text.setAttribute('x', String(Math.round(lx * 100) / 100));

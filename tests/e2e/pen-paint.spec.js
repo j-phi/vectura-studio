@@ -129,3 +129,53 @@ test('hold W opens the pen menu in the select tool and a slice picks the brush p
   expect(picked.id).toBe(picked.second);
   expect(picked.tool).not.toBe('pen-paint');
 });
+
+// Layout guard: the options strip stays on one line and the radial menu shows readable pen swatches.
+// Fails on v1.5.91 (strip wrapped to 56 px, labels on two lines, 0 px swatch lines, 10 px labels, centre read "Pen").
+test('options strip stays single-line and radial menu shows the current pen with readable swatches', async ({ page }) => {
+  await boot(page);
+  await page.keyboard.press('b');
+  await expect(page.locator('#pen-paint-options')).toBeVisible();
+  const strip = await page.evaluate(() => {
+    const s = document.querySelector('#pen-paint-options');
+    const lines = (el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size; };
+    return {
+      height: s.getBoundingClientRect().height,
+      penName: lines(s.querySelector('.pen-paint-pen-name')),
+      autoLabel: lines(s.querySelector('.pen-paint-auto-label')),
+    };
+  });
+  expect(strip.height).toBeLessThanOrEqual(44);
+  expect(strip.penName).toBe(1);
+  expect(strip.autoLabel).toBe(1);
+
+  await page.mouse.move(700, 450);
+  await page.keyboard.down('w');
+  await expect(page.locator('.radial-menu')).toBeVisible();
+  const radial = await page.evaluate(() => {
+    const m = document.querySelector('.radial-menu');
+    const swatches = [...m.querySelectorAll('.radial-menu__swatch')].map((n) => {
+      const r = n.getBoundingClientRect();
+      return Math.min(r.width, r.height);
+    });
+    const labels = [...m.querySelectorAll('.radial-menu__label')].map((n) => n.getBoundingClientRect());
+    const sws = [...m.querySelectorAll('.radial-menu__swatch')].map((n) => n.getBoundingClientRect());
+    const overlap = sws.some((a, i) => {
+      const b = labels[i];
+      return b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    });
+    const pen = window.Vectura.SETTINGS.pens.find((p) => p.id === window.Vectura.UI.PenPaintTool.getPenId());
+    return {
+      swatchMin: Math.min(...swatches),
+      labelPx: parseFloat(getComputedStyle(m.querySelector('.radial-menu__label')).fontSize),
+      centre: m.querySelector('.radial-menu__center-label').textContent,
+      penName: pen ? pen.name : null,
+      overlap,
+    };
+  });
+  await page.keyboard.up('w');
+  expect(radial.swatchMin).toBeGreaterThanOrEqual(14);
+  expect(radial.labelPx).toBeGreaterThanOrEqual(11);
+  expect(radial.overlap).toBe(false);
+  expect(radial.centre).toBe(radial.penName);
+});

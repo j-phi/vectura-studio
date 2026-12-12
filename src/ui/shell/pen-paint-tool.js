@@ -359,7 +359,7 @@
       y: clientY,
       items,
       activeId: getPenId(),
-      centerLabel: S().centerLabel,
+      centerLabel: (items.find((it) => it.id === getPenId()) || {}).label || S().centerLabel,
       onSelect: (id) => {
         if (st.radial === entry) st.radial = null;
         if (id === RM.MORE_ID) openMore(clientX, clientY); else setPenId(id);

@@ -15,6 +15,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 #### Fixed
 - **Pen Paint review fixes.** Straight polylines keep their corners, repeat paints rejoin paths that revisit a vertex, a second finger starts a pinch instead of a stroke, paint origins no longer collide after reload, and one stroke runs one display pass.
+- **Pen Paint polish.** The tool strip stays on one line. Radial menu slices show a filled ink swatch above each name, labels are 11 px, the centre shows the current pen, and the highlighted slice keeps its swatch visible. An e2e layout guard covers both.
 
 ### CI robustness (no product change)
 
