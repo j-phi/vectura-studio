@@ -409,29 +409,37 @@
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
-    rawPaths.forEach((path) => {
-      if (!Array.isArray(path)) return;
+    // Plain compare loops (no Math.min/max calls, no per-point closure): this runs over every point of a layer on each generate.
+    // Same result as the Math.min/max form (a NaN coordinate poisoned the box there; `poisoned` keeps that, so it still
+    // falls to the document centre). The only difference is -0 vs 0 when a bound is exactly zero, which no caller can see.
+    let poisoned = false;
+    for (let i = 0; i < rawPaths.length; i++) {
+      const path = rawPaths[i];
+      if (!Array.isArray(path)) continue;
       if (path.meta && path.meta.kind === 'circle') {
         const cx = path.meta.cx ?? path.meta.x;
         const cy = path.meta.cy ?? path.meta.y;
         const rx = path.meta.rx ?? path.meta.r;
         const ry = path.meta.ry ?? path.meta.r;
         if (Number.isFinite(cx) && Number.isFinite(cy) && Number.isFinite(rx) && Number.isFinite(ry)) {
-          minX = Math.min(minX, cx - rx);
-          maxX = Math.max(maxX, cx + rx);
-          minY = Math.min(minY, cy - ry);
-          maxY = Math.max(maxY, cy + ry);
+          if (cx - rx < minX) minX = cx - rx;
+          if (cx + rx > maxX) maxX = cx + rx;
+          if (cy - ry < minY) minY = cy - ry;
+          if (cy + ry > maxY) maxY = cy + ry;
         }
-        return;
+        continue;
       }
-      path.forEach((pt) => {
-        minX = Math.min(minX, pt.x);
-        minY = Math.min(minY, pt.y);
-        maxX = Math.max(maxX, pt.x);
-        maxY = Math.max(maxY, pt.y);
-      });
-    });
-    if (!Number.isFinite(minX)) {
+      for (let k = 0; k < path.length; k++) {
+        const pt = path[k];
+        const x = pt.x; const y = pt.y;
+        if (x !== x || y !== y) poisoned = true;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+    if (poisoned || !Number.isFinite(minX)) {
       minX = 0;
       minY = 0;
       maxX = width;

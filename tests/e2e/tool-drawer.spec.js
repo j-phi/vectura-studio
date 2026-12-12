@@ -93,7 +93,8 @@ test.describe('TUX-013 desktop parity', () => {
     const s = await railState(page);
     expect(s.touchUi).toBe(false);
     expect(Math.round(s.w)).toBe(52);
-    expect(Math.abs(s.h - 477)).toBeLessThanOrEqual(1);
+    // 477 -> 514 (v1.5.92): the Pen Paint brush button (B) joined the rail after the Fill group.
+    expect(Math.abs(s.h - 514)).toBeLessThanOrEqual(1);
     expect(s.pos).toBe('absolute');
     expect(s.footerH).toBeGreaterThan(0);
     expect(s.handleH).toBeGreaterThan(0);

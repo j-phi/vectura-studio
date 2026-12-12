@@ -2837,6 +2837,85 @@
     }
   }
 
+  // Shared by expandLayer and expandLayerToLines: realizes meta.weightScale claims as parallel passes
+  // (see the long rationale comment inside). Returns path -> path[].
+  function makeWeightExpander(layer, SETTINGS) {
+    const pens = Array.isArray(SETTINGS?.pens) ? SETTINGS.pens : [];
+    const INK_OVERLAP = 0.15;
+    const MAX_WEIGHT_SCALE = 6; // matches the renderer/export clamp
+    const resolvePenWidth = (path) => {
+      const pathPenId = (path && path.meta && path.meta.penId) || layer.penId;
+      const pen = pens.find((pn) => pn && pn.id === pathPenId)
+        || pens.find((pn) => pn && pn.id === layer.penId)
+        || pens[0];
+      if (pen && Number(pen.width) > 0) return Number(pen.width);
+      if (Number(layer.strokeWidth) > 0) return Number(layer.strokeWidth);
+      return 0.35;
+    };
+    const stripWeightScale = (path) => {
+      if (!path || !path.meta || !('weightScale' in path.meta)) return path;
+      const next = Array.isArray(path) ? path.map((pt) => ({ ...pt })) : path;
+      next.meta = { ...path.meta };
+      delete next.meta.weightScale;
+      return next;
+    };
+    // THE definition of the width a path is actually drawn at — shared with the
+    // canvas render, the export preview and the emitted SVG. The inline
+    // fallback exists for the lean test runtime (renderer.js not loaded) and
+    // must stay byte-identical to Renderer.resolvePathWeightScale.
+    const resolveWeightScale = (path) => {
+      if (G.Vectura?.Renderer?.resolvePathWeightScale) {
+        return G.Vectura.Renderer.resolvePathWeightScale(path);
+      }
+      const raw = Number(path && path.meta && path.meta.weightScale);
+      if (!Number.isFinite(raw) || raw === 1) return 1;
+      return Math.max(0.1, Math.min(MAX_WEIGHT_SCALE, raw));
+    };
+    // Rule 2 above: is this path's width a REAL pen rather than a claim?
+    // `meta.penTier` is the engine's explicit tag; `kind: 'sceneFill'` covers
+    // every scene3d surface-fill law (the three-pen ones snap to real nibs, and
+    // the variable-width ones become weightScale-1 ribbon geometry, so neither
+    // may be re-expressed as parallel offset copies).
+    const isRealPenWidthPath = (path) => {
+      const meta = path && path.meta;
+      if (!meta) return false;
+      if (meta.penTier !== undefined && meta.penTier !== null) return true;
+      return meta.kind === 'sceneFill';
+    };
+    // Per-vertex miter offset (not a single global chord normal — see
+    // thickenPathsUniform's own header comment for why the miter vector is
+    // required at bends). A rigid translate offsets every point by the SAME
+    // vector, which is only truly perpendicular to a STRAIGHT run; on a
+    // curved silhouette/crease line the local tangent rotates away from that
+    // fixed direction, so the passes visibly converge and diverge instead of
+    // holding a constant band width. thickenPathsUniform already solves
+    // exactly this for text.js's built-in-bold fill (uniform-width parallel
+    // passes around bends, with a miterLimit clamp so a needle-acute apex
+    // bevels flat instead of spiking to infinity on tight/self-intersecting
+    // curves) — reused here rather than re-deriving the same maths.
+    const thickenUniformFn = G.Vectura?.GeometryUtils?.thickenPathsUniform;
+    const expandWeightToPasses = (path) => {
+      const raw = Number(path && path.meta && path.meta.weightScale);
+      // Rule 2: a real pen width survives expand untouched — one child, same
+      // geometry, same weightScale, so the expanded group renders and exports
+      // identically to what was on canvas a moment earlier.
+      if (Number.isFinite(raw) && raw !== 1 && isRealPenWidthPath(path)) return [path];
+      if (!Array.isArray(path) || path.length < 2 || !Number.isFinite(raw) || raw <= 1 || !thickenUniformFn) {
+        return [stripWeightScale(path)];
+      }
+      const penWidth = resolvePenWidth(path);
+      const spacing = penWidth * (1 - INK_OVERLAP);
+      if (!(spacing > 0)) return [stripWeightScale(path)];
+      const desiredWidth = penWidth * resolveWeightScale(path);
+      const passes = Math.max(1, 1 + Math.ceil((desiredWidth - penWidth) / spacing));
+      if (passes <= 1) return [stripWeightScale(path)];
+      const offsetPasses = thickenUniformFn([path], { width: passes, spacing });
+      if (!Array.isArray(offsetPasses) || offsetPasses.length !== passes) return [stripWeightScale(path)];
+      return offsetPasses.map((pass) => stripWeightScale(pass));
+    };
+    return expandWeightToPasses;
+  }
+
   function expandLayer(layer, options = {}) {
     const { Layer, clone, SETTINGS } = requireDeps('expandLayer');
     if (!layer || layer.isGroup) return;
@@ -2967,79 +3046,7 @@
     // fill geometry, after which every `sceneFill` path they emit carries
     // weightScale 1 and rule 2 is a plain pass-through. Rule 2 is written so it
     // is already correct today (preserve, don't fake) and stays correct then.
-    const pens = Array.isArray(SETTINGS?.pens) ? SETTINGS.pens : [];
-    const INK_OVERLAP = 0.15;
-    const MAX_WEIGHT_SCALE = 6; // matches the renderer/export clamp
-    const resolvePenWidth = (path) => {
-      const pathPenId = (path && path.meta && path.meta.penId) || layer.penId;
-      const pen = pens.find((pn) => pn && pn.id === pathPenId)
-        || pens.find((pn) => pn && pn.id === layer.penId)
-        || pens[0];
-      if (pen && Number(pen.width) > 0) return Number(pen.width);
-      if (Number(layer.strokeWidth) > 0) return Number(layer.strokeWidth);
-      return 0.35;
-    };
-    const stripWeightScale = (path) => {
-      if (!path || !path.meta || !('weightScale' in path.meta)) return path;
-      const next = Array.isArray(path) ? path.map((pt) => ({ ...pt })) : path;
-      next.meta = { ...path.meta };
-      delete next.meta.weightScale;
-      return next;
-    };
-    // THE definition of the width a path is actually drawn at — shared with the
-    // canvas render, the export preview and the emitted SVG. The inline
-    // fallback exists for the lean test runtime (renderer.js not loaded) and
-    // must stay byte-identical to Renderer.resolvePathWeightScale.
-    const resolveWeightScale = (path) => {
-      if (G.Vectura?.Renderer?.resolvePathWeightScale) {
-        return G.Vectura.Renderer.resolvePathWeightScale(path);
-      }
-      const raw = Number(path && path.meta && path.meta.weightScale);
-      if (!Number.isFinite(raw) || raw === 1) return 1;
-      return Math.max(0.1, Math.min(MAX_WEIGHT_SCALE, raw));
-    };
-    // Rule 2 above: is this path's width a REAL pen rather than a claim?
-    // `meta.penTier` is the engine's explicit tag; `kind: 'sceneFill'` covers
-    // every scene3d surface-fill law (the three-pen ones snap to real nibs, and
-    // the variable-width ones become weightScale-1 ribbon geometry, so neither
-    // may be re-expressed as parallel offset copies).
-    const isRealPenWidthPath = (path) => {
-      const meta = path && path.meta;
-      if (!meta) return false;
-      if (meta.penTier !== undefined && meta.penTier !== null) return true;
-      return meta.kind === 'sceneFill';
-    };
-    // Per-vertex miter offset (not a single global chord normal — see
-    // thickenPathsUniform's own header comment for why the miter vector is
-    // required at bends). A rigid translate offsets every point by the SAME
-    // vector, which is only truly perpendicular to a STRAIGHT run; on a
-    // curved silhouette/crease line the local tangent rotates away from that
-    // fixed direction, so the passes visibly converge and diverge instead of
-    // holding a constant band width. thickenPathsUniform already solves
-    // exactly this for text.js's built-in-bold fill (uniform-width parallel
-    // passes around bends, with a miterLimit clamp so a needle-acute apex
-    // bevels flat instead of spiking to infinity on tight/self-intersecting
-    // curves) — reused here rather than re-deriving the same maths.
-    const thickenUniformFn = G.Vectura?.GeometryUtils?.thickenPathsUniform;
-    const expandWeightToPasses = (path) => {
-      const raw = Number(path && path.meta && path.meta.weightScale);
-      // Rule 2: a real pen width survives expand untouched — one child, same
-      // geometry, same weightScale, so the expanded group renders and exports
-      // identically to what was on canvas a moment earlier.
-      if (Number.isFinite(raw) && raw !== 1 && isRealPenWidthPath(path)) return [path];
-      if (!Array.isArray(path) || path.length < 2 || !Number.isFinite(raw) || raw <= 1 || !thickenUniformFn) {
-        return [stripWeightScale(path)];
-      }
-      const penWidth = resolvePenWidth(path);
-      const spacing = penWidth * (1 - INK_OVERLAP);
-      if (!(spacing > 0)) return [stripWeightScale(path)];
-      const desiredWidth = penWidth * resolveWeightScale(path);
-      const passes = Math.max(1, 1 + Math.ceil((desiredWidth - penWidth) / spacing));
-      if (passes <= 1) return [stripWeightScale(path)];
-      const offsetPasses = thickenUniformFn([path], { width: passes, spacing });
-      if (!Array.isArray(offsetPasses) || offsetPasses.length !== passes) return [stripWeightScale(path)];
-      return offsetPasses.map((pass) => stripWeightScale(pass));
-    };
+    const expandWeightToPasses = makeWeightExpander(layer, SETTINGS);
     const sourcePaths = [];
     rawSourcePaths.forEach((path) => {
       expandWeightToPasses(path).forEach((p) => sourcePaths.push(p));
@@ -3199,6 +3206,76 @@
     if (returnChildren) return children;
   }
 
+  // Converts an algorithm/text/etc. layer IN PLACE into ONE `shape` layer holding every baked path in
+  // `sourcePaths` (no per-path child layers, unlike expandLayer). Identity transform, so the world
+  // geometry is the pre-expand display geometry. Live effects are baked into the geometry (the result
+  // carries no effect stack). Returns the layer, or null when nothing was done.
+  function expandLayerToLines(layer, options = {}) {
+    const { Layer, SETTINGS } = requireDeps('expandLayerToLines');
+    const { skipHistory = false, suppressRender = false, skipDisplay = false } = options || {};
+    // A plain shape layer is already lines. A shape layer with LIVE effects is not: its display
+    // geometry is the effect stack's output, so it bakes like an algorithm layer (effects folded in, stack cleared).
+    const shapeHasLiveEffects = layer && layer.type === 'shape' && layer.effectsEnabled !== false
+      && Array.isArray(layer.effects) && layer.effects.some((fx) => fx && fx.enabled !== false);
+    if (!layer || layer.isGroup || (layer.type === 'shape' && !shapeHasLiveEffects) || !Layer) return null;
+    const engine = this.app.engine;
+    const locked = this.app.renderer?.isLayerLocked
+      ? this.app.renderer.isLayerLocked(layer.id)
+      : Boolean(this.layerLockedIds?.has(layer.id));
+    if (locked) return null;
+    const sceneChildPaths = engine.getSceneChildRenderPaths?.(layer.id);
+    const isSceneChild = Array.isArray(sceneChildPaths);
+    // Same freshness rule as expandLayer: never bake an empty or draft-quality cache.
+    if (!isSceneChild) {
+      if (!layer.paths || !layer.paths.length) engine.generate(layer.id);
+      else if (layer._pathsFromDraft) engine.generate(layer.id, { fastPreview: false });
+    }
+    const raw = isSceneChild ? sceneChildPaths : layer.paths;
+    if (!raw || !raw.length) return null;
+    const expandWeightToPasses = makeWeightExpander(layer, SETTINGS);
+    const baked = [];
+    for (let i = 0; i < raw.length; i++) {
+      const passes = expandWeightToPasses(raw[i]);
+      for (let j = 0; j < passes.length; j++) {
+        const path = passes[j];
+        if (!Array.isArray(path)) { baked.push(path); continue; }
+        const next = new Array(path.length);
+        for (let k = 0; k < path.length; k++) next[k] = path[k] ? { ...path[k] } : path[k];
+        if (path.meta) next.meta = JSON.parse(JSON.stringify(path.meta));
+        baked.push(next);
+      }
+    }
+    if (!baked.length) return null;
+    if (!skipHistory && this.app.pushHistory) this.app.pushHistory();
+
+    const curves = Boolean(layer.params && layer.params.curves);
+    const shapeDefaults = new Layer(layer.id, 'shape', layer.name);
+    layer.type = 'shape';
+    layer.params = shapeDefaults.params;
+    Object.assign(layer.params, { seed: 0, posX: 0, posY: 0, scaleX: 1, scaleY: 1, rotation: 0, curves, smoothing: 0, simplify: 0 });
+    layer.paramStates = {};
+    layer.effects = [];
+    delete layer.fxFrame;
+    delete layer._fxCache;
+    if (layer._sceneConsumed) delete layer._sceneConsumed;
+    layer.sourcePaths = baked;
+    layer.paths = [];
+    layer.effectivePaths = [];
+    layer.displayPaths = [];
+    layer.optimizedPaths = null;
+    layer.effectiveStats = null;
+    layer.displayStats = null;
+    engine.generate(layer.id, skipDisplay ? { skipDisplay: true } : {});
+    if (!suppressRender) {
+      this.renderLayers?.();
+      this.buildControls?.();
+      this.updateFormula?.();
+      this.app.render?.();
+    }
+    return layer;
+  }
+
+
   function getGroupDescendants(groupId) {
     const out = [];
     const walk = (id) => {
@@ -3315,6 +3392,7 @@
     canLayerAcceptChildren,
     getUniqueLayerName,
     expandLayer,
+    expandLayerToLines,
     getGroupDescendants,
     installOn(proto) {
       proto.assignLayersToRoot = function(...args) { return assignLayersToRoot.apply(this, args); };
@@ -3362,6 +3440,7 @@
       proto.canLayerAcceptChildren = function(layer) { return canLayerAcceptChildren.call(this, layer); };
       proto.getUniqueLayerName = function(base, excludeId) { return getUniqueLayerName.call(this, base, excludeId); };
       proto.expandLayer = function(layer, options) { return expandLayer.call(this, layer, options); };
+      proto.expandLayerToLines = function(layer, options) { return expandLayerToLines.call(this, layer, options); };
       proto.getGroupDescendants = function(groupId) { return getGroupDescendants.call(this, groupId); };
     },
   };

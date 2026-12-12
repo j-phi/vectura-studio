@@ -489,6 +489,8 @@
             row(k('P'),       'Pen tool',             'press again to cycle subtools') +
             row(k('F'),       'Fill') +
             row(SHF + k('F'), 'Erase Fill') +
+            row(k('B'),       'Pen Paint brush',      'drag to repen lines · [ ] resize · Alt-click picks a pen · 1-9 switch pens') +
+            row(k('W'),       'Pen menu',             'hold, move to a pen, release (any tool)') +
             row(k('C'),       'Scissor',              'press again to cycle modes')
           )}
           ${section('Shapes',

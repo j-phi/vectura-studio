@@ -1074,6 +1074,11 @@
           submenuValue: 'pattern-erase',
           icon: I['fill-pattern-erase'](),
         },
+        'pen-paint': {
+          label: 'Pen Paint (B)',
+          ariaLabel: 'Pen Paint Tool (B)',
+          icon: I['pen-paint'](),
+        },
         scissor: {
           label: 'Scissor (C)',
           ariaLabel: 'Scissor Tool (C)',
@@ -1177,6 +1182,7 @@
         'hand',
         { type: 'group', tool: 'pen', subtools: ['pen-draw', 'pen-freehand', 'pen-add', 'pen-delete', 'pen-anchor'], submenuAttrs: 'data-menu="pen" aria-label="Pen subtools"' },
         { type: 'group', tool: 'fill', subtools: ['fill-erase', 'fill-pattern', 'fill-pattern-erase'], submenuAttrs: 'aria-label="Fill subtools"' },
+        'pen-paint',
         { divider: true },
         { type: 'group', tool: 'scissor', subtools: ['scissor-line', 'scissor-rect', 'scissor-circle'], submenuAttrs: 'aria-label="Scissor subtools"' },
         { divider: true },
