@@ -9,11 +9,16 @@
   const root = typeof window !== 'undefined' ? window : globalThis;
   const Vectura = (root.Vectura = root.Vectura || {});
 
+  // Module-local aliases: hot loops avoid global-scope lookups, which are slow
+  // inside sandboxed contexts (jsdom/vm test runtimes) and cost nothing here.
+  const M = Math;
+  const isFiniteNum = Number.isFinite;
+  const INF = Infinity;
   const BASE_EPS = 1e-6;
   const TOL = 1e-9;
   let paintOriginCounter = 0;
   // Random per-load prefix: a counter alone restarts at 1 after reload and would collide with saved origins.
-  const originSalt = Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+  const originSalt = M.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 
   const getFillBoolean = () => {
     if (Vectura.FillBoolean) return Vectura.FillBoolean;
@@ -33,7 +38,7 @@
   // ── Region (rings + grid index) ──────────────────────────────────────────
 
   const ringBounds = (rings) => {
-    let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+    let minX = INF; let minY = INF; let maxX = -INF; let maxY = -INF;
     for (let r = 0; r < rings.length; r++) {
       const ring = rings[r];
       for (let i = 0; i < ring.length; i++) {
@@ -49,7 +54,7 @@
 
   const buildIndex = (rings, bbox) => {
     let n = 0;
-    for (let r = 0; r < rings.length; r++) n += Math.max(0, rings[r].length - 1);
+    for (let r = 0; r < rings.length; r++) n += M.max(0, rings[r].length - 1);
     const edges = new Float64Array(n * 4);
     let e = 0;
     for (let r = 0; r < rings.length; r++) {
@@ -61,13 +66,23 @@
     }
     const w = bbox.maxX - bbox.minX;
     const h = bbox.maxY - bbox.minY;
-    const g = Math.max(1, Math.min(128, Math.ceil(Math.sqrt(n))));
-    const span = Math.max(w, h);
-    const cell = span > 0 ? span / g : 1;
-    const nx = Math.max(1, Math.min(g, Math.ceil(w / cell) || 1));
-    const ny = Math.max(1, Math.min(g, Math.ceil(h / cell) || 1));
+    // Cell size tracks the edge length, not the region span: a long thin brush
+    // stroke otherwise packs both ribbon sides into a few coarse cells and every
+    // segment query scans them all. Cap the cell count to bound memory.
+    let edgeLen = 0;
+    for (let i = 0; i < n; i++) {
+      edgeLen += M.hypot(edges[i * 4 + 2] - edges[i * 4], edges[i * 4 + 3] - edges[i * 4 + 1]);
+    }
+    const span = M.max(w, h);
+    const MAX_CELLS = 1 << 18;
+    let cell = n > 0 ? (edgeLen / n) * 2 : span;
+    if (!(cell > 0)) cell = span > 0 ? span : 1;
+    if ((w / cell) * (h / cell) > MAX_CELLS) cell = M.sqrt((w * h) / MAX_CELLS);
+    if (span > 0 && cell > span) cell = span;
+    const nx = M.max(1, M.ceil(w / cell) || 1);
+    const ny = M.max(1, M.ceil(h / cell) || 1);
     const cellOf = (v, min, count) => {
-      const c = Math.floor((v - min) / cell);
+      const c = M.floor((v - min) / cell);
       return c < 0 ? 0 : (c >= count ? count - 1 : c);
     };
     const counts = new Int32Array(nx * ny + 1);
@@ -75,8 +90,8 @@
       const x1 = edges[i * 4]; const y1 = edges[i * 4 + 1];
       const x2 = edges[i * 4 + 2]; const y2 = edges[i * 4 + 3];
       return [
-        cellOf(Math.min(x1, x2), bbox.minX, nx), cellOf(Math.max(x1, x2), bbox.minX, nx),
-        cellOf(Math.min(y1, y2), bbox.minY, ny), cellOf(Math.max(y1, y2), bbox.minY, ny),
+        cellOf(M.min(x1, x2), bbox.minX, nx), cellOf(M.max(x1, x2), bbox.minX, nx),
+        cellOf(M.min(y1, y2), bbox.minY, ny), cellOf(M.max(y1, y2), bbox.minY, ny),
       ];
     };
     for (let i = 0; i < n; i++) {
@@ -118,9 +133,9 @@
     if (x < b.minX || x > b.maxX || y < b.minY || y > b.maxY) return false;
     const idx = region.index;
     const { edges, nx, ny, cell, starts, items, stamp } = idx;
-    let cy = Math.floor((y - idx.minY) / cell);
+    let cy = M.floor((y - idx.minY) / cell);
     if (cy < 0) cy = 0; else if (cy >= ny) cy = ny - 1;
-    let cx = Math.floor((x - idx.minX) / cell);
+    let cx = M.floor((x - idx.minX) / cell);
     if (cx < 0) cx = 0; else if (cx >= nx) cx = nx - 1;
     const id = nextStamp(idx);
     let inside = false;
@@ -144,13 +159,17 @@
   /** Fill `segTs` with parameters t in [0,1] where segment a→b meets a region edge. */
   const collectSegmentHits = (region, ax, ay, bx, by) => {
     segTs.length = 0;
+    const rb = region.bbox;
+    // Cheap reject: a segment wholly outside the region bounds cannot hit an edge.
+    if ((ax < rb.minX - TOL && bx < rb.minX - TOL) || (ax > rb.maxX + TOL && bx > rb.maxX + TOL)
+      || (ay < rb.minY - TOL && by < rb.minY - TOL) || (ay > rb.maxY + TOL && by > rb.maxY + TOL)) return 0;
     const idx = region.index;
     const { edges, nx, ny, cell, starts, items, stamp } = idx;
     const dx = bx - ax; const dy = by - ay;
-    let cx0 = Math.floor((Math.min(ax, bx) - idx.minX) / cell);
-    let cx1 = Math.floor((Math.max(ax, bx) - idx.minX) / cell);
-    let cy0 = Math.floor((Math.min(ay, by) - idx.minY) / cell);
-    let cy1 = Math.floor((Math.max(ay, by) - idx.minY) / cell);
+    let cx0 = M.floor((M.min(ax, bx) - idx.minX) / cell);
+    let cx1 = M.floor((M.max(ax, bx) - idx.minX) / cell);
+    let cy0 = M.floor((M.min(ay, by) - idx.minY) / cell);
+    let cy1 = M.floor((M.max(ay, by) - idx.minY) / cell);
     if (cx0 < 0) cx0 = 0; if (cy0 < 0) cy0 = 0;
     if (cx1 >= nx) cx1 = nx - 1; if (cy1 >= ny) cy1 = ny - 1;
     const id = nextStamp(idx);
@@ -181,8 +200,8 @@
   const circleRing = (cx, cy, r, segments) => {
     const ring = [];
     for (let i = 0; i < segments; i++) {
-      const a = (i / segments) * Math.PI * 2;
-      ring.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+      const a = (i / segments) * M.PI * 2;
+      ring.push([cx + M.cos(a) * r, cy + M.sin(a) * r]);
     }
     ring.push([...ring[0]]);
     return ring;
@@ -194,14 +213,14 @@
     let last = null;
     for (let i = 0; i < (samples || []).length; i++) {
       const s = samples[i];
-      if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.y)) continue;
+      if (!s || !isFiniteNum(s.x) || !isFiniteNum(s.y)) continue;
       if (!last || (s.x - last.x) ** 2 + (s.y - last.y) ** 2 >= min2) {
         last = { x: s.x, y: s.y };
         out.push(last);
       }
     }
     const tail = samples && samples[samples.length - 1];
-    if (tail && Number.isFinite(tail.x) && out.length && (out[out.length - 1].x !== tail.x || out[out.length - 1].y !== tail.y)) {
+    if (tail && isFiniteNum(tail.x) && out.length && (out[out.length - 1].x !== tail.x || out[out.length - 1].y !== tail.y)) {
       out.push({ x: tail.x, y: tail.y });
     }
     return out;
@@ -211,8 +230,8 @@
     const r = Number(radius);
     if (!(r > 0)) return makeRegion([]);
     const FB = getFillBoolean();
-    const segments = Math.max(8, Math.floor(opts.segments || 20));
-    let step = Number.isFinite(opts.minStep) && opts.minStep > 0 ? opts.minStep : r / 4;
+    const segments = M.max(8, M.floor(opts.segments || 20));
+    let step = isFiniteNum(opts.minStep) && opts.minStep > 0 ? opts.minStep : r / 4;
     for (let attempt = 0; attempt < 4; attempt++) {
       const pts = thinSamples(samples, step);
       if (!pts.length) return makeRegion([]);
@@ -222,7 +241,7 @@
         if (i > 0) {
           const a = pts[i - 1]; const b = pts[i];
           const dx = b.x - a.x; const dy = b.y - a.y;
-          const len = Math.hypot(dx, dy);
+          const len = M.hypot(dx, dy);
           if (len > 0) {
             const nx = (-dy / len) * r; const ny = (dx / len) * r;
             geoms.push([[[
@@ -264,7 +283,7 @@
     let box = null;
     const n = path.length;
     if (n > 0) {
-      let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+      let minX = INF; let minY = INF; let maxX = -INF; let maxY = -INF;
       for (let i = 0; i < n; i++) {
         const p = path[i];
         if (p.x < minX) minX = p.x;
@@ -277,7 +296,7 @@
       const m = path.meta;
       const cx = m.cx ?? m.x ?? 0; const cy = m.cy ?? m.y ?? 0;
       const rx = m.rx ?? m.r ?? 0; const ry = m.ry ?? m.r ?? rx;
-      if ([cx, cy, rx, ry].every(Number.isFinite) && rx > 0 && ry > 0) {
+      if ([cx, cy, rx, ry].every(isFiniteNum) && rx > 0 && ry > 0) {
         box = { minX: cx - rx, minY: cy - ry, maxX: cx + rx, maxY: cy + ry };
       }
     }
@@ -288,11 +307,11 @@
   const expandCircle = (meta, segments = 72) => {
     const cx = meta.cx ?? meta.x ?? 0; const cy = meta.cy ?? meta.y ?? 0;
     const rx = meta.rx ?? meta.r ?? 0; const ry = meta.ry ?? meta.r ?? rx;
-    if (![cx, cy, rx, ry].every(Number.isFinite) || rx <= 0 || ry <= 0) return [];
+    if (![cx, cy, rx, ry].every(isFiniteNum) || rx <= 0 || ry <= 0) return [];
     const out = [];
     for (let i = 0; i <= segments; i++) {
-      const t = (i / segments) * Math.PI * 2;
-      out.push({ x: cx + Math.cos(t) * rx, y: cy + Math.sin(t) * ry });
+      const t = (i / segments) * M.PI * 2;
+      out.push({ x: cx + M.cos(t) * rx, y: cy + M.sin(t) * ry });
     }
     out[out.length - 1] = { x: out[0].x, y: out[0].y };
     return out;
@@ -304,7 +323,7 @@
 
   const isGeomClosed = (pts, eps) => {
     const a = pts[0]; const b = pts[pts.length - 1];
-    return pts.length > 2 && Math.hypot(a.x - b.x, a.y - b.y) <= eps;
+    return pts.length > 2 && M.hypot(a.x - b.x, a.y - b.y) <= eps;
   };
 
   const sortUnique = (arr, minGap) => {
@@ -328,8 +347,8 @@
     const b = region.bbox;
     for (let i = 0; i + 1 < pts.length; i++) {
       const a = pts[i]; const c = pts[i + 1];
-      if (Math.max(a.x, c.x) < b.minX || Math.min(a.x, c.x) > b.maxX
-        || Math.max(a.y, c.y) < b.minY || Math.min(a.y, c.y) > b.maxY) continue;
+      if (M.max(a.x, c.x) < b.minX || M.min(a.x, c.x) > b.maxX
+        || M.max(a.y, c.y) < b.minY || M.min(a.y, c.y) > b.maxY) continue;
       if (collectSegmentHits(region, a.x, a.y, c.x, c.y) > 0) return 'cross';
     }
     for (let i = 0; i < pts.length; i++) {
@@ -357,8 +376,8 @@
     for (let i = 0; i + 1 < pts.length; i++) {
       const a = pts[i]; const c = pts[i + 1];
       const dx = c.x - a.x; const dy = c.y - a.y;
-      const miss = Math.max(a.x, c.x) < b.minX || Math.min(a.x, c.x) > b.maxX
-        || Math.max(a.y, c.y) < b.minY || Math.min(a.y, c.y) > b.maxY;
+      const miss = M.max(a.x, c.x) < b.minX || M.min(a.x, c.x) > b.maxX
+        || M.max(a.y, c.y) < b.minY || M.min(a.y, c.y) > b.maxY;
       const hits = miss ? 0 : collectSegmentHits(region, a.x, a.y, c.x, c.y);
       if (!hits) {
         if (miss) st = false;
@@ -368,7 +387,7 @@
       }
       const ts = segTs.slice();
       ts.push(0, 1);
-      const len = Math.hypot(dx, dy) || 1;
+      const len = M.hypot(dx, dy) || 1;
       sortUnique(ts, eps / len * 0.5);
       for (let k = 0; k + 1 < ts.length; k++) {
         const t0 = ts[k]; const t1 = ts[k + 1];
@@ -455,8 +474,8 @@
   const wouldPaint = (paths, region, penId, opts = {}) => {
     if (!Array.isArray(paths) || !region || region.empty) return false;
     const rb = region.bbox;
-    const diag = Math.hypot(rb.maxX - rb.minX, rb.maxY - rb.minY);
-    const eps = Number.isFinite(opts.eps) ? opts.eps : BASE_EPS * Math.max(1, diag);
+    const diag = M.hypot(rb.maxX - rb.minX, rb.maxY - rb.minY);
+    const eps = isFiniteNum(opts.eps) ? opts.eps : BASE_EPS * M.max(1, diag);
     const GU = getGeometryUtils();
     const PD = Vectura.PathDraw || null;
     for (let i = 0; i < paths.length; i++) {
@@ -484,8 +503,8 @@
       return { paths, changed: false, stats };
     }
     const rb = region.bbox;
-    const diag = Math.hypot(rb.maxX - rb.minX, rb.maxY - rb.minY);
-    const eps = Number.isFinite(opts.eps) ? opts.eps : BASE_EPS * Math.max(1, diag);
+    const diag = M.hypot(rb.maxX - rb.minX, rb.maxY - rb.minY);
+    const eps = isFiniteNum(opts.eps) ? opts.eps : BASE_EPS * M.max(1, diag);
     const GU = getGeometryUtils();
     const PD = Vectura.PathDraw || null;
     let out = null;
@@ -568,16 +587,16 @@
       if (g.length > 1) any = true;
     }
     if (!any) return paths;
-    if (!Number.isFinite(opts.eps)) {
+    if (!isFiniteNum(opts.eps)) {
       const b = paths.reduce((acc, p) => {
         const bx = p && p.length ? pathBBox(p) : null;
         if (!bx) return acc;
-        return Math.max(acc, bx.maxX - bx.minX, bx.maxY - bx.minY);
+        return M.max(acc, bx.maxX - bx.minX, bx.maxY - bx.minY);
       }, 1);
       diag = b;
     }
-    const eps = Number.isFinite(opts.eps) ? opts.eps : BASE_EPS * Math.max(1, diag);
-    const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= eps;
+    const eps = isFiniteNum(opts.eps) ? opts.eps : BASE_EPS * M.max(1, diag);
+    const near = (a, b) => M.hypot(a.x - b.x, a.y - b.y) <= eps;
     const replace = new Map();
     const drop = new Set();
     let changed = false;

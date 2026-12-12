@@ -44,7 +44,7 @@ describe('UI.Menus.LayerContext (compile gate)', () => {
     const layer = { id: 'L1', type: 'wavetable', visible: true, isGroup: false };
     const items = LC._itemsFor(ui, layer);
     const keys = items.filter((i) => i.key).map((i) => i.key);
-    expect(keys).toEqual(['rename', 'duplicate', 'delete', 'toggle-visibility', 'toggle-lock', 'expand-into-group']);
+    expect(keys).toEqual(['rename', 'duplicate', 'delete', 'toggle-visibility', 'toggle-lock', 'expand-into-group', 'expand-to-lines']);
     // separators present:
     expect(items.some((i) => i.separator)).toBe(true);
   });
@@ -55,6 +55,7 @@ describe('UI.Menus.LayerContext (compile gate)', () => {
     const ui = { layerLockedIds: new Set() };
     const items = LC._itemsFor(ui, { id: 'L1', type: 'shape', visible: true });
     expect(items.filter((i) => i.key === 'expand-into-group').length).toBe(0);
+    expect(items.filter((i) => i.key === 'expand-to-lines').length).toBe(0);
   });
 
   test('_itemsFor() flips visibility label per layer.visible', () => {
