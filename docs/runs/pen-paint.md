@@ -101,5 +101,7 @@ A, C and E run in parallel in isolated worktrees. B runs after they merge.
 
 - Units A, C, E, B merged; Opus review fixes landed (9f6439ff, cd5b71d4).
 - Focused tests green: pen-paint unit + tool + radial-menu (46), expand-to-lines (5).
-- NOT done: `tests/e2e/pen-paint.spec.js` re-run (shared test lock held by another session's full e2e run) and live browser before/after proof (preview server start was not permitted in this session).
+- Live proof done in real Chromium at v1.5.91 (screenshots/pen-paint/, git-ignored): flowfield 1,154 paths + 12 lines; one diagonal 60 px stroke → expand dialog → flowfield 2,771 paths (870 re-penned), lines 12 → 36 (12 re-penned); 10,552 canvas pixels changed. Commit incl. expand 418 ms; later strokes 39–54 ms.
+- NOT done: `tests/e2e/pen-paint.spec.js` re-run (shared test lock held by another session).
+- Polish seen in proof: options strip wraps "Pen 3" and the toggle label onto two lines; radial slices are translucent over busy art and pen swatches are small.
 - Open (deferred): `optimizeLayers` per-layer clone skip; rAF-coalesced render; per-path geometry memo for >100k-point layers.
