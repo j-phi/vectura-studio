@@ -23,4 +23,17 @@ runs:
       env:
         BROWSERS: ${{ inputs.browsers }}
       # Word splitting on BROWSERS is intended (one argument per browser).
-      run: npx playwright install --with-deps $BROWSERS
+      # Playwright's OS packages come from the Ubuntu archive. The runner image also lists
+      # packages.microsoft.com, and its 403 / unsigned InRelease made `apt-get update` exit 100
+      # (nightly smoke runs of Dec 11 and Dec 12). Drop that source, then retry the install once
+      # more for any other transient mirror error.
+      run: |
+        if [ "$RUNNER_OS" = "Linux" ]; then
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources \
+            /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
+        fi
+        for attempt in 1 2 3; do
+          npx playwright install --with-deps $BROWSERS && exit 0
+          echo "playwright install failed (attempt $attempt of 3)"; sleep $((attempt * 15))
+        done
+        exit 1

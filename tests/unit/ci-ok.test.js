@@ -309,6 +309,12 @@ describe('setup hygiene (R-14)', () => {
     expect(action).toContain('path: ~/.cache/ms-playwright');
     expect(action).toContain('steps.version.outputs.playwright');
   });
+
+  it('survives a broken packages.microsoft.com apt source and retries the browser install', () => {
+    const action = fs.readFileSync(path.join(ROOT, '.github/actions/setup-playwright/action.yml'), 'utf8');
+    expect(action).toMatch(/rm -f \/etc\/apt\/sources\.list\.d\/microsoft/);
+    expect(action).toMatch(/for attempt in 1 2 3/);
+  });
 });
 
 describe('concurrency (R-2)', () => {
