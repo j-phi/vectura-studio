@@ -287,6 +287,7 @@
     const isSceneChildLeaf = layer.type === 'sceneLight3d' || layer.type === 'sceneGround3d';
     if (layer.type !== 'shape' && !isSceneChildLeaf) {
       add('expand-into-group', 'Expand into group', 'Expand into group', '', icon('expand'), () => ui.expandLayer?.(layer));
+      add('expand-to-lines', 'Expand to lines (single layer)', 'Expand to lines (single layer)', '', icon('expand'), () => ui.expandLayerToLines?.(layer));
     }
     if (layer.type === 'shape' && Array.isArray(layer.fills) && layer.fills.length > 0) {
       const n = layer.fills.length;
@@ -504,6 +505,7 @@
       && layer.type !== 'sceneLight3d' && layer.type !== 'sceneGround3d') {
       if (!hasApp) items.push({ separator: true });
       items.push({ key: 'expand-into-group', label: L.expandIntoGroup || 'Expand into group', shortcut: hasApp ? _sc('expand', '⌘E') : undefined });
+      items.push({ key: 'expand-to-lines', label: 'Expand to lines (single layer)' });
     }
     // Convert-to-Scene (I1) — a standalone polyhedron/topoform layer can bake
     // into a 3D scene tree so the shared compositor lights/occludes/shadows it.
@@ -722,6 +724,10 @@
       if (typeof ui.expandLayer === 'function') ui.expandLayer(layer);
       ui.renderLayers && ui.renderLayers();
       ui.app.render && ui.app.render();
+      return;
+    }
+    if (key === 'expand-to-lines') {
+      if (typeof ui.expandLayerToLines === 'function') ui.expandLayerToLines(layer);
       return;
     }
     if (key === 'expand-fill') {
