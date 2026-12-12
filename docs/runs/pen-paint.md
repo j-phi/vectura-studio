@@ -96,3 +96,10 @@ A, C and E run in parallel in isolated worktrees. B runs after they merge.
 - Touch: the first finger of a stroke is registered with the renderer's touch arbiter, so a second finger starts a pinch and cancels the stroke.
 - Perf: one `computeAllDisplayGeometry` per stroke (`generate` with `skipDisplay`), `PenPaint.wouldPaint` probe, plain-loop `computeGeometryOrigin`.
 - `paintOrigin` ids carry a per-load random salt. "Expanded N" no longer shows when the expansion was reverted (shows "Nothing to paint").
+
+### Status (2026-12-12)
+
+- Units A, C, E, B merged; Opus review fixes landed (9f6439ff, cd5b71d4).
+- Focused tests green: pen-paint unit + tool + radial-menu (46), expand-to-lines (5).
+- NOT done: `tests/e2e/pen-paint.spec.js` re-run (shared test lock held by another session's full e2e run) and live browser before/after proof (preview server start was not permitted in this session).
+- Open (deferred): `optimizeLayers` per-layer clone skip; rAF-coalesced render; per-path geometry memo for >100k-point layers.
