@@ -171,6 +171,23 @@
     return pens.filter((pen) => pen && pen.id);
   };
 
+  // Rotate an occupancy grid (z * n * n + y * n + x) about the vertical axis by steps * 90 degrees: (x, y) -> (n - 1 - y, x).
+  const turnOccupancy = (occ, n, maxH, steps) => {
+    let cur = occ;
+    for (let s = 0; s < steps; s++) {
+      const next = new Uint8Array(cur.length);
+      for (let z = 0; z < maxH; z++) {
+        for (let y = 0; y < n; y++) {
+          for (let x = 0; x < n; x++) {
+            if (cur[(z * n + y) * n + x]) next[(z * n + x) * n + (n - 1 - y)] = 1;
+          }
+        }
+      }
+      cur = next;
+    }
+    return cur;
+  };
+
   const generate = (params = {}, rng, noise, bounds = {}) => {
     const p = params || {};
     const width = num(bounds.width, 297);
@@ -375,6 +392,10 @@
     if (!grid.count) {
       return makeEmpty({ control: 'fill', message: 'Isometric Voxel Field has no blocks. Raise Fill (Noise rule) or Max Height, or lower Erosion.' });
     }
+    // Field turn: rotate the whole field about its vertical axis in 90 degree steps (clockwise seen from above).
+    // The light stays a screen bearing, so shadows keep their on-screen direction while the blocks turn under them.
+    const turnSteps = ((Math.round(num(p.fieldTurn, 0) / 90) % 4) + 4) % 4;
+    if (turnSteps) grid = { ...grid, occ: turnOccupancy(grid.occ, n, maxH, turnSteps) };
     const occ = grid.occ;
     const isOcc = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < n && y < n && z < maxH && occ[(z * n + y) * n + x] === 1;
     // ---- exposed faces ----------------------------------------------------------------------------------
@@ -617,6 +638,12 @@
     }
     const spacingOf = {};
     ['top', 'left', 'right', 'shadow'].forEach((g) => { spacingOf[g] = baseSp[g] * budgetMult; });
+    // Library fill styles may carry their own spacing (`<group>LibSpacing`); absent or null follows the group spacing above.
+    const libSpacingOf = {};
+    ['top', 'left', 'right', 'shadow'].forEach((g) => {
+      const own = p[`${g}LibSpacing`];
+      libSpacingOf[g] = (own !== null && own !== undefined && Number.isFinite(Number(own)) ? clamp(Number(own), 0.3, 8) : baseSp[g]) * budgetMult;
+    });
 
     const pens = resolvePens();
     const penOf = (key) => {
@@ -1206,13 +1233,13 @@
         const ents = [];
         faces.forEach((f) => { if (f.cls === cls) f.vis.forEach((e) => ents.push(e)); });
         if (!ents.length) return;
-        const mm = spacingOf[cls] * mult * TONE_EVERY[classFill[cls]];
+        const mm = libSpacingOf[cls] * mult * TONE_EVERY[classFill[cls]];
         libEmit(out, styleOf[cls], latticeRings(ents), angleOf[cls], mm, false, { kind: 'hatch', face: cls, shaded: formShadow[cls] }, penIds[cls], crossOf[cls], cls);
       });
       if (styleOf.shadow !== 'hatch' && shadowJobs.length) {
         shadowBuckets().forEach(({ on, rings, separate }) => {
           const meta = { kind: 'shadow', on };
-          const mm = spacingOf.shadow * mult;
+          const mm = libSpacingOf.shadow * mult;
           libEmit(out, styleOf.shadow, rings, angleOf.shadow, mm, true, meta, penIds.shadow, crossOf.shadow, 'shadow');
           separate.forEach((ring) => libEmit(out, styleOf.shadow, [ring], angleOf.shadow, mm, true, meta, penIds.shadow, crossOf.shadow, 'shadow'));
         });

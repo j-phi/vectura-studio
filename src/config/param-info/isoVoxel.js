@@ -66,6 +66,8 @@
     'isoVoxel.castShadow': E('Cast Shadow on Ground', 'Hatches the ground where the blocks block the light. Off draws no shadow.'),
     'isoVoxel.lightAzimuth': E('Light Direction', 'Where the light comes from on screen. 0 is the top of the page, 90 is the right, 180 is the bottom, 270 is the left. The dial pin points toward the light.'),
     'isoVoxel.lightElevation': E('Light Height', 'Sets how high the light sits above the ground. Low light casts long shadows. High light casts short ones.'),
+    'isoVoxel.fieldTurn': E('Turn Field', 'Turns the whole block field around its vertical axis in 90 degree steps. The view stays exact isometric and the light keeps its direction on the page, so shadows keep their direction while the blocks turn under them. On the canvas, click the turn arrows next to the layer.'),
+    'isoVoxel.libSpacing': E('Fill Spacing', 'Spacing of the dots, waves or other pattern in this group. Until you move it, the group follows Hatch Spacing (or its own spacing when Per-Face Spacing is on). The path budget can still raise it on a heavy scene.'),
     'isoVoxel.floatingBlocks': E('Allow Floating Blocks', 'Off: every block is connected to the ground by touching faces. Erosion and Band Shift remove any block that would hang in the air. On: those blocks stay and float.'),
     'isoVoxel.topSpacing': E('Top Spacing', 'Sets the distance between lines on the top group in millimeters. Smaller values give denser lines. Shown when Per-Face Spacing is on.'),
     'isoVoxel.leftSpacing': E('Left Spacing', 'Sets the distance between lines on the left group in millimeters. Smaller values give denser lines. Shown when Per-Face Spacing is on.'),

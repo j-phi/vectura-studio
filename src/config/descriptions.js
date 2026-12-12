@@ -40,7 +40,7 @@
     /* end w2-gen-d */
     /* w3-gen-d */
     isoVoxel:
-      'An isometric field of blocks from noise, a radial tower or nested rooms, with erosion holes and band shift. Visibility, edges and cast shadows are exact: one light lights every face of the same orientation the same way, and shadows land on the ground or on the blocks under them. Each face class gets its own pen and hatch angle, or one shared screen hatch. Each face group (top, left, right, shadow) can have its own spacing, cross-hatch and fill style from the shared fill library. Where a nearer roof lands edge to edge with a farther surface, Depth Break Gap leaves a clear gap on the far side so the drawing does not read as an impossible fold.',
+      'An isometric field of blocks from noise, a radial tower or nested rooms, with erosion holes and band shift. Visibility, edges and cast shadows are exact: one light lights every face of the same orientation the same way, and shadows land on the ground or on the blocks under them. Each face class gets its own pen and hatch angle, or one shared screen hatch. Each face group (top, left, right, shadow) can have its own spacing, cross-hatch and fill style from the shared fill library. Where a nearer roof lands edge to edge with a farther surface, Depth Break Gap leaves a clear gap on the far side so the drawing does not read as an impossible fold. Turn Field rotates the blocks in 90 degree steps, and two dials on the canvas turn the field and aim the light.',
     /* end w3-gen-d */
     /* w3-gen-e */
     conformal:

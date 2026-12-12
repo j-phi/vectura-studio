@@ -2755,13 +2755,26 @@
     const styleOf = (p) => p[`${g}FillStyle`];
     const caps = (p) => window.Vectura.FillPanel?.FILL_CAPS?.[styleOf(p)] || {};
     const defOf = Object.fromEntries(IV.PARAMS);
-    const hint = {
-      type: 'sectionHint',
-      showIf: (p) => styleOf(p) && styleOf(p) !== 'hatch' && p.perFaceSpacing !== true,
-      text: () => `Spacing follows Hatch Spacing. Turn on Per-Face Spacing to set it for the ${name} group alone.`,
-    };
+    // Own spacing for the library style. Null (the default) follows the group spacing, so older files draw as before.
+    const spacingDef = (label, onlyDots) => ({
+      id: `${g}LibSpacing`,
+      label,
+      type: 'range',
+      min: 0.3,
+      max: 8,
+      step: 0.1,
+      default: 1.4,
+      displayUnit: 'mm',
+      randomize: false,
+      followValue: (p) => (p.perFaceSpacing === true ? p[`${g}Spacing`] : p.hatchSpacing),
+      infoKey: 'isoVoxel.libSpacing',
+      livePreview: true,
+      showIf: (p) => Boolean(styleOf(p)) && styleOf(p) !== 'hatch' && (styleOf(p) === 'dots') === onlyDots,
+    });
+    const hint = spacingDef(`${name} Dot Spacing`, true);
+    const hintOther = spacingDef(`${name} Fill Spacing`, false);
     const rows = surface.VARIANT_CONTROLS.map((c) => ({ c, rec: IV.recKeyOfControl(c.id) })).filter(({ c, rec }) => rec && c.capKey && rec in defOf);
-    return [hint].concat(rows.map(({ c, rec }) => {
+    return [hint, hintOther].concat(rows.map(({ c, rec }) => {
       const def = {
         id: IV.paramKey(g, rec),
         label: `${name} ${c.label}`,
@@ -2818,6 +2831,19 @@
     { id: 'sizePct', label: 'Size', type: 'range', min: 10, max: 200, step: 1, displayUnit: '%', livePreview: true },
     { id: 'offsetX', label: 'Offset X', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'offsetY', label: 'Offset Y', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
+    {
+      id: 'fieldTurn',
+      label: 'Turn Field',
+      type: 'select',
+      infoKey: 'isoVoxel.fieldTurn',
+      randomize: false,
+      options: [
+        { value: 0, label: '0\u00b0' },
+        { value: 90, label: '90\u00b0' },
+        { value: 180, label: '180\u00b0' },
+        { value: 270, label: '270\u00b0' },
+      ],
+    },
     { type: 'section', label: 'Hatching' },
     {
       id: 'hatchMode',

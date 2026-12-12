@@ -366,7 +366,7 @@
         Grid Size and Max Height set the block count. Erosion Holes cuts gaps; Band Shift slides height bands sideways. In
         Hatch Mode, Per Face gives each face its own angle and pen; Shared Screen Hatch draws one line set and lets each face
         show every 1st, 2nd or 3rd line by tone. Each face group (Top, Left, Right, Shadow) has a Fill Style. Choose Dots, Wave, Maze or another
-        library style, and that group shows the controls of the style, such as Dot Size, Dot Pattern or Wave Frequency. Light Direction and Light Height aim the cast shadow. If a hint says the grid
+        library style, and that group shows the controls of the style, such as Dot Size, Dot Pattern or Wave Frequency. Light Direction and Light Height aim the cast shadow. Two dials on the canvas do the same by hand when you select the layer: drag the sun on the light dial (lower-right) to aim the light, and click the arrows on the turn dial (lower-left) to turn the whole field in 90 degree steps (Turn Field). A library Fill Style also gets its own spacing slider (for example Shadow Dot Spacing); until you move it, the group follows Hatch Spacing. If a hint says the grid
         was trimmed or the spacing raised, move the slider it names.</p>
         <p><strong>Reaction Diffusion.</strong> Pick a Pattern and a Container, then set Iterations: the growth is the same
         each time, so a low number shows an early frame and a high number a late one. Resolution sets how fine the pattern is
@@ -912,6 +912,12 @@
             row(k('Arrow keys'),    'Jog the pen', 'Shift = 10x the step, Alt = 0.1x') +
             row(k('PageUp') + ' / ' + k('PageDown'), 'Pen up / pen down') +
             row(k('Esc'),           'Stop a running plot', 'Safe stop: feed hold, reset, pen raised')
+          )}
+          ${section('Isometric Voxel Field dials',
+            row(mouse('click'),     'Turn the field a quarter turn', 'Select one Isometric Voxel Field layer with the Select tool, then click the arrow left (counter-clockwise) or right (clockwise) of the turn dial in the lower-left corner') +
+            row(mouse('drag'),      'Snap the field to 0, 90, 180 or 270 degrees', 'Drag around the turn dial ring') +
+            row(mouse('drag'),      'Aim the layer light', 'Drag the sun on the light dial in the lower-right corner; 5 degree steps, hold Shift for 1 degree') +
+            row(k('Esc'),           'Cancel a dial drag', 'The value returns and no undo step is left')
           )}
           ${section('Commands &amp; generation',
             row(SHF + sep + CMD + sep + k('P'), 'Command palette', 'Press again, or Esc, to close. Inside: Up / Down move, PageUp / PageDown move by 8, Enter runs') +

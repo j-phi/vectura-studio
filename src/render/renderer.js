@@ -876,6 +876,16 @@
       // duplicates). Capture phase so tool-level Escape shortcuts don't race.
       this._onDragCancelKey = (e) => {
         if (e.key !== 'Escape') return;
+        // Escape mid Isometric Voxel dial drag (turn or light) restores the pre-drag value.
+        if (this.effectOverlayDrag && window.Vectura.IsoVoxelOverlays?.isDragging?.()) {
+          this.effectOverlayDrag = false;
+          window.Vectura.IsoVoxelOverlays.cancel(this);
+          this.updateCursor?.();
+          this.draw();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         // Escape mid transform-gizmo drag restores the pre-drag transform.
         if (this._sceneObjectGizmoDrag) {
           if (this._cancelSceneObjectGizmoDrag()) {

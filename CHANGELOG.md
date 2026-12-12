@@ -6,6 +6,13 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Isometric Voxel Field: Turn Field, canvas dials, own fill spacing
+
+#### Added
+- **Isometric Voxel Field: Turn Field.** New `fieldTurn` (0, 90, 180, 270; default 0) turns the block field about its vertical axis in 90 degree steps. The view stays exact isometric. The light stays a screen bearing, so shadows keep their on-screen direction while the blocks turn under them. 0 draws exactly as before. Test: `tests/unit/iso-voxel-turn-spacing.test.js`.
+- **Isometric Voxel Field: canvas dials.** With one Isometric Voxel Field layer selected and the Select tool active, two dials show in the lower corners of the drawing area. The turn dial (left) has a quarter-turn arrow each way and a ring that snaps to 0, 90, 180 and 270 degrees. The light dial (right) carries a sun handle at `lightAzimuth`; drag it in 5 degree steps (Shift: 1 degree). Touch targets are 44 px. One undo entry per gesture, live preview while dragging, regeneration on release, Esc restores the old value, and the open Iso Voxel panel refreshes after the gesture. New module `src/render/iso-voxel-overlays.js` (wraps `Vectura.EffectOverlays`). Tests: `tests/unit/iso-voxel-overlays-math.test.js`, `tests/e2e/iso-voxel-dials.spec.js`.
+- **Isometric Voxel Field: own spacing for library fill styles.** A group with a non-hatch Fill Style shows a spacing slider (Shadow Dot Spacing for Dots, otherwise Shadow Fill Spacing, and the same for Top, Left and Right). New keys `topLibSpacing`, `leftLibSpacing`, `rightLibSpacing`, `shadowLibSpacing` (default null: follow Hatch Spacing or the group spacing, so old files draw as before). The path budget still scales it. This replaces the old "Spacing follows Hatch Spacing" hint.
+
 ### Isometric Voxel Field: fill style controls
 
 #### Added

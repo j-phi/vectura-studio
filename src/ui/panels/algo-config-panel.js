@@ -4302,6 +4302,8 @@
         return;
       }
       let val = layer.params[def.id];
+      // A param that is null follows another value (Isometric Voxel library spacing follows the group spacing): show that value.
+      if ((val === null || val === undefined) && typeof def.followValue === 'function') val = def.followValue(layer.params);
       const div = document.createElement('div');
       div.className = 'mb-4';
       const infoBtn = infoBtnHtml(layer.type, def);
