@@ -87,3 +87,12 @@ A, C and E run in parallel in isolated worktrees. B runs after they merge.
 ## Log
 
 - Phase 0: scout done; stubs + script tags added.
+
+### Review fix-ups (post-review)
+
+- Straight polylines are never smoothed: `paintPaths` takes `opts.useCurves` (default false); the tool passes `layer.params.curves`.
+- `coalesce` joins by sequence adjacency (pieces of one origin keep source order because a split replaces its path in place), so a path that revisits a vertex rejoins to one piece.
+- Shape layers with live effects join the "Expand to lines?" prompt (`expandLayerToLines` bakes the stack). Children of a mirror/modifier parent (or a live-effect group) are skipped with a "Skipped N mirrored layer(s)" toast. Masked layers still paint: a mask only clips the display, so the brush maps through the layer transform onto the right source lines.
+- Touch: the first finger of a stroke is registered with the renderer's touch arbiter, so a second finger starts a pinch and cancels the stroke.
+- Perf: one `computeAllDisplayGeometry` per stroke (`generate` with `skipDisplay`), `PenPaint.wouldPaint` probe, plain-loop `computeGeometryOrigin`.
+- `paintOrigin` ids carry a per-load random salt. "Expanded N" no longer shows when the expansion was reverted (shows "Nothing to paint").

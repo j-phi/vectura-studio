@@ -11,7 +11,10 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Added
 - **Pen Paint (B).** Drag a round brush over the art. Lines under the brush in visible, unlocked layers split at the brush edge, and the painted pieces take the brush pen (per-path `meta.penId`). Alt-click picks a pen from a line, `[` and `]` resize, Esc cancels a stroke, keys 1-9 pick pens. One stroke is one undo step.
 - **Radial pen menu.** Hold W (any tool), right-press with the brush, or long-press on touch.
-- **Generated layers.** Painting over an algorithm layer asks once to expand it into plain lines (or set Auto-expand in the tool strip).
+- **Generated layers.** Painting over an algorithm layer asks once to expand it into plain lines (or set Auto-expand in the tool strip). Shape layers with live effects ask the same way; layers under a mirror are skipped with a toast.
+
+#### Fixed
+- **Pen Paint review fixes.** Straight polylines keep their corners, repeat paints rejoin paths that revisit a vertex, a second finger starts a pinch instead of a stroke, paint origins no longer collide after reload, and one stroke runs one display pass.
 
 ### CI robustness (no product change)
 

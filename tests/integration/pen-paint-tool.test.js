@@ -255,4 +255,141 @@ describe('Pen Paint tool: commit pipeline, dialog, radial menu, shortcuts', () =
     expect(tool.getBrushSize()).toBe(2);
     tool.setBrushSize(24);
   });
+
+  describe('review fix-ups', () => {
+    const press = (label) => Array.from(window.document.querySelectorAll('.vectura-dialog-footer button'))
+      .filter((b) => b.textContent === label).pop().click();
+
+    test('a straight polyline on a curves-off shape layer keeps its corner (no smoothing)', async () => {
+      const { app, engine, pens, tool } = setup();
+      const id = engine.addShapeLayer('Poly', [[{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 20, y: 10 }]]);
+      const layer = engine.getLayerById(id);
+      expect(Boolean(layer.params.curves)).toBe(false);
+      const res = await tool.apply({ samples: [{ x: 5, y: 0 }, { x: 5.5, y: 0 }], radius: 1, penId: pens[1].id });
+      expect(res.changedLayerIds).toEqual([id]);
+      const after = engine.getLayerById(id);
+      expect(after.sourcePaths.reduce((n, p) => n + p.length, 0)).toBeLessThan(12);
+      const over = await tool.apply({ samples: [{ x: 10, y: 0 }, { x: 10.2, y: 0 }], radius: 1.5, penId: pens[2].id });
+      expect(over.changedLayerIds).toEqual([id]);
+      app.undo(); app.undo();
+    });
+
+    test('a shape layer with live effects joins the Expand prompt and bakes the effect stack', async () => {
+      const { app, engine, pens, tool } = setup();
+      const id = engine.addShapeLayer('Fx', [line(0, 50, 100, 50), line(0, 20, 100, 20)]);
+      const layer = engine.getLayerById(id);
+      const fx = window.Vectura.Effects.create('ripple');
+      fx.params = { ...fx.params, amplitude: 2 };
+      layer.effects.push(fx);
+      engine.regenerateEffects([id]);
+      const histBefore = app.history.length;
+      const p1 = tool.apply({ ...brush(50, 50, 10), penId: pens[1].id });
+      await tick(10);
+      expect(window.document.body.textContent).toContain('Expand to lines?');
+      press('Skip');
+      const r1 = await p1;
+      expect(r1.skippedLayerIds).toEqual([id]);
+      expect(r1.changedLayerIds).toEqual([]);
+      expect(engine.getLayerById(id).effects.length).toBe(1);
+      const p2 = tool.apply({ ...brush(50, 50, 10), penId: pens[1].id });
+      await tick(10);
+      press('Expand & paint');
+      const r2 = await p2;
+      expect(r2.expandedLayerIds).toEqual([id]);
+      expect(r2.changedLayerIds).toEqual([id]);
+      const after = engine.getLayerById(id);
+      expect(after.effects.length).toBe(0);
+      expect(after.paths.some((p) => p.meta && p.meta.penId === pens[1].id)).toBe(true);
+      expect(app.history.length).toBe(histBefore + 1);
+      app.undo();
+      expect(engine.getLayerById(id).effects.length).toBe(1);
+    });
+
+    test('children of a mirror modifier are skipped with a toast; masked layers still paint', async () => {
+      const { engine, pens, tool } = setup();
+      const modId = engine.addModifierLayer('mirror');
+      const childId = engine.addShapeLayer('Mirrored', [line(0, 50, 100, 50)]);
+      engine.getLayerById(childId).parentId = modId;
+      engine.computeAllDisplayGeometry();
+      const openId = engine.addShapeLayer('Open', [line(0, 50, 100, 50)]);
+      const T = window.Vectura.UI.overlays.Toast;
+      const seen = [];
+      const origShow = T.show;
+      T.show = (o) => { seen.push(o && o.message); };
+      try {
+        const res = await tool.apply({ ...brush(50, 50, 10), penId: pens[1].id });
+        expect(res.changedLayerIds).toEqual([openId]);
+        expect(engine.getLayerById(childId).sourcePaths.length).toBe(1);
+        expect(seen).toContain('Skipped 1 mirrored layer');
+      } finally { T.show = origShow; }
+    });
+
+    test('expand confirmed but nothing painted: reverted, toast says nothing to paint, not "expanded"', async () => {
+      const { app, engine, pens, tool } = setup();
+      const id = engine.addLayer('flowfield');
+      tool.setAutoExpand(true);
+      const engineLayer = engine.getLayerById(id);
+      // Force the probe to say yes while the real paint finds nothing: a brush far outside the art.
+      const T = window.Vectura.UI.overlays.Toast;
+      const seen = [];
+      const origShow = T.show;
+      T.show = (o) => { seen.push(o && o.message); };
+      const origWould = window.Vectura.PenPaint.wouldPaint;
+      window.Vectura.PenPaint.wouldPaint = () => true;
+      try {
+        const hist = app.history.length;
+        const res = await tool.apply({ ...brush(-5000, -5000, 5), penId: pens[1].id });
+        expect(res.expandedLayerIds).toEqual([]);
+        expect(engine.getLayerById(id).type).toBe('flowfield');
+        expect(app.history.length).toBe(hist);
+        expect(seen).toContain('Nothing to paint under the brush');
+        expect(seen.some((m) => /Expanded/.test(m || ''))).toBe(false);
+      } finally {
+        window.Vectura.PenPaint.wouldPaint = origWould;
+        T.show = origShow;
+        tool.setAutoExpand(false);
+      }
+      expect(engineLayer).toBeTruthy();
+    });
+
+    test('a second finger during a stroke cancels it and starts a pinch (touch)', () => {
+      // jsdom has no PointerEvent: install the shim BEFORE the renderer binds its pointer listeners.
+      window.PointerEvent = class extends window.MouseEvent {
+        constructor(t, o = {}) {
+          super(t, o);
+          this.pointerId = o.pointerId ?? 1;
+          this.pointerType = o.pointerType ?? 'mouse';
+          this.isPrimary = o.isPrimary ?? true;
+        }
+      };
+      const { app, tool } = setup();
+      app.ui.setActiveTool('pen-paint');
+      const r = app.renderer;
+      const canvas = r.canvas;
+      const pe = (type, id, x, y, extra = {}) => new window.PointerEvent(type, {
+        bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1,
+        pointerId: id, pointerType: 'touch', ...extra,
+      });
+      const s0 = r.scale;
+      canvas.dispatchEvent(pe('pointerdown', 31, 200, 200));
+      expect(tool._state.drag).toBeTruthy();
+      expect(r.touchArbiter.pointers.size).toBe(1);
+      window.dispatchEvent(pe('pointermove', 31, 210, 200));
+      canvas.dispatchEvent(pe('pointerdown', 32, 260, 200, { timeStamp: 900 }));
+      expect(tool._state.drag).toBeNull();
+      expect(r.touchGesture).toBeTruthy();
+      window.dispatchEvent(pe('pointermove', 31, 150, 200));
+      window.dispatchEvent(pe('pointermove', 32, 330, 200));
+      expect(r.scale).not.toBeCloseTo(s0, 3);
+      window.dispatchEvent(pe('pointerup', 32, 330, 200));
+      window.dispatchEvent(pe('pointerup', 31, 150, 200));
+      expect(r.touchArbiter.pointers.size).toBe(0);
+      expect(r.touchArbiter.gestureActive).toBe(false);
+      // A single finger afterwards paints again and releases its arbiter entry on lift.
+      canvas.dispatchEvent(pe('pointerdown', 33, 200, 200));
+      expect(tool._state.drag).toBeTruthy();
+      window.dispatchEvent(pe('pointerup', 33, 200, 200));
+      expect(r.touchArbiter.pointers.size).toBe(0);
+    });
+  });
 });

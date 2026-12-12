@@ -29,6 +29,7 @@
         + 'To paint with a pen, the lines become an editable line layer and you can no longer change their algorithm settings. Undo restores them.',
       expanded: (n) => `Expanded ${n} ${n === 1 ? 'layer' : 'layers'} to lines`,
       nothing: 'Nothing to paint under the brush',
+      skippedMirrored: (n) => `Skipped ${n} mirrored ${n === 1 ? 'layer' : 'layers'}`,
       centerLabel: 'Pen',
     },
   };

@@ -3212,8 +3212,12 @@
   // carries no effect stack). Returns the layer, or null when nothing was done.
   function expandLayerToLines(layer, options = {}) {
     const { Layer, SETTINGS } = requireDeps('expandLayerToLines');
-    const { skipHistory = false, suppressRender = false } = options || {};
-    if (!layer || layer.isGroup || layer.type === 'shape' || !Layer) return null;
+    const { skipHistory = false, suppressRender = false, skipDisplay = false } = options || {};
+    // A plain shape layer is already lines. A shape layer with LIVE effects is not: its display
+    // geometry is the effect stack's output, so it bakes like an algorithm layer (effects folded in, stack cleared).
+    const shapeHasLiveEffects = layer && layer.type === 'shape' && layer.effectsEnabled !== false
+      && Array.isArray(layer.effects) && layer.effects.some((fx) => fx && fx.enabled !== false);
+    if (!layer || layer.isGroup || (layer.type === 'shape' && !shapeHasLiveEffects) || !Layer) return null;
     const engine = this.app.engine;
     const locked = this.app.renderer?.isLayerLocked
       ? this.app.renderer.isLayerLocked(layer.id)
@@ -3261,7 +3265,7 @@
     layer.optimizedPaths = null;
     layer.effectiveStats = null;
     layer.displayStats = null;
-    engine.generate(layer.id);
+    engine.generate(layer.id, skipDisplay ? { skipDisplay: true } : {});
     if (!suppressRender) {
       this.renderLayers?.();
       this.buildControls?.();

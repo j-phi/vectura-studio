@@ -52,6 +52,7 @@
     radial: null,
     longPress: null,
     busy: false,
+    touchIds: new Set(), // touch pointers this tool registered with the renderer's touch arbiter
   };
 
   const toast = (message, variant = 'info', duration = 2200) => {
@@ -242,17 +243,30 @@
     const set = penSet();
 
     // Candidates.
+    // A layer whose display geometry is more than the affine transform of its source (live effects) cannot be
+    // painted through worldToSourcePoint: it joins the expand prompt. Children of a mirror/modifier parent (or of a
+    // group with live effects) are skipped. Masked layers keep painting: the mask clips the display only, so the
+    // brush still maps through the layer transform onto the right source lines.
+    const liveFx = (l) => l.effectsEnabled !== false && Array.isArray(l.effects) && l.effects.some((e) => e && e.enabled !== false);
+    const underModifier = (l) => (engine.getAncestorModifiers ? engine.getAncestorModifiers(l).length > 0 : false)
+      || (engine._hasActiveGroupEffect ? engine._hasActiveGroupEffect(l) : false);
+    const curvesOf = (l) => Boolean(l.params && l.params.curves);
     const shapeLayers = [];
     const algoHits = [];
+    let mirroredSkipped = 0;
     (engine.layers || []).forEach((layer) => {
       if (!layer || layer.isGroup) return;
       if (!effectivelyVisible(layer, engine)) return;
       if (r.isLayerLocked && r.isLayerLocked(layer.id)) return;
-      if (layer.type === 'shape') { shapeLayers.push(layer); return; }
       const world = layer.paths;
+      if (underModifier(layer)) {
+        if (Array.isArray(world) && world.length
+          && PP.wouldPaint(world, region, pid, { resolvePen: resolvePenFor(layer, set), useCurves: curvesOf(layer) })) mirroredSkipped++;
+        return;
+      }
+      if (layer.type === 'shape' && !liveFx(layer)) { shapeLayers.push(layer); return; }
       if (!Array.isArray(world) || !world.length) return;
-      const probe = PP.paintPaths(world, region, pid, { resolvePen: resolvePenFor(layer, set) });
-      if (probe.changed) algoHits.push(layer);
+      if (PP.wouldPaint(world, region, pid, { resolvePen: resolvePenFor(layer, set), useCurves: curvesOf(layer) })) algoHits.push(layer);
     });
 
     let expandList = [];
@@ -268,7 +282,7 @@
     expandList.forEach((layer) => {
       ensureHistory();
       const out = a.ui && a.ui.expandLayerToLines
-        ? a.ui.expandLayerToLines(layer, { skipHistory: true, suppressRender: true })
+        ? a.ui.expandLayerToLines(layer, { skipHistory: true, suppressRender: true, skipDisplay: true })
         : null;
       if (out) { result.expandedLayerIds.push(layer.id); shapeLayers.push(layer); } else result.skippedLayerIds.push(layer.id);
     });
@@ -278,21 +292,31 @@
       if (!Array.isArray(src) || !src.length) return;
       const local = PP.transformRegion(region, (p) => r.worldToSourcePoint(layer, p));
       const resolvePen = resolvePenFor(layer, set);
-      const res = PP.paintPaths(src, local, pid, { resolvePen });
+      const res = PP.paintPaths(src, local, pid, { resolvePen, useCurves: curvesOf(layer) });
       ['tested', 'skipped', 'retagged', 'split', 'pieces'].forEach((k) => { result.stats[k] += (res.stats && res.stats[k]) || 0; });
       if (!res.changed) return;
       ensureHistory();
       layer.sourcePaths = PP.coalesce(res.paths, { resolvePen });
-      engine.generate(layer.id);
+      engine.generate(layer.id, { skipDisplay: true });
       result.changedLayerIds.push(layer.id);
     });
 
-    if (pushed && !result.changedLayerIds.length && a.cancelLastHistory) a.cancelLastHistory();
+    let nothingPainted = false;
+    if (pushed && !result.changedLayerIds.length && a.cancelLastHistory) {
+      a.cancelLastHistory();
+      // The cancel also reverts any expansion, so do not report one.
+      if (result.expandedLayerIds.length) { result.skippedLayerIds.push(...result.expandedLayerIds); result.expandedLayerIds = []; nothingPainted = true; }
+    } else if (pushed) {
+      // ONE display pass for every changed/expanded layer.
+      engine.computeAllDisplayGeometry();
+    }
     if (pushed) {
       if (a.ui && a.ui.renderLayers) a.ui.renderLayers();
       if (a.render) a.render();
     }
     if (result.expandedLayerIds.length) toast(S().expanded(result.expandedLayerIds.length), 'info');
+    else if (nothingPainted) toast(S().nothing, 'info', 1600);
+    if (mirroredSkipped) toast(S().skippedMirrored(mirroredSkipped), 'info');
     result.stats.ms = (G.performance || Date).now() - t0;
     return result;
   };
@@ -349,7 +373,22 @@
   };
 
   // ---- pointer flow ----
+  const releaseCapture = (id) => {
+    const r = renderer();
+    if (!r || id === undefined || id === null) return;
+    try { r.canvas.releasePointerCapture(id); } catch (_) { /* noop */ }
+  };
+
+  // The tool owns touch pointers it registered with the arbiter and swallowed. It must release them itself
+  // when it swallows the lift; when the event goes on to the renderer, the renderer releases them.
+  const releaseTouch = (e) => {
+    const r = renderer();
+    if (!r || !r.touchArbiter || !st.touchIds.delete(e.pointerId)) return;
+    r.removeTouchPointer(e);
+  };
+
   const cancelStroke = () => {
+    if (st.drag) releaseCapture(st.drag.id);
     st.drag = null;
     st.preview = null;
     if (st.longPress) { G.clearTimeout(st.longPress.timer); st.longPress = null; }
@@ -382,7 +421,18 @@
     if (!isActive() || st.busy) return;
     const r = renderer();
     if (!e.target || e.target !== r.canvas) return;
-    if (st.drag && e.pointerId !== st.drag.id) { cancelStroke(); return; } // second finger: pinch zoom
+    const isTouch = e.pointerType === 'touch' && r.touchArbiter;
+    if (isTouch) {
+      if (r.touchArbiter.touchPolicy(e).ignore) return; // palm during a pencil stroke: the renderer ignores it too
+      if (st.drag && e.pointerId !== st.drag.id) {
+        // Second finger: end the stroke and hand ownership of the first finger to the renderer, which has
+        // been told about it, so this pointerdown starts a pinch/pan and the stroke is dropped unpainted.
+        st.touchIds.delete(st.drag.id);
+        cancelStroke();
+        return;
+      }
+      if (r.touchArbiter.pointers.size > 0) return; // another finger or a held gesture latch: renderer decides
+    } else if (st.drag && e.pointerId !== st.drag.id) { cancelStroke(); return; }
     const mods = r.getModifierState ? r.getModifierState(e) : {};
     if (mods.pan || r.activeTool === 'hand') return;
     const pointerId = e.pointerId === undefined ? 1 : e.pointerId;
@@ -396,6 +446,7 @@
     e.stopImmediatePropagation();
     e.preventDefault();
     if (e.altKey) { eyedrop(eventWorld(e)); return; }
+    if (isTouch) { r.touchArbiter.down(e); st.touchIds.add(e.pointerId); }
     st.drag = { id: pointerId, samples: [], sx: e.clientX, sy: e.clientY, pointerType: e.pointerType || 'mouse' };
     addSamples(e, st.drag);
     try { r.canvas.setPointerCapture(pointerId); } catch (_) { /* noop */ }
@@ -427,6 +478,7 @@
     const d = st.drag;
     if (d && pointerId === d.id) {
       e.stopImmediatePropagation();
+      if (st.touchIds.has(pointerId) && r.touchArbiter) r.touchArbiter.update(e);
       addSamples(e, d);
       schedule();
       return;
@@ -442,13 +494,15 @@
     const rad = st.radial;
     if (rad && rad.pointerId === pointerId && (rad.source === 'button' || rad.source === 'touch')) {
       e.stopImmediatePropagation();
+      releaseTouch(e);
       if (rad.handle && rad.handle.isOpen()) rad.handle.commit();
       return;
     }
     if (st.longPress && st.longPress.id === pointerId) { G.clearTimeout(st.longPress.timer); st.longPress = null; }
     const d = st.drag;
-    if (!d || pointerId !== d.id) return;
+    if (!d || pointerId !== d.id) { st.touchIds.delete(pointerId); return; }
     e.stopImmediatePropagation();
+    releaseTouch(e);
     const r = renderer();
     st.drag = null;
     try { r.canvas.releasePointerCapture(pointerId); } catch (_) { /* noop */ }
@@ -465,7 +519,11 @@
     paintOverlay();
   };
 
-  const onCancelPointer = () => { if (st.drag) cancelStroke(); };
+  const onCancelPointer = (e) => {
+    // The renderer's own pointercancel handler releases the arbiter entry; the tool only forgets it.
+    if (e && e.pointerId !== undefined) st.touchIds.delete(e.pointerId);
+    if (st.drag) cancelStroke();
+  };
 
   // ---- keyboard ----
   const keyBlocked = (e) => isInputTarget(e.target) || modalOpen() || textEditing()
