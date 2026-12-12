@@ -12,6 +12,8 @@
   const BASE_EPS = 1e-6;
   const TOL = 1e-9;
   let paintOriginCounter = 0;
+  // Random per-load prefix: a counter alone restarts at 1 after reload and would collide with saved origins.
+  const originSalt = Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 
   const getFillBoolean = () => {
     if (Vectura.FillBoolean) return Vectura.FillBoolean;
@@ -410,13 +412,68 @@
     if (meta && meta.paintOrigin) return meta.paintOrigin;
     if (meta && meta.id !== undefined && meta.id !== null) return meta.id;
     paintOriginCounter += 1;
-    return `po_${paintOriginCounter}`;
+    return `po_${originSalt}_${paintOriginCounter}`;
   };
 
   const retag = (path, penId) => {
     const clone = path.slice();
     clone.meta = { ...(path.meta || {}), penId };
     return clone;
+  };
+
+  /**
+   * Working polyline for a path: expands circles, flattens displayed curves
+   * (only when the layer draws curves), closes implicit loops.
+   * Returns null when the path cannot be painted.
+   */
+  const prepareWork = (path, eps, GU, PD, useCurves) => {
+    let work = path;
+    let flattened = false;
+    if (path.meta && path.meta.kind === 'circle' && path.length < 2) {
+      const expanded = expandCircle(path.meta);
+      if (expanded.length < 2) return null;
+      expanded.meta = { ...path.meta };
+      work = expanded;
+    } else if (path.length < 2) {
+      return null;
+    } else if (useCurves && GU && GU.flattenSmoothedPath && PD
+      && PD.isCurved(path, { useCurves: true })) {
+      const f = GU.flattenSmoothedPath(path);
+      if (f !== path) { work = f; flattened = true; }
+    }
+    let pts = work;
+    let closed = isGeomClosed(pts, eps);
+    if (!closed && work.meta && work.meta.closed === true && pts.length > 2) {
+      pts = pts.slice();
+      pts.push({ x: pts[0].x, y: pts[0].y });
+      closed = true;
+    }
+    return { work, flattened, pts, closed };
+  };
+
+  /** True when paintPaths would change something. No piece allocation; exits on the first hit. */
+  const wouldPaint = (paths, region, penId, opts = {}) => {
+    if (!Array.isArray(paths) || !region || region.empty) return false;
+    const rb = region.bbox;
+    const diag = Math.hypot(rb.maxX - rb.minX, rb.maxY - rb.minY);
+    const eps = Number.isFinite(opts.eps) ? opts.eps : BASE_EPS * Math.max(1, diag);
+    const GU = getGeometryUtils();
+    const PD = Vectura.PathDraw || null;
+    for (let i = 0; i < paths.length; i++) {
+      const path = paths[i];
+      const box = pathBBox(path);
+      if (!box || box.maxX < rb.minX || box.minX > rb.maxX || box.maxY < rb.minY || box.minY > rb.maxY) continue;
+      if (effectivePen(path, opts) === penId) continue;
+      const prep = prepareWork(path, eps, GU, PD, opts.useCurves === true);
+      if (!prep) continue;
+      const kind = quickClassify(prep.pts, region);
+      if (kind === 'inside') return true;
+      if (kind === 'cross') {
+        const runs = splitRuns(prep.pts, region, eps, prep.closed);
+        if (runs.length > 1 || (runs.length === 1 && runs[0].inside)) return true;
+      }
+    }
+    return false;
   };
 
   // ── paintPaths ───────────────────────────────────────────────────────────
@@ -448,29 +505,12 @@
       }
       stats.tested++;
 
-      // Working polyline: expand circles, close implicit loops, flatten curves.
-      let work = path;
-      let flattened = false;
-      if (path.meta && path.meta.kind === 'circle' && path.length < 2) {
-        const expanded = expandCircle(path.meta);
-        if (expanded.length < 2) { if (out) out.push(path); continue; }
-        expanded.meta = { ...path.meta };
-        work = expanded;
-      } else if (path.length < 2) {
+      const prep = prepareWork(path, eps, GU, PD, opts.useCurves === true);
+      if (!prep) {
         if (out) out.push(path);
         continue;
-      } else if (GU && GU.flattenSmoothedPath && PD
-        && PD.isCurved(path, { useCurves: true })) {
-        const f = GU.flattenSmoothedPath(path);
-        if (f !== path) { work = f; flattened = true; }
       }
-      let pts = work;
-      let closed = isGeomClosed(pts, eps);
-      if (!closed && work.meta && work.meta.closed === true && pts.length > 2) {
-        pts = pts.slice();
-        pts.push({ x: pts[0].x, y: pts[0].y });
-        closed = true;
-      }
+      const { work, flattened, pts, closed } = prep;
 
       const kind = quickClassify(pts, region);
       if (kind === 'outside') {
@@ -541,50 +581,66 @@
     const replace = new Map();
     const drop = new Set();
     let changed = false;
+    const copy = (q) => q.map((p) => ({ x: p.x, y: p.y }));
+    const finish = (chain, metaSrc) => {
+      if (chain.length > 2 && near(chain[0], chain[chain.length - 1])) {
+        chain[chain.length - 1] = { x: chain[0].x, y: chain[0].y };
+      }
+      const meta = { ...metaSrc };
+      if (chain.length > 3 && near(chain[0], chain[chain.length - 1])) {
+        if ('closed' in meta) meta.closed = true;
+        if (meta.paintKind) { meta.kind = meta.paintKind; delete meta.paintKind; }
+      }
+      chain.meta = meta;
+      return chain;
+    };
 
+    // Pieces of one origin sit in source order (a split replaces its path in
+    // place and never reverses it). Join by sequence adjacency: piece k and
+    // k+1 merge when they share a pen and k ends where k+1 starts. A geometric
+    // endpoint search alone mis-joins paths that revisit a vertex (A,B,C,B,D).
+    const byOrigin = new Map();
     groups.forEach((idxs) => {
+      idxs.forEach((i) => {
+        const o = paths[i].meta.paintOrigin;
+        let l = byOrigin.get(o);
+        if (!l) { l = []; byOrigin.set(o, l); }
+        l.push(i);
+      });
+    });
+    byOrigin.forEach((idxs) => {
       if (idxs.length < 2) return;
-      const pending = idxs.filter((i) => !isGeomClosed(paths[i], eps));
-      const done = new Set();
-      pending.forEach((startIdx) => {
-        if (done.has(startIdx)) return;
-        done.add(startIdx);
-        let chain = paths[startIdx].map((p) => ({ x: p.x, y: p.y }));
-        let joined = false;
-        let grew = true;
-        while (grew) {
-          grew = false;
-          for (let k = 0; k < pending.length; k++) {
-            const j = pending[k];
-            if (done.has(j)) continue;
-            const q = paths[j];
-            const head = chain[0]; const tail = chain[chain.length - 1];
-            if (near(tail, q[0])) {
-              for (let m = 1; m < q.length; m++) chain.push({ x: q[m].x, y: q[m].y });
-            } else if (near(tail, q[q.length - 1])) {
-              for (let m = q.length - 2; m >= 0; m--) chain.push({ x: q[m].x, y: q[m].y });
-            } else if (near(head, q[q.length - 1])) {
-              chain = q.slice(0, q.length - 1).map((p) => ({ x: p.x, y: p.y })).concat(chain);
-            } else if (near(head, q[0])) {
-              const rev = [];
-              for (let m = q.length - 1; m >= 1; m--) rev.push({ x: q[m].x, y: q[m].y });
-              chain = rev.concat(chain);
-            } else continue;
-            done.add(j); drop.add(j);
-            joined = true; grew = true;
-          }
+      const chains = []; // { members:[idx], pts, pen }
+      let cur = null;
+      idxs.forEach((i) => {
+        const q = paths[i];
+        const pen = effectivePen(q, opts);
+        if (cur && cur.pen === pen
+          && near(cur.pts[cur.pts.length - 1], q[0])) {
+          for (let m = 1; m < q.length; m++) cur.pts.push({ x: q[m].x, y: q[m].y });
+          cur.members.push(i);
+        } else {
+          cur = { members: [i], pts: copy(q), pen };
+          chains.push(cur);
         }
-        if (!joined) return;
-        if (chain.length > 2 && near(chain[0], chain[chain.length - 1])) {
-          chain[chain.length - 1] = { x: chain[0].x, y: chain[0].y };
+      });
+      // Cyclic seam: a ring cut open at its start/end vertex.
+      if (chains.length > 1) {
+        const first = chains[0]; const last = chains[chains.length - 1];
+        if (first.pen === last.pen
+          && near(last.pts[last.pts.length - 1], first.pts[0])) {
+          for (let m = 1; m < first.pts.length; m++) last.pts.push(first.pts[m]);
+          last.members = last.members.concat(first.members);
+          last.seam = true;
+          chains.shift();
         }
-        const meta = { ...paths[startIdx].meta };
-        if (chain.length > 3 && near(chain[0], chain[chain.length - 1])) {
-          if ('closed' in meta) meta.closed = true;
-          if (meta.paintKind) { meta.kind = meta.paintKind; delete meta.paintKind; }
-        }
-        chain.meta = meta;
-        replace.set(startIdx, chain);
+      }
+      chains.forEach((c) => {
+        if (c.members.length < 2) return;
+        const order = c.seam ? c.members.slice().sort((x, y) => x - y) : c.members;
+        const home = order[0];
+        order.forEach((i) => { if (i !== home) drop.add(i); });
+        replace.set(home, finish(c.pts, paths[home].meta));
         changed = true;
       });
     });
@@ -602,6 +658,7 @@
     transformRegion,
     pathBBox,
     paintPaths,
+    wouldPaint,
     coalesce,
     pointInRegion,
     makeRegion,

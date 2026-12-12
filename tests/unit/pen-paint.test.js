@@ -162,4 +162,73 @@ describe('PenPaint core', () => {
     expect(PP.pathBBox(p)).toBe(PP.pathBBox(p));
     expect(PP.pathBBox(p)).toEqual({ minX: 1, minY: 2, maxX: 5, maxY: 9 });
   });
+
+  describe('review fix-ups', () => {
+    const poly = () => P([[0, 0], [10, 0], [10, 10], [20, 10]], { penId: 'red' });
+
+    test('straight polylines are not smoothed when useCurves is off (default)', () => {
+      const res = PP.paintPaths([poly()], box(4, -1, 6, 1), 'blue');
+      expect(res.changed).toBe(true);
+      const total = res.paths.reduce((n, p) => n + p.length, 0);
+      expect(total).toBeLessThan(10); // 22 smoothed points before the fix
+      const tail = res.paths[res.paths.length - 1];
+      expect(tail.some((p) => p.x === 10 && p.y === 0)).toBe(true); // corner kept
+    });
+
+    test('a brush over the corner of a straight polyline paints it', () => {
+      const res = PP.paintPaths([poly()], box(9, -1, 11, 1), 'blue');
+      expect(res.changed).toBe(true);
+      expect(res.paths.some((p) => p.meta.penId === 'blue')).toBe(true);
+    });
+
+    test('coalesce rejoins a path that revisits a vertex (A,B,C,B,D)', () => {
+      const path = P([[0, 0], [10, 0], [10, 10], [10, 0], [30, 0]], { penId: 'red' });
+      let found = 0;
+      for (const b of [[5, -1, 7, 1], [10.5, -1, 11.5, 1], [9, 4, 11, 6], [20, -1, 22, 1]]) {
+        const r1 = PP.paintPaths([path], box(...b), 'blue');
+        const r2 = PP.paintPaths(r1.paths, box(-5, -5, 40, 15), 'red');
+        const joined = PP.coalesce(r2.paths);
+        expect(joined).toHaveLength(1);
+        expect(joined[0][0]).toMatchObject({ x: 0, y: 0 });
+        expect(joined[0][joined[0].length - 1]).toMatchObject({ x: 30, y: 0 });
+        expect(len(joined[0])).toBeCloseTo(50, 5);
+        found++;
+      }
+      expect(found).toBe(4);
+    });
+
+    test('coalesce does not join same-pen pieces separated by a different-pen piece at a shared vertex', () => {
+      const path = P([[0, 0], [10, 0], [10, 10], [10, 0], [30, 0]], { penId: 'red' });
+      const r1 = PP.paintPaths([path], box(9, 4, 11, 6), 'blue');
+      const joined = PP.coalesce(r1.paths);
+      const reds = joined.filter((p) => p.meta.penId !== 'blue');
+      expect(reds.length).toBe(3);
+      expect(reds.some((p) => p.some((q) => q.x === 0) && p.some((q) => q.x === 30))).toBe(false);
+    });
+
+    test('paint origins do not collide across module reloads', () => {
+      const mk = () => {
+        const code = require('fs').readFileSync(require('path').join(__dirname, '../../src/core/pen-paint.js'), 'utf8');
+        const g = { Vectura: { FillBoolean: runtime.window.Vectura.FillBoolean, GeometryUtils: runtime.window.Vectura.GeometryUtils, PathDraw: runtime.window.Vectura.PathDraw } };
+        // eslint-disable-next-line no-new-func
+        new Function('window', 'globalThis', 'module', code)(g, g, undefined);
+        return g.Vectura.PenPaint;
+      };
+      const a = mk(); const b = mk();
+      const run = (api) => api.paintPaths([P([[0, 0], [30, 0]])], box(10, -1, 20, 1), 'blue').paths[0].meta.paintOrigin;
+      expect(run(a)).not.toBe(run(b));
+    });
+
+    test('wouldPaint agrees with paintPaths.changed and allocates no pieces', () => {
+      const region = box(10, 0, 20, 10);
+      const hit = [P([[0, 5], [30, 5]])];
+      const miss = [P([[0, 50], [30, 50]])];
+      const same = [P([[0, 5], [30, 5]], { penId: 'blue' })];
+      expect(PP.wouldPaint(hit, region, 'blue')).toBe(true);
+      expect(PP.wouldPaint(miss, region, 'blue')).toBe(false);
+      expect(PP.wouldPaint(same, region, 'blue')).toBe(false);
+      // fully inside the brush: retag counts as a paint
+      expect(PP.wouldPaint([P([[12, 5], [18, 5]])], region, 'blue')).toBe(true);
+    });
+  });
 });
