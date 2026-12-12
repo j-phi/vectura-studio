@@ -445,7 +445,7 @@
     if (e.button > 0) return;
     e.stopImmediatePropagation();
     e.preventDefault();
-    if (e.altKey) { eyedrop(eventWorld(e)); return; }
+    if (mods.alt) { eyedrop(eventWorld(e)); return; }
     if (isTouch) { r.touchArbiter.down(e); st.touchIds.add(e.pointerId); }
     st.drag = { id: pointerId, samples: [], sx: e.clientX, sy: e.clientY, pointerType: e.pointerType || 'mouse' };
     addSamples(e, st.drag);
@@ -616,9 +616,17 @@
     s.querySelector('.pen-paint-auto-input').checked = getAutoExpand();
   }
 
+  // Right-press opens the radial menu, so the browser menu is suppressed only while the tool is active.
+  // Touch reaches the same menu by long-press (see onDown).
+  const suppressContextMenu = (e) => e.preventDefault();
   const sync = () => {
     const active = isActive();
     const body = G.document.body;
+    const host = G.document.getElementById('viewport-container');
+    if (host) {
+      if (active) host.addEventListener('contextmenu', suppressContextMenu, true);
+      else host.removeEventListener('contextmenu', suppressContextMenu, true);
+    }
     if (active) {
       getPenId();
       const strip = buildStrip();
@@ -640,7 +648,6 @@
     if (!host || st.started) return;
     st.started = true;
     host.addEventListener('pointerdown', onDown, true);
-    host.addEventListener('contextmenu', (e) => { if (isActive() || st.radial) e.preventDefault(); }, true);
     G.addEventListener('pointermove', onMove, true);
     G.addEventListener('pointerup', onUp, true);
     G.addEventListener('pointercancel', onCancelPointer, true);

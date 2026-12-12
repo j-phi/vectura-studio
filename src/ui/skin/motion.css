@@ -404,7 +404,3 @@ html[data-sp-motion="still"] .sp-hfx-glare::before, html[data-start-page-still] 
 }
 /* === END ISO motion === */
 
-/* Radial menu: no open animation under reduced motion. */
-@media (prefers-reduced-motion: reduce) {
-  .radial-menu { animation: none; }
-}
