@@ -85,10 +85,10 @@ describe('Contextual Task Bar (Lane G — TB-1…8)', () => {
       expect(a.flipped).toBe(true);
       expect(a.top).toBe(540 - 12 - 34);
     });
-    test('idle (no bounds) centers near the lower-center of the viewport', () => {
+    test('idle (no bounds) docks at the bottom edge, centered', () => {
       const a = CB._computeAnchor({ bounds: null, ...size });
       expect(a.left).toBe((800 - 240) / 2);
-      expect(a.top).toBeGreaterThan(600 * 0.6);
+      expect(a.top).toBe(600 - 34 - 8);
     });
     test('clamps fully inside the viewport', () => {
       const a = CB._computeAnchor({ bounds: { minX: -50, minY: 10, maxX: 10, maxY: 40, centerX: -20 }, ...size });

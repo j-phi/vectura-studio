@@ -43,17 +43,18 @@ test.describe('TUX-016 desktop parity (mouse)', () => {
     await expect(page.locator('#tool-bar')).not.toHaveClass(/toolbar-docked/);
   });
 
+  // The idle bar docks at the bottom edge, so drag up (a downward drag would clamp).
   test('mouse drag of the ctxbar handle moves the bar', async ({ page }) => {
     await expect(page.locator('.ctxbar.is-visible')).toBeVisible();
     const before = await box(page, '.ctxbar');
     const h = mid(await box(page, '.ctxbar .ctxbar-handle'));
     await page.mouse.move(h.x, h.y);
     await page.mouse.down();
-    await page.mouse.move(h.x + 80, h.y + 40, { steps: 8 });
+    await page.mouse.move(h.x + 80, h.y - 40, { steps: 8 });
     await page.mouse.up();
     const after = await box(page, '.ctxbar');
     expect(Math.abs(after.x - before.x - 80)).toBeLessThanOrEqual(4);
-    expect(Math.abs(after.y - before.y - 40)).toBeLessThanOrEqual(4);
+    expect(Math.abs(after.y - before.y + 40)).toBeLessThanOrEqual(4);
   });
 
   test('a narrow mouse window (mobile-layout, fine pointer) renders no inert handle or footer', async ({ page }) => {
