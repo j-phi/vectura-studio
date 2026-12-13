@@ -24,6 +24,29 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Isometric Voxel Field.** New Depth Break Gap slider (`haloGap`, 0 to 3 mm, default 0.8, 0 = old drawing). On the exact isometric view, a nearer roof can land edge to edge with a farther, lower surface (the same view rays shifted by whole voxels along the diagonal). The shared edge used to be a plain line and read as an impossible fold. Each lattice edge between two visible faces is now a fold (the faces meet in 3D along it) or a depth break (they do not: the faces sit at different depths). At a depth break the far surface keeps a gap: no base hatch, no shadow hatch, no fill-library mark and no silhouette edge line enters the strip of that width next to the break. The break edge itself and fold edges are drawn whole. The gap only removes lines, so the path count never rises. Existing documents with no `haloGap` now use 0.8 mm; set it to 0 to keep the old drawing.
 - **Isometric Voxel Field: halo at the ends of a break.** The gap also clears the far surface around both ends of a depth break, not only inside the far triangle: same-plane faces next to the break (for example the other half of the far roof) are cut to the box from `haloGap` before to `haloGap` past the edge, `haloGap` to each side. Marks no longer run up to the end points. Test: `tests/unit/iso-voxel-depth-break.test.js` (e).
 
+### Pen Paint brush tool
+
+#### Added
+- **Pen Paint (B).** Drag a round brush over the art. Lines under the brush in visible, unlocked layers split at the brush edge, and the painted pieces take the brush pen (per-path `meta.penId`). Alt-click picks a pen from a line, `[` and `]` resize, Esc cancels a stroke, keys 1-9 pick pens. One stroke is one undo step.
+- **Radial pen menu.** Hold W (any tool), right-press with the brush, or long-press on touch.
+- **Generated layers.** Painting over an algorithm layer asks once to expand it into plain lines (or set Auto-expand in the tool strip). Shape layers with live effects ask the same way; layers under a mirror are skipped with a toast.
+
+#### Fixed
+- **Nightly red on main.** The Pen Paint rail button made the touch-wide tool rail one slot taller, so the canvas share with both panes collapsed fell to 74.8 % (floor 75). On touch-wide (iPad landscape, coarse wide) the rail now omits Pen Paint (`TOOL_RAIL.touchWide`); it stays in All Tools, on B and in the radial menu. The seven linux pixel baselines were regenerated for the new Pen Paint tool button on the desktop rail.
+- **Pen Paint review fixes.** Straight polylines keep their corners, repeat paints rejoin paths that revisit a vertex, a second finger starts a pinch instead of a stroke, paint origins no longer collide after reload, and one stroke runs one display pass.
+- **Pen Paint polish.** The tool strip stays on one line. Radial menu slices show a filled ink swatch above each name, labels are 11 px, the centre shows the current pen, and the highlighted slice keeps its swatch visible. An e2e layout guard covers both.
+
+### Start Page settings backup
+
+#### Added
+- **Backup section in Start Page settings.** The gear popover has **Export settings…** and **Import settings…**. Export saves `vectura-start-page-YYYY-MM-DD.json` (`format: vectura-start-page`, `version: 1`, app, `exportedAt`, and a `startPage` block with the non-default preferences). The file holds the cover word, style, typeface and size, the colorway, the plates options, the animation and hover effect, the launch options, and the name and practice line. It holds no works, recents or plate images.
+- **Safe import.** Import checks and cleans the file. It skips unknown keys, resets out-of-range values, refuses a file from a newer version, and refuses a file over 256 KB. It replaces the Start Page settings and turns on preference saving if it was off. A toast shows with Undo. A cover art pick that points to a work not on this device falls back to automatic art.
+
+### CI robustness (no product change)
+
+#### Fixed
+- **Playwright setup.** The setup action drops the runner's `packages.microsoft.com` apt source (its 403 failed two nightly smoke jobs) and retries the browser install up to three times. The Scene3D receive-map query budget uses the best of three runs; the 500 ms budget is unchanged.
+
 ### Touch test timing flakes (test-only)
 
 #### Fixed

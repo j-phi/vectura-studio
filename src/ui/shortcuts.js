@@ -369,6 +369,11 @@
           else this.setActiveTool?.('fill');
           return;
         }
+        if (key === 'b' && !e.shiftKey) {
+          e.preventDefault();
+          this.setActiveTool?.('pen-paint');
+          return;
+        }
         if (key === 'p') {
           e.preventDefault();
           if (this.activeTool === 'pen') {

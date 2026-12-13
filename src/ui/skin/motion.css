@@ -403,3 +403,4 @@ html[data-sp-motion="still"] .sp-hfx-glare::before, html[data-start-page-still] 
   transition: opacity 160ms ease, visibility 160ms ease;
 }
 /* === END ISO motion === */
+

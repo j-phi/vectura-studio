@@ -291,6 +291,39 @@
       if (community) await community.render();
     };
 
+    /* ------------------------------------------------------------------ backup (export / import settings file) */
+    // Replace the live startPage object IN PLACE (other closures hold it), then redraw everything that reads it.
+    const replacePrefs = (next) => {
+      const p = prefs();
+      Object.keys(p).forEach((k) => { delete p[k]; });
+      Object.assign(p, JSON.parse(JSON.stringify(next)));
+      applyMotion();
+      motionPrefsChanged();
+      return render({ animate: false });
+    };
+    const importPrefs = async (file) => {
+      const T = Vectura.StartPagePrefsTransfer;
+      const fail = (m) => app._toast(m, 'error');
+      if (!T) { fail('Settings import is not available.'); return; }
+      if (!file || file.size > T.MAX_BYTES) { fail(T.MSG.tooLarge); return; }
+      let text;
+      try { text = await file.text(); } catch (_) { fail('That file could not be read.'); return; }
+      const res = T.parse(text);
+      if (!res || !res.ok) { fail((res && res.error) || T.MSG.notOurs); return; }
+      const prev = JSON.parse(JSON.stringify(prefs()));
+      await replacePrefs(res.prefs);
+      app._syncStartPagePrefs?.(); // Document Setup > Show Start Page on launch follows the file
+      const message = ['Start Page settings imported.'].concat(res.notes || []).join(' ');
+      const undo = () => { replacePrefs(prev); app.persistPreferences({ force: true }); app._syncStartPagePrefs?.(); };
+      if (S().cookiePreferencesEnabled === true) {
+        app.persistPreferences({ force: true });
+        app._toast(message, 'success', { label: 'Undo', onAction: undo });
+      } else {
+        // An import that is not saved is pointless: turn on cookie preferences (its toast carries the Undo).
+        app.ensurePreferencePersistence({ message: `${message} Save preferences in cookie was turned on so this is remembered.`, undo });
+      }
+    };
+
     const build = () => {
       root = h('div', { id: PAGE_ID, class: 'sp', role: 'dialog', 'aria-label': 'Start Page', hidden: true, 'data-rail': 'open' });
       // The page is a full page, not a modal: no aria-modal, so the toast host (a sibling kept live) is announced.
@@ -418,6 +451,15 @@
         },
         onWord: pickWord,
         onSync: syncCoverArt,
+        onExport: () => {
+          const T = Vectura.StartPagePrefsTransfer;
+          const D = Vectura.Download;
+          if (!T || !D || typeof D.saveBlob !== 'function') { app._toast('Settings export is not available.', 'error'); return; }
+          const now = new Date();
+          const text = T.serialize(prefs(), { appVersion: Vectura.APP_VERSION || '', now });
+          D.saveBlob(new Blob([text], { type: 'application/json' }), T.filename(now));
+        },
+        onImport: (file) => importPrefs(file),
         // Developer Mode: make this typeface + size the shipped default for everyone (rewrites the ADMIN_BUILTIN block).
         onGlobalDefault: async ({ lockCoverType }) => {
           const SP = Vectura.START_PAGE;

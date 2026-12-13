@@ -125,6 +125,7 @@
           { id: 'fill-erase', activate: { tool: 'fill-erase' } },
           { id: 'fill-pattern', activate: { tool: 'fill-pattern' } },
           { id: 'fill-pattern-erase', activate: { tool: 'fill-pattern-erase' } },
+          { id: 'pen-paint', activate: { tool: 'pen-paint' } },
           { id: 'scissor-line', activate: { tool: 'scissor', scissorMode: 'line' } },
           { id: 'scissor-rect', activate: { tool: 'scissor', scissorMode: 'rect' } },
           { id: 'scissor-circle', activate: { tool: 'scissor', scissorMode: 'circle' } },
@@ -148,6 +149,9 @@
   // tablet: every slot (incl. the petalis light tool) fits an 834 px rail in one row.
   Vectura.TOOL_RAIL = {
     phone: ['select', 'direct', 'pen', 'shape', 'fill', 'type'],
-    tablet: ['select', 'direct', 'lasso', 'type', 'shape', 'algo-draw', 'hand', 'pen', 'fill', 'scissor', 'light-source'],
+    tablet: ['select', 'direct', 'lasso', 'type', 'shape', 'algo-draw', 'hand', 'pen', 'fill', 'pen-paint', 'scissor', 'light-source'],
+    // touch-wide (iPad landscape, coarse wide): the floating rail is a tall column that covers canvas.
+    // Pen Paint stays in All Tools, on B and in the radial menu, so the column keeps the 75 % canvas share.
+    touchWide: ['select', 'direct', 'lasso', 'type', 'shape', 'algo-draw', 'hand', 'pen', 'fill', 'scissor', 'light-source'],
   };
 })();

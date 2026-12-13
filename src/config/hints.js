@@ -84,6 +84,10 @@
     'fill-erase': { hint: [seg('Tap', 'a filled region to erase its fill')] },
     'fill-pattern': { hint: [seg('Tap', 'inside a closed region to apply the pattern')] },
     'fill-pattern-erase': { hint: [seg('Tap', 'a patterned region to erase its pattern')] },
+    'pen-paint': { hint: [
+      seg('Drag', 'over lines to paint them with the brush pen'),
+      seg('Long-press', 'to switch pens'),
+    ] },
     'light-source': { hint: [seg('Tap', 'the canvas to place the light source')] },
   };
 
@@ -211,6 +215,15 @@
         hint: [
           seg('Click', 'inside a closed region to fill it'),
           seg('Cmd+Click', 'to cycle overlapping regions'),
+        ],
+      },
+      'pen-paint': {
+        name: 'Pen Paint',
+        hint: [
+          seg('Drag', 'over lines to paint them with the brush pen'),
+          seg('Right-click', 'or hold W to switch pens'),
+          seg('Alt+Click', 'a line to pick its pen'),
+          seg('[ ]', 'to resize the brush'),
         ],
       },
       'fill-erase': {
