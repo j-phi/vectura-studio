@@ -560,9 +560,9 @@
     pad = Number.isFinite(pad) ? pad : 8;
     let left; let top; let flipped = false;
     if (!bounds) {
-      // Idle: lower-center of the viewport.
+      // Idle: docked at the bottom edge so it never covers the centered start card.
       left = (viewW - barW) / 2;
-      top = viewH * 0.72;
+      top = viewH - barH - pad;
     } else {
       left = bounds.centerX - barW / 2;
       top = bounds.maxY + offset;
