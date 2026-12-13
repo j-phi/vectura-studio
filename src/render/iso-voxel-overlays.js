@@ -224,14 +224,15 @@
     return false;
   };
 
-  // Escape or a second finger: undo the gesture's one history entry, so the start value returns.
+  // Escape or a second finger: drop the gesture's one history entry, so the start value returns and nothing goes to
+  // the redo stack (as if the gesture never began).
   const cancel = (renderer) => {
     const d = state.drag;
     if (!d) return false;
     state.drag = null;
     if (d.pushed) {
       const app = appOf(renderer) || d.app;
-      if (app && typeof app.undo === 'function') app.undo();
+      if (app && typeof app.cancelLastHistory === 'function') app.cancelLastHistory();
       refreshPanel(app);
     }
     return true;

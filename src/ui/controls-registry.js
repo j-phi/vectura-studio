@@ -2756,25 +2756,24 @@
     const caps = (p) => window.Vectura.FillPanel?.FILL_CAPS?.[styleOf(p)] || {};
     const defOf = Object.fromEntries(IV.PARAMS);
     // Own spacing for the library style. Null (the default) follows the group spacing, so older files draw as before.
-    const spacingDef = (label, onlyDots) => ({
+    // Hidden for styles with no spacing of their own (caps.density === false).
+    const spacingDef = {
       id: `${g}LibSpacing`,
-      label,
+      label: `${name} Fill Spacing`,
       type: 'range',
       min: 0.3,
       max: 8,
       step: 0.1,
-      default: 1.4,
+      default: null,
       displayUnit: 'mm',
       randomize: false,
       followValue: (p) => (p.perFaceSpacing === true ? p[`${g}Spacing`] : p.hatchSpacing),
       infoKey: 'isoVoxel.libSpacing',
       livePreview: true,
-      showIf: (p) => Boolean(styleOf(p)) && styleOf(p) !== 'hatch' && (styleOf(p) === 'dots') === onlyDots,
-    });
-    const hint = spacingDef(`${name} Dot Spacing`, true);
-    const hintOther = spacingDef(`${name} Fill Spacing`, false);
+      showIf: (p) => Boolean(styleOf(p)) && styleOf(p) !== 'hatch' && caps(p).density !== false,
+    };
     const rows = surface.VARIANT_CONTROLS.map((c) => ({ c, rec: IV.recKeyOfControl(c.id) })).filter(({ c, rec }) => rec && c.capKey && rec in defOf);
-    return [hint, hintOther].concat(rows.map(({ c, rec }) => {
+    return [spacingDef].concat(rows.map(({ c, rec }) => {
       const def = {
         id: IV.paramKey(g, rec),
         label: `${name} ${c.label}`,

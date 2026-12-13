@@ -144,6 +144,56 @@ describe('isoVoxel haloed depth breaks', () => {
     expect(Math.hypot(A.x - B.x, A.y - B.y)).toBeGreaterThan(1);
   });
 
+  it('(e) clears the far surface around the ends of the break, not only inside the far triangle', () => {
+    const gap = 1.2;
+    const ov = { hatchSpacing: 0.4 };
+    const on = run(DEPTH_CELLS, { ...ov, haloGap: gap });
+    const off = run(DEPTH_CELLS, { ...ov, haloGap: 0 });
+    const g = geo(on);
+    const A = g.lat(0, 0);
+    const B = g.lat(1, -1);
+    // Far top rhombus: the far triangle (0,-2),(0,0),(1,-1) plus its mirror (0,-2),(0,0),(-1,-1).
+    const inTri = (q, tri) => {
+      let sgn = 0;
+      for (let i = 0; i < 3; i++) {
+        const a = tri[i];
+        const b = tri[(i + 1) % 3];
+        const c = tri[(i + 2) % 3];
+        if (!sgn) sgn = Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+        if (((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)) * sgn < -1e-9) return false;
+      }
+      return true;
+    };
+    const mirror = [g.lat(0, -2), g.lat(0, 0), g.lat(-1, -1)];
+    const inRhombus = (q) => g.inFar(q) || inTri(q, mirror);
+    const segDist = (q) => {
+      const ex = B.x - A.x;
+      const ey = B.y - A.y;
+      const t = Math.max(0, Math.min(1, ((q.x - A.x) * ex + (q.y - A.y) * ey) / (ex * ex + ey * ey)));
+      return Math.hypot(q.x - (A.x + t * ex), q.y - (A.y + t * ey));
+    };
+    // Smallest distance from the break segment of any far-top hatch sample (near-roof hatch on the line itself is skipped).
+    const minDist = (paths) => {
+      let m = Infinity;
+      paths.filter((q) => q.meta.kind === 'hatch' && q.meta.face === 'top').forEach((q) => {
+        for (let i = 0; i + 1 < q.length; i++) {
+          const a = q[i];
+          const b = q[i + 1];
+          const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.05));
+          for (let s = 0; s <= steps; s++) {
+            const pt = { x: a.x + ((b.x - a.x) * s) / steps, y: a.y + ((b.y - a.y) * s) / steps };
+            if (g.dist(pt) > 0.01 && inRhombus(pt)) m = Math.min(m, segDist(pt));
+          }
+        }
+      });
+      return m;
+    };
+    expect(minDist(off)).toBeLessThan(0.5 * gap);
+    // The cut is exact (box clip), so only sampling slack is allowed. Before the end clip, hatch in the mirror triangle
+    // reached about 0.9 * gap from the end point (0,0).
+    expect(minDist(on)).toBeGreaterThanOrEqual(0.97 * gap);
+  });
+
   it('(c) leaves fold edges and break-free scenes untouched', () => {
     expect(sig(run(CUBE_CELLS, { haloGap: 0.8 }))).toBe(sig(run(CUBE_CELLS, { haloGap: 0 })));
     const on = run(DEPTH_CELLS, { haloGap: 1 });

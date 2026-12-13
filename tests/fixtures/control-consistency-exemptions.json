@@ -5,6 +5,7 @@
     "*.fillSpiroTurns": "count of spirograph turns, not an angle",
     "*.fillSpiralDirection": "select: clockwise or counterclockwise",
     "*.fillContourDirection": "select: inset or outset",
+    "isoVoxel.fieldTurn": "select: 4-step 90-degree turn (0/90/180/270), a quarter-turn picker, not a free angle",
     "harmonograph.paperRotation": "a rotation rate in Hz, not an angle",
     "petalis.tipTwist": "a percentage curl strength, not an angle",
     "petalis.centerCurlBoost": "a percentage curl strength, not an angle",

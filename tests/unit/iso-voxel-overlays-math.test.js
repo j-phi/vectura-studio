@@ -55,4 +55,25 @@ describe('IsoVoxelOverlays maths', () => {
     expect(IV.stepTurn(0, -1)).toBe(270);
     expect(IV.stepTurn(90, -1)).toBe(0);
   });
+
+  test('cancel restores the start value without a redo entry (cancelLastHistory, not undo)', () => {
+    const layer = { id: 'L', type: 'isoVoxel', params: { lightAzimuth: 0 } };
+    const app = {
+      engine: { layers: [layer], activeLayerId: 'L' },
+      ui: {},
+      calls: [],
+      pushHistory() { this.calls.push('push'); },
+      regen() {},
+      undo() { this.calls.push('undo'); },
+      cancelLastHistory() { this.calls.push('cancel'); return true; },
+    };
+    const renderer = { app, engine: app.engine, activeTool: 'select', selectedLayerIds: new Set(['L']), scale: 1 };
+    const handle = { iv: true, ownerId: 'L', kind: 'light', centre: { x: 0, y: 0 } };
+    expect(IV.drag(renderer, handle, { x: 0, y: -50 }, 'start')).toBe(true);
+    IV.drag(renderer, handle, { x: 50, y: 0 }, 'move');
+    expect(layer.params.lightAzimuth).toBe(90);
+    expect(IV.cancel(renderer)).toBe(true);
+    expect(app.calls).toEqual(['push', 'cancel']);
+    expect(IV.isDragging()).toBe(false);
+  });
 });

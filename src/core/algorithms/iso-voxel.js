@@ -488,6 +488,26 @@
     // edge between two visible triangles whose faces do not meet along it in 3D (they sit at different depths on
     // the same view rays); a fold meets in 3D and gets no halo.
     const haloStrips = [];
+    // Keep the part of a convex polygon where fn(q) <= 0 (fn linear).
+    const clipHalf = (pts, fn) => {
+      const kept = [];
+      for (let i = 0; i < pts.length; i++) {
+        const q0 = pts[i];
+        const q1 = pts[(i + 1) % pts.length];
+        const d0 = fn(q0);
+        const d1 = fn(q1);
+        if (d0 <= 0) kept.push(q0);
+        if ((d0 <= 0) !== (d1 <= 0)) {
+          const f = d0 / (d0 - d1);
+          kept.push({ x: q0.x + (q1.x - q0.x) * f, y: q0.y + (q1.y - q0.y) * f });
+        }
+      }
+      return kept;
+    };
+    const polyArea = (pts) => pts.reduce((acc, a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      return acc + a.x * b.y - b.x * a.y;
+    }, 0) / 2;
     if (haloGap > 0) {
       visMap.forEach((e, key) => {
         triNbrs(e.t, e.u, e.w).forEach(([nt, nu, nw, a0, a1, b0, b1]) => {
@@ -511,19 +531,44 @@
           const sideOf = (q) => ex * (q.y - A.y) - ey * (q.x - A.x);
           const sgn = tri.reduce((acc, q) => (Math.abs(sideOf(q)) > Math.abs(acc) ? sideOf(q) : acc), 0) >= 0 ? 1 : -1;
           const dist = (q) => sgn * sideOf(q);
-          const kept = [];
-          for (let i = 0; i < 3; i++) {
-            const q0 = tri[i];
-            const q1 = tri[(i + 1) % 3];
-            const d0 = dist(q0) - haloGap;
-            const d1 = dist(q1) - haloGap;
-            if (d0 <= 0) kept.push(q0);
-            if ((d0 <= 0) !== (d1 <= 0)) {
-              const f = d0 / (d0 - d1);
-              kept.push({ x: q0.x + (q1.x - q0.x) * f, y: q0.y + (q1.y - q0.y) * f });
-            }
-          }
+          const kept = clipHalf(tri, (q) => dist(q) - haloGap);
           if (kept.length >= 3) haloStrips.push(makePoly(kept));
+          // Ends of the break: the far surface goes on past the far triangle (its rhombus mate, the next face of the
+          // same plane). Clear it inside the box [-gap, len + gap] along the edge x [-gap, gap] across it, so no mark
+          // runs up to the end points. Walk visible same-plane neighbours outward while they still touch the box.
+          const along = (q) => ex * (q.x - A.x) + ey * (q.y - A.y);
+          const box = [
+            (q) => -along(q) - haloGap,
+            (q) => along(q) - len - haloGap,
+            (q) => dist(q) - haloGap,
+            (q) => -dist(q) - haloGap,
+          ];
+          const bx0 = Math.min(A.x, B.x) - haloGap * 1.5;
+          const bx1 = Math.max(A.x, B.x) + haloGap * 1.5;
+          const by0 = Math.min(A.y, B.y) - haloGap * 1.5;
+          const by1 = Math.max(A.y, B.y) + haloGap * 1.5;
+          const farKey = triKey(far.t, far.u, far.w);
+          const seen = new Set([farKey]);
+          let ring = [far];
+          for (let r = 0; r < 4 && ring.length; r++) {
+            const next = [];
+            ring.forEach((c) => {
+              triNbrs(c.t, c.u, c.w).forEach(([mt, mu, mw]) => {
+                const mkey = triKey(mt, mu, mw);
+                if (seen.has(mkey)) return;
+                seen.add(mkey);
+                const m = visMap.get(mkey);
+                if (!m || m.plane !== far.plane) return;
+                const poly = triPoly(m);
+                if (poly.maxX < bx0 || poly.minX > bx1 || poly.maxY < by0 || poly.minY > by1) return;
+                next.push(m);
+                let cut = poly.pts;
+                for (let k = 0; k < box.length && cut.length >= 3; k++) cut = clipHalf(cut, box[k]);
+                if (cut.length >= 3 && Math.abs(polyArea(cut)) > 1e-9) haloStrips.push(makePoly(cut));
+              });
+            });
+            ring = next;
+          }
         });
       });
     }

@@ -94,9 +94,12 @@ test('Escape mid light drag restores the old value', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(c.x + 60, c.y, { steps: 6 });
   expect(await param(page, id, 'lightAzimuth')).toBe(90);
+  const h1 = await page.evaluate(() => [window.app.history.length, window.app.redoStack.length]);
   await page.keyboard.press('Escape');
   await page.mouse.up();
   expect(await param(page, id, 'lightAzimuth')).toBe(a0);
+  // A cancel leaves no trace: the gesture's checkpoint is dropped and nothing goes to the redo stack.
+  expect(await page.evaluate(() => [window.app.history.length, window.app.redoStack.length])).toEqual([h1[0] - 1, h1[1]]);
 });
 
 test('clicking the turn arrows steps fieldTurn by 90 and changes the drawing', async ({ page }) => {
