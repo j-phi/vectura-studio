@@ -14665,7 +14665,7 @@ body.touch-ui.tablet-layout #tool-bar .toolbar-footer,
 body.touch-ui.tablet-layout #tool-bar .toolbar-drag-handle,
 body.phone-layout #tool-bar .toolbar-footer,
 body.phone-layout #tool-bar .toolbar-drag-handle { display: none; }
-body.touch-ui.tablet-layout #tool-bar .rail-overflowed,
+body.touch-ui #tool-bar .rail-overflowed,
 body.phone-layout #tool-bar .rail-overflowed { display: none; }
 body.touch-ui.tablet-layout #tool-bar .tool-group,
 body.phone-layout #tool-bar .tool-group { flex-direction: row; flex: 0 0 auto; }

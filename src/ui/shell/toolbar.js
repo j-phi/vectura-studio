@@ -910,6 +910,7 @@
     const cl = document.body.classList;
     if (cl.contains('phone-layout')) return 'phone';
     if (cl.contains('tablet-layout') && cl.contains('touch-ui')) return 'tablet';
+    if (cl.contains('touch-ui')) return 'touchWide';
     return null;
   }
 

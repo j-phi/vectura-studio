@@ -150,5 +150,8 @@
   Vectura.TOOL_RAIL = {
     phone: ['select', 'direct', 'pen', 'shape', 'fill', 'type'],
     tablet: ['select', 'direct', 'lasso', 'type', 'shape', 'algo-draw', 'hand', 'pen', 'fill', 'pen-paint', 'scissor', 'light-source'],
+    // touch-wide (iPad landscape, coarse wide): the floating rail is a tall column that covers canvas.
+    // Pen Paint stays in All Tools, on B and in the radial menu, so the column keeps the 75 % canvas share.
+    touchWide: ['select', 'direct', 'lasso', 'type', 'shape', 'algo-draw', 'hand', 'pen', 'fill', 'scissor', 'light-source'],
   };
 })();
