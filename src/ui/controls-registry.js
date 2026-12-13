@@ -2739,10 +2739,59 @@
 
   /* w3-gen-d */
   const ISO_PENS = [{ value: 1, label: 'Pen 1' }, { value: 2, label: 'Pen 2' }, { value: 3, label: 'Pen 3' }, { value: 4, label: 'Pen 4' }];
-  // Fill styles come from the shared paint-bucket list (fill-control-surface.js loads first) plus the Fills B types.
+  // Fill styles come from the shared paint-bucket list (fill-control-surface.js loads first) plus the Fills A and Fills B types.
   const ISO_FILL_STYLES = (window.Vectura.UI?.FillControlSurface?.FILL_TYPE_OPTIONS || [{ value: 'hatch', label: 'Hatch' }])
     .filter((o) => o.value !== 'none')
-    .concat(window.Vectura.FILLS_B_CONFIG?.TYPE_OPTIONS || []);
+    .concat(window.Vectura.FILLS_W3A_CONFIG?.TYPE_OPTIONS || [], window.Vectura.FILLS_B_CONFIG?.TYPE_OPTIONS || []);
+  // Randomize keeps its old pool (the Fills A styles are an explicit choice, some are heavy).
+  const ISO_FILL_RANDOM_EXCLUDE = (window.Vectura.FILLS_W3A_CONFIG?.TYPE_OPTIONS || []).map((o) => o.value);
+  // Per-group controls of the chosen library fill style (dot size, wave amplitude, maze seed ...). The list comes from the
+  // shared fill capability table (FILL_CAPS) and the shared control schema (VARIANT_CONTROLS), the same sources the paint
+  // bucket uses, so each style shows exactly its own controls. Keys: `<group><RecordKey>` (src/config/iso-voxel-fills.js).
+  const isoFillStyleControls = (g, name) => {
+    const IV = window.Vectura.ISO_VOXEL_FILL;
+    const surface = window.Vectura.UI?.FillControlSurface;
+    if (!IV || !surface) return [];
+    const styleOf = (p) => p[`${g}FillStyle`];
+    const caps = (p) => window.Vectura.FillPanel?.FILL_CAPS?.[styleOf(p)] || {};
+    const defOf = Object.fromEntries(IV.PARAMS);
+    // Own spacing for the library style. Null (the default) follows the group spacing, so older files draw as before.
+    // Hidden for styles with no spacing of their own (caps.density === false).
+    const spacingDef = {
+      id: `${g}LibSpacing`,
+      label: `${name} Fill Spacing`,
+      type: 'range',
+      min: 0.3,
+      max: 8,
+      step: 0.1,
+      default: null,
+      displayUnit: 'mm',
+      randomize: false,
+      followValue: (p) => (p.perFaceSpacing === true ? p[`${g}Spacing`] : p.hatchSpacing),
+      infoKey: 'isoVoxel.libSpacing',
+      livePreview: true,
+      showIf: (p) => Boolean(styleOf(p)) && styleOf(p) !== 'hatch' && caps(p).density !== false,
+    };
+    const rows = surface.VARIANT_CONTROLS.map((c) => ({ c, rec: IV.recKeyOfControl(c.id) })).filter(({ c, rec }) => rec && c.capKey && rec in defOf);
+    return [spacingDef].concat(rows.map(({ c, rec }) => {
+      const def = {
+        id: IV.paramKey(g, rec),
+        label: `${name} ${c.label}`,
+        type: c.type === 'angle' ? 'range' : c.type,
+        default: defOf[rec],
+        randomize: false,
+        showIf: (p) => {
+          if (!styleOf(p) || styleOf(p) === 'hatch' || !caps(p)[c.capKey]) return false;
+          if (c.showIfDotLen) return Number(p[IV.paramKey(g, 'dotLength')]) > 0 || (p[IV.paramKey(g, 'dotShape')] || 'circle') !== 'circle';
+          return true;
+        },
+      };
+      if (c.type === 'angle') Object.assign(def, { min: 0, max: 360, step: 1, displayUnit: '\u00b0', livePreview: true });
+      else if (c.type === 'range') Object.assign(def, { min: c.min, max: c.max, step: c.step, livePreview: true }, c.distance ? { displayUnit: 'mm' } : {});
+      else def.options = c.options || (c.optionsFn ? c.optionsFn() : []);
+      return def;
+    }));
+  };
   const ISO_FILLS = [{ value: 0, label: 'Outline Only' }, { value: 1, label: 'Light (every 3rd line)' }, { value: 2, label: 'Medium (every 2nd line)' }, { value: 3, label: 'Full' }];
   CONTROL_DEFS.isoVoxel = [
     { type: 'section', label: 'Blocks' },
@@ -2781,6 +2830,19 @@
     { id: 'sizePct', label: 'Size', type: 'range', min: 10, max: 200, step: 1, displayUnit: '%', livePreview: true },
     { id: 'offsetX', label: 'Offset X', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
     { id: 'offsetY', label: 'Offset Y', type: 'range', min: -150, max: 150, step: 1, displayUnit: 'mm', livePreview: true },
+    {
+      id: 'fieldTurn',
+      label: 'Turn Field',
+      type: 'select',
+      infoKey: 'isoVoxel.fieldTurn',
+      randomize: false,
+      options: [
+        { value: 0, label: '0\u00b0' },
+        { value: 90, label: '90\u00b0' },
+        { value: 180, label: '180\u00b0' },
+        { value: 270, label: '270\u00b0' },
+      ],
+    },
     { type: 'section', label: 'Hatching' },
     {
       id: 'hatchMode',
@@ -2796,9 +2858,11 @@
     { id: 'sharedAngle', label: 'Shared Hatch Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode === 'shared', livePreview: true },
     { id: 'shadeFaces', label: 'Full Tone for Faces in Shadow', type: 'checkbox' },
     { id: 'outline', label: 'Draw Edges', type: 'checkbox' },
+    { id: 'haloGap', label: 'Depth Break Gap', type: 'range', min: 0, max: 3, step: 0.1, displayUnit: 'mm', infoKey: 'isoVoxel.haloGap', randomize: false, livePreview: true },
     ...[['top', 'Top Face'], ['left', 'Left Face'], ['right', 'Right Face']].flatMap(([g, name]) => [
       { type: 'section', label: name },
-      { id: `${g}FillStyle`, label: `${name} Fill`, type: 'select', options: ISO_FILL_STYLES, infoKey: 'isoVoxel.fillStyle' },
+      { id: `${g}FillStyle`, label: `${name} Fill`, type: 'select', options: ISO_FILL_STYLES, randomExclude: ISO_FILL_RANDOM_EXCLUDE, infoKey: 'isoVoxel.fillStyle' },
+      ...isoFillStyleControls(g, name),
       { id: `${g}Angle`, label: `${name} Angle`, type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
       { id: `${g}Fill`, label: `${name} Tone`, type: 'select', options: ISO_FILLS },
       { id: `${g}Spacing`, label: `${name} Spacing`, type: 'range', min: 0.3, max: 8, step: 0.1, displayUnit: 'mm', showIf: (p) => p.perFaceSpacing === true, livePreview: true },
@@ -2815,7 +2879,8 @@
     { id: 'lightAzimuth', label: 'Light Direction', infoKey: 'isoVoxel.lightAzimuth', type: 'range', min: 0, max: 360, step: 5, displayUnit: '\u00b0', livePreview: true },
     { id: 'lightElevation', label: 'Light Height', type: 'range', min: 8, max: 80, step: 1, displayUnit: '\u00b0', dialMode: 'elevation', livePreview: true },
     { type: 'section', label: 'Shadow' },
-    { id: 'shadowFillStyle', label: 'Shadow Fill', type: 'select', options: ISO_FILL_STYLES, infoKey: 'isoVoxel.fillStyle' },
+    { id: 'shadowFillStyle', label: 'Shadow Fill', type: 'select', options: ISO_FILL_STYLES, randomExclude: ISO_FILL_RANDOM_EXCLUDE, infoKey: 'isoVoxel.fillStyle' },
+    ...isoFillStyleControls('shadow', 'Shadow'),
     { id: 'shadowAngle', label: 'Shadow Hatch Angle', type: 'range', min: 0, max: 180, step: 1, displayUnit: '\u00b0', showIf: (p) => p.hatchMode !== 'shared', livePreview: true },
     { id: 'shadowSpacing', label: 'Shadow Spacing', type: 'range', min: 0.3, max: 8, step: 0.1, displayUnit: 'mm', showIf: (p) => p.perFaceSpacing === true, livePreview: true },
     { id: 'shadowCross', label: 'Cross-Hatch Shadow', type: 'checkbox', infoKey: 'isoVoxel.cross' },

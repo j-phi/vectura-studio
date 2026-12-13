@@ -171,6 +171,23 @@
     return pens.filter((pen) => pen && pen.id);
   };
 
+  // Rotate an occupancy grid (z * n * n + y * n + x) about the vertical axis by steps * 90 degrees: (x, y) -> (n - 1 - y, x).
+  const turnOccupancy = (occ, n, maxH, steps) => {
+    let cur = occ;
+    for (let s = 0; s < steps; s++) {
+      const next = new Uint8Array(cur.length);
+      for (let z = 0; z < maxH; z++) {
+        for (let y = 0; y < n; y++) {
+          for (let x = 0; x < n; x++) {
+            if (cur[(z * n + y) * n + x]) next[(z * n + x) * n + (n - 1 - y)] = 1;
+          }
+        }
+      }
+      cur = next;
+    }
+    return cur;
+  };
+
   const generate = (params = {}, rng, noise, bounds = {}) => {
     const p = params || {};
     const width = num(bounds.width, 297);
@@ -206,6 +223,8 @@
     const heightJitter = clamp(num(p.heightJitter, 0), 0, 1);
     const hatchJitter = clamp(num(p.hatchJitter, 0), 0, 45);
     const floatingBlocks = p.floatingBlocks === true;
+    // Depth-break halo (mm): the far surface keeps this gap from an edge where a nearer surface lands edge to edge with it.
+    const haloGap = clamp(num(p.haloGap, 0.8), 0, 3);
     // Legacy Cross-Hatch select: 'all' crosses every group, 'shaded' crosses the shadow overlay. Per-group checkboxes add to it.
     const crossHatch = ['off', 'shaded', 'all'].includes(p.crossHatch) ? p.crossHatch : 'off';
     const crossOf = {
@@ -373,6 +392,10 @@
     if (!grid.count) {
       return makeEmpty({ control: 'fill', message: 'Isometric Voxel Field has no blocks. Raise Fill (Noise rule) or Max Height, or lower Erosion.' });
     }
+    // Field turn: rotate the whole field about its vertical axis in 90 degree steps (clockwise seen from above).
+    // The light stays a screen bearing, so shadows keep their on-screen direction while the blocks turn under them.
+    const turnSteps = ((Math.round(num(p.fieldTurn, 0) / 90) % 4) + 4) % 4;
+    if (turnSteps) grid = { ...grid, occ: turnOccupancy(grid.occ, n, maxH, turnSteps) };
     const occ = grid.occ;
     const isOcc = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < n && y < n && z < maxH && occ[(z * n + y) * n + x] === 1;
     // ---- exposed faces ----------------------------------------------------------------------------------
@@ -448,6 +471,154 @@
     };
     visMap.forEach((e) => faces[e.fi].vis.push(e));
 
+    // ---- depth breaks and halo strips ---------------------------------------------------------------------
+    // Neighbours across the 3 edges of a triangle: [neighbour type, nu, nw, edge a (u, w), edge b (u, w)].
+    const triNbrs = (t, u, w) => (t === 0
+      ? [[1, u, w, u, w, u, w + 2], [1, u + 1, w - 1, u, w, u + 1, w + 1], [1, u + 1, w + 1, u, w + 2, u + 1, w + 1]]
+      : [[0, u, w, u, w, u, w + 2], [0, u - 1, w - 1, u, w, u - 1, w + 1], [0, u - 1, w + 1, u, w + 2, u - 1, w + 1]]);
+    // Depth (x + y + z) of the point a plane holds at lattice point (u, w); larger = nearer the viewer along (1, 1, 1).
+    const depthAt = (plane, u, w) => {
+      const cls = plane % 3;
+      const lvl = Math.floor(plane / 3);
+      if (cls === 0) return w + 3 * lvl; // top z = lvl
+      if (cls === 1) return 3 * lvl + 1.5 * u - 0.5 * w; // left y = lvl
+      return 3 * lvl - 1.5 * u - 0.5 * w; // right x = lvl
+    };
+    // Convex polygons (makePoly) of the far surface within haloGap of each depth-break edge. A depth break is an
+    // edge between two visible triangles whose faces do not meet along it in 3D (they sit at different depths on
+    // the same view rays); a fold meets in 3D and gets no halo.
+    const haloStrips = [];
+    // Keep the part of a convex polygon where fn(q) <= 0 (fn linear).
+    const clipHalf = (pts, fn) => {
+      const kept = [];
+      for (let i = 0; i < pts.length; i++) {
+        const q0 = pts[i];
+        const q1 = pts[(i + 1) % pts.length];
+        const d0 = fn(q0);
+        const d1 = fn(q1);
+        if (d0 <= 0) kept.push(q0);
+        if ((d0 <= 0) !== (d1 <= 0)) {
+          const f = d0 / (d0 - d1);
+          kept.push({ x: q0.x + (q1.x - q0.x) * f, y: q0.y + (q1.y - q0.y) * f });
+        }
+      }
+      return kept;
+    };
+    const polyArea = (pts) => pts.reduce((acc, a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      return acc + a.x * b.y - b.x * a.y;
+    }, 0) / 2;
+    if (haloGap > 0) {
+      visMap.forEach((e, key) => {
+        triNbrs(e.t, e.u, e.w).forEach(([nt, nu, nw, a0, a1, b0, b1]) => {
+          const nkey = triKey(nt, nu, nw);
+          const other = visMap.get(nkey);
+          if (!other || other.plane === e.plane || nkey < key) return;
+          const dA = depthAt(e.plane, a0, a1) - depthAt(other.plane, a0, a1);
+          const dB = depthAt(e.plane, b0, b1) - depthAt(other.plane, b0, b1);
+          if (Math.abs(dA) < 1e-9 && Math.abs(dB) < 1e-9) return; // fold
+          const mid = dA + dB;
+          if (Math.abs(mid) < 1e-9) return; // planes cross along the edge: not a clean break
+          const far = mid < 0 ? e : other;
+          const du = far.t === 0 ? 1 : -1;
+          const tri = [latPt(far.u, far.w), latPt(far.u, far.w + 2), latPt(far.u + du, far.w + 1)];
+          const A = latPt(a0, a1);
+          const B = latPt(b0, b1);
+          const len = Math.hypot(B.x - A.x, B.y - A.y);
+          const ex = (B.x - A.x) / len;
+          const ey = (B.y - A.y) / len;
+          // Signed distance from the edge line, positive toward the far triangle's third vertex.
+          const sideOf = (q) => ex * (q.y - A.y) - ey * (q.x - A.x);
+          const sgn = tri.reduce((acc, q) => (Math.abs(sideOf(q)) > Math.abs(acc) ? sideOf(q) : acc), 0) >= 0 ? 1 : -1;
+          const dist = (q) => sgn * sideOf(q);
+          const kept = clipHalf(tri, (q) => dist(q) - haloGap);
+          if (kept.length >= 3) haloStrips.push(makePoly(kept));
+          // Ends of the break: the far surface goes on past the far triangle (its rhombus mate, the next face of the
+          // same plane). Clear it inside the box [-gap, len + gap] along the edge x [-gap, gap] across it, so no mark
+          // runs up to the end points. Walk visible same-plane neighbours outward while they still touch the box.
+          const along = (q) => ex * (q.x - A.x) + ey * (q.y - A.y);
+          const box = [
+            (q) => -along(q) - haloGap,
+            (q) => along(q) - len - haloGap,
+            (q) => dist(q) - haloGap,
+            (q) => -dist(q) - haloGap,
+          ];
+          const bx0 = Math.min(A.x, B.x) - haloGap * 1.5;
+          const bx1 = Math.max(A.x, B.x) + haloGap * 1.5;
+          const by0 = Math.min(A.y, B.y) - haloGap * 1.5;
+          const by1 = Math.max(A.y, B.y) + haloGap * 1.5;
+          const farKey = triKey(far.t, far.u, far.w);
+          const seen = new Set([farKey]);
+          let ring = [far];
+          for (let r = 0; r < 4 && ring.length; r++) {
+            const next = [];
+            ring.forEach((c) => {
+              triNbrs(c.t, c.u, c.w).forEach(([mt, mu, mw]) => {
+                const mkey = triKey(mt, mu, mw);
+                if (seen.has(mkey)) return;
+                seen.add(mkey);
+                const m = visMap.get(mkey);
+                if (!m || m.plane !== far.plane) return;
+                const poly = triPoly(m);
+                if (poly.maxX < bx0 || poly.minX > bx1 || poly.maxY < by0 || poly.minY > by1) return;
+                next.push(m);
+                let cut = poly.pts;
+                for (let k = 0; k < box.length && cut.length >= 3; k++) cut = clipHalf(cut, box[k]);
+                if (cut.length >= 3 && Math.abs(polyArea(cut)) > 1e-9) haloStrips.push(makePoly(cut));
+              });
+            });
+            ring = next;
+          }
+        });
+      });
+    }
+    const haloMinus = haloStrips.length ? haloStrips : null;
+    // Combine a caller's cut list with the halo strips.
+    const withHalo = (minus) => (haloMinus ? (minus && minus.length ? minus.concat(haloMinus) : haloMinus) : minus);
+    // Cut a polyline (or a dot) against the strips; returns the pieces that remain.
+    const cutHalo = (pts) => {
+      if (!haloMinus) return [pts];
+      let mnX = Infinity;
+      let mnY = Infinity;
+      let mxX = -Infinity;
+      let mxY = -Infinity;
+      pts.forEach((q) => {
+        mnX = Math.min(mnX, q.x); mxX = Math.max(mxX, q.x); mnY = Math.min(mnY, q.y); mxY = Math.max(mxY, q.y);
+      });
+      const near = haloMinus.filter((h) => !(h.maxX < mnX - 1e-6 || h.minX > mxX + 1e-6 || h.maxY < mnY - 1e-6 || h.minY > mxY + 1e-6));
+      if (!near.length) return [pts];
+      if (pts.every((q) => q.x === pts[0].x && q.y === pts[0].y)) {
+        const q = pts[0];
+        const inside = near.some((h) => h.pts.every((a, i) => {
+          const b = h.pts[(i + 1) % h.pts.length];
+          return h.sgn * ((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)) >= -1e-9;
+        }));
+        return inside ? [] : [pts];
+      }
+      const out = [];
+      let cur = null;
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const l = Math.hypot(b.x - a.x, b.y - a.y);
+        if (l < 1e-9) continue;
+        const dx = (b.x - a.x) / l;
+        const dy = (b.y - a.y) / l;
+        const cuts = [];
+        near.forEach((h) => { const r = clipS(a.x, a.y, dx, dy, h, 0, l, -1e-7); if (r) cuts.push(r); });
+        const keep = subtractIv([[0, l]], mergeIv(cuts));
+        if (!keep.length) { cur = null; continue; }
+        keep.forEach(([s0, s1]) => {
+          const p0 = { x: a.x + dx * s0, y: a.y + dy * s0 };
+          const p1 = { x: a.x + dx * s1, y: a.y + dy * s1 };
+          if (cur && s0 <= 1e-9) cur.push(p1);
+          else { cur = [p0, p1]; out.push(cur); }
+          if (s1 < l - 1e-9) cur = null;
+        });
+      }
+      return out;
+    };
+
     // ---- light, tone, hatch families --------------------------------------------------------------------
     // lightAzimuth is a compass bearing on screen (0 = top, clockwise) of the side the light comes from.
     // The screen direction (sin, -cos) is inverted through proj() to a world horizontal vector (a, b).
@@ -512,6 +683,12 @@
     }
     const spacingOf = {};
     ['top', 'left', 'right', 'shadow'].forEach((g) => { spacingOf[g] = baseSp[g] * budgetMult; });
+    // Library fill styles may carry their own spacing (`<group>LibSpacing`); absent or null follows the group spacing above.
+    const libSpacingOf = {};
+    ['top', 'left', 'right', 'shadow'].forEach((g) => {
+      const own = p[`${g}LibSpacing`];
+      libSpacingOf[g] = (own !== null && own !== undefined && Number.isFinite(Number(own)) ? clamp(Number(own), 0.3, 8) : baseSp[g]) * budgetMult;
+    });
 
     const pens = resolvePens();
     const penOf = (key) => {
@@ -652,14 +829,17 @@
     baseGroups.forEach((g) => {
       const every = TONE_EVERY[classFill[g.cls]];
       const meta = { kind: 'hatch', face: g.cls, shaded: formShadow[g.cls] };
-      hatchRegion(g.tris, g.ang, 0, every, meta, penIds[g.cls], null, null, spacingOf[g.cls]);
-      if (crossOf[g.cls]) hatchRegion(g.tris, g.ang + 90, 0, every, { ...meta, cross: true }, penIds[g.cls], null, null, spacingOf[g.cls]);
+      hatchRegion(g.tris, g.ang, 0, every, meta, penIds[g.cls], null, haloMinus, spacingOf[g.cls]);
+      if (crossOf[g.cls]) hatchRegion(g.tris, g.ang + 90, 0, every, { ...meta, cross: true }, penIds[g.cls], null, haloMinus, spacingOf[g.cls]);
     });
 
     // ---- edges: a lattice edge is drawn where its two triangles differ in plane (or face meets ground) ---------
     if (p.outline !== false) {
       const lines = new Map(); // `${dir}:${line}` -> unit pieces [p0, p1] along the line
-      const addEdge = (ua, wa, ub, wb) => {
+      // With a halo, silhouette edges (a visible triangle against nothing) are the far surface's own border: they are
+      // collected apart and trimmed where they run into a halo strip. Fold and depth-break edges stay whole.
+      const trimLines = haloMinus ? new Map() : null;
+      const addEdge = (ua, wa, ub, wb, trim) => {
         let dir;
         let line;
         let p0;
@@ -676,16 +856,15 @@
           p1 = ru;
         }
         const key = `${dir}:${line}`;
-        let list = lines.get(key);
-        if (!list) lines.set(key, (list = { dir, line, iv: [] }));
+        const target = trim && trimLines ? trimLines : lines;
+        let list = target.get(key);
+        if (!list) target.set(key, (list = { dir, line, iv: [] }));
         list.iv.push([p0, p1]);
       };
       visMap.forEach((e, key) => {
         const { t, u, w } = e;
         // [neighbour type, nu, nw, edge a (u, w), edge b (u, w)]
-        const nb = t === 0
-          ? [[1, u, w, u, w, u, w + 2], [1, u + 1, w - 1, u, w, u + 1, w + 1], [1, u + 1, w + 1, u, w + 2, u + 1, w + 1]]
-          : [[0, u, w, u, w, u, w + 2], [0, u - 1, w - 1, u, w, u - 1, w + 1], [0, u - 1, w + 1, u, w + 2, u - 1, w + 1]];
+        const nb = triNbrs(t, u, w);
         nb.forEach(([nt, nu, nw, a0, a1, b0, b1]) => {
           const nkey = triKey(nt, nu, nw);
           const other = visMap.get(nkey);
@@ -693,10 +872,10 @@
             if (other.plane === e.plane) return;
             if (nkey < key) return; // drawn once, from the lower key
           }
-          addEdge(a0, a1, b0, b1);
+          addEdge(a0, a1, b0, b1, !other);
         });
       });
-      lines.forEach(({ dir, line, iv }) => {
+      const flushLines = (map, trim) => map.forEach(({ dir, line, iv }) => {
         mergeIv(iv).forEach(([p0, p1]) => {
           let A;
           let B;
@@ -715,9 +894,18 @@
           const dx = (B.x - A.x) / l;
           const dy = (B.y - A.y) / l;
           const r = clipS(A.x, A.y, dx, dy, rectPoly, 0, l, 0);
-          if (r) emit(A.x, A.y, dx, dy, r[0], r[1], { kind: 'outline' }, penIds.outline);
+          if (!r) return;
+          if (!trim) {
+            emit(A.x, A.y, dx, dy, r[0], r[1], { kind: 'outline' }, penIds.outline);
+            return;
+          }
+          const cuts = [];
+          haloMinus.forEach((h) => { const c = clipS(A.x, A.y, dx, dy, h, r[0], r[1], -1e-7); if (c) cuts.push(c); });
+          subtractIv([[r[0], r[1]]], mergeIv(cuts)).forEach(([s0, s1]) => emit(A.x, A.y, dx, dy, s0, s1, { kind: 'outline' }, penIds.outline));
         });
       });
+      flushLines(lines, false);
+      if (trimLines) flushLines(trimLines, true);
     }
 
     // ---- one shadow treatment: an overlay of the shadow family on top of the base hatch -----------------------------
@@ -729,8 +917,9 @@
         shadowJobs.push({ region, meta, pieces, minus, ents });
         return;
       }
-      hatchRegion(region, angleOf.shadow, 0.5, 1, meta, penIds.shadow, pieces, minus, spacingOf.shadow);
-      if (crossOf.shadow) hatchRegion(region, angleOf.shadow + 90, 0.5, 1, { ...meta, cross: true }, penIds.shadow, pieces, minus, spacingOf.shadow);
+      const cut = withHalo(minus);
+      hatchRegion(region, angleOf.shadow, 0.5, 1, meta, penIds.shadow, pieces, cut, spacingOf.shadow);
+      if (crossOf.shadow) hatchRegion(region, angleOf.shadow + 90, 0.5, 1, { ...meta, cross: true }, penIds.shadow, pieces, cut, spacingOf.shadow);
     };
 
     // Ground cast shadow: per-column hulls on z = 0, cut by every triangle that shows a face.
@@ -990,12 +1179,15 @@
       return out;
     };
     // One library call (plus a +90 degree pass for line styles when cross is on) over a set of even-odd rings.
-    const libEmit = (out, style, rings, angle, mm, shift, meta, penId, cross) => {
+    const libEmit = (out, style, rings, angle, mm, shift, meta, penId, cross, grp) => {
+      // The group's own fill controls (dot size, wave amplitude ...), unprefixed as the pattern engine reads them.
+      const own = (Vectura.ISO_VOXEL_FILL && grp) ? Vectura.ISO_VOXEL_FILL.recordFields(p, grp) : {};
       if (!rings.length) return;
       const passes = cross && LINE_LIKE.has(style) ? [[angle, meta], [angle + 90, { ...meta, cross: true }]] : [[angle, meta]];
       passes.forEach(([ang, mt]) => {
         const a = ang * DEG;
         const fill = {
+          ...own,
           fillType: style,
           regions: rings,
           density: libDensity(style, mm),
@@ -1012,11 +1204,11 @@
         }
         res.forEach((pts) => {
           if (!Array.isArray(pts) || pts.length < 2) return;
-          clipPathToPage(pts).forEach((piece) => {
+          clipPathToPage(pts).forEach((clipped) => cutHalo(clipped).forEach((piece) => {
             piece.meta = { algorithm: 'isoVoxel', ...mt, fillStyle: style };
             if (penId) piece.meta.penId = penId;
             out.push(piece);
-          });
+          }));
         });
       });
     };
@@ -1086,15 +1278,15 @@
         const ents = [];
         faces.forEach((f) => { if (f.cls === cls) f.vis.forEach((e) => ents.push(e)); });
         if (!ents.length) return;
-        const mm = spacingOf[cls] * mult * TONE_EVERY[classFill[cls]];
-        libEmit(out, styleOf[cls], latticeRings(ents), angleOf[cls], mm, false, { kind: 'hatch', face: cls, shaded: formShadow[cls] }, penIds[cls], crossOf[cls]);
+        const mm = libSpacingOf[cls] * mult * TONE_EVERY[classFill[cls]];
+        libEmit(out, styleOf[cls], latticeRings(ents), angleOf[cls], mm, false, { kind: 'hatch', face: cls, shaded: formShadow[cls] }, penIds[cls], crossOf[cls], cls);
       });
       if (styleOf.shadow !== 'hatch' && shadowJobs.length) {
         shadowBuckets().forEach(({ on, rings, separate }) => {
           const meta = { kind: 'shadow', on };
-          const mm = spacingOf.shadow * mult;
-          libEmit(out, styleOf.shadow, rings, angleOf.shadow, mm, true, meta, penIds.shadow, crossOf.shadow);
-          separate.forEach((ring) => libEmit(out, styleOf.shadow, [ring], angleOf.shadow, mm, true, meta, penIds.shadow, crossOf.shadow));
+          const mm = libSpacingOf.shadow * mult;
+          libEmit(out, styleOf.shadow, rings, angleOf.shadow, mm, true, meta, penIds.shadow, crossOf.shadow, 'shadow');
+          separate.forEach((ring) => libEmit(out, styleOf.shadow, [ring], angleOf.shadow, mm, true, meta, penIds.shadow, crossOf.shadow, 'shadow'));
         });
       }
       return out;

@@ -6,6 +6,24 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Isometric Voxel Field: Turn Field, canvas dials, own fill spacing
+
+#### Added
+- **Isometric Voxel Field: Turn Field.** New `fieldTurn` (0, 90, 180, 270; default 0) turns the block field about its vertical axis in 90 degree steps. The view stays exact isometric. The light stays a screen bearing, so shadows keep their on-screen direction while the blocks turn under them. 0 draws exactly as before. Test: `tests/unit/iso-voxel-turn-spacing.test.js`.
+- **Isometric Voxel Field: canvas dials.** With one Isometric Voxel Field layer selected and the Select tool active, two dials show in the lower corners of the drawing area. The turn dial (left) has a quarter-turn arrow each way and a ring that snaps to 0, 90, 180 and 270 degrees. The light dial (right) carries a sun handle at `lightAzimuth`; drag it in 5 degree steps (Shift: 1 degree). Touch targets are 44 px. One undo entry per gesture, live preview while dragging, regeneration on release, Esc restores the old value and leaves no undo or redo entry (`app.cancelLastHistory`), and the open Iso Voxel panel refreshes after the gesture. New module `src/render/iso-voxel-overlays.js` (wraps `Vectura.EffectOverlays`). Tests: `tests/unit/iso-voxel-overlays-math.test.js`, `tests/e2e/iso-voxel-dials.spec.js`.
+- **Isometric Voxel Field: own spacing for library fill styles.** A group with a non-hatch Fill Style that has a spacing of its own shows one spacing slider (Shadow Fill Spacing, and the same for Top, Left and Right). Styles without a spacing (`FILL_CAPS` `density: false`, such as Maze or Truchet) hide it. Until you move it, the slider shows the spacing it follows. New keys `topLibSpacing`, `leftLibSpacing`, `rightLibSpacing`, `shadowLibSpacing` (default null: follow Hatch Spacing or the group spacing, so old files draw as before). The path budget still scales it. This replaces the old "Spacing follows Hatch Spacing" hint.
+
+### Isometric Voxel Field: fill style controls
+
+#### Added
+- **Isometric Voxel Field.** A face group (Top, Left, Right, Shadow) with a library Fill Style now shows the controls of that style: Dots gives Dot Shape, Dot Pattern, Dot Size and Dot Jitter; Wave gives Amplitude, Wave Smoothing and Wave Frequency; Maze, Truchet, Stripes, Weave, Contour, Spiral, Radial, Polygonal, Dashes, Triangles, Flow lines and the eight Fills A styles show their own. The list comes from the same capability table (`FILL_CAPS`) and control schema the paint bucket uses. Each group keeps its own values (`shadowDotLength`, `topWaveFrequency` and so on; defaults and key list in `src/config/iso-voxel-fills.js`) and the values reach the pattern engine for that group only. Spacing still follows Hatch Spacing (or the group Spacing slider with Per-Face Spacing on); a hint says so. The Fill Style list also offers the eight Fills A styles (Concentric, Wave (capped), Organic stipple, Rays, Scribble line, Hilbert curve, Archimedean chords, Octagram spiral). Files saved before this change draw exactly as before (`tests/unit/iso-voxel-fill-params.test.js`).
+
+### Isometric Voxel Field: haloed depth breaks
+
+#### Added
+- **Isometric Voxel Field.** New Depth Break Gap slider (`haloGap`, 0 to 3 mm, default 0.8, 0 = old drawing). On the exact isometric view, a nearer roof can land edge to edge with a farther, lower surface (the same view rays shifted by whole voxels along the diagonal). The shared edge used to be a plain line and read as an impossible fold. Each lattice edge between two visible faces is now a fold (the faces meet in 3D along it) or a depth break (they do not: the faces sit at different depths). At a depth break the far surface keeps a gap: no base hatch, no shadow hatch, no fill-library mark and no silhouette edge line enters the strip of that width next to the break. The break edge itself and fold edges are drawn whole. The gap only removes lines, so the path count never rises. Existing documents with no `haloGap` now use 0.8 mm; set it to 0 to keep the old drawing.
+- **Isometric Voxel Field: halo at the ends of a break.** The gap also clears the far surface around both ends of a depth break, not only inside the far triangle: same-plane faces next to the break (for example the other half of the far roof) are cut to the box from `haloGap` before to `haloGap` past the edge, `haloGap` to each side. Marks no longer run up to the end points. Test: `tests/unit/iso-voxel-depth-break.test.js` (e).
+
 ### Pen Paint brush tool
 
 #### Added

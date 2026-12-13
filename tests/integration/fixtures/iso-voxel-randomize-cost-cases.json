@@ -1,6 +1,7 @@
 {
  "contour shadow fill": {
   "params": {
+   "haloGap": 0,
    "mode": "noise",
    "gridSize": 12,
    "maxHeight": 5,
@@ -73,6 +74,7 @@
  },
  "wave shadow fill": {
   "params": {
+   "haloGap": 0,
    "mode": "noise",
    "gridSize": 15,
    "maxHeight": 5,
