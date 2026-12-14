@@ -11,6 +11,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Fixed
 - **Layers panel and menu scroll cue specs poll the settled state.** `layers-panel.spec.js` (`openLayersPane`) read the right pane after a fixed 350 ms sleep, mid slide-in. `menu-scroll-cue.spec.js` read the context menu's fade while its 120 ms opacity transition was still running. Both now poll with `expect.poll` and a message. Assertions and timeouts are unchanged. Test-only; no product change.
 
+### Touch e2e: two more nightly flakes fixed (#254)
+
+#### Fixed
+- **Pane-collapse share and pen-chip probes wait on the real condition.** `canvas-share` "C touch-wide docks and collapses by tap" waits for the canvas container to stop moving, then measures the share once (floors stay 60 and 75). The share probe takes seconds on a hosted runner, so polling the probe itself ran out of its 8 s budget; a failure now lists the elements that own the non-canvas area. `tooltips` "(g) clause 1 runtime ratchet" polls for the visible pen chip on tablets. No product change.
+
 ### Touch e2e: five nightly flakes fixed (#254)
 
 #### Fixed
