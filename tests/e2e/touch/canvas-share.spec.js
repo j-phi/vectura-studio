@@ -643,16 +643,12 @@ test.describe('pane defaults (TUX-008)', () => {
     await shot008(page, `${dev}-docked`);
     const prefBefore = await page.evaluate(() => ({ l: window.Vectura.SETTINGS.leftPaneCollapsed, r: window.Vectura.SETTINGS.rightPaneCollapsed }));
     await tap(page, page.locator('#btn-pane-toggle-left'));
-    await sleep(400);
-    const s1 = await canvasShare(page);
-    expect(s1, `left collapsed share ${s1}`).toBeGreaterThanOrEqual(60);
+    // Poll the measured share: a fixed sleep raced the pane collapse transition (nightly 49223568887 read 71.6 mid-transition).
+    await expect.poll(() => canvasShare(page), { message: 'left collapsed share never reached the 60 floor', timeout: 8000 }).toBeGreaterThanOrEqual(60);
     await tap(page, page.locator('#btn-pane-toggle-right'));
-    await sleep(400);
-    const s2 = await canvasShare(page);
-    expect(s2, `both collapsed share ${s2}`).toBeGreaterThanOrEqual(75);
+    await expect.poll(() => canvasShare(page), { message: 'both collapsed share never settled at or above the 75 floor', timeout: 8000 }).toBeGreaterThanOrEqual(75);
     // B4 review: the 48-cell share above rounds to one decimal, so 74.999 passed it. The exact visible-canvas share must clear 75.0 itself.
-    const exact = await auditCore.probeCanvasShare(page, { W: vp.width, H: vp.height, raw: true });
-    expect(exact, `both collapsed exact share ${exact} (unrounded floor 75.0)`).toBeGreaterThanOrEqual(75.0);
+    await expect.poll(() => auditCore.probeCanvasShare(page, { W: vp.width, H: vp.height, raw: true }), { message: 'both collapsed exact share (unrounded floor 75.0)', timeout: 8000 }).toBeGreaterThanOrEqual(75.0);
     await shot008(page, `${dev}-collapsed`);
     // touch-wide persists to its own keys; the desktop keys stay put.
     const prefAfter = await page.evaluate(() => {

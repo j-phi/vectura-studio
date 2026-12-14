@@ -308,7 +308,14 @@ test.describe('TUX-039 touch tooltips', () => {
       const h = document.getElementById('algorithm-transform-header');
       if (h && h.getAttribute('aria-expanded') !== 'true') h.click();
     });
-    await sleep(500);
+    // The context bar renders the pen chip asynchronously after selection; wait for it on tablets instead of a fixed sleep.
+    if (page.viewportSize().width >= 768) {
+      await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.pen-chip')].some((e) => {
+        const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+      })), { message: 'a visible .pen-chip never appeared after selecting a layer', timeout: 8000 }).toBe(true);
+    } else {
+      await sleep(500);
+    }
     const sel = await page.evaluate(() => {
       const vis = (e) => { const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden'; };
       const chip = [...document.querySelectorAll('.pen-chip')].find(vis) || null;
