@@ -4725,7 +4725,7 @@
           "pattern": "spots",
           "container": "margin",
           "seedMode": "scatter",
-          "seedCount": 30,
+          "seedCount": 12,
           "seedSize": 2.5,
           "iterations": 2500,
           "resolution": 90,
