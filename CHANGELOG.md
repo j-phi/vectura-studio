@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Touch e2e: two more nightly flakes fixed (#254)
+
+#### Fixed
+- **Pane-collapse share and pen-chip probes wait on the real condition.** `canvas-share` "C touch-wide docks and collapses by tap" waits for the canvas container to stop moving, then measures the share once (floors stay 60 and 75). The share probe takes seconds on a hosted runner, so polling the probe itself ran out of its 8 s budget; a failure now lists the elements that own the non-canvas area. `tooltips` "(g) clause 1 runtime ratchet" polls for the visible pen chip on tablets. No product change.
+
 ### Touch e2e: five nightly flakes fixed (#254)
 
 #### Fixed
