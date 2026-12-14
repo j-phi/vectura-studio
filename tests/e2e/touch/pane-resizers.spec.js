@@ -91,8 +91,19 @@ test.describe('panel resizers by finger', () => {
     const r = await page.evaluate(() => {
       const p = document.getElementById('bottom-pane').getBoundingClientRect();
       const c = document.getElementById('main-canvas').getBoundingClientRect();
-      return { top: p.top, x: c.left + c.width / 2 };
+      // The idle context bar docks at the bottom edge of the canvas (#259), centred, and the zoom HUD sits at
+      // the bottom right: both are in the strip just above the pane. This test is about the resizer hit area,
+      // so tap at the x nearest the centre where the canvas itself is under the finger at every tested offset.
+      const cx = c.left + c.width / 2;
+      let x = null;
+      for (let d = 0; d < c.width / 2 && x === null; d += 8) {
+        for (const cand of [cx + d, cx - d]) {
+          if ([11, 14, 20].every((off) => document.elementFromPoint(cand, p.top - off)?.id === 'main-canvas')) { x = cand; break; }
+        }
+      }
+      return { top: p.top, x };
     });
+    expect(r.x, 'a canvas x clear of the context bar and HUD exists above the pane').not.toBeNull();
     await spy(page);
     // The 6 px bar spans [top-6, top). Chromium's touch targeting also claims taps up to ~4 px above the bar for
     // the resizer (it carries a mouse handler so a finger on the bar does not fall through to the canvas). 11 px

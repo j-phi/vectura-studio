@@ -594,13 +594,17 @@ test.describe('TUX-013 guards', () => {
       const vis = (s) => { const e = rail.querySelector(s); return !!e && e.offsetParent !== null && e.getBoundingClientRect().width > 0; };
       return { pos: getComputedStyle(rail).position, home: vis('.toolbar-home-btn'), pin: vis('.toolbar-pin-btn'),
         label: rail.querySelector('.toolbar-home-btn')?.getAttribute('aria-label'),
-        overflowed: rail.querySelectorAll('.rail-overflowed').length };
+        overflowed: Array.from(rail.querySelectorAll('.rail-overflowed')).map((e) => (e.matches('[data-tool]') ? e : e.querySelector('[data-tool]'))?.dataset.tool).sort(),
+        keep: (window.Vectura.TOOL_RAIL.touchWide || []).slice() };
     });
     expect(g.pos).not.toBe('static');
     // TUX-013 R4 on touch-wide (pin/home visibility) is deferred to TUX-016, whose Requirement 1
     // wants them not visible under touch-ui. Only position, label and no overflow are asserted here.
     expect(g.label).toBe('Reset toolbar position');
-    expect(g.overflowed).toBe(0);
+    // #258: touch-wide keeps the floating rail but omits Pen Paint (TOOL_RAIL.touchWide); it stays in All Tools,
+    // on B and in the radial menu. Nothing else may overflow, and no kept tool may be hidden.
+    expect(g.overflowed).toEqual(['pen-paint']);
+    expect(g.keep).not.toContain('pen-paint');
   });
 
   test('phone landscape rail does not get worse (TUX-007 owns the stricter budget)', async ({ page }, testInfo) => {

@@ -37,6 +37,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Generated layers.** Painting over an algorithm layer asks once to expand it into plain lines (or set Auto-expand in the tool strip). Shape layers with live effects ask the same way; layers under a mirror are skipped with a toast.
 
 #### Fixed
+- **Nightly touch-wide e2e contracts.** Two touch specs still held the old contracts. The bottom-pane tap test now taps beside the idle context bar (it docks above the pane since #259), and the TUX-013 rail guard expects exactly Pen Paint overflowed on touch-wide (#258). No product code changed.
 - **Nightly red on main.** The Pen Paint rail button made the touch-wide tool rail one slot taller, so the canvas share with both panes collapsed fell to 74.8 % (floor 75). On touch-wide (iPad landscape, coarse wide) the rail now omits Pen Paint (`TOOL_RAIL.touchWide`); it stays in All Tools, on B and in the radial menu. The seven linux pixel baselines were regenerated for the new Pen Paint tool button on the desktop rail.
 - **Pen Paint review fixes.** Straight polylines keep their corners, repeat paints rejoin paths that revisit a vertex, a second finger starts a pinch instead of a stroke, paint origins no longer collide after reload, and one stroke runs one display pass.
 - **Pen Paint polish.** The tool strip stays on one line. Radial menu slices show a filled ink swatch above each name, labels are 11 px, the centre shows the current pen, and the highlighted slice keeps its swatch visible. An e2e layout guard covers both.
