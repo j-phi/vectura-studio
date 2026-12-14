@@ -9,7 +9,7 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 ### Isometric Voxel Field: degenerate shadow unions fail fast (#254)
 
 #### Fixed
-- **Randomize no longer stalls on a degenerate cast-shadow union.** Some seeds make the per-face shadow union (41 clipped pieces) run polygon-clipping to its 1e6-event guard, about 0.9 s CPU locally and 5.1 s on a CI runner (PR #267, `randomize-never-blank` "isoVoxel run 0 slow"), before the loose-ring fallback took over. The shadow unions now cap that guard at 60x the input events (`polygonClipping.setMaxQueueSize`, a small patch in the vendored build), so the doomed call fails in about 30 ms and the output is unchanged. The depth-break halo lookup also uses a grid instead of scanning every strip per mark. Test: `tests/unit/iso-voxel-shadow-perf.test.js` (fails at 856 ms, passes at 31 ms).
+- **Randomize no longer stalls on a degenerate cast-shadow union.** Some seeds make the per-face shadow union (41 clipped pieces) run polygon-clipping to its 1e6-event guard, about 0.9 s CPU locally and 5.1 s on a CI runner (PR #267, `randomize-never-blank` "isoVoxel run 0 slow"), before the loose-ring fallback took over. The shadow unions now cap that guard at 150x the input events (`polygonClipping.setMaxQueueSize`, a small patch in the vendored build), so the doomed call fails in about 30 ms and the output is unchanged. The depth-break halo lookup also uses a grid instead of scanning every strip per mark. Test: `tests/unit/iso-voxel-shadow-perf.test.js` (fails at 856 ms, passes at 31 ms).
 
 ### Touch e2e: two iPhone WebKit races fixed (Refs #254)
 

@@ -1172,13 +1172,13 @@
       return rings;
     };
     // A degenerate union does not fail until polygon-clipping's queue guard (1e6 events, ~1 s CPU, ~5 s on a CI runner)
-    // trips, and the caller then falls back to loose rings anyway. Cap the guard at 60x the input events instead: a
+    // trips, and the caller then falls back to loose rings anyway. Cap the guard at 150x the input events instead (the worst healthy call used 0.43 of a 60x cap, so 150x leaves 5x headroom): a
     // healthy sweep creates a few events per crossing, a runaway one grows without bound, so only the doomed calls change.
     const pcBounded = (op, args) => {
       if (!PC.setMaxQueueSize) return PC[op](...args);
       let events = 0;
       args.forEach((mp) => mp.forEach((poly) => poly.forEach((ring) => { events += ring.length * 2; })));
-      const prev = PC.setMaxQueueSize(Math.max(20000, events * 60));
+      const prev = PC.setMaxQueueSize(Math.max(20000, events * 150));
       try {
         return PC[op](...args);
       } finally {
