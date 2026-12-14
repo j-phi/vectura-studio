@@ -6,6 +6,12 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Topo: Randomize can no longer blank the layer (Refs #254)
+
+#### Fixed
+- **Topo Threshold Offset can no longer push every level out of the field.** The offset is in raw field units, but the field range depends on amplitude and sensitivity. A Randomize roll of offset 0.35 on a 0.4-amplitude, sensitivity 0.55 stack drew nothing. The level band's centre now stays within 45 % of the field span of its midpoint. Rolls inside that range are unchanged.
+- **`randomize-never-blank` is deterministic.** The seeded RNG now runs before `addLayer`, so the layer `seed` is the same every run. Failure notes print the layer seed.
+
 ### Isometric Voxel Field: degenerate shadow unions fail fast (#254)
 
 #### Fixed
