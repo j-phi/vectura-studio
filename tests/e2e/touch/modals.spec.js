@@ -358,12 +358,18 @@ test.describe('TUX-046 modal sheet', () => {
       expect(await page.evaluate(() => !!document.querySelector('#modal-overlay.open')), 'colour picker closed by the backdrop tap').toBe(false);
     }
     await page.evaluate(() => document.getElementById('btn-settings').click());
-    // The drawer slides in: wait for it to settle (WebKit finishes the transition later than 400 ms) before measuring.
-    // WebKit only advances CSS transitions on rendered frames, so pump two rAFs per poll tick.
+    // The drawer slides in over 0.3 s on a rendered-frame clock. Wait for the open state, then for the panel to be in
+    // view with an identical rect on two consecutive samples. The old poll swallowed its own timeout (`.catch`) and
+    // a sample taken mid-slide (x -14) failed the measurement below. A timeout now fails here with the last rect.
+    await page.waitForSelector('#settings-panel.open', { timeout: 5000 });
+    let prevRect = null;
     await expect.poll(async () => {
       await page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))));
-      return inView(await rectOf(page, '#settings-panel'));
-    }, { timeout: 5000 }).toBe(true).catch(() => {});
+      const r = await rectOf(page, '#settings-panel');
+      const stable = !!(r && prevRect && Math.abs(r.l - prevRect.l) < 0.5 && Math.abs(r.t - prevRect.t) < 0.5);
+      prevRect = r;
+      return stable && inView(r);
+    }, { timeout: 8000, message: 'settings drawer settled in view' }).toBe(true);
     const panel = await rectOf(page, '#settings-panel');
     const close = await rectOf(page, '#btn-close-settings');
     expect(inView(panel), `settings panel ${fmt(panel)}`).toBe(true);
@@ -511,6 +517,24 @@ const visibleRect = (page, surface) => page.evaluate((surface) => {
   const right = Math.min(innerWidth, r.right); const bottom = Math.min(innerHeight, r.bottom);
   return { x: (left + right) / 2, y: (top + bottom) / 2, w: right - left, h: bottom - top, left, top, right, bottom, rawLeft: r.left, rawTop: r.top };
 }, surface);
+
+// The surface can still be sliding in (a pane transition clips the canvas to ~1 px wide). Wait until its visible
+// rect is big enough and identical on two consecutive frames; on timeout return the last rect so the caller's
+// own assertion reports it.
+const settledRect = async (page, surface) => {
+  let last = null;
+  let prev = null;
+  try {
+    await expect.poll(async () => {
+      await raf2(page);
+      last = await visibleRect(page, surface);
+      const same = !!(last && prev && ['x', 'y', 'w', 'h'].every((k) => Math.abs(last[k] - prev[k]) < 0.5));
+      prev = last;
+      return !!(same && last.w > 120 && last.h > 60);
+    }, { timeout: 6000 }).toBe(true);
+  } catch (e) { /* the caller asserts on the last rect */ }
+  return last;
+};
 
 const pinchSpec = (vr) => {
   const endDist = Math.min(240, 0.8 * vr.w);
@@ -724,7 +748,7 @@ test.describe('TUX-047 pinch and two-finger pan', () => {
       await clock.install(page);
       await openPd(page, kind);
       await setTool(page, tool);
-      const vr = await visibleRect(page, 'pd');
+      const vr = await settledRect(page, 'pd');
       expect(vr && vr.w > 120 && vr.h > 60, `pd canvas visible ${JSON.stringify(vr)}`).toBeTruthy();
       const { startDist, endDist } = pinchSpec(vr);
       // Both fingers (whole pinch travel) must be on the canvas, not under the header or a bar.
@@ -759,7 +783,7 @@ test.describe('TUX-047 pinch and two-finger pan', () => {
 
   test('D Pattern Designer two-finger pan + cancel safety', async ({ page }) => {
     await openPd(page, 'window');
-    const vr = await visibleRect(page, 'pd');
+    const vr = await settledRect(page, 'pd');
     const c = { x: vr.x, y: vr.y };
     const a = await pdSnap(page);
     await touch.twoFingerPan(page, c, { dx: 60, dy: 40, gap: 100 });

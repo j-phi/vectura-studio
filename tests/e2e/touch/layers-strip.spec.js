@@ -19,17 +19,32 @@ const boot = async (page, types = ['wavetable', 'wavetable']) => {
     window.app.renderer.selectedLayerIds = new Set(ids);
     window.app.ui.renderLayers();
   }, types);
-  await page.waitForTimeout(300);
   const open = () => page.evaluate(() => {
     const r = document.getElementById('right-pane').getBoundingClientRect();
     return r.width > 100 && r.right > 60 && r.left < innerWidth - 60;
   });
-  if (!(await open())) {
+  // Wait on the real condition, never a fixed sleep. On a slow runner the pane is still sliding in after
+  // 300 ms; tapping the toggle then closed it, leaving a 1 px pane (x 833-834) and failing the geometry check.
+  const opens = (ms) => expect.poll(open, { timeout: ms }).toBe(true).then(() => true, () => false);
+  if (!(await opens(3000))) {
     await page.evaluate(() => (document.getElementById('btn-pane-toggle-right') || document.getElementById('btn-mobile-pane-right')).click());
-    await page.waitForTimeout(700);
+    await expect.poll(open, { timeout: 5000 }).toBe(true);
   }
   await page.evaluate(() => document.querySelector('#right-pane .right-pane-tab[data-tab="layers"]')?.click());
-  await page.waitForTimeout(400);
+  // Measure only after the pane stops moving (same rect for ~6 frames) and the strip buttons are laid out.
+  await expect.poll(() => page.evaluate(() => new Promise((resolve) => {
+    const pane = document.getElementById('right-pane');
+    const key = () => { const r = pane.getBoundingClientRect(); return `${r.left}|${r.right}|${r.top}|${r.bottom}`; };
+    const first = key();
+    let n = 0;
+    const tick = () => {
+      if (key() !== first) return resolve(false);
+      if (++n < 6) return requestAnimationFrame(tick);
+      const bar = document.getElementById('layer-status-bar');
+      resolve(!!bar && bar.querySelectorAll('.lvl-cb').length >= 4 && bar.getBoundingClientRect().width > 0);
+    };
+    requestAnimationFrame(tick);
+  })), { timeout: 8000 }).toBe(true);
 };
 
 const measure = (page) => page.evaluate(() => {

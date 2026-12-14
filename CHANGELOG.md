@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Touch e2e: five nightly flakes fixed (#254)
+
+#### Fixed
+- **Touch specs wait on the real condition.** `add-layer`, `layers-strip`, `toasts` and `modals` (Pattern Designer pinch, Document Setup drawer) no longer use a fixed 300 to 450 ms sleep before they read pane geometry or tap a pane toggle. On a slow runner the pane was still sliding in, so the spec read a 1 px pane or tapped the toggle and closed the pane. They now poll until the control is on screen and its rect is stable. The `tooltips` icon-only-name ratchet counts a button with a nested text label as named, so it no longer flags the canvas onboarding card while it fades out. No product code changed. Refs #254.
+
 ### Isometric Voxel Field: Turn Field, canvas dials, own fill spacing
 
 #### Added

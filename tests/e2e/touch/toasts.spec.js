@@ -197,6 +197,22 @@ test.describe('plain toast vs primary controls', () => {
   test.beforeEach(async ({ page }) => { await boot(page); });
   const PANE_OPENERS = ['#btn-header-pane-right', '#btn-pane-toggle-right', '#btn-mobile-pane-right'];
 
+  // True once a Layers pane control is fully on screen and its rect is identical on consecutive frames.
+  const layersSettled = (page, timeout) => expect.poll(() => page.evaluate(() => new Promise((resolve) => {
+    const el = document.querySelector('#btn-add-layer') || document.querySelector('#layer-search-input');
+    if (!el) return resolve(false);
+    const key = () => { const r = el.getBoundingClientRect(); return `${r.left}|${r.top}|${r.width}|${r.height}`; };
+    const r0 = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const on = cs.display !== 'none' && cs.visibility !== 'hidden' && r0.width > 4 && r0.height > 4
+      && r0.left >= 0 && r0.top >= 0 && r0.right <= innerWidth + 1 && r0.bottom <= innerHeight + 1 && !el.closest('.rail-overflowed, [inert]');
+    if (!on) return resolve(false);
+    const first = key();
+    let n = 0;
+    const tick = () => { if (key() !== first) return resolve(false); if (++n < 6) return requestAnimationFrame(tick); resolve(true); };
+    requestAnimationFrame(tick);
+  })), { timeout }).toBe(true).then(() => true, () => false);
+
   const probe = (page) => page.evaluate((sels) => {
     const t = document.querySelector('#vectura-toast-host .vectura-toast').getBoundingClientRect();
     const vp = { w: window.innerWidth, h: window.innerHeight };
@@ -237,10 +253,15 @@ test.describe('plain toast vs primary controls', () => {
         }
       };
       await check('launch');
-      for (const id of PANE_OPENERS) {
-        const btn = page.locator(id);
-        if (await btn.isVisible().catch(() => false)) { await touch.tap(page, btn); await page.waitForTimeout(450); break; }
+      // Reveal the Layers pane by waiting on its controls, never a fixed sleep. A pane that is still sliding in at
+      // launch used to look closed, so the opener tap closed it again; and 450 ms was not always enough to finish.
+      if (!(await layersSettled(page, 2000))) {
+        for (const id of PANE_OPENERS) {
+          const btn = page.locator(id);
+          if (await btn.isVisible().catch(() => false)) { await touch.tap(page, btn); break; }
+        }
       }
+      expect(await layersSettled(page, 8000), 'Layers pane controls on screen and still').toBe(true);
       await check('layers pane revealed');
       expect(seen.has('#btn-add-layer') || seen.has('#layer-search-input'), 'Layers pane controls were measured at least once').toBe(true);
       if (name === 'short') {

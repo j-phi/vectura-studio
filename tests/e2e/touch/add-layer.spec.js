@@ -26,18 +26,19 @@ test.beforeEach(async ({ page }, testInfo) => {
   });
   await page.goto('/');
   await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.engine));
-  await page.waitForTimeout(300);
-  if (!(await reachable(page))) {
+  // Wait on the real condition, never a fixed sleep. A slow first layout used to look "not reachable" at
+  // 300 ms, so the fallback below tapped a pane toggle that would have been open a moment later and closed it.
+  const settled = (ms) => expect.poll(() => reachable(page), { timeout: ms }).toBe(true).then(() => true, () => false);
+  if (!(await settled(3000))) {
     for (const id of ['btn-header-pane-right', 'btn-pane-toggle-right', 'btn-mobile-pane-right']) {
       const btn = page.locator(`#${id}`);
       if (await btn.isVisible().catch(() => false)) {
         await touch.tap(page, btn);
-        await page.waitForTimeout(400);
-        if (await reachable(page)) break;
+        if (await settled(2000)) break;
       }
     }
   }
-    expect(await reachable(page), '#btn-add-layer reachable by finger').toBe(true);
+  expect(await reachable(page), '#btn-add-layer reachable by finger').toBe(true);
 });
 
 const openAdd = async (page) => { await touch.tap(page, page.locator('#btn-add-layer')); await expect(page.locator('#layer-add-menu')).toBeVisible(); };
