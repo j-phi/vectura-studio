@@ -2365,7 +2365,8 @@
     }
 
     // Limits on iterative processes to prevent infinite loops - usually caused by floating-point math round-off errors.
-    const POLYGON_CLIPPING_MAX_QUEUE_SIZE = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_QUEUE_SIZE || 1000000;
+    // Vectura patch: `let` plus index.setMaxQueueSize so a caller can make a doomed degenerate call fail fast.
+    let POLYGON_CLIPPING_MAX_QUEUE_SIZE = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_QUEUE_SIZE || 1000000;
     const POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS || 1000000;
     class Operation {
       run(type, geom, moreGeoms) {
@@ -2488,7 +2489,13 @@
       union: union,
       intersection: intersection,
       xor: xor,
-      difference: difference
+      difference: difference,
+      // Vectura patch: set the queue-size guard (null restores the default); returns the previous limit.
+      setMaxQueueSize: function (n) {
+        const prev = POLYGON_CLIPPING_MAX_QUEUE_SIZE;
+        POLYGON_CLIPPING_MAX_QUEUE_SIZE = n == null ? typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_QUEUE_SIZE || 1000000 : n;
+        return prev;
+      }
     };
 
     return index;
