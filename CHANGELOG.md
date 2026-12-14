@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Tests: linux visual baselines for the docked idle context bar
+
+#### Changed
+- Refreshed five desktop linux visual baselines (`main-shell`, `document-dimensions-canvas`, `oval-mask-parent-wavetable-canvas`, `mirrored-masked-circles-canvas`, `primitive-shape-creation-canvas`) after PR #259 moved the idle context bar from mid-canvas to the bottom edge. The nightly `visual-nightly` job failed on these five only; the only changed pixels were the old and new bar positions (and the artwork the old bar used to cover). No source or test change.
+
 ### Isometric Voxel Field: Turn Field, canvas dials, own fill spacing
 
 #### Added
