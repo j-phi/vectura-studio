@@ -47,7 +47,12 @@ test('(cue) an overflowing layer menu shows a fade where rows are hidden; a fitt
   await more.scrollIntoViewIfNeeded();
   await touch.tap(page, more);
   await expect(page.locator('.menu-dropdown.is-context-menu.open')).toBeVisible();
-  await page.waitForTimeout(350);
+  // The menu fades (120 ms opacity transition) in after the open animation; a fixed wait read it mid-fade
+  // (data-scroll-cue 'below' but opacity < 0.5). Poll until an overflowing menu's cue is visible, or a fitting one is settled.
+  await expect.poll(async () => {
+    const c = await cue(page);
+    return !!c && (c.overflow ? c.below : true);
+  }, { timeout: 3000, message: 'the open menu settles: an overflowing menu shows its bottom fade' }).toBe(true);
   const c0 = await cue(page);
   fs.mkdirSync(EVID, { recursive: true });
   await shoot(page, { path: `${EVID}/menu-cue-${testInfo.project.name}.png` });

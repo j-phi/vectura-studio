@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Touch e2e: two iPhone WebKit races fixed (Refs #254)
+
+#### Fixed
+- **Layers panel and menu scroll cue specs poll the settled state.** `layers-panel.spec.js` (`openLayersPane`) read the right pane after a fixed 350 ms sleep, mid slide-in. `menu-scroll-cue.spec.js` read the context menu's fade while its 120 ms opacity transition was still running. Both now poll with `expect.poll` and a message. Assertions and timeouts are unchanged. Test-only; no product change.
+
 ### Touch e2e: five nightly flakes fixed (#254)
 
 #### Fixed
