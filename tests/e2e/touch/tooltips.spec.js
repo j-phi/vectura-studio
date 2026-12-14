@@ -289,7 +289,10 @@ test.describe('TUX-039 touch tooltips', () => {
       const vis = (e) => { const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return b.width > 0 && b.height > 0 && cs.visibility !== 'hidden'; };
       const unlabeled = [...document.querySelectorAll('button')].filter((b) => {
         if (!vis(b)) return false;
-        const hasText = [...b.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        // Accessible name from content: a nested label span counts (the canvas onboarding card buttons are
+        // text in spans). The card hides on a 250 ms poll after the first layer exists, so it can still be
+        // visible here; the old direct-text-node check flagged it as unlabeled.
+        const hasText = !!b.textContent.trim();
         return !hasText && !b.hasAttribute('aria-label') && !b.hasAttribute('aria-labelledby');
       }).map((b) => b.id || b.className);
       return { subs, unlabeled, lvlIb: document.querySelectorAll('.lvl-ib').length };
@@ -312,7 +315,10 @@ test.describe('TUX-039 touch tooltips', () => {
       if (chip) chip.setAttribute('data-test-chip', '1');
       const unlabeled = [...document.querySelectorAll('button')].filter((b) => {
         if (!vis(b)) return false;
-        const hasText = [...b.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        // Accessible name from content: a nested label span counts (the canvas onboarding card buttons are
+        // text in spans). The card hides on a 250 ms poll after the first layer exists, so it can still be
+        // visible here; the old direct-text-node check flagged it as unlabeled.
+        const hasText = !!b.textContent.trim();
         return !hasText && !b.hasAttribute('aria-label') && !b.hasAttribute('aria-labelledby');
       }).map((b) => b.id || b.className);
       const link = document.getElementById('tk-link');
