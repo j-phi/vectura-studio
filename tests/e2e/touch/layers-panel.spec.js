@@ -40,7 +40,11 @@ const openLayersPane = async (page, testInfo) => {
     const btn = page.locator(`#${id}`);
     if (await btn.isVisible().catch(() => false)) {
       await touch.tap(page, btn);
-      await page.waitForTimeout(350);
+      // The pane slides in with a width/visibility transition; a fixed sleep read it mid-slide on slow WebKit.
+      // Poll until it settles open, or give up after the transition budget and try the next control.
+      try {
+        await expect.poll(() => paneOpen(page), { timeout: 2500, message: `right pane opens after tapping #${id}` }).toBe(true);
+      } catch (e) { /* not opened by this control; fall through */ }
       if (await paneOpen(page)) return;
     }
   }
@@ -49,9 +53,8 @@ const openLayersPane = async (page, testInfo) => {
     if (document.body.classList.contains('auto-collapsed')) pane.classList.add('pane-force-open');
     else pane.classList.remove('pane-collapsed');
   });
-  await page.waitForTimeout(350);
   testInfo.annotations.push({ type: 'provisional', description: 'pane opened programmatically – TUX-010 not landed' });
-  expect(await paneOpen(page)).toBe(true);
+  await expect.poll(() => paneOpen(page), { timeout: 2500, message: 'right pane settles open after the programmatic open' }).toBe(true);
 };
 
 const setup = async (page, testInfo) => {
