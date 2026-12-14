@@ -11,6 +11,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Fixed
 - **Spot Scatter survives every seed.** The preset seeded 30 blobs. Applying a preset keeps the layer's own random seed, and on about 11 percent of seeds the whole field died out (global U depletion in the Spots regime), so the layer and its SVG were empty. That showed up as an intermittent CI failure in the preset corpus canary. The preset now seeds 12 blobs; 0 of 300 seeds die. The other reaction diffusion presets were checked over 100 seeds each and are unaffected. A unit test now runs every shipped reaction diffusion preset over known-bad seeds and expects geometry. Refs #254.
 
+### Touch e2e: two iPhone WebKit races fixed (Refs #254)
+
+#### Fixed
+- **Layers panel and menu scroll cue specs poll the settled state.** `layers-panel.spec.js` (`openLayersPane`) read the right pane after a fixed 350 ms sleep, mid slide-in. `menu-scroll-cue.spec.js` read the context menu's fade while its 120 ms opacity transition was still running. Both now poll with `expect.poll` and a message. Assertions and timeouts are unchanged. Test-only; no product change.
+
 ### Touch e2e: two more nightly flakes fixed (#254)
 
 #### Fixed
