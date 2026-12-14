@@ -98,14 +98,19 @@ describe('Randomize never gives blank, NaN or slow output', () => {
     const soft = [];
     const realRandom = window.Math.random;
     for (const type of types) {
+      // Install a seeded RNG BEFORE addLayer: Layer draws its `seed` param from Math.random, so a late
+      // install left every CI run testing a different layer seed (and so different topo/isoVoxel output).
+      const typeHash = [...type].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+      window.Math.random = mulberry32((SEED + 1) ^ typeHash);
       const id = app.engine.addLayer(type);
       const layer = app.engine.layers.find((l) => l.id === id);
-      if (!layer) continue;
+      if (!layer) { window.Math.random = realRandom; continue; }
+      const layerSeed = layer.params.seed;
       // Layers that need a decoded image (halftone, imageWeave, pattern previews ...) are empty at their
       // own defaults under jsdom's canvas stub; blank is meaningless there, NaN and time still count.
       app.engine.generate(layer.id);
       const blankAtDefaults = !measure(layer.paths).points;
-      const rng = mulberry32(SEED ^ [...type].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7));
+      const rng = mulberry32(SEED ^ typeHash);
       window.Math.random = rng;
       try {
         let stop = false;
@@ -119,7 +124,7 @@ describe('Randomize never gives blank, NaN or slow output', () => {
           if (bad) problems.push('nan');
           if (ms > BUDGET_MS) problems.push('slow');
           for (const kind of problems) {
-            const note = `${type} run ${i} ${kind}${kind === 'slow' ? ` (${ms}ms)` : ''}`;
+            const note = `${type} run ${i} (layer seed ${layerSeed}) ${kind}${kind === 'slow' ? ` (${ms}ms)` : ''}`;
             if (DEPENDS_ON[type] && DEPENDS_ON[type][kind]) {
               soft.push(`${note} -> ${DEPENDS_ON[type][kind]}`);
               if (kind === 'slow' && ms > 20000) stop = true; // a known runaway: do not spend minutes on more draws
