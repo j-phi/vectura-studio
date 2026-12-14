@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Reaction Diffusion: Spot Scatter no longer exports an empty layer (#254)
+
+#### Fixed
+- **Spot Scatter survives every seed.** The preset seeded 30 blobs. Applying a preset keeps the layer's own random seed, and on about 11 percent of seeds the whole field died out (global U depletion in the Spots regime), so the layer and its SVG were empty. That showed up as an intermittent CI failure in the preset corpus canary. The preset now seeds 12 blobs; 0 of 300 seeds die. The other reaction diffusion presets were checked over 100 seeds each and are unaffected. A unit test now runs every shipped reaction diffusion preset over known-bad seeds and expects geometry. Refs #254.
+
 ### Touch e2e: five nightly flakes fixed (#254)
 
 #### Fixed
