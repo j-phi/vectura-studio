@@ -572,7 +572,24 @@ const shareDiag = (page) => page.evaluate(() => {
   const tot = Math.ceil(W / 8) * Math.ceil(H / 8);
   const owners = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k}=${(100 * v / tot).toFixed(1)}%`);
   const ids = ['viewport-container', 'main-canvas', 'left-pane', 'right-pane', 'bottom-pane', 'tool-bar', 'touch-modifier-bar', 'app-header'];
-  return `vp ${W}x${H} dpr ${devicePixelRatio} | owners ${owners.join(' ')} | rects ${ids.map((i) => `${i}[${rc(document.getElementById(i))}]`).join(' ')}`;
+  // Same filter as the audit core's overlay pass: pointer-events:none boxes that paint >= 50 % opaque take area from the canvas.
+  const ov = [];
+  for (const el of document.body.querySelectorAll('*')) {
+    if (el === canvas || canvas.contains(el) || el.contains(canvas)) continue;
+    const cs = getComputedStyle(el);
+    if (cs.pointerEvents !== 'none' || cs.visibility === 'hidden' || cs.display === 'none') continue;
+    const bg = cs.backgroundColor || '';
+    const slash = bg.match(/\/\s*([\d.]+%?)\s*\)$/);
+    const rgba = bg.match(/^rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)$/);
+    let a = 0;
+    if (slash) a = slash[1].endsWith('%') ? parseFloat(slash[1]) / 100 : parseFloat(slash[1]);
+    else if (rgba) a = parseFloat(rgba[1]);
+    else if (/^(rgb|color|oklab|oklch|lab|lch|hsl)\(/.test(bg)) a = 1;
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) a *= parseFloat(getComputedStyle(n).opacity);
+    const r = el.getBoundingClientRect();
+    if (a >= 0.5 && r.width > 0 && r.height > 0 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H) ov.push(`${el.id || `${el.tagName}.${String(el.className).slice(0, 30)}`}[${rc(el)}] a=${a.toFixed(2)} bg=${bg}`);
+  }
+  return `vp ${W}x${H} dpr ${devicePixelRatio} | owners ${owners.join(' ')} | overlays(${ov.length}) ${ov.slice(0, 12).join('; ')} | rects ${ids.map((i) => `${i}[${rc(document.getElementById(i))}]`).join(' ')}`;
 });
 // expectShareAtLeast: poll the settled share (not a fixed sleep); a miss reports the per-element owners.
 const expectShareAtLeast = async (page, floor, what, probe = () => canvasShare(page)) => {
