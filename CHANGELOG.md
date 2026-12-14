@@ -11,6 +11,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Fixed
 - **Spot Scatter survives every seed.** The preset seeded 30 blobs. Applying a preset keeps the layer's own random seed, and on about 11 percent of seeds the whole field died out (global U depletion in the Spots regime), so the layer and its SVG were empty. That showed up as an intermittent CI failure in the preset corpus canary. The preset now seeds 12 blobs; 0 of 300 seeds die. The other reaction diffusion presets were checked over 100 seeds each and are unaffected. A unit test now runs every shipped reaction diffusion preset over known-bad seeds and expects geometry. Refs #254.
 
+### Touch e2e: two more nightly flakes fixed (#254)
+
+#### Fixed
+- **Pane-collapse share and pen-chip probes wait on the real condition.** `canvas-share` "C touch-wide docks and collapses by tap" waits for the canvas container to stop moving, then measures the share once (floors stay 60 and 75). The share probe takes seconds on a hosted runner, so polling the probe itself ran out of its 8 s budget; a failure now lists the elements that own the non-canvas area. `tooltips` "(g) clause 1 runtime ratchet" polls for the visible pen chip on tablets. No product change.
+
 ### Touch e2e: five nightly flakes fixed (#254)
 
 #### Fixed

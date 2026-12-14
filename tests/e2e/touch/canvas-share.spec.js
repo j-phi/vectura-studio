@@ -553,6 +553,62 @@ const gotoFresh = async (page) => {
   await sleep(800);
 };
 
+// shareDiag: names what owns the non-canvas area, so a share that settles under its floor says why (8 px grid over
+// elementFromPoint, grouped by nearest id, plus the canvas/container/pane rects and every top-level fixed overlay).
+const shareDiag = (page) => page.evaluate(() => {
+  const W = innerWidth; const H = innerHeight; const m = {};
+  const canvas = document.getElementById('main-canvas');
+  const rc = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map((v) => Math.round(v)).join(','); };
+  for (let x = 4; x < W; x += 8) {
+    for (let y = 4; y < H; y += 8) {
+      const t = document.elementFromPoint(x, y);
+      if (!t || t === canvas || t.id === 'viewport-container') continue;
+      let n = t; let key = null;
+      while (n && n !== document.body) { if (n.id) { key = `#${n.id}`; break; } n = n.parentElement; }
+      key = key || `${t.tagName}.${String(t.className).slice(0, 40)}`;
+      m[key] = (m[key] || 0) + 1;
+    }
+  }
+  const tot = Math.ceil(W / 8) * Math.ceil(H / 8);
+  const owners = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k}=${(100 * v / tot).toFixed(1)}%`);
+  const ids = ['viewport-container', 'main-canvas', 'left-pane', 'right-pane', 'bottom-pane', 'tool-bar', 'touch-modifier-bar', 'app-header'];
+  // Same filter as the audit core's overlay pass: pointer-events:none boxes that paint >= 50 % opaque take area from the canvas.
+  const ov = [];
+  for (const el of document.body.querySelectorAll('*')) {
+    if (el === canvas || canvas.contains(el) || el.contains(canvas)) continue;
+    const cs = getComputedStyle(el);
+    if (cs.pointerEvents !== 'none' || cs.visibility === 'hidden' || cs.display === 'none') continue;
+    const bg = cs.backgroundColor || '';
+    const slash = bg.match(/\/\s*([\d.]+%?)\s*\)$/);
+    const rgba = bg.match(/^rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)$/);
+    let a = 0;
+    if (slash) a = slash[1].endsWith('%') ? parseFloat(slash[1]) / 100 : parseFloat(slash[1]);
+    else if (rgba) a = parseFloat(rgba[1]);
+    else if (/^(rgb|color|oklab|oklch|lab|lch|hsl)\(/.test(bg)) a = 1;
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) a *= parseFloat(getComputedStyle(n).opacity);
+    const r = el.getBoundingClientRect();
+    if (a >= 0.5 && r.width > 0 && r.height > 0 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H) ov.push(`${el.id || `${el.tagName}.${String(el.className).slice(0, 30)}`}[${rc(el)}] a=${a.toFixed(2)} bg=${bg}`);
+  }
+  return `vp ${W}x${H} dpr ${devicePixelRatio} | owners ${owners.join(' ')} | overlays(${ov.length}) ${ov.slice(0, 12).join('; ')} | rects ${ids.map((i) => `${i}[${rc(document.getElementById(i))}]`).join(' ')}`;
+});
+// settleLayout: wait until the canvas container rect is unchanged across 3 samples 200 ms apart. Collapsing a pane runs a
+// CSS transition, and the share probe is slow (about 2 s here, several seconds on a hosted runner), so a probe that starts
+// mid-transition reads a transient value (68 / 48.9 right after the tap) and a poll on the probe itself can run out of time.
+const settleLayout = async (page) => {
+  await expect.poll(() => page.evaluate(async () => {
+    const rect = () => { const r = document.getElementById('viewport-container').getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(','); };
+    const a = rect(); await new Promise((res) => setTimeout(res, 200));
+    const b = rect(); await new Promise((res) => setTimeout(res, 200));
+    return a === b && b === rect();
+  }), { message: 'canvas container never stopped moving after the pane toggle', timeout: 10000, intervals: [0] }).toBe(true);
+};
+// expectShareAtLeast: measure once on the settled layout; a miss reports the per-element owners.
+const expectShareAtLeast = async (page, floor, what, probe = () => canvasShare(page)) => {
+  await settleLayout(page);
+  const v = await probe();
+  if (!(v >= floor)) throw new Error(`${what}: settled share ${v} is under the ${floor} floor\nshare diagnostics: ${await shareDiag(page)}`);
+};
+
 const devOf = (testInfo) => PROJECTS[testInfo.project.name].device;
 
 test.describe('pane defaults (TUX-008)', () => {
@@ -643,16 +699,12 @@ test.describe('pane defaults (TUX-008)', () => {
     await shot008(page, `${dev}-docked`);
     const prefBefore = await page.evaluate(() => ({ l: window.Vectura.SETTINGS.leftPaneCollapsed, r: window.Vectura.SETTINGS.rightPaneCollapsed }));
     await tap(page, page.locator('#btn-pane-toggle-left'));
-    await sleep(400);
-    const s1 = await canvasShare(page);
-    expect(s1, `left collapsed share ${s1}`).toBeGreaterThanOrEqual(60);
+    // Poll the measured share: a fixed sleep raced the pane collapse transition (nightly 49223568887 read 71.6 mid-transition).
+    await expectShareAtLeast(page, 60, 'left collapsed share never reached the 60 floor');
     await tap(page, page.locator('#btn-pane-toggle-right'));
-    await sleep(400);
-    const s2 = await canvasShare(page);
-    expect(s2, `both collapsed share ${s2}`).toBeGreaterThanOrEqual(75);
+    await expectShareAtLeast(page, 75, 'both collapsed share never settled at or above the 75 floor');
     // B4 review: the 48-cell share above rounds to one decimal, so 74.999 passed it. The exact visible-canvas share must clear 75.0 itself.
-    const exact = await auditCore.probeCanvasShare(page, { W: vp.width, H: vp.height, raw: true });
-    expect(exact, `both collapsed exact share ${exact} (unrounded floor 75.0)`).toBeGreaterThanOrEqual(75.0);
+    await expectShareAtLeast(page, 75.0, 'both collapsed exact share (unrounded floor 75.0)', () => auditCore.probeCanvasShare(page, { W: vp.width, H: vp.height, raw: true }));
     await shot008(page, `${dev}-collapsed`);
     // touch-wide persists to its own keys; the desktop keys stay put.
     const prefAfter = await page.evaluate(() => {
