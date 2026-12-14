@@ -12,6 +12,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Topo Threshold Offset can no longer push every level out of the field.** The offset is in raw field units, but the field range depends on amplitude and sensitivity. A Randomize roll of offset 0.35 on a 0.4-amplitude, sensitivity 0.55 stack drew nothing. The level band's centre now stays within 45 % of the field span of its midpoint. Rolls inside that range are unchanged.
 - **`randomize-never-blank` is deterministic.** The seeded RNG now runs before `addLayer`, so the layer `seed` is the same every run. Failure notes print the layer seed.
 
+### Reaction Diffusion: Spot Scatter no longer exports an empty layer (#254)
+
+#### Fixed
+- **Spot Scatter survives every seed.** The preset seeded 30 blobs. Applying a preset keeps the layer's own random seed, and on about 11 percent of seeds the whole field died out (global U depletion in the Spots regime), so the layer and its SVG were empty. That showed up as an intermittent CI failure in the preset corpus canary. The preset now seeds 12 blobs; 0 of 300 seeds die. The other reaction diffusion presets were checked over 100 seeds each and are unaffected. A unit test now runs every shipped reaction diffusion preset over known-bad seeds and expects geometry. Refs #254.
+
 ### Touch e2e: two iPhone WebKit races fixed (Refs #254)
 
 #### Fixed
