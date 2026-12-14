@@ -589,14 +589,18 @@ const shareDiag = (page) => page.evaluate(() => {
     const r = el.getBoundingClientRect();
     if (a >= 0.5 && r.width > 0 && r.height > 0 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H) ov.push(`${el.id || `${el.tagName}.${String(el.className).slice(0, 30)}`}[${rc(el)}] a=${a.toFixed(2)} bg=${bg}`);
   }
-  return `vp ${W}x${H} dpr ${devicePixelRatio} | owners ${owners.join(' ')} | overlays(${ov.length}) ${ov.slice(0, 12).join('; ')} | rects ${ids.map((i) => `${i}[${rc(document.getElementById(i))}]`).join(' ')}`;
+  // Independent 2 px grid over the canvas rect: if it disagrees with the probe, the probe (not the layout) is wrong.
+  let gc = 0; let gn = 0;
+  for (let x = 1; x < W; x += 2) { for (let y = 1; y < H; y += 2) { gn += 1; const t = document.elementFromPoint(x, y); if (t && (t === canvas || t.id === 'viewport-container' || canvas.contains(t))) gc += 1; } }
+  return `grid2px ${(100 * gc / gn).toFixed(2)}% | vp ${W}x${H} dpr ${devicePixelRatio} | owners ${owners.join(' ')} | overlays(${ov.length}) ${ov.slice(0, 12).join('; ')} | rects ${ids.map((i) => `${i}[${rc(document.getElementById(i))}]`).join(' ')}`;
 });
 // expectShareAtLeast: poll the settled share (not a fixed sleep); a miss reports the per-element owners.
 const expectShareAtLeast = async (page, floor, what, probe = () => canvasShare(page)) => {
   try {
     await expect.poll(probe, { message: what, timeout: 8000 }).toBeGreaterThanOrEqual(floor);
   } catch (e) {
-    throw new Error(`${e.message}\nshare diagnostics: ${await shareDiag(page)}`);
+    const st = await auditCore.probeCanvasShare(page, { W: page.viewportSize().width, H: page.viewportSize().height, raw: true, stats: true });
+    throw new Error(`${e.message}\nprobe stats ${JSON.stringify(st)}\nshare diagnostics: ${await shareDiag(page)}`);
   }
 };
 
