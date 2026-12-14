@@ -575,6 +575,37 @@
     const haloMinus = haloStrips.length ? haloStrips : null;
     // Combine a caller's cut list with the halo strips.
     const withHalo = (minus) => (haloMinus ? (minus && minus.length ? minus.concat(haloMinus) : haloMinus) : minus);
+    // Uniform grid over the strips so a mark only tests the strips near it (a field has thousands of strips and
+    // tens of thousands of marks; a linear scan per mark was the hot spot). Returns the strips whose bounds touch
+    // the box, in strip order, so the result equals a filter over the whole list.
+    const HALO_CELL = 6;
+    const haloGrid = new Map();
+    if (haloMinus) {
+      haloMinus.forEach((h, idx) => {
+        const cx1 = Math.floor((h.maxX + 1e-6) / HALO_CELL);
+        const cy1 = Math.floor((h.maxY + 1e-6) / HALO_CELL);
+        for (let cx = Math.floor((h.minX - 1e-6) / HALO_CELL); cx <= cx1; cx++) {
+          for (let cy = Math.floor((h.minY - 1e-6) / HALO_CELL); cy <= cy1; cy++) {
+            const key = cx * 1048576 + cy;
+            const bucket = haloGrid.get(key);
+            if (bucket) bucket.push(idx); else haloGrid.set(key, [idx]);
+          }
+        }
+      });
+    }
+    const haloNear = (mnX, mnY, mxX, mxY) => {
+      const hit = new Set();
+      const cx1 = Math.floor((mxX + 1e-6) / HALO_CELL);
+      const cy1 = Math.floor((mxY + 1e-6) / HALO_CELL);
+      for (let cx = Math.floor((mnX - 1e-6) / HALO_CELL); cx <= cx1; cx++) {
+        for (let cy = Math.floor((mnY - 1e-6) / HALO_CELL); cy <= cy1; cy++) {
+          const bucket = haloGrid.get(cx * 1048576 + cy);
+          if (bucket) bucket.forEach((idx) => hit.add(idx));
+        }
+      }
+      return Array.from(hit).sort((a, b) => a - b).map((idx) => haloMinus[idx])
+        .filter((h) => !(h.maxX < mnX - 1e-6 || h.minX > mxX + 1e-6 || h.maxY < mnY - 1e-6 || h.minY > mxY + 1e-6));
+    };
     // Cut a polyline (or a dot) against the strips; returns the pieces that remain.
     const cutHalo = (pts) => {
       if (!haloMinus) return [pts];
@@ -585,7 +616,7 @@
       pts.forEach((q) => {
         mnX = Math.min(mnX, q.x); mxX = Math.max(mxX, q.x); mnY = Math.min(mnY, q.y); mxY = Math.max(mxY, q.y);
       });
-      const near = haloMinus.filter((h) => !(h.maxX < mnX - 1e-6 || h.minX > mxX + 1e-6 || h.maxY < mnY - 1e-6 || h.minY > mxY + 1e-6));
+      const near = haloNear(mnX, mnY, mxX, mxY);
       if (!near.length) return [pts];
       if (pts.every((q) => q.x === pts[0].x && q.y === pts[0].y)) {
         const q = pts[0];
@@ -1140,7 +1171,21 @@
       });
       return rings;
     };
-    const ringsToMP = (rings) => (rings.length ? PC.xor(...rings.map((r) => [[closeRingXY(r)]])) : []);
+    // A degenerate union does not fail until polygon-clipping's queue guard (1e6 events, ~1 s CPU, ~5 s on a CI runner)
+    // trips, and the caller then falls back to loose rings anyway. Cap the guard at 60x the input events instead: a
+    // healthy sweep creates a few events per crossing, a runaway one grows without bound, so only the doomed calls change.
+    const pcBounded = (op, args) => {
+      if (!PC.setMaxQueueSize) return PC[op](...args);
+      let events = 0;
+      args.forEach((mp) => mp.forEach((poly) => poly.forEach((ring) => { events += ring.length * 2; })));
+      const prev = PC.setMaxQueueSize(Math.max(20000, events * 60));
+      try {
+        return PC[op](...args);
+      } finally {
+        PC.setMaxQueueSize(prev);
+      }
+    };
+    const ringsToMP = (rings) => (rings.length ? pcBounded('xor', rings.map((r) => [[closeRingXY(r)]])) : []);
     const mpToRings = (mp) => {
       const out = [];
       (mp || []).forEach((poly) => poly.forEach((ring) => {
@@ -1235,8 +1280,8 @@
               visMap.forEach((e) => all.push(e));
               silhouette = ringsToMP(latticeRings(all));
             }
-            const hullsMP = PC.union(...job.region.map(polyMP));
-            add(on, silhouette.length ? PC.difference(hullsMP, silhouette) : hullsMP);
+            const hullsMP = pcBounded('union', job.region.map(polyMP));
+            add(on, silhouette.length ? pcBounded('difference', [hullsMP, silhouette]) : hullsMP);
           } else if (!job.pieces) {
             add(on, ringsToMP(latticeRings(job.ents)));
           } else {
@@ -1248,7 +1293,7 @@
               const part = snapRing(convexIntersect(piece.pts, tri));
               if (part.length >= 3 && makePoly(part).sgn !== 0) parts.push(polyMP({ pts: part }));
             }));
-            if (parts.length) add(on, PC.union(...parts));
+            if (parts.length) add(on, pcBounded('union', parts));
           }
         } catch (err) {
           addLoose(on, on === 'ground' ? job.region.map((q) => q.pts) : job.pieces ? job.pieces.map((q) => q.pts) : latticeRings(job.ents));
@@ -1262,7 +1307,7 @@
         const mps = buckets.get(on) || [];
         if (mps.length) {
           try {
-            rings = mpToRings(PC.union(...mps));
+            rings = mpToRings(pcBounded('union', mps));
           } catch (err) {
             separate = separate.concat(mpToRings(mps.reduce((acc, mp) => acc.concat(mp), [])));
           }
