@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### CI: a stalled apt mirror no longer burns the whole job
+
+#### Fixed
+- **The Playwright browser install gives up on a stalled mirror and retries.** `apt-get update` hung on `azure.archive.ubuntu.com` until the 30 min job cap (PR #270, run 49310100146). The setup action now sets 30 s apt network timeouts with 3 retries, and caps each install attempt at 8 min, so a stall becomes the next retry. Refs #254.
+
 ### Isometric Voxel Field: degenerate shadow unions fail fast (#254)
 
 #### Fixed
