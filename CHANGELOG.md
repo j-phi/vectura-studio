@@ -11,6 +11,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Fixed
 - **Touch specs wait on the real condition.** `add-layer`, `layers-strip`, `toasts` and `modals` (Pattern Designer pinch, Document Setup drawer) no longer use a fixed 300 to 450 ms sleep before they read pane geometry or tap a pane toggle. On a slow runner the pane was still sliding in, so the spec read a 1 px pane or tapped the toggle and closed the pane. They now poll until the control is on screen and its rect is stable. The `tooltips` icon-only-name ratchet counts a button with a nested text label as named, so it no longer flags the canvas onboarding card while it fades out. No product code changed. Refs #254.
 
+### Tests: linux visual baselines for the docked idle context bar
+
+#### Changed
+- Refreshed five desktop linux visual baselines (`main-shell`, `document-dimensions-canvas`, `oval-mask-parent-wavetable-canvas`, `mirrored-masked-circles-canvas`, `primitive-shape-creation-canvas`) after PR #259 moved the idle context bar from mid-canvas to the bottom edge. The nightly `visual-nightly` job failed on these five only; the only changed pixels were the old and new bar positions (and the artwork the old bar used to cover). No source or test change.
+
 ### Isometric Voxel Field: Turn Field, canvas dials, own fill spacing
 
 #### Added
