@@ -221,7 +221,6 @@ function canvasShareExactInPage(args, env) {
     const xs = [...new Set([q(L), q(R), ...seedX, ...band.flatMap((c) => [c.l, c.r, c.e[0], c.e[1]])])].sort((a, b) => a - b);
     for (let j = 0; j + 1 < xs.length; j += 1) area += cellArea(xs[j], y0, xs[j + 1], y1);
   }
-  if (args.stats) return { share: 100 * area / (W * H), budgetLeft: budget, cand: cand.length }; // diagnostics only (touch canvas-share failure message)
   return args.raw ? 100 * area / (W * H) : +(100 * area / (W * H)).toFixed(1); // raw: unrounded, for floors that sit on a rounding edge
 }
 

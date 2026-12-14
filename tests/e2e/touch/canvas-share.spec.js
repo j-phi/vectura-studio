@@ -589,19 +589,24 @@ const shareDiag = (page) => page.evaluate(() => {
     const r = el.getBoundingClientRect();
     if (a >= 0.5 && r.width > 0 && r.height > 0 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H) ov.push(`${el.id || `${el.tagName}.${String(el.className).slice(0, 30)}`}[${rc(el)}] a=${a.toFixed(2)} bg=${bg}`);
   }
-  // Independent 2 px grid over the canvas rect: if it disagrees with the probe, the probe (not the layout) is wrong.
-  let gc = 0; let gn = 0;
-  for (let x = 1; x < W; x += 2) { for (let y = 1; y < H; y += 2) { gn += 1; const t = document.elementFromPoint(x, y); if (t && (t === canvas || t.id === 'viewport-container' || canvas.contains(t))) gc += 1; } }
-  return `grid2px ${(100 * gc / gn).toFixed(2)}% | vp ${W}x${H} dpr ${devicePixelRatio} | owners ${owners.join(' ')} | overlays(${ov.length}) ${ov.slice(0, 12).join('; ')} | rects ${ids.map((i) => `${i}[${rc(document.getElementById(i))}]`).join(' ')}`;
+  return `vp ${W}x${H} dpr ${devicePixelRatio} | owners ${owners.join(' ')} | overlays(${ov.length}) ${ov.slice(0, 12).join('; ')} | rects ${ids.map((i) => `${i}[${rc(document.getElementById(i))}]`).join(' ')}`;
 });
-// expectShareAtLeast: poll the settled share (not a fixed sleep); a miss reports the per-element owners.
+// settleLayout: wait until the canvas container rect is unchanged across 3 samples 200 ms apart. Collapsing a pane runs a
+// CSS transition, and the share probe is slow (about 2 s here, several seconds on a hosted runner), so a probe that starts
+// mid-transition reads a transient value (68 / 48.9 right after the tap) and a poll on the probe itself can run out of time.
+const settleLayout = async (page) => {
+  await expect.poll(() => page.evaluate(async () => {
+    const rect = () => { const r = document.getElementById('viewport-container').getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(','); };
+    const a = rect(); await new Promise((res) => setTimeout(res, 200));
+    const b = rect(); await new Promise((res) => setTimeout(res, 200));
+    return a === b && b === rect();
+  }), { message: 'canvas container never stopped moving after the pane toggle', timeout: 10000, intervals: [0] }).toBe(true);
+};
+// expectShareAtLeast: measure once on the settled layout; a miss reports the per-element owners.
 const expectShareAtLeast = async (page, floor, what, probe = () => canvasShare(page)) => {
-  try {
-    await expect.poll(probe, { message: what, timeout: 8000 }).toBeGreaterThanOrEqual(floor);
-  } catch (e) {
-    const st = await auditCore.probeCanvasShare(page, { W: page.viewportSize().width, H: page.viewportSize().height, raw: true, stats: true });
-    throw new Error(`${e.message}\nprobe stats ${JSON.stringify(st)}\nshare diagnostics: ${await shareDiag(page)}`);
-  }
+  await settleLayout(page);
+  const v = await probe();
+  if (!(v >= floor)) throw new Error(`${what}: settled share ${v} is under the ${floor} floor\nshare diagnostics: ${await shareDiag(page)}`);
 };
 
 const devOf = (testInfo) => PROJECTS[testInfo.project.name].device;
