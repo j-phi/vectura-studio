@@ -25,7 +25,8 @@ test.describe('TUX-021 Apple Pencil priority over a resting palm', () => {
           button: 0, buttons: type === 'pointerup' ? 0 : 1, pressure: kind === 'pen' ? 0.5 : 0, isPrimary: true, ...extra,
         };
         const ev = new PointerEvent(type, o);
-        (type === 'pointerdown' ? cv : window).dispatchEvent(ev);
+        // Real captured pointers target the canvas and bubble: the long-press recogniser listens on document.
+        cv.dispatchEvent(ev);
       };
       // Find a spot with clear canvas to the right and below.
       const box = cv.getBoundingClientRect();
@@ -54,8 +55,12 @@ test.describe('TUX-021 Apple Pencil priority over a resting palm', () => {
     await page.evaluate(() => window.app.ui.setActiveTool('select'));
     const { x0, y0 } = await page.evaluate(() => window.__p);
     const h0 = (await state(page)).hist;
-    await send(page, 'pointerdown', 100, 'touch', x0, y0);
-    await send(page, 'pointermove', 100, 'touch', x0 + 30, y0 + 30);
+    // Down and marquee move in one task: the move passes the hold slop, so no slow round trip between them can let
+    // the 500 ms canvas long-press fire and abort the palm's marquee.
+    await page.evaluate(([x, y]) => {
+      window.__ptr('pointerdown', 100, 'touch', x, y);
+      window.__ptr('pointermove', 100, 'touch', x + 30, y + 30);
+    }, [x0, y0]);
     expect((await state(page)).activePointerId).toBe(100);
     await send(page, 'pointerdown', 201, 'pen', x0 + 150, y0 + 20);
     const s = await state(page);
