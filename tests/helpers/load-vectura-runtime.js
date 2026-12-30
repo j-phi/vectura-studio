@@ -190,9 +190,16 @@ const loadVecturaRuntime = async (options = {}) => {
       return id;
     };
     window.cancelAnimationFrame = (id) => { animationTimers.delete(id); clearTimeout(id); };
-    window.matchMedia = window.matchMedia || (() => ({
+    // Pin the media and pointer-capture APIs, so a jsdom release cannot change what tests see.
+    // Every media query is false. A test that needs a match assigns its own matchMedia.
+    window.matchMedia = () => ({
       matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; },
-    }));
+    });
+    // jsdom has no active pointers, so its setPointerCapture throws NotFoundError for every
+    // synthetic pointer event. A browser does not throw for the real pointer of a real event.
+    Object.assign(window.Element.prototype, {
+      setPointerCapture() {}, releasePointerCapture() {}, hasPointerCapture() { return false; },
+    });
     if (window.HTMLCanvasElement && window.HTMLCanvasElement.prototype) {
       window.HTMLCanvasElement.prototype.getContext = () => create2DContextStub();
       window.HTMLCanvasElement.prototype.toDataURL = () => EMPTY_PNG_DATA_URL;

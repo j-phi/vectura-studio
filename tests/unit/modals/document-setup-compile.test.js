@@ -356,7 +356,9 @@ describe('document-setup sections (TUX-050)', () => {
   const fresh = (coarse) => {
     const dom = loadInJSDOM(['src/ui/modals/document-setup.js']);
     const w = dom.window;
-    if (coarse !== undefined) {
+    if (coarse === undefined) {
+      w.matchMedia = undefined; // jsdom implements matchMedia; model an engine without it.
+    } else {
       w.matchMedia = (q) => ({ matches: coarse && /pointer:\s*coarse/.test(q), media: q, addEventListener() {}, removeEventListener() {} });
     }
     const DS = w.Vectura.UI.Modals.DocumentSetup;
@@ -375,7 +377,7 @@ describe('document-setup sections (TUX-050)', () => {
     dom.window.close();
   });
 
-  it('matchMedia undefined (jsdom): Paper collapsed, Theme open', () => {
+  it('matchMedia unavailable: Paper collapsed, Theme open', () => {
     const { dom, w, hdrOf } = fresh(undefined);
     expect(w.matchMedia).toBeUndefined();
     expect(hdrOf('Paper').getAttribute('aria-expanded')).toBe('false');
