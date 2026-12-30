@@ -106,6 +106,10 @@ describe('Reaction Diffusion', () => {
 // own seed (a random 0-99998 on a new layer), so the preset's own seed never decides the picture. Spot Scatter
 // seeded 30 blobs, and on about 11% of seeds the whole field died out (global U depletion), exporting an empty
 // SVG. That surfaced as an intermittent CI failure in the preset corpus canary.
+//
+// A die-out happens in the first few hundred iterations and is final (no V is left to feed on U): every
+// dead 30-blob seed is empty at iteration 200-400. So each preset x seed runs DIE_OUT_ITERATIONS, not its
+// full count (that took over 120 s under coverage). The preset corpus canary renders every preset in full.
 describe('Reaction Diffusion shipped presets survive any seed', () => {
   let runtime;
   let V;
@@ -115,6 +119,7 @@ describe('Reaction Diffusion shipped presets survive any seed', () => {
   const bounds = { width: 210, height: 297, m: 20, dW: 170, dH: 257 };
   // Seeds that emptied Spot Scatter before the fix, plus a spread of others.
   const SEEDS = [12, 17, 18, 19, 36, 47, 66, 68, 0, 1, 2, 3];
+  const DIE_OUT_ITERATIONS = 600;
 
   test('no seed produces an empty layer', () => {
     const presets = V.PRESETS.filter((p) => p.preset_system === 'reactionDiffusion');
@@ -123,6 +128,7 @@ describe('Reaction Diffusion shipped presets survive any seed', () => {
     presets.forEach((preset) => {
       SEEDS.forEach((seed) => {
         const params = { ...V.ALGO_DEFAULTS.reactionDiffusion, ...preset.params, seed };
+        params.iterations = Math.min(params.iterations, DIE_OUT_ITERATIONS);
         const paths = V.AlgorithmRegistry.reactionDiffusion.generate(params, new V.SeededRNG(seed), new V.SimpleNoise(seed), bounds);
         if (!paths.length) empty.push(`${preset.id}@seed${seed}`);
       });

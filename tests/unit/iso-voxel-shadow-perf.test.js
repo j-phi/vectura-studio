@@ -2,6 +2,9 @@
 // boolean (face triangles x union of shadow pieces) and one near-degenerate piece sent polygon-clipping into its
 // "infinite loop" guard (~0.7 s) before it threw, twice per layer. Cast pieces and face triangles are convex, so
 // they are now clipped directly (Sutherland-Hodgman) and only the small union per face is left to polygon-clipping.
+// No assertion here reads a clock: under V8 coverage on a CI runner a CPU-ms budget measures the instrumentation.
+// The tests check which guard tripped and at what limit. The Randomize time budget itself is checked by
+// tests/integration/randomize-never-blank.test.js.
 const { loadVecturaRuntime } = require('../helpers/load-vectura-runtime');
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -12,6 +15,31 @@ const SLOW_PARAMS = {"mode":"noise","gridSize":16,"maxHeight":9,"fill":0.66,"rad
 // guard at 150x the input events for those calls, so the doomed union fails in tens of ms with the same fallback output.
 const UNION_PARAMS = {"mode":"nested","gridSize":13,"fill":0.56,"radialFalloff":2.9000000000000004,"radialNoise":0.15000000000000002,"ringWidth":4,"ringGap":2,"doorWidth":5,"erosion":0.12,"erosionNoise":0.55,"bandHeight":8,"bandShift":-1,"floatingBlocks":true,"sizePct":86,"offsetX":8,"offsetY":-18,"hatchSpacing":1.5,"perFaceSpacing":true,"topSpacing":7,"leftSpacing":1.2000000000000002,"rightSpacing":2.5,"shadowSpacing":2.4000000000000004,"leftCross":true,"rightCross":true,"shadowCross":true,"topFillStyle":"radial","leftFillStyle":"flowlines","rightFillStyle":"weave","shadowFillStyle":"truchet","sharedAngle":44,"topAngle":70,"leftAngle":148,"rightAngle":135,"shadowAngle":123,"topFill":2,"leftFill":1,"rightFill":0,"topPen":2,"leftPen":4,"rightPen":4,"lightAzimuth":285,"lightElevation":41,"clipShape":"diamond","terraceStep":2,"heightJitter":0.31,"hatchJitter":9,"seed":1851};
 
+// Records every polygon-clipping call: input sweep events, the queue guard in force, and the error if it threw.
+const recordCalls = (pc) => {
+  const calls = [];
+  const originals = {};
+  ['union', 'intersection', 'difference', 'xor'].forEach((k) => {
+    originals[k] = pc[k];
+    pc[k] = (...args) => {
+      let events = 0;
+      args.forEach((mp) => mp.forEach((poly) => [].concat(poly).forEach((ring) => { events += ring.length * 2; })));
+      const cap = pc.setMaxQueueSize(1); // returns the limit in force; put it straight back
+      pc.setMaxQueueSize(cap);
+      const call = { events, cap, error: null };
+      calls.push(call);
+      try {
+        return originals[k](...args);
+      } catch (err) {
+        call.error = err.message;
+        throw err;
+      }
+    };
+  });
+  return { calls, restore: () => Object.assign(pc, originals) };
+};
+const RUNAWAY = /Infinite loop/; // polygon-clipping's queue guard tripped
+
 describe('isoVoxel shadow fill styles stay cheap on a degenerate cast-shadow scene', () => {
   let rt;
   let V;
@@ -21,71 +49,51 @@ describe('isoVoxel shadow fill styles stay cheap on a degenerate cast-shadow sce
   });
   afterAll(() => rt.cleanup());
 
-  test('failing polygon-clipping calls stay cheap and the layer generates well inside the Randomize budget', () => {
-    const pc = rt.window.polygonClipping;
-    const originals = {};
-    let thrown = 0;
-    let failedMs = 0; // wall time burnt inside calls that ended in an exception
-    ['union', 'intersection', 'difference', 'xor'].forEach((k) => {
-      originals[k] = pc[k];
-      pc[k] = (...args) => {
-        const t0 = Date.now();
-        try {
-          return originals[k](...args);
-        } catch (err) {
-          thrown += 1;
-          failedMs += Date.now() - t0;
-          throw err;
-        }
-      };
-    });
+  test('no shadow boolean of the run-0 scene spins into the queue guard', () => {
+    const { calls, restore } = recordCalls(rt.window.polygonClipping);
     try {
       const p = { ...clone(V.ALGO_DEFAULTS.isoVoxel), ...clone(SLOW_PARAMS) };
-      const start = process.cpuUsage();
       const paths = V.AlgorithmRegistry.isoVoxel.generate(p, new V.SeededRNG(p.seed), new V.SimpleNoise(p.seed), BOUNDS);
-      const used = process.cpuUsage(start);
-      const ms = (used.user + used.system) / 1000;
       expect(paths.length).toBeGreaterThan(1000);
+      expect(calls.length).toBeGreaterThan(0);
       // A cheap early "Unable to find segment" throw is tolerated (the loose-ring fallback handles it); the 0.7 s
       // "Infinite loop" guard is not.
-      expect(failedMs).toBeLessThan(150);
-      expect(ms).toBeLessThan(3000);
+      expect(calls.filter((c) => RUNAWAY.test(c.error))).toEqual([]);
     } finally {
-      Object.assign(pc, originals);
+      restore();
     }
   });
+
   test('a degenerate per-face shadow union trips the capped guard instead of the 1e6-event one', () => {
-    const pc = rt.window.polygonClipping;
-    const originals = {};
-    let thrown = 0;
-    let failedMs = 0;
-    ['union', 'intersection', 'difference', 'xor'].forEach((k) => {
-      originals[k] = pc[k];
-      pc[k] = (...args) => {
-        const t0 = process.cpuUsage();
-        try {
-          return originals[k](...args);
-        } catch (err) {
-          thrown += 1;
-          const used = process.cpuUsage(t0);
-          failedMs += (used.user + used.system) / 1000;
-          throw err;
-        }
-      };
-    });
+    const { calls, restore } = recordCalls(rt.window.polygonClipping);
     try {
       // Through the engine, as Randomize does: the seed, bounds and layer defaults all feed the same scene.
       const engine = new V.VectorEngine();
       const id = engine.addLayer('isoVoxel');
       const layer = engine.layers.find((l) => l.id === id);
       Object.assign(layer.params, clone(UNION_PARAMS));
+      calls.length = 0;
       engine.generate(id);
       expect(layer.paths.length).toBeGreaterThan(1000);
-      expect(thrown).toBeGreaterThan(0); // the scene still hits the degenerate union; only its cost changed
-      // Uncapped, each failing call burns ~850 ms CPU; capped, ~30 ms.
-      expect(failedMs).toBeLessThan(250);
+      const runaway = calls.filter((c) => RUNAWAY.test(c.error));
+      expect(runaway.length).toBeGreaterThan(0); // the scene still hits the degenerate union; only its cost changed
+      // The guard that stopped it is sized to the input (~850 ms CPU per call at the default 1e6, ~30 ms capped).
+      runaway.forEach((c) => expect(c.cap).toBeLessThanOrEqual(Math.max(20000, c.events * 150)));
     } finally {
-      Object.assign(pc, originals);
+      restore();
     }
+  });
+
+  // The cap above is only worth something if the vendored library enforces it.
+  test('the vendored polygon-clipping stops at the queue limit that setMaxQueueSize sets', () => {
+    const pc = rt.window.polygonClipping;
+    const square = (x) => [[[x, 0], [x + 2, 0], [x + 2, 2], [x, 2], [x, 0]]];
+    const prev = pc.setMaxQueueSize(4);
+    try {
+      expect(() => pc.union(square(0), square(1))).toThrow(/queue size too big/);
+    } finally {
+      pc.setMaxQueueSize(prev);
+    }
+    expect(pc.union(square(0), square(1)).length).toBe(1);
   });
 });
