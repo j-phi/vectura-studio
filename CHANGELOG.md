@@ -6,6 +6,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Tests: jsdom 31.3 and Playwright 1.66.1
+
+#### Changed
+- The nightly linux visual job uses the Playwright 1.66.1 image, to match the lockfile. The shared jsdom loaders always install their own `matchMedia` stub, and the runtime loader stubs pointer capture, because jsdom 31.3 now implements both natively.
+
 ### Isometric Voxel Field: degenerate shadow unions fail fast (#254)
 
 #### Fixed

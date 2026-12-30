@@ -44,16 +44,15 @@ const installDomShims = (window) => {
     window.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 16);
     window.cancelAnimationFrame = (id) => clearTimeout(id);
   }
-  if (typeof window.matchMedia !== 'function') {
-    window.matchMedia = () => ({
-      matches: false,
-      addListener() {},
-      removeListener() {},
-      addEventListener() {},
-      removeEventListener() {},
-      dispatchEvent() { return false; },
-    });
-  }
+  // Always stub it, as load-vectura-runtime.js does: jsdom 31.3 has a native matchMedia.
+  window.matchMedia = () => ({
+    matches: false,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent() { return false; },
+  });
   if (!window.ResizeObserver) {
     window.ResizeObserver = class {
       observe() {}

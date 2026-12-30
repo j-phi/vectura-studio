@@ -195,8 +195,8 @@ const loadVecturaRuntime = async (options = {}) => {
     window.matchMedia = () => ({
       matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; },
     });
-    // jsdom has no active pointers, so its setPointerCapture throws NotFoundError for every
-    // synthetic pointer event. A browser does not throw for the real pointer of a real event.
+    // jsdom's setPointerCapture throws NotFoundError for a synthetic event without an active
+    // pointer id. A browser does not throw for the real pointer of a real event.
     Object.assign(window.Element.prototype, {
       setPointerCapture() {}, releasePointerCapture() {}, hasPointerCapture() { return false; },
     });
