@@ -285,9 +285,13 @@ test.describe('TUX-017 gesture arbiter', () => {
     const before = await observe(page);
     const f0 = { x: c.x - 50, y: c.y, id: 0 };
     const f1 = { x: c.x + 50, y: c.y, id: 1 };
-    await touch.touchPhase(page, 'start', [f0]);
-    await sleep(60);
-    await touch.touchPhase(page, 'start', [f0, f1]);
+    // Frozen page clock: a lone finger held 500 ms opens the canvas menu (TUX-034), which then covers the second
+    // finger. The 60 ms stagger is app time, so slow round trips cannot stretch it.
+    await clock.frozen(page, async () => {
+      await touch.touchPhase(page, 'start', [f0]);
+      await clock.advance(page, 60);
+      await touch.touchPhase(page, 'start', [f0, f1]);
+    });
     for (let i = 1; i <= 6; i += 1) {
       await touch.touchPhase(page, 'move', [{ ...f0, x: f0.x - 8 * i }, { ...f1, x: f1.x + 8 * i }]);
     }
