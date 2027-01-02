@@ -48,11 +48,27 @@ test.describe('TUX-032 numeric field replaces its value', () => {
     const before = await el.inputValue();
     expect(before.length).toBeGreaterThan(1);
     await touch.tap(page, el);
-    await page.waitForTimeout(150);
-    const sel = await el.evaluate((n) => [n.selectionStart, n.selectionEnd, n.value.length]);
-    expect(sel, `selection after tap on chip value "${before}"`).toEqual([0, before.length, before.length]);
+    // The select-all runs in a task after the tap's click, so poll. A selection the app drops never comes back.
+    await expect.poll(() => el.evaluate((n) => ({ focused: document.activeElement === n, sel: [n.selectionStart, n.selectionEnd] })),
+      { timeout: 3000, message: `focus and selection after tap on chip value "${before}"` })
+      .toEqual({ focused: true, sel: [0, before.length] });
     await page.keyboard.insertText('7');
     expect(await el.inputValue(), 'typing replaced the whole chip value').toBe('7');
+  });
+
+  test('a chip tap still replaces the value when the app is busy for 1.1 s before the field takes focus', async ({ page }) => {
+    await openGenerator(page);
+    const idx = await page.evaluate(() => [...document.querySelectorAll('#left-panel-content input.slider-val')].findIndex((n) => n.value.length > 1 && n.offsetParent));
+    const el = page.locator('#left-panel-content input.slider-val').nth(idx);
+    await el.scrollIntoViewIfNeeded();
+    const len = (await el.inputValue()).length;
+    // One busy main thread between the finger landing (pointerdown) and the focus that follows the lift.
+    await page.evaluate(() => document.addEventListener('touchend', () => { const s = performance.now(); while (performance.now() - s < 1100); }, { once: true }));
+    await touch.tap(page, el);
+    await expect.poll(() => el.evaluate((n) => ({ focused: document.activeElement === n, sel: [n.selectionStart, n.selectionEnd] })), { timeout: 3000 })
+      .toEqual({ focused: true, sel: [0, len] });
+    await page.keyboard.insertText('7');
+    expect(await el.inputValue()).toBe('7');
   });
 });
 
