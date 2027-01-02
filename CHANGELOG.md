@@ -12,6 +12,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Topo Threshold Offset can no longer push every level out of the field.** The offset is in raw field units, but the field range depends on amplitude and sensitivity. A Randomize roll of offset 0.35 on a 0.4-amplitude, sensitivity 0.55 stack drew nothing. The level band's centre now stays within 45 % of the field span of its midpoint. Rolls inside that range are unchanged.
 - **`randomize-never-blank` is deterministic.** The seeded RNG now runs before `addLayer`, so the layer `seed` is the same every run. Failure notes print the layer seed.
 
+### CI: a stalled apt mirror no longer burns the whole job
+
+#### Fixed
+- **The Playwright browser install gives up on a stalled mirror and retries.** `apt-get update` hung on `azure.archive.ubuntu.com` until the 30 min job cap (PR #270, run 49310100146). The setup action now sets 30 s apt network timeouts with 3 retries, and caps each install attempt at 8 min, so a stall becomes the next retry. Refs #254.
+
 ### Tests: main coverage shards green again (#228)
 
 #### Fixed
