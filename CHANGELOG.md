@@ -11,6 +11,12 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Fixed
 - **A runner stall no longer fails the dense optimizer budget.** `tests/perf/send-to-plotter-dense.test.js` measured one pass. On PR #270 one slice took 199 ms, while the 11 runs before it measured 24 to 37 ms. It now runs 3 passes and asserts the best longest-slice is under the unchanged 100 ms budget. A real regression slows every pass. Refs #254.
 
+### Topo: Randomize can no longer blank the layer (Refs #254)
+
+#### Fixed
+- **Topo Threshold Offset can no longer push every level out of the field.** The offset is in raw field units, but the field range depends on amplitude and sensitivity. A Randomize roll of offset 0.35 on a 0.4-amplitude, sensitivity 0.55 stack drew nothing. The level band's centre now stays within 45 % of the field span of its midpoint. Rolls inside that range are unchanged.
+- **`randomize-never-blank` is deterministic.** The seeded RNG now runs before `addLayer`, so the layer `seed` is the same every run. Failure notes print the layer seed.
+
 ### CI: a stalled apt mirror no longer burns the whole job
 
 #### Fixed
