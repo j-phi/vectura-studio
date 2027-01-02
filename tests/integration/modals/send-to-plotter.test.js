@@ -39,9 +39,10 @@ describe('Send to Plotter panel', () => {
     STP.simOptions = { bannerDelayMs: 10, speed: 4000 };
     // The default harmonograph document is thousands of points. The simulator
     // pays a timer tick per block, so keep the plotted document a few hundred points: this test is
-    // about plotting to completion, not the density of the curve.
+    // about plotting to completion, not the density of the curve. curves: false matters: with curves on, the
+    // 400 samples are flattened to ~3000 G-code moves (one simulator timer each), and the run nears 30 s under coverage.
     const hId = app.engine.addLayer('harmonograph');
-    Object.assign(app.engine.layers.find((l) => l.id === hId).params, { samples: 400 });
+    Object.assign(app.engine.layers.find((l) => l.id === hId).params, { samples: 400, curves: false });
     app.engine.generate(hId);
     app.render?.();
   });

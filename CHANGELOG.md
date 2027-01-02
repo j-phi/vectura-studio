@@ -11,6 +11,13 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 #### Changed
 - The nightly linux visual job uses the Playwright 1.66.1 image, to match the lockfile. The shared jsdom loaders always install their own `matchMedia` stub, and the runtime loader stubs pointer capture, because jsdom 31.3 now implements both natively.
 
+### Tests: main coverage shards green again (#228)
+
+#### Fixed
+- **Two tests failed only under V8 coverage, so every main and nightly run was red from 2026-12-14.** `reaction-diffusion.test.js` ran each preset x 12 seeds to its full iteration count and hit its 120 s timeout. It now stops at 600 iterations: seeds that die are empty by 400, and 224 sampled preset and seed pairs agree at 600 and at full count. The preset corpus still renders each preset in full. `iso-voxel-shadow-perf.test.js` measured CPU time, which coverage inflates. It now checks the polygon-clipping queue limit in force on each call. No product code changed.
+- **Five Playwright flakes and one slow simulator test (#254).** `pen-paint` waits for the radial menu animation. `gestures` and `pencil-priority` no longer let the 500 ms canvas long-press fire between two test events. `canvas-backing` waits for the canvas to match its container. `keyboard-inset` taps the pane button once. `send-to-plotter` plots 404 moves instead of 3043. No assertion was loosened.
+- **Removed the flaky `targets-controls` "fit non-regression" test (#254).** `canvas-share.spec.js` already holds stricter share floors for iPad, touch-wide and iPhone landscape. Two new tests on the settled layout keep the rest: no sideways page overflow, portrait phone canvas share, and layer rows that fit the pane.
+
 ### Isometric Voxel Field: degenerate shadow unions fail fast (#254)
 
 #### Fixed

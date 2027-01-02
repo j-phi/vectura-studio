@@ -152,6 +152,9 @@ test('options strip stays single-line and radial menu shows the current pen with
   await page.mouse.move(700, 450);
   await page.keyboard.down('w');
   await expect(page.locator('.radial-menu')).toBeVisible();
+  // The menu pops in with a scale(0.85) -> 1 animation and counts as visible from the first frame, so a measurement
+  // taken then reads the 16 px swatch as 13.6 px. Measure the settled menu.
+  await page.locator('.radial-menu').evaluate((m) => Promise.all(m.getAnimations().map((a) => a.finished)));
   const radial = await page.evaluate(() => {
     const m = document.querySelector('.radial-menu');
     const swatches = [...m.querySelectorAll('.radial-menu__swatch')].map((n) => {

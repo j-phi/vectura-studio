@@ -10,10 +10,13 @@ const gotoApp = async (page) => {
 
 test('canvas backing is capped at 2x and fully painted', async ({ page }) => {
   await gotoApp(page);
-  const r = await page.evaluate(() => {
+  // A late layout pass (web font swap, pane settle) can change the container before the ResizeObserver has run.
+  // Wait for the app's own resize to catch up, then measure in that same task.
+  const r = await (await page.waitForFunction(() => {
     const rn = window.app.renderer;
     const c = rn.canvas;
     const pr = c.parentElement.getBoundingClientRect();
+    if (c.width !== Math.round(pr.width * 2) || c.height !== Math.round(pr.height * 2)) return null;
     let allocs = 0;
     const desc = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width');
     Object.defineProperty(c, 'width', { get() { return desc.get.call(this); }, set(v) { allocs++; desc.set.call(this, v); }, configurable: true });
@@ -29,7 +32,7 @@ test('canvas backing is capped at 2x and fully painted', async ({ page }) => {
       w: c.width, h: c.height, pw: pr.width, ph: pr.height, a: c.getContext('2d').getTransform().a,
       allocs, px: Array.from(px), exp: Array.from(exp), dpr: rn.getBackingDpr(),
     };
-  });
+  })).jsonValue();
   expect(r.dpr).toBe(2);
   expect(r.w).toBe(Math.round(r.pw * 2));
   expect(r.h).toBe(Math.round(r.ph * 2));
