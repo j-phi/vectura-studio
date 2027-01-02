@@ -636,21 +636,28 @@
       const canvas = pd.root.querySelector('[data-pd-canvas]');
       if (!canvas) return;
       const wrap = canvas.parentElement;
-      // TUX-008 integration fix: on phones the Generator pane starts closed, so an inline designer can be
-      // built inside a 0 x 0 wrap. It then sized itself to the 460 x 320 fallback and overflowed the pane
-      // once it opened. Re-fit once, after the wrap gets a real size and the pane's open transition settles.
-      if ((!wrap.clientWidth || !wrap.clientHeight) && typeof ResizeObserver === 'function') {
+      // TUX-008 integration fix: on phones the Generator pane starts closed, so an inline designer can be built in a
+      // 0 x 0 wrap, or in a ~1 px one while the pane is still only its 40 px sliver. Neither can hold the fit (32 px
+      // margin per side). Watch the wrap and re-fit each time its size settles, until the user pans or zooms: a
+      // pane transition that stalls part-way must not leave the canvas at that size.
+      const margin = 32;
+      const usable = () => wrap.clientWidth > margin * 2 && wrap.clientHeight > margin * 2;
+      if (!usable() && typeof ResizeObserver === 'function') {
         if (pd.__pdSizeWatch) pd.__pdSizeWatch.disconnect();
         let settle = null;
+        let fitted = null;
         const watch = new ResizeObserver(() => {
           clearTimeout(settle);
-          if (!wrap.clientWidth || !wrap.clientHeight) return;
           settle = setTimeout(() => {
-            if (!wrap.clientWidth || !wrap.clientHeight) return;
-            watch.disconnect();
-            if (pd.__pdSizeWatch === watch) pd.__pdSizeWatch = null;
-            if (!canvas.isConnected) return;
+            const moved = fitted && ['zoom', 'offsetX', 'offsetY'].some((k) => pd.view[k] !== fitted[k]);
+            if (!canvas.isConnected || moved) {
+              watch.disconnect();
+              if (pd.__pdSizeWatch === watch) pd.__pdSizeWatch = null;
+              return;
+            }
+            if (!usable() || (canvas.width === wrap.clientWidth && canvas.height === wrap.clientHeight)) return;
             this._initPatternDesignerView(pd);
+            fitted = { ...pd.view };
             this._renderPatternDesigner(pd);
           }, 250);
         });
@@ -665,7 +672,6 @@
       canvas.style.height = wrapH + 'px';
       const data = window.Vectura.AlgorithmRegistry?.patternGetGroups?.(pd.layer.params.patternId);
       if (!data) return;
-      const margin = 32;
       const zoom = Math.min((wrapW - margin * 2) / data.vbW, (wrapH - margin * 2) / data.vbH);
       pd.view = {
         zoom,
