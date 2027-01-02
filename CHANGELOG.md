@@ -6,6 +6,18 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 
 ## Unreleased
 
+### Touch fixes and a stable nightly (v1.5.96) (#228, #254)
+
+#### Fixed
+- **A tap on a value chip always selects the whole value.** When the app was busy for over a second between the tap and the focus, the caret landed at the start and typing did not replace the value (`src/ui/keyboard-inset.js`).
+- **The inline Pattern Designer canvas fits its pane on phones.** Built while the pane was still opening, it could stay 1 px wide. It now re-fits each time the pane size settles, until you pan or zoom (`src/ui/ui-pattern-designer.js`).
+
+#### Tests
+- **Browser tests no longer load Tailwind or the UI fonts from a CDN.** The Playwright web server fetches them once, with retries, and serves them (`scripts/lib/offline-assets.js`). A slow font CDN failed the 2027-01-01 nightly.
+- `overlay-clearance`, `text-panel`, `targets-panels`, `targets-scene3d-petal` and the Petalis scroll test in `smoke` read the settled state instead of reading once after a sleep.
+- **The shared test loader seeds the app's `Math.random`** (`tests/helpers/load-vectura-runtime.js`), so a layer that a test adds without a seed is the same on every run. A rare random spiral failed the Simplify anchor-count test on PR #276.
+- Refreshed `scripts/test-shard-weights.json` from `main` run 53337274960.
+
 ### Perf: Send to Plotter dense budget takes the best of 3 passes
 
 #### Fixed

@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { waitLayoutSettled, waitGeometryStable } = require('./helpers/target-audit-core');
 const touch = require('./helpers/touch');
 
 const captureActiveLayerGeometry = async (page) =>
@@ -1647,20 +1648,22 @@ test.describe('Vectura smoke interactions', () => {
       const el = document.getElementById('left-panel-content');
       return el && el.scrollHeight - el.clientHeight >= 600;
     });
+    // While the pane still opens, content above the fold changes height and the browser moves scrollTop with it.
+    await waitLayoutSettled(page);
+    await waitGeometryStable(page);
     await page.evaluate(() => {
       document.getElementById('left-panel-content').scrollTop = 600;
     });
-    await page.waitForTimeout(80);
-    expect(await page.evaluate(() => document.getElementById('left-panel-content').scrollTop)).toBe(600);
+    const scrollTop = () => page.evaluate(() => document.getElementById('left-panel-content').scrollTop);
+    await expect.poll(scrollTop).toBe(600);
 
     // Trigger a rebuild — previously this threw a ReferenceError inside
     // ensurePetalisDriftNoises and skipped the scroll-restore step, snapping
     // the pane to scrollTop=0.
     await page.evaluate(() => window.app.ui.buildControls());
-    await page.waitForTimeout(80);
 
+    await expect.poll(scrollTop).toBe(600);
     expect(pageErrors).toEqual([]);
-    expect(await page.evaluate(() => document.getElementById('left-panel-content').scrollTop)).toBe(600);
   });
 
   test('algorithm picker menus are wheel-scrollable when the list overflows the viewport', async ({ page }, testInfo) => {

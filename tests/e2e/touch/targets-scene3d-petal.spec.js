@@ -36,6 +36,9 @@ const expandAll = async (page) => {
 };
 
 const report = async (page, testInfo, id, roots = ROOTS) => {
+  // A menu or pane can still be animating after the opener's last step; a mid-scale target measures 43 px.
+  await core.waitLayoutSettled(page);
+  await core.waitGeometryStable(page);
   const r = await sweep.measure(page, { roots, popups: POPUPS });
   testInfo.annotations.push({ type: 'B5', description: `${id}: ${r.count} targets, ${r.bad.length} under ${MIN}` });
   if (process.env.B5_LOG) console.log('B5RED', testInfo.project.name, id, JSON.stringify(r));
