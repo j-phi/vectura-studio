@@ -218,10 +218,12 @@ test.describe('TUX-032 keyboard inset', () => {
     if (!(await open())) {
       for (const id of ['btn-header-pane-right', 'btn-pane-toggle-right', 'btn-mobile-pane-right']) {
         const btn = page.locator(`#${id}`);
-        if (await btn.isVisible().catch(() => false)) { await touch.tap(page, btn); await page.waitForTimeout(400); if (await open()) break; }
+        // One tap only: on iPhone landscape two of these buttons are visible and toggle the same pane, so a second
+        // tap while the pane still slides would close it again.
+        if (await btn.isVisible().catch(() => false)) { await touch.tap(page, btn); break; }
       }
     }
-    expect(await open(), 'layer search reachable by finger').toBe(true);
+    await expect.poll(open, { message: 'layer search reachable by finger' }).toBe(true);
     await touch.tap(page, page.locator('#layer-search-input'));
     await page.evaluate((k) => window.__kb(k), K);
     await page.waitForTimeout(300);
