@@ -16,6 +16,11 @@ The format is intentionally human-curated with an `Unreleased` section that coll
 - **Browser tests no longer load Tailwind or the UI fonts from a CDN.** The Playwright web server fetches them once, with retries, and serves them (`scripts/lib/offline-assets.js`). A slow font CDN failed the 2027-01-01 nightly.
 - `overlay-clearance`, `text-panel`, `targets-panels`, `targets-scene3d-petal` and the Petalis scroll test in `smoke` read the settled state instead of reading once after a sleep.
 
+### Perf: Send to Plotter dense budget takes the best of 3 passes
+
+#### Fixed
+- **A runner stall no longer fails the dense optimizer budget.** `tests/perf/send-to-plotter-dense.test.js` measured one pass. On PR #270 one slice took 199 ms, while the 11 runs before it measured 24 to 37 ms. It now runs 3 passes and asserts the best longest-slice is under the unchanged 100 ms budget. A real regression slows every pass. Refs #254.
+
 ### Topo: Randomize can no longer blank the layer (Refs #254)
 
 #### Fixed
