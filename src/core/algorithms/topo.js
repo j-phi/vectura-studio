@@ -132,8 +132,15 @@
         // slides it. Spread 100 / offset 0 reduces to the plain even spacing (byte-identical).
         const levelSpread = Math.max(10, Math.min(100, p.levelSpread ?? 100)) / 100;
         const levelOffset = Math.max(-50, Math.min(50, p.levelOffset ?? 0)) / 100;
+        // thresholdOffset is in raw field units, but the field range depends on amplitude and sensitivity.
+        // Keep the band's centre inside the field (within 45 % of the span of its midpoint) so a large
+        // offset can never push every level out of range and blank the layer.
+        // The user's own Level Offset (±50 %) is never clamped; only a threshold offset that would push the band
+        // further out than that is limited.
+        const shiftLimit = Math.max(0.45, Math.abs(levelOffset)) * span;
+        const bandShift = Math.max(-shiftLimit, Math.min(shiftLimit, levelOffset * span + thresholdOffset));
         for (let i = 1; i <= levels; i++) {
-          const t = minVal + span * ((1 - levelSpread) / 2 + (levelSpread * i) / (levels + 1)) + levelOffset * span + thresholdOffset;
+          const t = minVal + span * ((1 - levelSpread) / 2 + (levelSpread * i) / (levels + 1)) + bandShift;
           thresholds.push(t);
         }
         /* w2-fills: level numbers for index contours; optional coastline at sea level */
