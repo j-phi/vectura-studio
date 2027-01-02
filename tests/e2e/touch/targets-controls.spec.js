@@ -44,23 +44,8 @@ const SURFACES = {
 };
 const GROUP_PANE = (g) => (g.startsWith('layers') || g.startsWith('pens') ? 'right' : g.startsWith('left') ? 'left' : g.startsWith('settings') ? 'settings' : 'none');
 
-// Hard-coded baseline for fit non-regression: measured on the touch/integration tree (TUX-001/006
-// shell work included) in the default state, WITHOUT the C1 rules. share = canvasShare() %,
-// overflow = scrollWidth - innerWidth. The first C1 attempt pinned pre-shell numbers; the shell
-// units changed iPadL/iPhP/coarseWide shares, so these were re-measured after the merge.
-const FIT_RED = {
-  'touch-ipad-portrait': { overflow: 0, share: 24.0 },
-  'touch-ipad-landscape': { overflow: 0, share: 42.12 },
-  'touch-iphone-portrait': { overflow: 0, share: 48.61 },
-  'touch-iphone-landscape': { overflow: 0, share: 0 },
-  'touch-iphone-portrait-chrome': { overflow: 0, share: 43.75 },
-  'touch-iphone-landscape-chrome': { overflow: 0, share: 0 },
-  'touch-coarse-wide': { overflow: 0, share: 47.7 }, // TUX-051: 44 px collapsed bottom pane (was 49.66)
-  'webkit-ipad-portrait': { overflow: 0, share: 24.0 },
-  'webkit-ipad-landscape': { overflow: 0, share: 42.12 },
-  'webkit-iphone-portrait': { overflow: 0, share: 48.61 },
-  'webkit-iphone-landscape': { overflow: 0, share: 0 },
-};
+// Canvas share floors (percent of the viewport) for portrait phones, empty sheet, panes closed.
+const PORTRAIT_PHONE_SHARE = { 'touch-iphone-portrait': 47.61, 'webkit-iphone-portrait': 47.61, 'touch-iphone-portrait-chrome': 42.75 };
 
 // SETUP STEP (not a journey step): phone panes start closed and TUX-010 has not landed, so the
 // spec opens one pane programmatically. Remove once TUX-010 lands.
@@ -218,27 +203,35 @@ test.describe('TUX-041 owned-surface touch targets', () => {
     expect.soft(allowBad, 'allowlisted targets must be >= 24px and pass WCAG 2.5.8 spacing').toEqual([]);
   });
 
-  test('fit non-regression: no new overflow, canvas share held, layer rows fit the pane', async ({ page }, testInfo) => {
-    // The share is measured on an empty sheet: hide the onboarding card (see helpers/touch.js).
+  // canvas-share.spec.js holds the share floors for iPad (>= 70 portrait, >= 45 landscape), touch-wide (>= 45) and
+  // iPhone landscape (>= 60, Chrome >= 50). Portrait phones have no floor there, so it is held here.
+  // target-audit.spec.js also reads both metrics, but it is record-only on linux until its baseline is seeded.
+  test('the page has no sideways overflow and a portrait phone keeps its canvas share', async ({ page }, testInfo) => {
     await touch.hideCanvasOnboarding(page);
     await page.goto('/');
     await page.waitForFunction(() => !!(window.app && window.app.ui && window.app.engine));
-    await page.waitForTimeout(400);
-    const overflow = await page.evaluate(() => document.scrollingElement.scrollWidth - innerWidth);
+    await core.waitLayoutSettled(page);
+    await core.waitGeometryStable(page);
+    // Against the device width, not innerWidth: a mobile viewport grows innerWidth to fit the content that overflows.
+    const width = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, innerWidth));
+    expect(width, 'page width').toBeLessThanOrEqual(page.viewportSize().width);
+    const floor = PORTRAIT_PHONE_SHARE[testInfo.project.name];
+    if (floor === undefined) return;
     const share = await touch.canvasShare(page);
-    testInfo.annotations.push({ type: 'measured', description: `overflow=${overflow} canvasShare=${share.toFixed(2)}` });
-    const red = FIT_RED[testInfo.project.name];
-    if (red) {
-      expect(overflow).toBeLessThanOrEqual(red.overflow);
-      expect(share).toBeGreaterThanOrEqual(red.share - 1);
-    }
+    testInfo.annotations.push({ type: 'measured', description: `canvasShare=${share}` });
+    expect(share).toBeGreaterThanOrEqual(floor);
+  });
+
+  test('layer rows fit the pane', async ({ page }) => {
     await boot(page);
     await showPane(page, 'right');
-    await page.waitForTimeout(300);
-    // The pane slides open: poll until it has its final width (WebKit was measured mid-slide, 31 px wide).
-    const measureSpill = () => page.evaluate(() => [...document.querySelectorAll('#right-pane .lvl-card, #right-pane .lvl-grp-hdr')]
-      .filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => ({ cls: c.className, sw: c.scrollWidth, cw: c.clientWidth })));
-    await expect.poll(measureSpill, { timeout: 5000 }).toEqual([]);
+    // The pane slides open: measure its final geometry (WebKit was once measured mid-slide, 31 px wide).
+    await core.waitLayoutSettled(page);
+    await core.waitGeometryStable(page);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('#right-pane .lvl-card, #right-pane .lvl-grp-hdr')]
+      .filter((c) => c.clientWidth > 0).map((c) => ({ cls: c.className, sw: c.scrollWidth, cw: c.clientWidth })));
+    expect(rows.length, 'both layer rows are rendered').toBeGreaterThanOrEqual(2);
+    expect(rows.filter((r) => r.sw > r.cw + 1), 'rows wider than the pane').toEqual([]);
   });
 
   // Layout regressions of the first attempt: label rows and the angle chip.
