@@ -9,6 +9,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { exec } = require('child_process');
+const { loadOfflineAssets } = require('./lib/offline-assets');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = Number(process.argv[2] || process.env.PORT || 4173);
@@ -27,6 +28,9 @@ const MIME = {
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
 };
+
+// Set only by playwright.config.js (see scripts/lib/offline-assets.js). Null for a normal run.
+let offline = null;
 
 function send(res, status, body, headers = {}) {
   res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', ...headers });
@@ -80,6 +84,12 @@ const server = http.createServer((req, res) => {
     }
   }
 
+  const vendored = offline && offline.files.get(pathname);
+  if (vendored) {
+    send(res, 200, vendored.body, { 'Content-Type': vendored.type, 'Content-Length': vendored.body.length });
+    return finish(200);
+  }
+
   const resolved = path.resolve(ROOT, '.' + pathname);
   if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) {
     send(res, 403, 'Forbidden');
@@ -93,6 +103,18 @@ const server = http.createServer((req, res) => {
     }
     const ext = path.extname(resolved).toLowerCase();
     const type = MIME[ext] || 'application/octet-stream';
+    if (offline && ext === '.html') {
+      fs.readFile(resolved, 'utf8', (readError, html) => {
+        if (readError) {
+          send(res, 500, 'Read Error');
+          return finish(500);
+        }
+        const body = Buffer.from(offline.rewrite(html));
+        send(res, 200, body, { 'Content-Type': type, 'Content-Length': body.length });
+        finish(200);
+      });
+      return;
+    }
     const range = req.headers.range;
     if (range && /^bytes=\d*-\d*$/.test(range)) {
       const [s, e] = range.replace('bytes=', '').split('-');
@@ -120,8 +142,18 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, HOST, () => {
-  process.stdout.write(`dev-server listening on http://${HOST}:${PORT} (root: ${ROOT})\n`);
+async function start() {
+  if (process.env.VECTURA_OFFLINE_ASSETS === '1') {
+    offline = await loadOfflineAssets(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'));
+  }
+  server.listen(PORT, HOST, () => {
+    process.stdout.write(`dev-server listening on http://${HOST}:${PORT} (root: ${ROOT})\n`);
+  });
+}
+
+start().catch((error) => {
+  process.stderr.write(`dev-server: ${error.message}\n`);
+  process.exit(1);
 });
 
 // Stay alive through Playwright's test-timeout SIGTERM signals. Playwright

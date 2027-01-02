@@ -58,6 +58,12 @@ baselines, corpora, shard weights and the local test queue.
 | `npm run hooks:install` | Installs the `pre-commit` (user-presets bundle), `pre-push` (`test:feedback`) and `post-merge` (`repo-cleanup`) hooks. Runs automatically on `npm install` (the `prepare` script; skipped in CI and without `.git`). Re-run it after `scripts/hooks/*` changes. |
 
 Notes:
+- **No CDN requests in browser tests.** `playwright.config.js` starts `scripts/dev-server.js` with
+  `VECTURA_OFFLINE_ASSETS=1`. Before it listens, the server fetches Tailwind 3.4.17 and the two UI
+  fonts (four attempts each, 90 s in total), keeps them in memory and serves HTML that points at
+  them (`scripts/lib/offline-assets.js`). A failed fetch stops the server and names the URL. The
+  shipped `index.html` and a normal dev server do not change. A reused server without the flag
+  still runs the specs, but `offline-assets.spec.js` fails on it; stop it or set `PW_PORT`.
 - `PW_PORT` sets the Playwright dev-server port (default 4173). Set it per worktree, for example
   `PW_PORT=4611 npm run test:e2e`. Without it, parallel worktrees can attach to another tree's server.
 - `PW_TOUCH_PROJECTS=0` drops the 11 touch projects from a local Playwright run.

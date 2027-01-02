@@ -10,7 +10,8 @@ const { test, expect } = require('@playwright/test');
  *   scripts/test-update-visual-linux.sh            # rewrite the *-linux.png baselines
  *   scripts/test-update-visual-linux.sh --check    # compare only (diffs in test-results/visual-linux)
  *
- * Determinism: the unpinned Tailwind Play CDN is pinned to TAILWIND_CDN, Google Fonts are
+ * Determinism: the unpinned Tailwind Play CDN is pinned to TAILWIND_CDN (the Playwright server
+ * already serves that pin; the route covers a reused plain server), Google Fonts are
  * blocked (the image's own fonts render instead), animations and the caret are off, and the
  * regions that change for reasons other than drawing (version label, toasts, notifications)
  * are masked.
@@ -26,6 +27,8 @@ test.describe('Visual snapshots', () => {
   test.beforeEach(async ({ page }) => {
     await page.route(/^https:\/\/cdn\.tailwindcss\.com\/?(\?.*)?$/, (route) => route.continue({ url: TAILWIND_CDN }));
     await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
+    // The Playwright server serves the same fonts from its own origin; block those too.
+    await page.route(/\/__vendor\/fonts(\.css|\/)/, (route) => route.abort());
     // The empty-sheet "Start your drawing" card (src/ui/shell/canvas-onboarding.js) is not part of these
     // snapshots: its copy and action list change often, and tests/e2e/canvas-onboarding.spec.js owns it.
     await page.addInitScript(() => {
