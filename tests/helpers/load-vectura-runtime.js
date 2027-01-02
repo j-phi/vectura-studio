@@ -155,6 +155,17 @@ const create2DContextStub = () => ({
   },
 });
 
+// mulberry32, in the app's own realm.
+const SEEDED_MATH_RANDOM = `(() => {
+  let a = 0x5eed;
+  Math.random = () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+})()`;
+
 const loadVecturaRuntime = async (options = {}) => {
   const rootDir = options.rootDir || path.resolve(__dirname, '../..');
   const indexPath = path.join(rootDir, 'index.html');
@@ -235,6 +246,9 @@ const loadVecturaRuntime = async (options = {}) => {
   context.global = context;
   context.globalThis = context;
   const vmContext = dom ? context : vm.createContext(context);
+  // A new layer draws its seed from Math.random, so an unseeded test met a different drawing on every run and failed on a
+  // rare one. The app's Math.random is seeded here (the test file's own is not). Sweep seeds in a test that wants variety.
+  vm.runInContext(SEEDED_MATH_RANDOM, vmContext);
 
   const coverageRun = isCoverageRun();
   const cacheEnabled = options.cacheScripts !== false && !coverageRun;
