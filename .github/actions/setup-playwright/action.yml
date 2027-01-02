@@ -27,13 +27,18 @@ runs:
       # packages.microsoft.com, and its 403 / unsigned InRelease made `apt-get update` exit 100
       # (nightly smoke runs of Dec 11 and Dec 12). Drop that source, then retry the install once
       # more for any other transient mirror error.
+      # A mirror can also stall instead of failing (PR #270 run 49310100146: apt-get update hung on
+      # azure.archive.ubuntu.com until the 30 min job cap). apt gets short network timeouts, and each
+      # attempt is capped, so a stall becomes a retry.
       run: |
         if [ "$RUNNER_OS" = "Linux" ]; then
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources \
             /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
+          printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "3";\n' \
+            | sudo tee /etc/apt/apt.conf.d/99vectura-timeouts >/dev/null
         fi
         for attempt in 1 2 3; do
-          npx playwright install --with-deps $BROWSERS && exit 0
+          timeout --kill-after=30s 8m npx playwright install --with-deps $BROWSERS && exit 0
           echo "playwright install failed (attempt $attempt of 3)"; sleep $((attempt * 15))
         done
         exit 1
