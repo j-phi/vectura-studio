@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { PROJECTS } = require('./viewports');
 const touch = require('../helpers/touch');
+const { expectOfflineBoot } = require('../helpers/offline-assets');
 
 // TUX-057 / TUX-061 smoke: proves each touch project is a real finger-only
 // device and that the helpers work on both engines.
@@ -36,6 +37,10 @@ test.describe('touch harness', () => {
     expect(info.dpr).toBe(spec.dpr);
     expect(info.ua).toMatch(/iPhone|iPad/);
     expect(touch.engineOf(page)).toBe(spec.engine);
+  });
+
+  test('a page load needs no third-party host', async ({ page }) => {
+    await expectOfflineBoot(page);
   });
 
   test('tap() fires touch pointerdown and no mousedown before pointerup', async ({ page }) => {
