@@ -20,6 +20,10 @@ const open = async (page, baseURL, id) => {
   await page.waitForTimeout(150);
 };
 const device = (testInfo) => PROJECTS[testInfo.project.name].device;
+// This file has retries: 0, so no read of state or geometry here is one-shot: every one is polled. A style change stays at
+// its old computed value until WebKit renders a frame (`transition: all` covers visibility, even at the reduced-motion
+// duration), and JS-written layout tokens can land after the settle. A wrong product never converges, so it still fails.
+const POLL = { timeout: 3000 };
 // HUD buttons that look live (visible) but whose centre another layer covers: must be none.
 const hudLiveButCovered = (page) => page.evaluate(() => [...document.querySelectorAll('.canvas-hud-btn')].filter((b) => {
   if (getComputedStyle(b).visibility === 'hidden') return false;
@@ -41,38 +45,41 @@ test('the canvas HUD never shows a button that a Petal Designer window or a phon
 test('phone: the header action buttons step aside under a full-screen modal sheet', async ({ page, baseURL }, testInfo) => {
   test.skip(!/iphone-portrait/.test(testInfo.project.name), 'phone portrait only');
   await open(page, baseURL, 'color-picker');
-  const vis = await page.evaluate(() => [...document.querySelectorAll('#app-header button')]
-    .filter((b) => b.getBoundingClientRect().width >= 1) // only rendered buttons: WebKit reports visibility:visible for display:none ones
-    .map((b) => getComputedStyle(b).visibility));
-  expect(vis.length).toBeGreaterThan(0);
-  expect(vis.every((v) => v === 'hidden'), `header buttons ${vis}`).toBe(true);
+  // Only rendered buttons: WebKit reports visibility:visible for display:none ones. 'none rendered' fails too.
+  await expect.poll(() => page.evaluate(() => {
+    const vis = [...document.querySelectorAll('#app-header button')]
+      .filter((b) => b.getBoundingClientRect().width >= 1)
+      .map((b) => `${b.id}:${getComputedStyle(b).visibility}`);
+    return vis.length ? vis.filter((v) => !v.endsWith(':hidden')) : ['none rendered'];
+  }), { ...POLL, message: 'header buttons still live under the full-screen sheet' }).toEqual([]);
 });
 
 test('iPhone landscape: the open bottom sheet ends left of the canvas HUD', async ({ page, baseURL }, testInfo) => {
   test.skip(!/iphone-landscape/.test(testInfo.project.name) || /chrome/.test(testInfo.project.name), 'phone-short only');
   await open(page, baseURL, 'bottom-pane-open');
-  const r = await page.evaluate(() => {
+  await expect.poll(() => page.evaluate(() => {
     const p = document.getElementById('bottom-pane').getBoundingClientRect();
     const z = document.getElementById('btn-hud-zoom-out').getBoundingClientRect();
-    return { paneRight: p.right, zoomLeft: z.left };
-  });
-  expect(r.paneRight, 'pane right edge vs Zoom Out left edge').toBeLessThanOrEqual(r.zoomLeft);
+    return p.right - z.left;
+  }), { ...POLL, message: 'pane right edge minus Zoom Out left edge' }).toBeLessThanOrEqual(0);
 });
 
 test('iPhone landscape: the open sheet and the status strip derive their right offset from the real HUD width (8 px gap)', async ({ page, baseURL }, testInfo) => {
   test.skip(!/iphone-landscape/.test(testInfo.project.name) || /chrome/.test(testInfo.project.name), 'phone-short only');
   await open(page, baseURL, 'bottom-pane-open');
-  const r = await page.evaluate(() => {
-    const p = document.getElementById('bottom-pane').getBoundingClientRect();
-    const h = document.getElementById('canvas-hud').getBoundingClientRect();
-    const bar = document.querySelector('.hud-bar').getBoundingClientRect();
-    return { paneRight: p.right, hudLeft: h.left, hudW: h.width, barRight: bar.right, token: parseFloat(getComputedStyle(document.body).getPropertyValue('--canvas-hud-w')) };
-  });
-  expect(r.token, 'token equals the HUD box width').toBeCloseTo(r.hudW, 0);
-  expect(r.hudLeft - r.paneRight, 'sheet to HUD gap').toBeGreaterThanOrEqual(7);
-  expect(r.hudLeft - r.paneRight, 'sheet to HUD gap').toBeLessThanOrEqual(9);
-  expect(r.hudLeft - r.barRight, 'status strip to HUD gap').toBeGreaterThanOrEqual(7);
-  expect(r.hudLeft - r.barRight, 'status strip to HUD gap').toBeLessThanOrEqual(9);
+  await expect(async () => {
+    const r = await page.evaluate(() => {
+      const p = document.getElementById('bottom-pane').getBoundingClientRect();
+      const h = document.getElementById('canvas-hud').getBoundingClientRect();
+      const bar = document.querySelector('.hud-bar').getBoundingClientRect();
+      return { paneRight: p.right, hudLeft: h.left, hudW: h.width, barRight: bar.right, token: parseFloat(getComputedStyle(document.body).getPropertyValue('--canvas-hud-w')) };
+    });
+    expect(r.token, 'token equals the HUD box width').toBeCloseTo(r.hudW, 0);
+    expect(r.hudLeft - r.paneRight, 'sheet to HUD gap').toBeGreaterThanOrEqual(7);
+    expect(r.hudLeft - r.paneRight, 'sheet to HUD gap').toBeLessThanOrEqual(9);
+    expect(r.hudLeft - r.barRight, 'status strip to HUD gap').toBeGreaterThanOrEqual(7);
+    expect(r.hudLeft - r.barRight, 'status strip to HUD gap').toBeLessThanOrEqual(9);
+  }).toPass(POLL);
 });
 
 test('touch-wide: the collapsed bottom pane row is 36 px and its chevron is a 44 px target', async ({ page, baseURL }, testInfo) => {
@@ -80,15 +87,17 @@ test('touch-wide: the collapsed bottom pane row is 36 px and its chevron is a 44
   await core.bootApp(page, baseURL);
   await page.evaluate(() => document.getElementById('bottom-pane').classList.add('bottom-pane-collapsed'));
   await core.waitLayoutSettled(page);
-  const g = await page.evaluate(() => {
-    const t = document.getElementById('btn-pane-toggle-bottom');
-    const r = t.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 3);
-    return { pane: document.getElementById('bottom-pane').getBoundingClientRect().height, h: r.height, hitIsToggle: !!hit && (hit === t || t.contains(hit)) };
-  });
-  expect(g.pane, 'collapsed pane height (36 px)').toBe(36);
-  expect(g.h, 'chevron height').toBeGreaterThanOrEqual(44);
-  expect(g.hitIsToggle, 'the chevron takes the tap at its bottom edge').toBe(true);
+  await expect(async () => {
+    const g = await page.evaluate(() => {
+      const t = document.getElementById('btn-pane-toggle-bottom');
+      const r = t.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 3);
+      return { pane: document.getElementById('bottom-pane').getBoundingClientRect().height, h: r.height, hitIsToggle: !!hit && (hit === t || t.contains(hit)) };
+    });
+    expect(g.pane, 'collapsed pane height (36 px)').toBe(36);
+    expect(g.h, 'chevron height').toBeGreaterThanOrEqual(44);
+    expect(g.hitIsToggle, 'the chevron takes the tap at its bottom edge').toBe(true);
+  }).toPass(POLL);
 });
 
 test('Scene3D panel: every target has a 24 px hit area (WCAG 2.5.8 floor)', async ({ page, baseURL }, testInfo) => {
@@ -114,14 +123,13 @@ test('Scene3D panel: every target has a 24 px hit area (WCAG 2.5.8 floor)', asyn
 test('iPhone landscape: the fill bar clears the bottom safe-area inset', async ({ page, baseURL }, testInfo) => {
   test.skip(!/iphone-landscape/.test(testInfo.project.name) || /chrome/.test(testInfo.project.name), 'iPhone landscape only');
   await open(page, baseURL, 'fill-controls');
-  const m = await page.evaluate(() => {
-    const bar = document.querySelector('.ctxbar--fill');
-    const before = bar.getBoundingClientRect().bottom;
+  const before = await page.evaluate(() => {
+    const b = document.querySelector('.ctxbar--fill').getBoundingClientRect().bottom;
     document.documentElement.style.setProperty('--safe-bottom', '21px');
-    const after = bar.getBoundingClientRect().bottom;
-    return { before, after };
+    return b;
   });
-  expect(m.before - m.after, 'bar lifts by the inset').toBeCloseTo(21, 0);
+  await expect.poll(() => page.evaluate((b) => b - document.querySelector('.ctxbar--fill').getBoundingClientRect().bottom, before),
+    { ...POLL, message: 'bar lifts by the inset' }).toBeCloseTo(21, 0);
 });
 
 test('touch-wide: the collapsed right pane header stays on screen and its chevron is a 44 px target', async ({ page, baseURL }, testInfo) => {
@@ -131,13 +139,13 @@ test('touch-wide: the collapsed right pane header stays on screen and its chevro
   const collapsed = () => page.evaluate(() => document.getElementById('right-pane').classList.contains('pane-collapsed'));
   if (!(await collapsed())) {
     await touch.tap(page, page.locator('#btn-pane-toggle-right'));
-    await page.waitForTimeout(600);
   }
-  expect(await collapsed(), 'right pane collapsed by finger').toBe(true);
-  const r = await page.evaluate(() => { const b = document.querySelector('#right-pane .pane-header').getBoundingClientRect(); return { right: b.right, iw: innerWidth }; });
-  expect(r.right, `header right ${r.right} vs viewport ${r.iw}`).toBeLessThanOrEqual(r.iw + 0.5);
-  const hit = await touch.hitArea(page, '#btn-pane-toggle-right');
-  expect(Math.min(hit.w, hit.h)).toBeGreaterThanOrEqual(44);
+  await expect.poll(collapsed, { ...POLL, message: 'right pane collapsed by finger' }).toBe(true);
+  await core.waitLayoutSettled(page); // the pane slides shut
+  await expect.poll(() => page.evaluate(() => document.querySelector('#right-pane .pane-header').getBoundingClientRect().right - innerWidth),
+    { ...POLL, message: 'header right edge past the viewport' }).toBeLessThanOrEqual(0.5);
+  await expect.poll(async () => { const hit = await touch.hitArea(page, '#btn-pane-toggle-right'); return Math.min(hit.w, hit.h); },
+    { ...POLL, message: 'chevron hit area' }).toBeGreaterThanOrEqual(44);
 });
 
 test('phone landscape: the Export legend gear is not under the modal footer', async ({ page, baseURL }, testInfo) => {
@@ -146,14 +154,17 @@ test('phone landscape: the Export legend gear is not under the modal footer', as
   await core.bootApp(page, baseURL);
   await page.evaluate(() => { window.app.engine.addLayer('flowfield'); document.getElementById('btn-export').click(); });
   await page.waitForSelector('#modal-overlay.open #export-legend-gear', { state: 'attached', timeout: 5000 });
-  await page.waitForTimeout(600);
-  const m = await page.evaluate(() => {
-    document.getElementById('export-preview-legend').classList.remove('hidden');
-    const g = document.getElementById('export-legend-gear').getBoundingClientRect();
-    const f = document.querySelector('#modal-overlay .vt-sheet__footer').getBoundingClientRect();
-    const hit = document.elementFromPoint(g.x + g.width / 2, g.y + g.height / 2);
-    return { gearBottom: g.bottom, footerTop: f.top, hitIsGear: !!hit && hit.id === 'export-legend-gear' };
-  });
-  expect(m.gearBottom, `gear bottom ${m.gearBottom} vs footer top ${m.footerTop}`).toBeLessThanOrEqual(m.footerTop);
-  expect(m.hitIsGear, 'the gear receives its own tap').toBe(true);
+  await core.waitLayoutSettled(page); // the sheet slides in
+  await core.waitGeometryStable(page); // and the export preview sizes itself from JS
+  await expect(async () => {
+    const m = await page.evaluate(() => {
+      document.getElementById('export-preview-legend').classList.remove('hidden');
+      const g = document.getElementById('export-legend-gear').getBoundingClientRect();
+      const f = document.querySelector('#modal-overlay .vt-sheet__footer').getBoundingClientRect();
+      const hit = document.elementFromPoint(g.x + g.width / 2, g.y + g.height / 2);
+      return { gearBottom: g.bottom, footerTop: f.top, hitIsGear: !!hit && hit.id === 'export-legend-gear' };
+    });
+    expect(m.gearBottom, `gear bottom ${m.gearBottom} vs footer top ${m.footerTop}`).toBeLessThanOrEqual(m.footerTop);
+    expect(m.hitIsGear, 'the gear receives its own tap').toBe(true);
+  }).toPass(POLL);
 });
