@@ -54,3 +54,65 @@ describe('KeyboardInset events', () => {
     expect(seen).toEqual([300]);
   });
 });
+
+describe('KeyboardInset tap on a numeric field', () => {
+  let runtime, w, d, now;
+  beforeEach(() => {
+    runtime = loadUIComponent(['keyboard-inset']);
+    ({ window: w, document: d } = runtime);
+    now = 1000;
+    w.Date.now = () => now;
+  });
+  afterEach(() => runtime.cleanup());
+
+  const field = () => {
+    const el = d.createElement('input');
+    el.setAttribute('inputmode', 'decimal');
+    el.value = '1200';
+    d.body.appendChild(el);
+    el.setSelectionRange(0, 0);
+    return el;
+  };
+  const down = (el, pointerType = 'touch') => {
+    const e = new w.Event('pointerdown', { bubbles: true });
+    Object.defineProperty(e, 'pointerType', { value: pointerType });
+    el.dispatchEvent(e);
+  };
+  const tapEnd = async (el) => {
+    el.dispatchEvent(new w.Event('click', { bubbles: true }));
+    await new Promise((res) => w.setTimeout(res, 10));
+    return [el.selectionStart, el.selectionEnd];
+  };
+
+  test('selects the whole value even when the focus arrives over a second after the finger landed', async () => {
+    const el = field();
+    down(el);
+    now += 1500; // main-thread stall between pointerdown and focusin
+    el.focus();
+    expect(await tapEnd(el)).toEqual([0, 4]);
+  });
+
+  test('a mouse press keeps the native caret', async () => {
+    const el = field();
+    down(el, 'mouse');
+    el.focus();
+    expect(await tapEnd(el)).toEqual([0, 0]);
+  });
+
+  test('a later focus that did not come from a tap on the field keeps the caret', async () => {
+    const el = field();
+    down(d.body);
+    now += 1500;
+    el.focus();
+    expect(await tapEnd(el)).toEqual([0, 0]);
+  });
+
+  test('Tab back to a field after tapping it keeps the caret', async () => {
+    const el = field();
+    down(el);
+    now += 1500;
+    el.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    el.focus();
+    expect(await tapEnd(el)).toEqual([0, 0]);
+  });
+});

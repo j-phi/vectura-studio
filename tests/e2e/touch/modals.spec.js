@@ -781,6 +781,17 @@ test.describe('TUX-047 pinch and two-finger pan', () => {
     });
   });
 
+  test('C2 the inline Pattern Designer canvas fits a pane whose open transition starts late', async ({ page }) => {
+    // On a phone the pane shows its body while still a 40 px sliver. A late transition used to leave a 1 px canvas.
+    await page.addStyleTag({ content: '#left-pane { transition-delay: 1s !important; }' });
+    await openPd(page, 'inline');
+    await expect.poll(() => page.evaluate(() => {
+      const c = window.app.ui.inlinePatternDesigner.root.querySelector('[data-pd-canvas]');
+      const w = c.parentElement;
+      return { wide: w.clientWidth > 120, fits: c.width === w.clientWidth && c.height === w.clientHeight };
+    }), { timeout: 8000 }).toEqual({ wide: true, fits: true });
+  });
+
   test('D Pattern Designer two-finger pan + cancel safety', async ({ page }) => {
     await openPd(page, 'window');
     const vr = await settledRect(page, 'pd');

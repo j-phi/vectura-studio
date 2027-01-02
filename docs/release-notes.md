@@ -4,6 +4,10 @@
 
 The full per-version history. A human-curated summary also lives in [CHANGELOG.md](../CHANGELOG.md).
 
+### 1.5.96 - Touch fixes
+- **Value chips.** A tap on a value chip always selects the whole value, also when the app is busy.
+- **Pattern Designer.** The inline canvas fits its pane on phones; it could stay 1 px wide.
+
 ### 1.5.87 - Pendula and Lissajous merged into Harmonograph
 - **Harmonograph.** Machine select, Motion Rack and Close Lines on every Harmonograph layer. The 11 Pendula and Lissajous presets are Harmonograph presets now.
 - **Old files.** Pendula and Lissajous layers open as Harmonograph layers that look the same (format version 7).

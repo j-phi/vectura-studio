@@ -143,6 +143,9 @@ async function measure(page) {
 }
 
 const report = async (page, testInfo, id) => {
+  // A menu or pane can still be animating after the opener's last step; a mid-scale target measures 43 px.
+  await core.waitLayoutSettled(page);
+  await core.waitGeometryStable(page);
   const r = await measure(page);
   testInfo.annotations.push({ type: 'B4', description: `${id}: ${r.count} targets, ${r.bad.length} under ${MIN}` });
   if (process.env.B4_LOG) console.log('B4RED', testInfo.project.name, id, JSON.stringify(r));

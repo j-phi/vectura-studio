@@ -70,6 +70,9 @@ module.exports = defineConfig({
   },
   webServer: {
     command: `node scripts/dev-server.js ${PORT}`,
+    // The server fetches Tailwind and the UI fonts once and serves them itself, so no page load
+    // depends on a CDN (scripts/lib/offline-assets.js).
+    env: { ...process.env, VECTURA_OFFLINE_ASSETS: '1' },
     port: PORT,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -43,7 +43,7 @@
   };
 
   let inset = 0;
-  let lastPointer = { type: '', t: 0 };
+  let lastPointer = { type: '', t: 0, target: null };
   let started = false;
 
   const vv = () => (typeof window !== 'undefined' ? window.visualViewport : null);
@@ -130,20 +130,30 @@
     setTimeout(run, 350);
   };
 
+  // A finger that landed on this field (or its label) focused it, however late the focus arrives: a busy main
+  // thread can put over a second between pointerdown and focusin. The time window only covers a tap on some
+  // other control that then focuses the field. A key press (Tab) ends the claim on the field.
+  const focusedByFinger = (el) => {
+    if (lastPointer.type !== 'touch' && lastPointer.type !== 'pen') return false;
+    const t = lastPointer.target;
+    if (t && (t === el || (t.closest && t.closest('label') && t.closest('label').control === el))) return true;
+    return (Date.now() - lastPointer.t) < TOUCH_WINDOW_MS;
+  };
+
   const onFocusIn = (e) => {
     const el = e.target;
     recompute();
     if (inset > 0) ensureVisible(el);
     if (!el || !el.matches || !el.matches(NUMERIC_SEL)) return;
     if (el.disabled || el.readOnly) return;
-    const touchLike = (lastPointer.type === 'touch' || lastPointer.type === 'pen') && (Date.now() - lastPointer.t) < TOUCH_WINDOW_MS;
-    if (touchLike) selectAllOnce(el);
+    if (focusedByFinger(el)) selectAllOnce(el);
   };
 
   const start = () => {
     if (started) return;
     started = true;
-    document.addEventListener('pointerdown', (e) => { lastPointer = { type: e.pointerType || '', t: Date.now() }; }, true);
+    document.addEventListener('pointerdown', (e) => { lastPointer = { type: e.pointerType || '', t: Date.now(), target: e.target }; }, true);
+    document.addEventListener('keydown', () => { lastPointer.target = null; }, true);
     document.addEventListener('focusin', onFocusIn);
     // Deferred one frame so field-to-field focus does not flash the inset to 0.
     document.addEventListener('focusout', () => requestAnimationFrame(recompute));
