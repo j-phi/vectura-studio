@@ -315,6 +315,14 @@ describe('setup hygiene (R-14)', () => {
     expect(action).toMatch(/rm -f \/etc\/apt\/sources\.list\.d\/microsoft/);
     expect(action).toMatch(/for attempt in 1 2 3/);
   });
+
+  it('bounds each browser install attempt so a stalled apt mirror is retried, not waited out', () => {
+    // PR #270 run 49310100146: apt-get update hung on azure.archive.ubuntu.com until the 30 min job cap.
+    const action = fs.readFileSync(path.join(ROOT, '.github/actions/setup-playwright/action.yml'), 'utf8');
+    expect(action).toMatch(/Acquire::http::Timeout/);
+    expect(action).toMatch(/Acquire::Retries/);
+    expect(action).toMatch(/timeout --kill-after=\d+s? \d+m? npx playwright install --with-deps/);
+  });
 });
 
 describe('concurrency (R-2)', () => {
